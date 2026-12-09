@@ -4,7 +4,34 @@ A comprehensive Fate series Minecraft mod featuring Holy Grail War mechanics, 60
 
 ## 📸 Screenshots
 
-*In-game screenshots will be added here after running the mod*
+### Main Menu & Mod Load
+![Main Menu](screenshots/main_menu.png)
+
+### Servant Models Showcase
+| Artoria Alter | EMIYA | Gilgamesh |
+|:---:|:---:|:---:|
+| ![Artoria Alter](screenshots/servant_artoria_alter.png) | ![EMIYA](screenshots/servant_emiya.png) | ![Gilgamesh](screenshots/servant_gilgamesh.png) |
+
+| Cu Chulainn | Medusa | Heracles |
+|:---:|:---:|:---:|
+| ![Cu Chulainn](screenshots/servant_cu_chulainn.png) | ![Medusa](screenshots/servant_medusa.png) | ![Heracles](screenshots/servant_heracles.png) |
+
+### Holy Grail War Gameplay
+| War Phase | Grail Spawn | NP Clash |
+|:---:|:---:|:---:|
+| ![War Phase](screenshots/war_phase.png) | ![Grail Spawn](screenshots/grail_spawn.png) | ![NP Clash](screenshots/np_clash.png) |
+
+### Master/Servant System
+| Contract UI | Command Seals | Servant Summon |
+|:---:|:---:|:---:|
+| ![Contract](screenshots/contract_ui.png) | ![Command Seals](screenshots/command_seals.png) | ![Summon](screenshots/servant_summon.png) |
+
+### Combat & VFX
+| Attack Animation | Skill Effect | Noble Phantasm |
+|:---:|:---:|:---:|
+| ![Attack](screenshots/attack_anim.png) | ![Skill](screenshots/skill_effect.png) | ![NP](screenshots/noble_phantasm.png) |
+
+> **Note**: Run the mod with `./gradlew runClient` to generate actual screenshots. Place them in the `screenshots/` folder with the filenames above.
 
 ## 🎯 Current Status (as of 2026-12-10)
 
