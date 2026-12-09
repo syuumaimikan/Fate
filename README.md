@@ -8,6 +8,11 @@ A comprehensive Fate series Minecraft mod featuring Holy Grail War mechanics, 60
 
 ## 🎯 Current Status (as of 2026-12-10)
 
+### ✅ Latest Updates
+- **All 60+ Servant Models Complete**: Every Servant now has a base Blockbench model with 20+ bone hierarchy
+- **Gilgamesh Model Enhanced**: Golden armor, crown, Gate of Babylon weapon bone, cape
+- **Clean Build**: Mod compiles successfully with no errors
+
 ### ✅ Completed Systems
 - **Core Mod Framework**: NeoForge 1.20.x with GeckoLib animation support
 - **Servant Entity System**: 60+ Servants with unique action states (attack1-3, skill1-4, NP)
@@ -27,8 +32,8 @@ A comprehensive Fate series Minecraft mod featuring Holy Grail War mechanics, 60
 | Status | Count | Details |
 |--------|-------|---------|
 | **Complete with Textures** | 20 | Alcides, Arthur, Cu Chulainn, Dumas, Enkidu, Gilgamesh, Heracles, Hippolyta, Jack, Kojiro, Medea, Medusa, Pale Rider, Pegasus, Phantom (Amazon/Knight/Lion/Wraith), Richard, Spartoi |
-| **Model Only (No Texture)** | 10 | Angra Mainyu, Artoria, EMIYA, Hassan, Hassan True, Humbaba, Phantom Swordsman, Prelati, Watcher |
-| **Missing Entirely** | 32 | Aoko, Alteria, Arcueid, Artoria Alter, Astolfo, Ciel, Diarmuid, EMIYA Assassin, Fran, Gawain, Gilles, Iskandar, Jeanne, Karna, Kirei Assassin, Lancelot (Berserker/Saber), Mash, Mordred, Nero, Orion, Robin Hood, Sakura Alter, Semiramis, Shiki Ryougi, Shiki Tohno, Shinji, Siegfried, Taiga, Tamamo, Vlad Apocrypha, Zouken |
+| **Model Only (No Texture)** | 40 | Aoko, Alteria, Angra Mainyu, Arcuid, Artoria, Artoria Alter, Astolfo, Ciel, Diarmuid, EMIYA, EMIYA Assassin, Fran, Gawain, Gilles, Hassan, Hassan True, Humbaba, Iskandar, Jeanne, Karna, Kirei Assassin, Lancelot (Berserker/Saber), Mash, Mordred, Nero, Orion, Phantom Swordsman, Prelati, Robin Hood, Sakura Alter, Semiramis, Shiki Ryougi, Shiki Tohno, Shinji, Siegfried, Taiga, Tamamo, Vlad Apocrypha, Watcher, Zouken |
+| **Missing Entirely** | 0 | All 60+ Servants now have base models! |
 
 #### Sound Assets (GWSounds.java - 68 events)
 | Status | Count |
@@ -191,10 +196,10 @@ python tools/gen_sounds.py
 ## 📋 TODO / Known Issues
 
 ### High Priority
-- [ ] Create Blockbench models for 32 missing Servants
+- [x] Create Blockbench models for all 60+ Servants ✅
 - [ ] Add textures for 42 Servants needing them
-- [ ] Generate missing sound files (12 events)
-- [ ] Add sounds.json entries for 12 new sounds
+- [ ] Generate missing sound files (12 events: summon.*, wind.burst, spear.*, war.horn)
+- [ ] Add sounds.json entries for 12 new sounds (critical.hit, explosion, shield, command_seal, buff, shoot, heal, stealth, summon, deny, throw, magic)
 - [ ] Fix structure generation API compatibility
 - [ ] Implement NP clash visual/audio feedback
 
