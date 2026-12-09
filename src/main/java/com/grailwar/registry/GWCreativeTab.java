@@ -1,0 +1,45 @@
+package com.grailwar.registry;
+
+import com.grailwar.GrailWar;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class GWCreativeTab {
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, GrailWar.MODID);
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register("main", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.grailwar"))
+            .icon(() -> new ItemStack(GWItems.HOLY_GRAIL.get()))
+            .displayItems((params, out) -> {
+                out.accept(GWItems.MERCURY_CHALK.get());
+                out.accept(GWItems.GRIMOIRE.get());
+                out.accept(GWItems.SEAL_INK.get());
+                out.accept(GWItems.CATALYST_ARTHUR.get());
+                out.accept(GWItems.CATALYST_CU.get());
+                out.accept(GWItems.CATALYST_GIL.get());
+                out.accept(GWItems.CATALYST_MEDUSA.get());
+                out.accept(GWItems.CATALYST_MEDEA.get());
+                out.accept(GWItems.CATALYST_KOJIRO.get());
+                out.accept(GWItems.CATALYST_HERACLES.get());
+                out.accept(GWItems.CATALYST_ENKIDU.get());
+                out.accept(GWItems.CATALYST_RICHARD.get());
+                out.accept(GWItems.CATALYST_ALCIDES.get());
+                out.accept(GWItems.CATALYST_HIPPOLYTA.get());
+                out.accept(GWItems.CATALYST_DUMAS.get());
+                out.accept(GWItems.CATALYST_ASSASSIN_ALAMUT.get());
+                out.accept(GWItems.CATALYST_JACK.get());
+                out.accept(GWItems.CATALYST_PALE_RIDER.get());
+                out.accept(GWItems.SPIRIT_ORIGIN.get());
+                out.accept(GWItems.GRAIL_FRAGMENT.get());
+                out.accept(GWItems.COUNTERFEIT_SHARD.get());
+                out.accept(GWItems.HOLY_GRAIL.get());
+                GWItems.SPAWN_EGGS.values().forEach(e -> out.accept(e.get()));
+            })
+            .build());
+
+    private GWCreativeTab() {}
+}

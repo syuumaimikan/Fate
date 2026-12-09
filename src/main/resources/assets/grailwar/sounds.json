@@ -1,0 +1,280 @@
+{
+ "summon.chant": {
+  "subtitle": "subtitles.grailwar.summon_chant",
+  "sounds": [
+   "grailwar:summon/chant"
+  ]
+ },
+ "summon.burst": {
+  "subtitle": "subtitles.grailwar.summon_burst",
+  "sounds": [
+   "grailwar:summon/burst"
+  ]
+ },
+ "summon.draw": {
+  "subtitle": "subtitles.grailwar.summon_draw",
+  "sounds": [
+   "grailwar:summon/draw"
+  ]
+ },
+ "seal.use": {
+  "subtitle": "subtitles.grailwar.seal_use",
+  "sounds": [
+   "grailwar:seal/use"
+  ]
+ },
+ "servant.materialize": {
+  "subtitle": "subtitles.grailwar.materialize",
+  "sounds": [
+   "grailwar:servant/materialize"
+  ]
+ },
+ "servant.dematerialize": {
+  "subtitle": "subtitles.grailwar.dematerialize",
+  "sounds": [
+   "grailwar:servant/dematerialize"
+  ]
+ },
+ "np.charge": {
+  "subtitle": "subtitles.grailwar.np_charge",
+  "sounds": [
+   "grailwar:np/charge"
+  ]
+ },
+ "np.release": {
+  "subtitle": "subtitles.grailwar.np_release",
+  "sounds": [
+   "grailwar:np/release"
+  ]
+ },
+ "np.beam": {
+  "subtitle": "subtitles.grailwar.np_beam",
+  "sounds": [
+   "grailwar:np/beam"
+  ]
+ },
+ "np.holy": {
+  "subtitle": "subtitles.grailwar.np_holy",
+  "sounds": [
+   "grailwar:np/holy"
+  ]
+ },
+ "blade.swing": {
+  "subtitle": "subtitles.grailwar.swing",
+  "sounds": [
+   "grailwar:blade/swing_1",
+   "grailwar:blade/swing_2",
+   "grailwar:blade/swing_3"
+  ]
+ },
+ "blade.heavy": {
+  "subtitle": "subtitles.grailwar.swing_heavy",
+  "sounds": [
+   "grailwar:blade/heavy_1",
+   "grailwar:blade/heavy_2"
+  ]
+ },
+ "combat.hit": {
+  "subtitle": "subtitles.grailwar.hit",
+  "sounds": [
+   "grailwar:combat/hit_1",
+   "grailwar:combat/hit_2",
+   "grailwar:combat/hit_3"
+  ]
+ },
+ "blade.hit": {
+  "subtitle": "subtitles.grailwar.clang",
+  "sounds": [
+   "grailwar:blade/hit_1",
+   "grailwar:blade/hit_2",
+   "grailwar:blade/hit_3"
+  ]
+ },
+ "blade.sheath": {
+  "subtitle": "subtitles.grailwar.sheath",
+  "sounds": [
+   "grailwar:blade/sheath"
+  ]
+ },
+ "blade.shing": {
+  "subtitle": "subtitles.grailwar.shing",
+  "sounds": [
+   "grailwar:blade/shing"
+  ]
+ },
+ "wind.burst": {
+  "subtitle": "subtitles.grailwar.wind",
+  "sounds": [
+   "grailwar:wind/burst"
+  ]
+ },
+ "spear.thrust": {
+  "subtitle": "subtitles.grailwar.thrust",
+  "sounds": [
+   "grailwar:spear/thrust_1",
+   "grailwar:spear/thrust_2"
+  ]
+ },
+ "spear.curse": {
+  "subtitle": "subtitles.grailwar.curse",
+  "sounds": [
+   "grailwar:spear/curse"
+  ]
+ },
+ "gate.open": {
+  "subtitle": "subtitles.grailwar.gate_open",
+  "sounds": [
+   "grailwar:gate/open"
+  ]
+ },
+ "gate.fire": {
+  "subtitle": "subtitles.grailwar.gate_fire",
+  "sounds": [
+   "grailwar:gate/fire_1",
+   "grailwar:gate/fire_2"
+  ]
+ },
+ "impact": {
+  "subtitle": "subtitles.grailwar.impact",
+  "sounds": [
+   "grailwar:impact_1",
+   "grailwar:impact_2"
+  ]
+ },
+ "impact.big": {
+  "subtitle": "subtitles.grailwar.impact_big",
+  "sounds": [
+   "grailwar:impact/big"
+  ]
+ },
+ "chain": {
+  "subtitle": "subtitles.grailwar.chain",
+  "sounds": [
+   "grailwar:chain_1",
+   "grailwar:chain_2"
+  ]
+ },
+ "np.rupture": {
+  "subtitle": "subtitles.grailwar.rupture",
+  "sounds": [
+   "grailwar:np/rupture"
+  ]
+ },
+ "petrify": {
+  "subtitle": "subtitles.grailwar.petrify",
+  "sounds": [
+   "grailwar:petrify"
+  ]
+ },
+ "wings": {
+  "subtitle": "subtitles.grailwar.wings",
+  "sounds": [
+   "grailwar:wings"
+  ]
+ },
+ "dive": {
+  "subtitle": "subtitles.grailwar.dive",
+  "sounds": [
+   "grailwar:dive"
+  ]
+ },
+ "magic.cast": {
+  "subtitle": "subtitles.grailwar.magic_cast",
+  "sounds": [
+   "grailwar:magic/cast"
+  ]
+ },
+ "magic.bolt": {
+  "subtitle": "subtitles.grailwar.magic_bolt",
+  "sounds": [
+   "grailwar:magic/bolt_1",
+   "grailwar:magic/bolt_2"
+  ]
+ },
+ "magic.laser": {
+  "subtitle": "subtitles.grailwar.magic_laser",
+  "sounds": [
+   "grailwar:magic/laser"
+  ]
+ },
+ "magic.teleport": {
+  "subtitle": "subtitles.grailwar.teleport",
+  "sounds": [
+   "grailwar:magic/teleport"
+  ]
+ },
+ "magic.shatter": {
+  "subtitle": "subtitles.grailwar.shatter",
+  "sounds": [
+   "grailwar:magic/shatter"
+  ]
+ },
+ "rune": {
+  "subtitle": "subtitles.grailwar.rune",
+  "sounds": [
+   "grailwar:rune"
+  ]
+ },
+ "roar": {
+  "subtitle": "subtitles.grailwar.roar",
+  "sounds": [
+   "grailwar:roar"
+  ]
+ },
+ "slam": {
+  "subtitle": "subtitles.grailwar.slam",
+  "sounds": [
+   "grailwar:slam"
+  ]
+ },
+ "heartbeat": {
+  "subtitle": "subtitles.grailwar.heartbeat",
+  "sounds": [
+   "grailwar:heartbeat"
+  ]
+ },
+ "barrier": {
+  "subtitle": "subtitles.grailwar.barrier",
+  "sounds": [
+   "grailwar:barrier"
+  ]
+ },
+ "whoosh": {
+  "subtitle": "subtitles.grailwar.whoosh",
+  "sounds": [
+   "grailwar:whoosh_1",
+   "grailwar:whoosh_2"
+  ]
+ },
+ "thunder": {
+  "subtitle": "subtitles.grailwar.thunder",
+  "sounds": [
+   "grailwar:thunder"
+  ]
+ },
+ "music.lute": {
+  "subtitle": "subtitles.grailwar.lute",
+  "sounds": [
+   "grailwar:music/lute"
+  ]
+ },
+ "war.horn": {
+  "subtitle": "subtitles.grailwar.war_horn",
+  "sounds": [
+   "grailwar:war/horn"
+  ]
+ },
+ "gallop": {
+  "subtitle": "subtitles.grailwar.gallop",
+  "sounds": [
+   "grailwar:gallop"
+  ]
+ },
+ "earth.rise": {
+  "subtitle": "subtitles.grailwar.earth_rise",
+  "sounds": [
+   "grailwar:earth/rise_1",
+   "grailwar:earth/rise_2"
+  ]
+ }
+}

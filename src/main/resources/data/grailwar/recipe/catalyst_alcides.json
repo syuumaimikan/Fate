@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SBS",
+    "BOB",
+    "SBS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:spider_eye"
+    },
+    "B": {
+      "item": "minecraft:bow"
+    },
+    "O": {
+      "item": "grailwar:spirit_origin"
+    }
+  },
+  "result": {
+    "id": "grailwar:catalyst_alcides",
+    "count": 1
+  }
+}

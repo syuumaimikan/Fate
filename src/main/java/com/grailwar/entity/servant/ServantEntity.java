@@ -1,0 +1,1427 @@
+package com.grailwar.entity.servant;
+
+import com.grailwar.GWConfig;
+import com.grailwar.combat.NPClashSystem;
+import com.grailwar.core.ServantType;
+import com.grailwar.core.Stance;
+import com.grailwar.dialogue.ServantDialogueSystem;
+import com.grailwar.entity.ai.*;
+import com.grailwar.entity.misc.SpartoiEntity;
+import com.grailwar.master.MasterData;
+import com.grailwar.master.MasterManager;
+import com.grailwar.registry.GWAttachments;
+import com.grailwar.registry.GWDamage;
+import com.grailwar.registry.GWItems;
+import com.grailwar.registry.GWParticles;
+import com.grailwar.registry.GWSounds;
+import com.grailwar.util.FxUtil;
+import com.grailwar.vfx.Vfx;
+import com.grailwar.vfx.VfxKind;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animation.AnimationState;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.*;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+import javax.annotation.Nullable;
+import java.util.*;
+import java.util.UUID;
+
+/**
+ * Base class of every Heroic Spirit. Handles the contract with a Master, the action state machine
+ * (attacks/skills/Noble Phantasm synced to GeckoLib animations), the NP gauge and rogue boss behaviour.
+ */
+public abstract class ServantEntity extends PathfinderMob implements GeoEntity, OwnableEntity {
+    private static final EntityDataAccessor<Optional<UUID>> DATA_OWNER = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Float> DATA_NP = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_FLAGS = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_STANCE = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_LIVES = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.INT);
+
+    public static final int F_ROGUE = 1, F_CINEMATIC = 2, F_EMPOWERED = 4, F_HOVER = 8, F_UNVEILED = 16, F_REVEALED = 32,
+            F_MOUNTED = 64, F_UNLEASHED = 128, F_STEALTH = 256, F_FALSE = 512;
+
+    public static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+    public static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
+    public static final RawAnimation RUN = RawAnimation.begin().thenLoop("run");
+    public static final RawAnimation FLY = RawAnimation.begin().thenLoop("fly");
+
+    protected final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    protected final List<ServantAction> actions = new ArrayList<>();
+    protected final Object2IntMap<String> cooldowns = new Object2IntOpenHashMap<>();
+
+    @Nullable protected ServantAction current;
+    protected int actionTick;
+    @Nullable protected LivingEntity actionTarget;
+    protected Vec3 actionAim = Vec3.ZERO;
+    protected Vec3 actionOrigin = Vec3.ZERO;
+
+    /** Set by the master's order (or a Command Seal). */
+    public boolean npOrdered;
+    @Nullable public Vec3 npAimOverride;
+    protected int combatTicks = 1000;
+    private int snapshotTimer;
+    private int ownerCheck;
+    private int deathAnimTicks;
+    @Nullable private ServerBossEvent bossEvent;
+    private int empoweredTicks;
+    protected final ServantAction summonAction;
+    @Nullable private UUID npClashId;
+
+    protected ServantEntity(EntityType<? extends ServantEntity> type, Level level) {
+        super(type, level);
+        this.xpReward = 50;
+        ServantType st = servantType();
+        Objects.requireNonNull(getAttribute(Attributes.MAX_HEALTH)).setBaseValue(st.maxHealth);
+        Objects.requireNonNull(getAttribute(Attributes.ATTACK_DAMAGE)).setBaseValue(st.attack);
+        Objects.requireNonNull(getAttribute(Attributes.ARMOR)).setBaseValue(st.armor);
+        Objects.requireNonNull(getAttribute(Attributes.MOVEMENT_SPEED)).setBaseValue(st.speed);
+        setHealth(getMaxHealth());
+        setPersistenceRequired();
+        summonAction = act("summon", 50).rooted().freeFacing().cinematic();
+    }
+
+    /** Called right after a summoning ritual binds this servant. */
+    public void onContracted() {}
+
+    public void playSummonAnimation() {
+        startAction(summonAction, null);
+        ServantDialogueSystem.onSummon(this);
+        ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.SPAWN, null, Map.of());
+    }
+
+    /** Holy Grail wish: the servant gains a body of flesh. */
+    public void applyIncarnation() {
+        Objects.requireNonNull(getAttribute(Attributes.MAX_HEALTH)).setBaseValue(servantType().maxHealth * 1.5);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 150)
+                .add(Attributes.ATTACK_DAMAGE, 10)
+                .add(Attributes.ARMOR, 10)
+                .add(Attributes.ARMOR_TOUGHNESS, 6)
+                .add(Attributes.MOVEMENT_SPEED, 0.32)
+                .add(Attributes.FOLLOW_RANGE, 48)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.85)
+                .add(Attributes.STEP_HEIGHT, 1.1)
+                .add(Attributes.SAFE_FALL_DISTANCE, 24)
+                .add(Attributes.FALL_DAMAGE_MULTIPLIER, 0.2)
+                .add(Attributes.JUMP_STRENGTH, 0.6);
+    }
+
+    // =================================================================== abstract hooks
+    public abstract ServantType servantType();
+
+    /** Picks the next action against a target, or null to keep moving. NP is handled separately. */
+    @Nullable
+    protected abstract ServantAction chooseAction(LivingEntity target, double dist);
+
+    /** The Noble Phantasm action; aim point is in {@link #actionAim}. */
+    protected abstract ServantAction noblePhantasm(@Nullable LivingEntity target);
+
+    /** Whether the NP needs an entity target. */
+    protected boolean npNeedsTarget() {
+        return false;
+    }
+
+    public double preferredRange() {
+        return 2.4;
+    }
+
+    public boolean isRanged() {
+        return false;
+    }
+
+    /** Hook for passives (evasion, god hand, ...). Return the damage to actually apply. */
+    protected float modifyIncomingDamage(DamageSource src, float amount) {
+        return amount;
+    }
+
+    /** Called when lethal damage arrives. Return true to cancel death (health already set by implementation). */
+    protected boolean preventDeath(DamageSource src) {
+        return false;
+    }
+
+    protected float npManaCost() {
+        return 60;
+    }
+
+    // =================================================================== actions
+    protected ServantAction act(String name, int duration) {
+        ServantAction a = new ServantAction(name, duration);
+        actions.add(a);
+        return a;
+    }
+
+    /** Dev tooling (autotest): every action this servant knows, in registration order. */
+    public List<ServantAction> actionList() {
+        return java.util.Collections.unmodifiableList(actions);
+    }
+
+    /** Dev tooling (autotest): removes all goals so actions can be driven deterministically. */
+    public void devStripAi() {
+        goalSelector.removeAllGoals(g -> true);
+        targetSelector.removeAllGoals(g -> true);
+    }
+
+    public boolean ready(ServantAction a) {
+        return current == null && cooldowns.getInt(a.cooldownKey()) <= 0;
+    }
+
+    public boolean startAction(ServantAction a, @Nullable LivingEntity target) {
+        if (level().isClientSide) return false;
+        current = a;
+        actionTick = 0;
+        actionTarget = target;
+        actionOrigin = position();
+        actionAim = target != null ? target.position().add(0, target.getBbHeight() * 0.5, 0)
+                : (npAimOverride != null ? npAimOverride : position().add(getLookAngle().scale(20)));
+        if (a.cooldown() > 0) cooldowns.put(a.cooldownKey(), a.cooldown());
+        entityData.set(DATA_ACTION, actions.indexOf(a));
+        triggerAnim("action", a.name);
+        if (a.rooted) getNavigation().stop();
+        setFlag(F_CINEMATIC, a.cinematic);
+        if (a.noGravity) setNoGravity(true);
+
+        // Register NP with clash system if this is a cinematic NP action
+        if (a.cinematic && level() instanceof ServerLevel serverLevel) {
+            int npRank = NPClashSystem.getNPRank(servantType());
+            npClashId = NPClashSystem.registerNP(
+                    this, servantType(), npRank,
+                    position(), getLookAngle().normalize(), attackDamage(),
+                    a.duration, NPClashSystem.NPClashType.BEAM
+            );
+        }
+
+        // Trigger dialogue for NP activation
+        if (a.cinematic) {
+            ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.NP_ACTIVATE, target, Map.of());
+        } else if (a.name.startsWith("skill")) {
+            ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.SKILL_1_USE, target, Map.of());
+        } else if (a.name.startsWith("attack")) {
+            ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.ATTACK_COMBO_START, target, Map.of());
+        }
+
+        return true;
+    }
+
+    public void endAction() {
+        ServantAction a = current;
+        current = null;
+        entityData.set(DATA_ACTION, -1);
+        setFlag(F_CINEMATIC, false);
+        if (a != null) {
+            if (a.noGravity) setNoGravity(hoversNaturally());
+            if (a.cinematic) {
+                setFlag(F_UNLEASHED, false);
+                // Cancel NP from clash system
+                if (npClashId != null) {
+                    NPClashSystem.cancelNP(npClashId);
+                    npClashId = null;
+                }
+            }
+            a.onEnd.run();
+        }
+    }
+
+    protected boolean hoversNaturally() {
+        return false;
+    }
+
+    @Nullable
+    public ServantAction currentAction() {
+        return current;
+    }
+
+    public int actionTick() {
+        return actionTick;
+    }
+
+    private int clientActionIdx = -1;
+    private int clientActionTicks;
+
+    /** Client side: name of the action currently playing ("" when none). */
+    public String clientActionName() {
+        int idx = syncedAction();
+        return idx >= 0 && idx < actions.size() ? actions.get(idx).name : "";
+    }
+
+    /** Client side: ticks since the current action started. */
+    public int clientActionTicks() {
+        return clientActionTicks;
+    }
+
+    /** Client side: action index currently playing (-1 none). */
+    public int syncedAction() {
+        return entityData.get(DATA_ACTION);
+    }
+
+    private void tickAction() {
+        ServantAction a = current;
+        if (a == null) return;
+        if (actionTarget != null && actionTarget.isAlive()) {
+            actionAim = actionTarget.position().add(0, actionTarget.getBbHeight() * 0.5, 0);
+        }
+        if (a.rooted) getNavigation().stop();
+        if (a.faceTarget) faceToward(actionAim);
+        try {
+            a.tick.run(actionTick, actionTarget);
+        } catch (NullPointerException ex) {
+            // a move ordered by hand can lack a target the AI would always have supplied: end it rather than the world
+            if (actionTarget != null) throw ex;
+            org.slf4j.LoggerFactory.getLogger("grailwar").warn("[GrailWar] {} '{}' needs a target; ended early", servantType().id, a.name);
+            endAction();
+            return;
+        }
+        actionTick++;
+        if (current == a && actionTick >= a.duration) endAction();
+    }
+
+    /** Called by the combat goal. */
+    @Nullable
+    public ServantAction selectAction(LivingEntity target, double dist) {
+        if (current != null) return null;
+        if (wantsNoblePhantasm(target)) {
+            ServantAction np = prepareNoblePhantasm(target);
+            if (np != null) return np;
+        }
+        return chooseAction(target, dist);
+    }
+
+    protected boolean wantsNoblePhantasm(@Nullable LivingEntity target) {
+        if (getNp() < 100) return false;
+        if (cooldowns.getInt("np") > 0) return false;
+        if (isRogue()) return target != null && (getHealth() < getMaxHealth() * 0.75f || random.nextInt(200) == 0);
+        return npOrdered;
+    }
+
+    /** Pays the cost and returns the NP action, or null if it cannot be released. */
+    @Nullable
+    public ServantAction prepareNoblePhantasm(@Nullable LivingEntity target) {
+        if (npNeedsTarget() && target == null) {
+            tellOwner(Component.translatable("grailwar.msg.np_no_target"));
+            npOrdered = false;
+            return null;
+        }
+        if (isContracted()) {
+            ServerPlayer owner = getOwnerPlayer();
+            if (owner == null) return null;
+            MasterData md = owner.getData(GWAttachments.MASTER);
+            boolean free = hasFlag(F_UNLEASHED);
+            if (!free && !owner.isCreative() && !md.consumeMana(npManaCost())) {
+                tellOwner(Component.translatable("grailwar.msg.np_no_mana", (int) npManaCost()));
+                npOrdered = false;
+                return null;
+            }
+        }
+        npOrdered = false;
+        setNp(0);
+        cooldowns.put("np", 60);
+        return noblePhantasm(target);
+    }
+
+    /** Immediately starts the NP (used by master order with no current target). */
+    public boolean releaseNoblePhantasmNow(@Nullable LivingEntity target) {
+        if (current != null && current.cinematic) return false;
+        if (current != null) endAction();
+        ServantAction np = prepareNoblePhantasm(target);
+        if (np == null) return false;
+        return startAction(np, target);
+    }
+
+
+    // =================================================================== direct control: Master orders and possession
+    /** One of the servant's active skills as its Master sees it: the move, and its grimoire entry (1-based). */
+    public record SkillSlot(ServantAction action, int lang) {}
+
+    /** What became of an order. */
+    public enum Order { STARTED, QUEUED, COOLDOWN, NO_TARGET, NONE, BUSY }
+
+    private static final int BUFFER_BASIC = -2;
+    @Nullable private List<SkillSlot> skillSlots;
+    private int playerCombo = -1, playerComboTimer;
+    private int bufferedSlot = -1, bufferedTicks;
+    @Nullable private LivingEntity bufferedTarget;
+    @Nullable private Vec3 bufferedAim;
+    private int dashCooldown, dashIFrames;
+
+    /** Active skills in grimoire order. Servants whose moves don't line up with skill1..3 override this. */
+    protected List<SkillSlot> buildSkillSlots() {
+        List<SkillSlot> out = new ArrayList<>();
+        for (int i = 1; i <= 3; i++) {
+            ServantAction a = action("skill" + i);
+            if (a != null) out.add(new SkillSlot(a, i));
+        }
+        return out;
+    }
+
+    public List<SkillSlot> skillSlots() {
+        if (skillSlots == null) skillSlots = List.copyOf(buildSkillSlots());
+        return skillSlots;
+    }
+
+    @Nullable
+    protected ServantAction action(String name) {
+        for (ServantAction a : actions) if (a.name.equals(name)) return a;
+        return null;
+    }
+
+    /** The basic attack chain (attack1, attack2, attack3), as far as this servant has one. */
+    protected List<ServantAction> basicAttacks() {
+        List<ServantAction> out = new ArrayList<>();
+        for (int i = 1; i <= 3; i++) {
+            ServantAction a = action("attack" + i);
+            if (a != null) out.add(a);
+        }
+        return out;
+    }
+
+    public int cooldownLeft(ServantAction a) {
+        return a.cooldown() > 0 ? cooldowns.getInt(a.cooldownKey()) : 0;
+    }
+
+    /** Orders skill {@code slot} now, or as soon as the current move ends. */
+    public Order orderSkill(int slot, @Nullable LivingEntity target, @Nullable Vec3 aim) {
+        List<SkillSlot> list = skillSlots();
+        if (slot < 0 || slot >= list.size()) return Order.NONE;
+        ServantAction a = list.get(slot).action();
+        if (cooldownLeft(a) > 0) return Order.COOLDOWN;
+        if (a.needsTarget && target == null) return Order.NO_TARGET;
+        if (current != null) {
+            if (current.cinematic) return Order.BUSY;
+            buffer(slot, target, aim, isPossessed() ? 10 : 40);
+            return Order.QUEUED;
+        }
+        beginOrdered(a, target, aim);
+        return Order.STARTED;
+    }
+
+    /** The possessing Master's basic attack: each press inside the combo window strikes with the next move of the chain. */
+    public void possessedAttack(@Nullable LivingEntity target, @Nullable Vec3 aim) {
+        List<ServantAction> chain = basicAttacks();
+        if (chain.isEmpty()) return;
+        int idx = playerComboTimer > 0 ? (playerCombo + 1) % chain.size() : 0;
+        ServantAction a = chain.get(idx);
+        if (current != null || cooldownLeft(a) > 0) {
+            if (current == null || !current.cinematic) buffer(BUFFER_BASIC, target, aim, 8);
+            return;
+        }
+        playerCombo = idx;
+        playerComboTimer = a.duration + 14;
+        beginOrdered(a, target, aim);
+    }
+
+    private void beginOrdered(ServantAction a, @Nullable LivingEntity target, @Nullable Vec3 aim) {
+        if (target != null && target != getTarget() && isHostileTo(target)) setTarget(target);
+        startAction(a, target);
+        if (target == null && aim != null) actionAim = aim;
+        markCombat();
+    }
+
+    private void buffer(int slot, @Nullable LivingEntity target, @Nullable Vec3 aim, int ticks) {
+        bufferedSlot = slot;
+        bufferedTarget = target;
+        bufferedAim = aim;
+        bufferedTicks = ticks;
+    }
+
+    /** A quick evasive step in the held movement direction (backwards when none), briefly untouchable. */
+    public void possessedDash() {
+        Player rider = possessor();
+        if (rider == null || dashCooldown > 0 || current != null) return;
+        float yaw = rider.getYRot() * Mth.DEG_TO_RAD;
+        double ix = rider.xxa, iz = rider.zza;
+        if (ix * ix + iz * iz < 0.01) iz = -1;
+        double sin = Mth.sin(yaw), cos = Mth.cos(yaw);
+        Vec3 dir = new Vec3(ix * cos - iz * sin, 0, iz * cos + ix * sin).normalize();
+        // kept on the ground: ground friction stops it after ~3.5 blocks, airborne it would sail on
+        setDeltaMovement(dir.x * 1.6, Math.min(0, getDeltaMovement().y), dir.z * 1.6);
+        hurtMarked = true;
+        dashCooldown = 16;
+        dashIFrames = 7;
+        int c = servantType().color;
+        Vfx.of(VfxKind.SPIRAL, position().add(0, 1, 0)).dir(dir).a(0.35f).b(3).color(c).life(10).variant(Vfx.P_GLOW).send(level());
+        Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.1, 0)).a(1.6f).b(0).color(c).life(8).send(level());
+        FxUtil.particle(level(), GWParticles.WIND.get().opt(0xFFE8F0FF, 0.7f, 8, 0, 0.82f, com.grailwar.particle.FxOptions.GLOWY | com.grailwar.particle.FxOptions.SPIN),
+                getX(), getY() + 0.8, getZ(), 6, 0.3, 0.5, 0.3, 0.04);
+        sound(GWSounds.WHOOSH, 0.9f, 1.3f);
+    }
+
+    public void possessedJump() {
+        if (isPossessed() && current == null) getJumpControl().jump();
+    }
+
+    public int dashCooldown() {
+        return dashCooldown;
+    }
+
+    private void tickDirectControl() {
+        if (playerComboTimer > 0) playerComboTimer--;
+        if (dashCooldown > 0) dashCooldown--;
+        if (dashIFrames > 0) dashIFrames--;
+        if (bufferedTicks > 0) {
+            bufferedTicks--;
+            if (current == null) {
+                int slot = bufferedSlot;
+                LivingEntity t = bufferedTarget != null && bufferedTarget.isAlive() ? bufferedTarget : null;
+                Vec3 aim = bufferedAim;
+                bufferedTicks = 0;
+                if (slot == BUFFER_BASIC) possessedAttack(t, aim);
+                else orderSkill(slot, t, aim);
+            }
+        }
+        if (isPossessed()) {
+            getNavigation().stop();
+            combatTicks = Math.min(combatTicks, 150);
+        }
+    }
+
+    /** Client sync for the Master's skill bar: remaining and full cooldown of every active skill. */
+    public void writeSkillSync(CompoundTag t) {
+        List<SkillSlot> list = skillSlots();
+        int[] cd = new int[list.size()], max = new int[list.size()], lang = new int[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            ServantAction a = list.get(i).action();
+            cd[i] = cooldownLeft(a);
+            max[i] = Math.max(1, a.cooldown());
+            lang[i] = list.get(i).lang();
+        }
+        t.putIntArray("skCd", cd);
+        t.putIntArray("skMax", max);
+        t.putIntArray("skLang", lang);
+        t.putInt("dashCd", dashCooldown);
+        List<ServantAction> chain = basicAttacks();
+        t.putInt("combo", playerComboTimer > 0 ? playerCombo + 1 : 0);
+        t.putInt("comboLen", chain.size());
+    }
+
+    // ---- possession: the Master rides inside the servant and drives it
+
+    @Nullable
+    public Player possessor() {
+        return getFirstPassenger() instanceof Player p && p.getUUID().equals(getOwnerUUID()) ? p : null;
+    }
+
+    public boolean isPossessed() {
+        return possessor() != null;
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity e) {
+        return getPassengers().isEmpty() && e instanceof Player p && p.getUUID().equals(getOwnerUUID());
+    }
+
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions dims, float scale) {
+        // The Master's eye (and so the third-person camera's pivot) floats a little above the servant's head, so the
+        // body sits below the crosshair instead of covering it; under a low ceiling it drops to just inside the crown.
+        // Players ride 0.6 above their feet and see from 1.62, hence the 1.02.
+        double h = dims.height();
+        boolean headroom = level().noCollision(this, new AABB(getX() - 0.2, getY() + h, getZ() - 0.2, getX() + 0.2, getY() + h + 0.75, getZ() + 0.2));
+        return new Vec3(0, Math.max(0, h + (headroom ? 0.45 : -0.15) - 1.02), 0);
+    }
+
+    @Override
+    public boolean showVehicleHealth() {
+        return false;
+    }
+
+    /** Stepping out leaves the Master a little behind the servant (then to either side), not inside its body. */
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        Vec3 f = forward();
+        Vec3 r = new Vec3(-f.z, 0, f.x);
+        double back = getBbWidth() * 0.5 + 1.3;
+        for (Vec3 off : new Vec3[]{f.scale(-back), r.scale(back), r.scale(-back), f.scale(back)}) {
+            Vec3 at = position().add(off);
+            Vec3 safe = net.minecraft.world.entity.vehicle.DismountHelper.findSafeDismountLocation(passenger.getType(), level(),
+                    BlockPos.containing(at), true);
+            if (safe != null) return safe;
+        }
+        return super.getDismountLocationForPassenger(passenger);
+    }
+
+    /** A possessed servant does not walk through portals: the Master would arrive without a body. */
+    @Override
+    public boolean canChangeDimensions(Level from, Level to) {
+        return !isPossessed() && super.canChangeDimensions(from, to);
+    }
+
+    @Override
+    protected void removePassenger(Entity passenger) {
+        boolean wasMaster = passenger instanceof Player p && p.getUUID().equals(getOwnerUUID());
+        super.removePassenger(passenger);
+        if (wasMaster && !level().isClientSide) {
+            bufferedTicks = 0;
+            if (isAlive()) {
+                Vfx.of(VfxKind.SPIRAL, position().add(0, 1.2, 0)).dir(new Vec3(0, 1, 0)).a(0.6f).b(2).color(servantType().color).life(14).variant(Vfx.P_GLOW).send(level());
+                Vfx.burst(level(), position().add(0, 1.2, 0), Vfx.P_GLOW, 24, 0.2f, 0.25f, servantType().color, 18);
+                sound(GWSounds.DEMATERIALIZE, 0.6f, 1.6f);
+                if (passenger instanceof ServerPlayer sp) sp.displayClientMessage(Component.translatable("grailwar.msg.unpossess", getDisplayName()), true);
+            }
+        }
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        Player rider = !level().isClientSide && isAlive() ? possessor() : null;
+        if (rider == null) {
+            super.travel(input);
+            return;
+        }
+        if (current == null) {
+            float yaw = rider.getYRot();
+            setYRot(yaw);
+            setYHeadRot(yaw);
+            setXRot(rider.getXRot() * 0.5f);
+            // full input (unlike the AI's speed-scaled input): ~6.5 blocks/s at the base 0.32, a touch over a sprinting player
+            setSpeed((float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.65));
+            super.travel(new Vec3(rider.xxa, 0, rider.zza));
+        } else {
+            super.travel(Vec3.ZERO);
+        }
+    }
+
+    // =================================================================== geckolib
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "movement", 4, this::movementPredicate));
+        AnimationController<ServantEntity> action = new AnimationController<>(this, "action", 2, s -> PlayState.STOP);
+        for (ServantAction a : actions) action.triggerableAnim(a.name, RawAnimation.begin().thenPlay(a.name));
+        controllers.add(action);
+        registerExtraControllers(controllers);
+    }
+
+    protected void registerExtraControllers(AnimatableManager.ControllerRegistrar controllers) {}
+
+    protected PlayState movementPredicate(AnimationState<ServantEntity> state) {
+        if (hasFlag(F_HOVER) && !onGround()) return state.setAndContinue(FLY);
+        if (state.isMoving()) {
+            return state.setAndContinue(state.getLimbSwingAmount() > 0.55f ? RUN : WALK);
+        }
+        return state.setAndContinue(IDLE);
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+
+    // =================================================================== synced data
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(DATA_OWNER, Optional.empty());
+        b.define(DATA_NP, 0f);
+        b.define(DATA_FLAGS, 0);
+        b.define(DATA_STANCE, 0);
+        b.define(DATA_LIVES, 0);
+        b.define(DATA_ACTION, -1);
+    }
+
+    @Nullable
+    @Override
+    public UUID getOwnerUUID() {
+        return entityData.get(DATA_OWNER).orElse(null);
+    }
+
+    public void setOwnerUUID(@Nullable UUID uuid) {
+        entityData.set(DATA_OWNER, Optional.ofNullable(uuid));
+        if (uuid != null) setFlag(F_ROGUE, false);
+    }
+
+    @Nullable
+    public ServerPlayer getOwnerPlayer() {
+        UUID u = getOwnerUUID();
+        if (u == null || !(level() instanceof ServerLevel sl)) return null;
+        return sl.getServer().getPlayerList().getPlayer(u);
+    }
+
+    public boolean isContracted() {
+        return getOwnerUUID() != null;
+    }
+
+    public boolean isRogue() {
+        return hasFlag(F_ROGUE);
+    }
+
+    public void setRogue(boolean rogue) {
+        setFlag(F_ROGUE, rogue);
+        if (rogue) {
+            Objects.requireNonNull(getAttribute(Attributes.MAX_HEALTH)).setBaseValue(servantType().maxHealth * GWConfig.ROGUE_HEALTH_MULTIPLIER.get());
+            setHealth(getMaxHealth());
+            onBecomeRogue();
+        }
+    }
+
+    protected void onBecomeRogue() {}
+
+    /** Bound by a False contract (Counterfeit Grail Shard) or roaming as a False Servant: counterfeit light, real blades. */
+    public boolean isFalseServant() {
+        return hasFlag(F_FALSE);
+    }
+
+    public void setFalseServant(boolean on) {
+        setFlag(F_FALSE, on);
+    }
+
+    public boolean hasFlag(int f) {
+        return (entityData.get(DATA_FLAGS) & f) != 0;
+    }
+
+    public void setFlag(int f, boolean on) {
+        int v = entityData.get(DATA_FLAGS);
+        entityData.set(DATA_FLAGS, on ? (v | f) : (v & ~f));
+    }
+
+    public float getNp() {
+        return entityData.get(DATA_NP);
+    }
+
+    public void setNp(float np) {
+        entityData.set(DATA_NP, Mth.clamp(np, 0, 100));
+    }
+
+    public void addNp(float amount) {
+        float boost = isContracted() ? 1f + bondLevel() * 0.05f : 1.2f;
+        setNp(getNp() + amount * boost);
+    }
+
+    public Stance stance() {
+        return Stance.byId(entityData.get(DATA_STANCE));
+    }
+
+    public void setStance(Stance s) {
+        entityData.set(DATA_STANCE, s.ordinal());
+    }
+
+    public int lives() {
+        return entityData.get(DATA_LIVES);
+    }
+
+    public void setLives(int l) {
+        entityData.set(DATA_LIVES, l);
+    }
+
+    public boolean isCinematic() {
+        return hasFlag(F_CINEMATIC);
+    }
+
+    protected int bondLevel() {
+        ServerPlayer p = getOwnerPlayer();
+        return p == null ? 0 : p.getData(GWAttachments.MASTER).bondLevel();
+    }
+
+    // =================================================================== goals
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new ServantActionGoal(this));
+        goalSelector.addGoal(2, new ServantCombatGoal(this));
+        goalSelector.addGoal(3, new FollowMasterGoal(this));
+        goalSelector.addGoal(6, new RogueStrollGoal(this));
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 12f));
+        goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new ServantTargetGoals.DefendMaster(this));
+        targetSelector.addGoal(2, new ServantTargetGoals.AssistMaster(this));
+        targetSelector.addGoal(3, new ServantTargetGoals.Retaliate(this));
+        targetSelector.addGoal(4, new ServantTargetGoals.HuntHostiles(this));
+        targetSelector.addGoal(5, new ServantTargetGoals.RogueHunt(this));
+    }
+
+    // =================================================================== ticking
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            int idx = syncedAction();
+            if (idx != clientActionIdx) {
+                clientActionIdx = idx;
+                clientActionTicks = 0;
+            } else {
+                clientActionTicks++;
+            }
+            clientTick();
+            return;
+        }
+        if (isContracted() && !validateContract()) return;
+        cooldowns.object2IntEntrySet().forEach(e -> {
+            if (e.getIntValue() > 0) e.setValue(e.getIntValue() - 1);
+        });
+        tickAction();
+        tickDirectControl();
+        combatTicks++;
+        if (getTarget() != null && combatTicks < 100 && tickCount % 20 == 0) addNp(0.6f);
+        if (combatTicks > 200 && tickCount % 40 == 0 && getHealth() < getMaxHealth() && !hasEffect(com.grailwar.registry.GWEffects.THORN_CURSE)) {
+            heal(getMaxHealth() * 0.01f);
+        }
+        if (empoweredTicks > 0 && --empoweredTicks == 0) setFlag(F_EMPOWERED, false);
+        if (hasFlag(F_EMPOWERED) && tickCount % 3 == 0) {
+            FxUtil.particle(level(), GWParticles.SPARK.get().opt(0xFFFF2040, 0.18f, 12, -0.02f, 0.9f, com.grailwar.particle.FxOptions.GLOWY),
+                    getRandomX(0.6), getRandomY(), getRandomZ(0.6), 1, 0.05, 0.08, 0.05, 0.02);
+        }
+        if (bossEvent != null) bossEvent.setProgress(getHealth() / getMaxHealth());
+
+        // Dialogue triggers for health thresholds
+        if (tickCount % 60 == 0) {
+            float healthRatio = getHealth() / getMaxHealth();
+            if (healthRatio < 0.1f) {
+                ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.NEAR_DEATH, getTarget(), Map.of());
+            } else if (healthRatio < 0.3f) {
+                ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.LOW_HEALTH, getTarget(), Map.of());
+            }
+        }
+
+        if (hasFlag(F_FALSE) && tickCount % 6 == 0) {
+            // the counterfeit grail's light flickers off a False Servant like flakes of gilt
+            FxUtil.particle(level(), GWParticles.SPARK.get().opt(random.nextBoolean() ? 0xFFE0A030 : 0xFFE02838, 0.12f, 18, 0.01f, 0.92f,
+                    com.grailwar.particle.FxOptions.GLOWY), getRandomX(0.7), getRandomY(), getRandomZ(0.7), 1, 0.05, 0.1, 0.05, 0.01);
+        }
+        serverTick();
+    }
+
+    /** Ensures this entity is the master's current servant; discards stale copies. */
+    private boolean validateContract() {
+        if (++ownerCheck >= 10 || tickCount < 3) {
+            ownerCheck = 0;
+            ServerPlayer owner = getOwnerPlayer();
+            if (owner == null || owner.level() != level()) {
+                discard();
+                return false;
+            }
+            MasterData md = owner.getData(GWAttachments.MASTER);
+            if (!getUUID().equals(md.servantUuid()) || md.isSpirit()) {
+                discard();
+                return false;
+            }
+            if (md.stance() != stance()) setStance(md.stance());
+        }
+        if (++snapshotTimer >= 40) writeSnapshot();
+        return true;
+    }
+
+    public void writeSnapshot() {
+        snapshotTimer = 0;
+        ServerPlayer owner = getOwnerPlayer();
+        if (owner == null) return;
+        owner.getData(GWAttachments.MASTER).setSnapshot(saveSnapshot());
+    }
+
+    public CompoundTag saveSnapshot() {
+        CompoundTag tag = new CompoundTag();
+        saveWithoutId(tag);
+        tag.remove("Pos");
+        tag.remove("Motion");
+        tag.remove("UUID");
+        tag.remove("Brain");
+        return tag;
+    }
+
+    protected void serverTick() {
+        // Tick NP clash system
+        if (level() instanceof ServerLevel serverLevel) {
+            NPClashSystem.tick(serverLevel);
+        }
+    }
+
+    protected void clientTick() {}
+
+    public void empower(int ticks) {
+        empoweredTicks = ticks;
+        setFlag(F_EMPOWERED, true);
+        addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, ticks, 1, false, false));
+        addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 1, false, false));
+        addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, 1, false, false));
+        addEffect(new MobEffectInstance(MobEffects.REGENERATION, ticks, 1, false, false));
+    }
+
+    // =================================================================== combat helpers
+    public void markCombat() {
+        combatTicks = 0;
+    }
+
+    public float attackDamage() {
+        float base = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
+        if (isContracted()) base *= 1f + bondLevel() * 0.03f;
+        if (hasFlag(F_UNLEASHED)) base *= 1.5f;
+        if (hasFlag(F_FALSE)) base *= 1.12f;
+        return base;
+    }
+
+    public DamageSource meleeSource() {
+        return GWDamage.source(level(), GWDamage.SERVANT, this, this);
+    }
+
+    public DamageSource npSource() {
+        return GWDamage.source(level(), GWDamage.NOBLE_PHANTASM, this, this);
+    }
+
+    public DamageSource magicSource(@Nullable Entity direct) {
+        return GWDamage.source(level(), GWDamage.MAGECRAFT, direct == null ? this : direct, this);
+    }
+
+    /** Deals damage with knockback away from {@code from}. */
+    public boolean strike(LivingEntity t, float dmg, DamageSource src, double knock, boolean pierceIFrames) {
+        if (!isHostileTo(t)) return false;
+        if (pierceIFrames) t.invulnerableTime = 0;
+        float d = dmg;
+        if (t instanceof Player) d *= GWConfig.SERVANT_DAMAGE_VS_PLAYERS.get().floatValue();
+        boolean ok = t.hurt(src, d);
+        if (ok) {
+            if (knock > 0) {
+                Vec3 away = t.position().subtract(position());
+                t.knockback(knock, -away.x, -away.z);
+                t.hurtMarked = true;
+            }
+            addNp(2.2f);
+            markCombat();
+            ServerPlayer owner = getOwnerPlayer();
+            if (owner != null) owner.getData(GWAttachments.MASTER).addBond(1);
+
+            // Cinematic effects on hit
+            if (level() instanceof ServerLevel serverLevel) {
+                // Critical hit chance
+                if (random.nextFloat() < 0.1f + bondLevel() * 0.02f) {
+                    triggerCriticalHit(t, serverLevel);
+                }
+                // Hit flash
+                Vfx.flash(serverLevel, t.position().add(0, t.getBbHeight() * 0.5, 0), 0.8f, 64, 0xFFFFFFFF, 10);
+            }
+        }
+        return ok;
+    }
+
+    /** Triggers a critical hit cinematic effect. */
+    protected void triggerCriticalHit(LivingEntity target, ServerLevel level) {
+        Vfx.of(VfxKind.SHOCKWAVE, target.position().add(0, 0.2, 0)).a(8).b(1).color(0xFFFFD700).life(15).variant(1).send(level);
+        Vfx.flash(level, target.position().add(0, target.getBbHeight() * 0.5, 0), 1.2f, 128, 0xFFFFD700, 20);
+        Vfx.shake(level, target.position(), 1.0f, 64, 15);
+        level.playSound(null, target.blockPosition(), GWSounds.CRITICAL_HIT.get(), SoundSource.HOSTILE, 1.5f, 1.3f);
+        ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.CRITICAL_HIT, target, Map.of());
+    }
+
+    /** Called when this servant dodges an attack. */
+    public void onDodge(DamageSource src) {
+        if (level() instanceof ServerLevel serverLevel) {
+            Vfx.of(VfxKind.SPIRAL, position().add(0, 1, 0)).dir(new Vec3(0, 1, 0)).a(0.5f).b(3).color(servantType().color).life(12).variant(Vfx.P_GLOW).send(serverLevel);
+            Vfx.flash(serverLevel, position().add(0, 1, 0), 0.8f, 64, servantType().color, 15);
+            sound(GWSounds.WHOOSH, 0.8f, 1.5f);
+            ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.DODGE_ATTACK, getTarget(), Map.of());
+        }
+    }
+
+    /** Called when this servant blocks an attack. */
+    public void onBlock(DamageSource src, float damageBlocked) {
+        if (level() instanceof ServerLevel serverLevel) {
+            Vfx.of(VfxKind.SHIELD, position().add(0, 1, 0)).a(2f).b(8).color(0xFFFFFFFF).life(15).send(serverLevel);
+            Vfx.flash(serverLevel, position().add(0, 1, 0), 1.0f, 64, 0xFFFFFFFF, 15);
+            sound(GWSounds.SHIELD, 1.0f, 1.2f);
+            ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.BLOCK_ATTACK, getTarget(), Map.of());
+        }
+    }
+
+    public boolean isHostileTo(Entity e) {
+        if (!(e instanceof LivingEntity le) || e == this || !e.isAlive() || e.isSpectator()) return false;
+        if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
+        if (e instanceof ArmorStand) return false;
+        if (isRogue()) {
+            if (e instanceof ServantEntity s && s.isRogue()) return false;
+            if (e instanceof SpartoiEntity sp && sp.getSummoner() == this) return false;
+            if (e instanceof Player) return true;
+            if (e instanceof ServantEntity) return true;
+            if (e == getTarget()) return true;
+            if (e instanceof Mob m && m.getTarget() == this) return true;
+            return e instanceof OwnableEntity o && o.getOwnerUUID() != null;
+        }
+        UUID owner = getOwnerUUID();
+        if (owner != null) {
+            if (e.getUUID().equals(owner)) return false;
+            if (e instanceof OwnableEntity o && owner.equals(o.getOwnerUUID())) return false;
+            if (e instanceof SpartoiEntity sp && sp.getSummoner() != null && owner.equals(sp.getSummoner().getOwnerUUID())) return false;
+            Player op = level().getPlayerByUUID(owner);
+            if (op != null && e.isAlliedTo(op)) return false;
+            if (e instanceof Player && !(e == getTarget())) return false;
+        }
+        if (e == getTarget()) return true;
+        if (e instanceof Mob m && (m.getTarget() == this || (owner != null && m.getTarget() != null && owner.equals(m.getTarget().getUUID())))) return true;
+        if (e instanceof ServantEntity s) return s.isRogue() || s.getTarget() == this;
+        return le instanceof Enemy;
+    }
+
+    public List<LivingEntity> enemiesNear(Vec3 c, double r) {
+        AABB box = new AABB(c, c).inflate(r);
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, box, this::isHostileTo)) {
+            if (e.getBoundingBox().getCenter().distanceToSqr(c) <= (r + e.getBbWidth()) * (r + e.getBbWidth())) out.add(e);
+        }
+        return out;
+    }
+
+    public List<LivingEntity> alliesNear(Vec3 c, double r) {
+        AABB box = new AABB(c, c).inflate(r);
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, box, e -> !isHostileTo(e) && e != this)) {
+            if (e.getBoundingBox().getCenter().distanceToSqr(c) <= (r + e.getBbWidth()) * (r + e.getBbWidth())) out.add(e);
+        }
+        return out;
+    }
+
+    /** Enemies inside a horizontal cone in front of the servant. */
+    public List<LivingEntity> enemiesInArc(double range, double halfAngleDeg, double height) {
+        Vec3 look = Vec3.directionFromRotation(0, getYRot());
+        Vec3 c = position();
+        List<LivingEntity> out = new ArrayList<>();
+        double cos = Math.cos(Math.toRadians(halfAngleDeg));
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range + 1, height, range + 1), this::isHostileTo)) {
+            Vec3 to = e.position().subtract(c);
+            Vec3 flat = new Vec3(to.x, 0, to.z);
+            double dist = flat.length() - e.getBbWidth() * 0.5;
+            if (dist > range) continue;
+            if (dist < 1.0 || flat.normalize().dot(look) >= cos) out.add(e);
+        }
+        return out;
+    }
+
+    /** Enemies within {@code r} of the segment a-b. */
+    public List<LivingEntity> enemiesInCapsule(Vec3 a, Vec3 b, double r) {
+        AABB box = new AABB(a, b).inflate(r + 1);
+        List<LivingEntity> out = new ArrayList<>();
+        Vec3 ab = b.subtract(a);
+        double len2 = ab.lengthSqr();
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, box, this::isHostileTo)) {
+            Vec3 p = e.getBoundingBox().getCenter();
+            double t = len2 == 0 ? 0 : Mth.clamp(p.subtract(a).dot(ab) / len2, 0, 1);
+            Vec3 closest = a.add(ab.scale(t));
+            double rr = r + e.getBbWidth() * 0.5 + e.getBbHeight() * 0.25;
+            if (closest.distanceToSqr(p) <= rr * rr) out.add(e);
+        }
+        return out;
+    }
+
+    public void faceToward(Vec3 p) {
+        double dx = p.x - getX(), dz = p.z - getZ();
+        if (dx * dx + dz * dz < 1.0e-4) return;
+        float yaw = (float) (Mth.atan2(dz, dx) * (180F / Math.PI)) - 90f;
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+        yRotO = yaw;
+        yBodyRotO = yaw;
+        yHeadRotO = yaw;
+    }
+
+    public Vec3 forward() {
+        return Vec3.directionFromRotation(0, getYRot());
+    }
+
+    /** Horizontal offset helper in servant-local space (right, up, forward). */
+    public Vec3 local(double right, double up, double fwd) {
+        Vec3 f = forward();
+        Vec3 r = new Vec3(-f.z, 0, f.x);
+        return position().add(r.scale(right)).add(0, up, 0).add(f.scale(fwd));
+    }
+
+    public Vec3 aim() {
+        return actionAim;
+    }
+
+    /** World direction from servant-local components (right, up, forward). */
+    public Vec3 dirLocal(double right, double up, double fwd) {
+        Vec3 f = forward();
+        Vec3 r = new Vec3(-f.z, 0, f.x);
+        return r.scale(right).add(0, up, 0).add(f.scale(fwd)).normalize();
+    }
+
+    /** Direction towards the current aim point (3D). */
+    public Vec3 aimDir() {
+        Vec3 d = actionAim.subtract(position().add(0, getBbHeight() * 0.6, 0));
+        return d.lengthSqr() < 1e-4 ? forward() : d.normalize();
+    }
+
+    /**
+     * A melee swing: draws a crescent from local direction {@code s} sweeping toward {@code m} and damages
+     * enemies in a cone. Returns the entities hit.
+     */
+    public List<LivingEntity> swing(double range, double halfAngle, float dmgMul, double knock, Vec3 s, Vec3 m, float arc,
+                                    float yOff, int color, int core) {
+        Vec3 c = position().add(0, yOff, 0);
+        com.grailwar.vfx.VfxMath.slash(c, dirLocal(s.x, s.y, s.z), dirLocal(m.x, m.y, m.z), arc, (float) range * 0.9f, color, core, 9).send(level());
+        List<LivingEntity> hits = enemiesInArc(range, halfAngle, 2.5);
+        for (LivingEntity e : hits) {
+            if (strike(e, attackDamage() * dmgMul, meleeSource(), knock, false)) hitSpark(e, color);
+        }
+        return hits;
+    }
+
+    public void hitSpark(LivingEntity e, int color) {
+        Vec3 p = e.position().add(0, e.getBbHeight() * 0.6, 0);
+        Vfx.burst(level(), p, Vfx.P_SPARK, 10, 0.35f, 0.16f, color, 8);
+        Vfx.flare(level(), p, 1.2f, color, 4);
+        level().playSound(null, p.x, p.y, p.z, GWSounds.CLANG.get(), SoundSource.HOSTILE, 0.5f, 0.9f + random.nextFloat() * 0.3f);
+    }
+
+    /** Ground slam VFX + damage. */
+    public List<LivingEntity> slam(Vec3 center, double radius, float dmgMul, double knock, int color, float shake) {
+        Vfx.of(VfxKind.SHOCKWAVE, center.add(0, 0.15, 0)).a((float) radius * 1.6f).b(1f).color(color).life(16).variant(1).send(level());
+        Vfx.of(VfxKind.GROUND_CRACK, center.add(0, 0.05, 0)).a((float) radius).color(color).life(60).send(level());
+        Vfx.burst(level(), center.add(0, 0.3, 0), Vfx.P_SMOKE, 24, 0.25f, 0.9f, 0xFF8A8070, 30);
+        Vfx.shake(level(), center, shake, (float) radius * 5, 12);
+        List<LivingEntity> hits = enemiesNear(center, radius);
+        for (LivingEntity e : hits) {
+            if (strike(e, attackDamage() * dmgMul, meleeSource(), knock, false)) {
+                e.setDeltaMovement(e.getDeltaMovement().add(0, 0.35 * knock, 0));
+                hitSpark(e, color);
+            }
+        }
+        return hits;
+    }
+
+    /** Breaks soft blocks around a point (only when the config and mobGriefing allow it). */
+    public void carve(Vec3 c, double radius, int maxBlocks) {
+        if (!GWConfig.NP_BLOCK_DAMAGE.get() || !(level() instanceof ServerLevel sl)) return;
+        if (!sl.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return;
+        int r = (int) Math.ceil(radius);
+        BlockPos center = BlockPos.containing(c);
+        int n = 0;
+        for (BlockPos bp : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
+            if (n >= maxBlocks) break;
+            if (bp.distToCenterSqr(c) > radius * radius) continue;
+            var st = sl.getBlockState(bp);
+            if (st.isAir() || st.getDestroySpeed(sl, bp) < 0 || st.getDestroySpeed(sl, bp) > 30) continue;
+            sl.removeBlock(bp, false);
+            n++;
+        }
+    }
+
+    public void dashTo(Vec3 dest, double maxSpeed) {
+        Vec3 d = dest.subtract(position());
+        Vec3 v = d.length() > maxSpeed ? d.normalize().scale(maxSpeed) : d;
+        setDeltaMovement(v.x, Math.max(v.y, getDeltaMovement().y), v.z);
+        hurtMarked = true;
+    }
+
+    /** Teleports right next to the target, behind/in front based on offset. */
+    public void blinkTo(Vec3 p) {
+        Vec3 from = position();
+        teleportTo(p.x, p.y, p.z);
+        Vec3 dir = p.subtract(from);
+        if (dir.lengthSqr() > 1) {
+            Vfx.of(VfxKind.SPIRAL, from.add(0, 1, 0)).dir(dir).a(0.3f).b(2).color(servantType().color).life(10).variant(Vfx.P_GLOW).send(level());
+        }
+    }
+
+    public void sound(SoundEvent s, float volume, float pitch) {
+        level().playSound(null, getX(), getY(), getZ(), s, SoundSource.HOSTILE, volume, pitch);
+    }
+
+    public void sound(net.minecraft.core.Holder<SoundEvent> s, float volume, float pitch) {
+        sound(s.value(), volume, pitch);
+    }
+
+    /** Shoots an arrow projectile with custom visual effects. */
+    public void shootArrow(Vec3 dir, float speed, int color1, int color2, float damageMult) {
+        // Arrow shooting implementation would go here
+        // For now, just play sound and visual effect
+        sound(GWSounds.SHOOT, 1.0f, 1.2f);
+        Vfx.of(VfxKind.BEAM, position().add(0, 1.5, 0)).dir(dir.scale(speed)).a(0.1f).b(2).colors(color1, color2).life(8).variant(1).send(level());
+    }
+
+    public DamageSource physicalSource() {
+        return GWDamage.source(level(), GWDamage.PHYSICAL, this, this);
+    }
+
+    public DamageSource magicSource(@Nullable LivingEntity target) {
+        return GWDamage.source(level(), GWDamage.MAGECRAFT, target, this);
+    }
+
+    protected void tellOwner(Component msg) {
+        ServerPlayer p = getOwnerPlayer();
+        if (p != null) p.displayClientMessage(msg, true);
+    }
+
+    /** Broadcast a servant line in chat to nearby players. */
+    public void speak(String key) {
+        Component line = Component.translatable("grailwar.speech.format", getDisplayName(), Component.translatable(key));
+        for (Player p : level().players()) {
+            if (p.distanceToSqr(this) < 48 * 48) p.displayClientMessage(line, false);
+        }
+    }
+
+    // =================================================================== damage & death
+    @Override
+    public boolean hurt(DamageSource src, float amount) {
+        if (level().isClientSide) return false;
+        if (isCinematic() && !src.is(DamageTypes.FELL_OUT_OF_WORLD) && !src.is(DamageTypes.GENERIC_KILL)) return false;
+        if (dashIFrames > 0 && !src.is(DamageTypes.FELL_OUT_OF_WORLD) && !src.is(DamageTypes.GENERIC_KILL)) {
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_GLOW, 8, 0.15f, 0.2f, 0xFFE8F0FF, 10);
+            return false;
+        }
+        Entity attacker = src.getEntity();
+        if (attacker != null && isContracted() && attacker.getUUID().equals(getOwnerUUID())) return false;
+        if (attacker instanceof ServantEntity s && !s.isHostileTo(this) && !isHostileTo(s)) return false;
+        if (src.is(DamageTypes.IN_WALL) || src.is(DamageTypes.CRAMMING) || src.is(DamageTypes.DROWN)) amount *= 0.2f;
+        amount = modifyIncomingDamage(src, amount);
+        if (amount <= 0) return false;
+        if (amount >= getHealth() && !src.is(DamageTypes.FELL_OUT_OF_WORLD) && !src.is(DamageTypes.GENERIC_KILL) && preventDeath(src)) {
+            return true;
+        }
+        boolean r = super.hurt(src, amount);
+        if (r) {
+            addNp(1.2f);
+            markCombat();
+        }
+        return r;
+    }
+
+    @Override
+    public void die(DamageSource src) {
+        if (!level().isClientSide) {
+            if (current != null) endAction();
+            if (isContracted()) {
+                ServerPlayer owner = getOwnerPlayer();
+                if (owner != null) MasterManager.onServantDeath(owner, this);
+            } else if (src.getEntity() instanceof ServerPlayer killer) {
+                killer.displayClientMessage(Component.translatable("grailwar.msg.rogue_defeated", servantType().servantClass.displayName()), false);
+            }
+            Vfx.of(VfxKind.PILLAR, position()).a(0.8f).b(6).colors(0xFFFFE9A0, 0xFFFFFFFF).life(50).send(level());
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_GLOW, 60, 0.25f, 0.25f, 0xFFFFE9A0, 50);
+            sound(GWSounds.DEMATERIALIZE, 1.5f, 0.8f);
+        }
+        super.die(src);
+    }
+
+    @Override
+    protected void tickDeath() {
+        deathAnimTicks++;
+        if (level().isClientSide) {
+            for (int i = 0; i < 6; i++) {
+                level().addParticle(GWParticles.GLOW.get().opt(0xFFFFE9A0, 0.15f + random.nextFloat() * 0.15f, 30, -0.04f, 0.96f, com.grailwar.particle.FxOptions.GLOWY),
+                        getRandomX(0.8), getRandomY(), getRandomZ(0.8), 0, 0.02 + random.nextDouble() * 0.05, 0);
+            }
+        }
+        if (deathAnimTicks >= 30 && !level().isClientSide) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource src, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, src, recentlyHit);
+        if (isRogue()) {
+            spawnAtLocation(new ItemStack(GWItems.GRAIL_FRAGMENT.get()));
+            spawnAtLocation(new ItemStack(GWItems.SPIRIT_ORIGIN.get(), 2 + random.nextInt(3)));
+            if (random.nextFloat() < 0.5f) spawnAtLocation(new ItemStack(servantType().catalyst()));
+            if (isFalseServant()) spawnAtLocation(new ItemStack(GWItems.COUNTERFEIT_SHARD.get(), 1 + random.nextInt(2)));
+        }
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return isRogue();
+    }
+
+    @Override
+    public boolean causeFallDamage(float dist, float mult, DamageSource src) {
+        return false;
+    }
+
+    // =================================================================== spawn / persistence
+    @Nullable
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance diff, MobSpawnType type, @Nullable SpawnGroupData data) {
+        SpawnGroupData d = super.finalizeSpawn(level, diff, type, data);
+        if (!isContracted()) setRogue(true);
+        return d;
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        // Contracted servants live in their master's data (snapshot); only rogues are saved with chunks.
+        return !isContracted() && super.shouldBeSaved();
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double d) {
+        return false;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        UUID o = getOwnerUUID();
+        if (o != null) tag.putUUID("Master", o);
+        tag.putFloat("NP", getNp());
+        tag.putBoolean("Rogue", isRogue());
+        if (isFalseServant()) tag.putBoolean("False", true);
+        tag.putInt("Lives", lives());
+        tag.putInt("Stance", stance().ordinal());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.hasUUID("Master")) setOwnerUUID(tag.getUUID("Master"));
+        setNp(tag.getFloat("NP"));
+        if (tag.getBoolean("Rogue")) setFlag(F_ROGUE, true);
+        if (tag.getBoolean("False")) setFlag(F_FALSE, true);
+        setLives(tag.getInt("Lives"));
+        setStance(Stance.byId(tag.getInt("Stance")));
+    }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer p) {
+        super.startSeenByPlayer(p);
+        if (isRogue()) {
+            if (bossEvent == null) {
+                bossEvent = new ServerBossEvent(Component.translatable(isFalseServant() ? "grailwar.boss.false" : "grailwar.boss.rogue",
+                        servantType().servantClass.displayName()),
+                        bossColor(), BossEvent.BossBarOverlay.NOTCHED_10);
+                bossEvent.setDarkenScreen(false);
+            }
+            bossEvent.addPlayer(p);
+        }
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer p) {
+        super.stopSeenByPlayer(p);
+        if (bossEvent != null) bossEvent.removePlayer(p);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (bossEvent != null) bossEvent.removeAllPlayers();
+        super.remove(reason);
+    }
+
+    protected BossEvent.BossBarColor bossColor() {
+        return switch (servantType().servantClass) {
+            case SABER, LANCER -> BossEvent.BossBarColor.BLUE;
+            case ARCHER -> BossEvent.BossBarColor.YELLOW;
+            case RIDER, CASTER -> BossEvent.BossBarColor.PURPLE;
+            case ASSASSIN -> BossEvent.BossBarColor.WHITE;
+            case BERSERKER -> BossEvent.BossBarColor.RED;
+            case SHIELDER -> BossEvent.BossBarColor.GREEN;
+            case RULER -> BossEvent.BossBarColor.YELLOW;
+            case EXECUTOR -> BossEvent.BossBarColor.WHITE;
+            default -> BossEvent.BossBarColor.PINK;
+        };
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Override
+    protected void pushEntities() {
+        if (!isCinematic()) super.pushEntities();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !isCinematic() && super.isPushable();
+    }
+
+    @Override
+    public boolean isAlliedTo(Entity e) {
+        if (isContracted()) {
+            if (e.getUUID().equals(getOwnerUUID())) return true;
+            if (e instanceof OwnableEntity o && Objects.equals(o.getOwnerUUID(), getOwnerUUID())) return true;
+        }
+        return super.isAlliedTo(e);
+    }
+
+    @Override
+    public Component getDisplayName() {
+        if (hasCustomName()) return super.getDisplayName();
+        return Component.translatable("grailwar.servant.display", servantType().servantClass.displayName(), servantType().trueName());
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource src) {
+        return SoundEvents.PLAYER_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return GWSounds.DEMATERIALIZE.get();
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.6f;
+    }
+
+    public BlockPos safeBlockNear(Vec3 p) {
+        return BlockPos.containing(p);
+    }
+
+    /** Top of the ground under (x, z), searched from a few blocks above refY down to several below. */
+    public Vec3 groundAt(double x, double z, double refY) {
+        int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z), top = net.minecraft.util.Mth.floor(refY) + 3;
+        for (int y = top; y > top - 12; y--) {
+            BlockPos p = new BlockPos(bx, y, bz);
+            BlockPos up = p.above();
+            if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()
+                    && level().getBlockState(up).getCollisionShape(level(), up).isEmpty()) {
+                return new Vec3(x, y + 1, z);
+            }
+        }
+        return new Vec3(x, refY, z);
+    }
+
+    /** A spike of conjured earth erupting under {@code at}: VFX, damage, and a launch upward. */
+    public List<LivingEntity> earthSpike(Vec3 at, float radius, float height, float dmgMul, int rock, int vein, int life) {
+        Vec3 g = groundAt(at.x, at.z, at.y);
+        Vfx.of(VfxKind.SPIKE, g).a(radius).b(height).c(3).colors(rock, vein).life(life).send(level());
+        List<LivingEntity> hits = enemiesNear(g.add(0, height * 0.35, 0), radius + 0.9);
+        for (LivingEntity e : hits) {
+            if (strike(e, attackDamage() * dmgMul, meleeSource(), 0.25, true)) {
+                e.setDeltaMovement(e.getDeltaMovement().add(0, 0.5, 0));
+                e.hurtMarked = true;
+                hitSpark(e, vein);
+            }
+        }
+        return hits;
+    }
+}

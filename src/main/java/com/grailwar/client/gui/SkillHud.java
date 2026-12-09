@@ -1,0 +1,243 @@
+package com.grailwar.client.gui;
+
+import com.grailwar.client.Keys;
+import com.grailwar.client.PossessionClient;
+import com.grailwar.core.ServantType;
+import com.grailwar.entity.servant.ServantEntity;
+import com.grailwar.master.MasterData;
+import com.grailwar.registry.GWAttachments;
+import net.minecraft.Util;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+
+/**
+ * Skill readouts. As a Master: a compact list of the servant's skills and their cooldowns under the Master panel.
+ * While possessing: an action bar in place of the hotbar (attack chain, three skills, Noble Phantasm), the
+ * servant's vitals, a reticle and the locked-on foe.
+ */
+public final class SkillHud {
+    private static final int BG = 0xB80E0D14, EDGE = 0xFF000000;
+    private static float hpShown = 1, lockHpShown = 1;
+    private static final float[] readyFlash = new float[3];
+    private static final boolean[] wasCooling = new boolean[3];
+
+    private SkillHud() {}
+
+    public static void render(GuiGraphics g, DeltaTracker dt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui || mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) return;
+        MasterData md = mc.player.getData(GWAttachments.MASTER);
+        ServantType type = md.servant();
+        if (type == null) return;
+        float pt = dt.getGameTimeDeltaPartialTick(false);
+        float time = mc.player.tickCount + pt;
+        long elapsed = Math.max(0, Util.getMillis() / 50 - md.clientSyncTick);
+        ServantEntity s = PossessionClient.possessed();
+        if (s != null) possessed(g, mc, md, type, s, elapsed, time);
+        else if (md.clientServantEntity >= 0 && md.clientSkillCd.length > 0 && !md.isSpirit()) masterList(g, mc, md, type, elapsed, time);
+    }
+
+    private static int left(MasterData md, int i, long elapsed) {
+        return i < md.clientSkillCd.length ? (int) Math.max(0, md.clientSkillCd[i] - elapsed) : 0;
+    }
+
+    private static Component skillName(ServantType type, MasterData md, int i) {
+        return Component.translatable("grailwar.skill." + type.id + "." + md.clientSkillLang[i]);
+    }
+
+    // =================================================================== Master: order list under the panel
+    private static void masterList(GuiGraphics g, Minecraft mc, MasterData md, ServantType type, long elapsed, float time) {
+        Font font = mc.font;
+        int x = 3, y = 60, w = 181;
+        int n = Math.min(3, md.clientSkillCd.length);
+        g.fill(x, y, x + w, y + 3 + n * 11, 0x60000000);
+        g.fill(x, y, x + 1, y + 3 + n * 11, 0xFF000000 | type.color);
+        for (int i = 0; i < n; i++) {
+            int ry = y + 2 + i * 11;
+            int cd = left(md, i, elapsed);
+            float frac = cd / (float) Math.max(1, md.clientSkillMax[i]);
+            boolean ready = cd <= 0;
+            Component key = Keys.SKILLS[i].getTranslatedKeyMessage();
+            int kw = font.width(key);
+            g.fill(x + 4, ry, x + 8 + kw, ry + 9, ready ? 0xD0000000 | (type.color & 0xFFFFFF) : 0xC0303038);
+            g.drawString(font, key, x + 6, ry + 1, ready ? 0xFF101010 : 0xFF9A9AA0, false);
+            int nx = x + 12 + kw;
+            int barX = x + w - 44;
+            Component name = skillName(type, md, i);
+            drawFit(g, font, name, nx, ry + 1, barX - nx - 4, ready ? 0xFFFFFFFF : 0xFF8A8A90);
+            g.fill(barX, ry + 3, barX + 40, ry + 6, 0xC0000000);
+            if (ready) {
+                float pulse = 0.6f + 0.4f * Mth.sin(time * 0.25f + i);
+                g.fill(barX, ry + 3, barX + 40, ry + 6, HudOverlay.lerpColor(0xFF000000 | type.color, 0xFFFFFFFF, pulse * 0.4f));
+            } else {
+                g.fill(barX, ry + 3, barX + (int) (40 * (1 - frac)), ry + 6, 0xFF5A5A66);
+                String sec = String.format("%.0f", Math.ceil(cd / 20f));
+                g.drawString(font, sec, barX - font.width(sec) - 3, ry + 1, 0xFFB0B0B8, true);
+            }
+        }
+    }
+
+    // =================================================================== possession: action bar
+    private static void possessed(GuiGraphics g, Minecraft mc, MasterData md, ServantType type, ServantEntity s, long elapsed, float time) {
+        Font font = mc.font;
+        int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+        int accent = 0xFF000000 | type.color;
+
+        // the Noble Phantasm owns the screen while the letterbox is down
+        if (ScreenFx.letterbox(0) > 0.02f) return;
+        reticle(g, w / 2, h / 2, accent, time);
+        lockFrame(g, mc, font, w / 2, h / 2 + 14);
+
+        int n = Math.min(3, md.clientSkillCd.length);
+        int cardW = 78, cardH = 30, gap = 3, basicW = 64, npW = 74;
+        int total = basicW + gap + n * (cardW + gap) + npW;
+        int x0 = (w - total) / 2, y0 = h - cardH - 6;
+
+        // vitals above the bar
+        float max = Math.max(1, s.getMaxHealth());
+        hpShown = Mth.lerp(0.2f, hpShown, s.getHealth() / max);
+        int hpW = total;
+        g.fill(x0 - 1, y0 - 12, x0 + hpW + 1, y0 - 6, EDGE);
+        g.fill(x0, y0 - 11, x0 + hpW, y0 - 7, 0xFF2A0A0A);
+        g.fillGradient(x0, y0 - 11, x0 + (int) (hpW * hpShown), y0 - 7, 0xFFFF5A60, 0xFF8A1018);
+        g.fill(x0, y0 - 11, x0 + (int) (hpW * hpShown), y0 - 10, 0x70FFFFFF);
+        Component title = type.servantClass.displayName().copy().withStyle(st -> st.withColor(type.color & 0xFFFFFF).withBold(true))
+                .append(Component.literal("  ")).append(type.trueName().copy().withStyle(st -> st.withColor(0xFFFFFF)));
+        g.drawString(font, title, x0, y0 - 23, 0xFFFFFFFF, true);
+        String hpTxt = (int) Math.ceil(s.getHealth()) + " / " + (int) max;
+        g.drawString(font, hpTxt, x0 + hpW - font.width(hpTxt), y0 - 23, 0xFFF0B0B0, true);
+
+        // basic attack + dash
+        int x = x0;
+        card(g, x, y0, basicW, cardH, accent, false);
+        keyBadge(g, font, mc.options.keyAttack.getTranslatedKeyMessage(), x + 3, y0 + 3, accent, true);
+        drawFit(g, font, Component.translatable("grailwar.hud.attack"), x + 4, y0 + 14, basicW - 8, 0xFFFFFFFF);
+        int len = Math.max(1, md.clientComboLen);
+        for (int i = 0; i < len; i++) {
+            int px = x + basicW - 6 - (len - i) * 6;
+            boolean lit = i < md.clientCombo;
+            g.fill(px, y0 + 5, px + 4, y0 + 9, lit ? accent : 0xFF3A3A44);
+        }
+        int dashCd = (int) Math.max(0, md.clientDashCd - elapsed);
+        g.fill(x + 4, y0 + cardH - 5, x + basicW - 4, y0 + cardH - 3, 0xFF202028);
+        g.fill(x + 4, y0 + cardH - 5, x + 4 + (int) ((basicW - 8) * (1 - dashCd / 16f)), y0 + cardH - 3, dashCd > 0 ? 0xFF5A5A66 : 0xFFB8E0FF);
+        Component dash = Component.translatable("grailwar.hud.dash", mc.options.keyUse.getTranslatedKeyMessage());
+        drawScaled(g, font, dash, x + 4, y0 + cardH + 1, 0.6f, 0xFFB0C8D8);
+        x += basicW + gap;
+
+        // skills
+        for (int i = 0; i < n; i++) {
+            int cd = left(md, i, elapsed);
+            float frac = cd / (float) Math.max(1, md.clientSkillMax[i]);
+            boolean ready = cd <= 0;
+            if (wasCooling[i] && ready) readyFlash[i] = 1;
+            wasCooling[i] = !ready;
+            readyFlash[i] = Math.max(0, readyFlash[i] - 0.04f);
+            card(g, x, y0, cardW, cardH, accent, ready);
+            keyBadge(g, font, mc.options.keyHotbarSlots[i].getTranslatedKeyMessage(), x + 3, y0 + 3, accent, ready);
+            drawFit(g, font, skillName(type, md, i), x + 4, y0 + 15, cardW - 8, ready ? 0xFFFFFFFF : 0xFF7A7A82);
+            if (!ready) {
+                int sh = (int) ((cardH - 2) * frac);
+                g.fill(x + 1, y0 + cardH - 1 - sh, x + cardW - 1, y0 + cardH - 1, 0x90000000);
+                String sec = cd >= 200 ? String.valueOf((int) Math.ceil(cd / 20f)) : String.format("%.1f", cd / 20f);
+                g.drawString(font, sec, x + cardW - 4 - font.width(sec), y0 + 4, 0xFFD8D8E0, true);
+            }
+            g.fill(x + 1, y0 + cardH - 3, x + 1 + (int) ((cardW - 2) * (1 - frac)), y0 + cardH - 1, ready ? accent : 0xFF4A4A56);
+            if (readyFlash[i] > 0) {
+                int a = (int) (readyFlash[i] * 200);
+                g.fill(x, y0, x + cardW, y0 + cardH, (a << 24) | 0xFFFFFF);
+            }
+            x += cardW + gap;
+        }
+
+        // Noble Phantasm
+        float np = Mth.clamp(s.getNp() / 100f, 0, 1);
+        boolean npReady = np >= 1;
+        float pulse = npReady ? 0.5f + 0.5f * Mth.sin(time * 0.3f) : 0;
+        int gold = npReady ? HudOverlay.lerpColor(0xFFE0A020, 0xFFFFF4C0, pulse) : 0xFF8A6410;
+        card(g, x, y0, npW, cardH, gold, npReady);
+        keyBadge(g, font, Keys.NP.getTranslatedKeyMessage(), x + 3, y0 + 3, gold, npReady);
+        String pct = (int) (np * 100) + "%";
+        g.drawString(font, pct, x + npW - 4 - font.width(pct), y0 + 4, npReady ? gold : 0xFFE0C080, true);
+        drawFit(g, font, Component.translatable("grailwar.hud.np"), x + 4, y0 + 15, npW - 8, npReady ? 0xFFFFF0C0 : 0xFFB09060);
+        g.fill(x + 1, y0 + cardH - 3, x + npW - 1, y0 + cardH - 1, 0xFF2A2008);
+        g.fill(x + 1, y0 + cardH - 3, x + 1 + (int) ((npW - 2) * np), y0 + cardH - 1, gold);
+
+        Component release = Component.translatable("grailwar.hud.release", mc.options.keyShift.getTranslatedKeyMessage(), Keys.POSSESS.getTranslatedKeyMessage());
+        drawScaled(g, font, release, x0 + total - (int) (font.width(release) * 0.6f), y0 + cardH + 1, 0.6f, 0xFFB0B0B8);
+    }
+
+    private static void card(GuiGraphics g, int x, int y, int w, int h, int accent, boolean lit) {
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, EDGE);
+        g.fill(x, y, x + w, y + h, BG);
+        g.fill(x, y, x + w, y + 1, lit ? accent : (accent & 0x00FFFFFF) | 0x60000000);
+    }
+
+    private static void keyBadge(GuiGraphics g, Font font, Component key, int x, int y, int accent, boolean lit) {
+        int kw = Math.min(font.width(key), 40);
+        g.fill(x, y, x + kw + 4, y + 9, lit ? accent : 0xFF34343E);
+        drawFit(g, font, key, x + 2, y + 1, 40, lit ? 0xFF0A0A0A : 0xFF9A9AA2);
+    }
+
+    /** Four ticks and a dot; they close in when a foe is locked. */
+    private static void reticle(GuiGraphics g, int cx, int cy, int accent, float time) {
+        boolean lock = PossessionClient.lockTarget() >= 0;
+        int r = lock ? 4 : 6;
+        int c = lock ? 0xFFFF5050 : (accent & 0x00FFFFFF) | 0xE0000000;
+        g.fill(cx - r - 3, cy, cx - r, cy + 1, c);
+        g.fill(cx + r + 1, cy, cx + r + 4, cy + 1, c);
+        g.fill(cx, cy - r - 3, cx + 1, cy - r, c);
+        g.fill(cx, cy + r + 1, cx + 1, cy + r + 4, c);
+        g.fill(cx, cy, cx + 1, cy + 1, 0xFFFFFFFF);
+    }
+
+    private static void lockFrame(GuiGraphics g, Minecraft mc, Font font, int cx, int y) {
+        int id = PossessionClient.lockTarget();
+        Entity e = id >= 0 && mc.level != null ? mc.level.getEntity(id) : null;
+        if (!(e instanceof LivingEntity le)) {
+            lockHpShown = 1;
+            return;
+        }
+        int bw = 64, x = cx - bw / 2;
+        drawScaledCentered(g, font, le.getDisplayName(), cx, y + 5, 0.7f, 0xFFFFD0D0);
+        float f = Mth.clamp(le.getHealth() / Math.max(1, le.getMaxHealth()), 0, 1);
+        lockHpShown = Mth.lerp(0.25f, lockHpShown, f);
+        g.fill(x - 1, y - 1, x + bw + 1, y + 4, EDGE);
+        g.fill(x, y, x + bw, y + 3, 0xFF2A0A0A);
+        g.fill(x, y, x + (int) (bw * lockHpShown), y + 3, 0xFFE8343C);
+    }
+
+    static void drawFit(GuiGraphics g, Font font, Component c, int x, int y, int maxW, int color) {
+        int tw = font.width(c);
+        if (tw <= maxW) {
+            g.drawString(font, c, x, y, color, true);
+        } else {
+            float k = Math.max(0.55f, maxW / (float) tw);
+            if (tw * k <= maxW + 0.5f) {
+                drawScaled(g, font, c, x, y + (int) ((1 - k) * 4), k, color);
+            } else {
+                String clipped = font.plainSubstrByWidth(c.getString(), (int) (maxW / k) - font.width("…")) + "…";
+                drawScaled(g, font, Component.literal(clipped).withStyle(c.getStyle()), x, y + (int) ((1 - k) * 4), k, color);
+            }
+        }
+    }
+
+    static void drawScaledCentered(GuiGraphics g, Font font, Component c, int cx, int y, float k, int color) {
+        drawScaled(g, font, c, cx - (int) (font.width(c) * k / 2), y, k, color);
+    }
+
+    static void drawScaled(GuiGraphics g, Font font, Component c, int x, int y, float k, int color) {
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(x, y, 0);
+        pose.scale(k, k, 1);
+        g.drawString(font, c, 0, 0, color, true);
+        pose.popPose();
+    }
+}

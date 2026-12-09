@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RBR",
+    "BSB",
+    "RBR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "B": {
+      "item": "minecraft:bone"
+    },
+    "S": {
+      "item": "grailwar:spirit_origin"
+    }
+  },
+  "result": {
+    "id": "grailwar:catalyst_cu_chulainn",
+    "count": 1
+  }
+}

@@ -1,0 +1,188 @@
+package com.grailwar.registry;
+
+import com.grailwar.GrailWar;
+import com.grailwar.entity.misc.PegasusEntity;
+import com.grailwar.entity.misc.PhantomEntity;
+import com.grailwar.entity.misc.SpartoiEntity;
+import com.grailwar.entity.proj.GateWeaponEntity;
+import com.grailwar.entity.proj.MagicBoltEntity;
+import com.grailwar.entity.proj.ThrownSpearEntity;
+import com.grailwar.entity.servant.*;
+import com.grailwar.entity.servant.fate_zero.*;
+import com.grailwar.entity.servant.fate_extra.*;
+import com.grailwar.entity.servant.fate_apocrypha.*;
+import com.grailwar.entity.servant.fate_go.*;
+import com.grailwar.entity.servant.tsukihime_knk.*;
+import com.grailwar.entity.servant.fate_sn_extra.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class GWEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, GrailWar.MODID);
+
+    // ---- Fate/stay night
+    public static final DeferredHolder<EntityType<?>, EntityType<ArthurEntity>> ARTHUR = servant("arthur", ArthurEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<EmiyaEntity>> EMIYA = servant("emiya", EmiyaEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<CuChulainnEntity>> CU_CHULAINN = servant("cu_chulainn", CuChulainnEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<GilgameshEntity>> GILGAMESH = servant("gilgamesh", GilgameshEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<MedusaEntity>> MEDUSA = servant("medusa", MedusaEntity::new, 0.6f, 1.95f);
+    public static final DeferredHolder<EntityType<?>, EntityType<MedeaEntity>> MEDEA = servant("medea", MedeaEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<KojiroEntity>> KOJIRO = servant("kojiro", KojiroEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<HassanEntity>> HASSAN = servant("hassan", HassanEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<HeraclesEntity>> HERACLES = servant("heracles", HeraclesEntity::new, 1.3f, 3.2f);
+    public static final DeferredHolder<EntityType<?>, EntityType<AngraMainyuEntity>> ANGRA_MAINYU = servant("angra_mainyu", AngraMainyuEntity::new, 0.6f, 1.85f);
+    // ---- Fate/strange Fake (False War)
+    public static final DeferredHolder<EntityType<?>, EntityType<EnkiduEntity>> ENKIDU = servant("enkidu", EnkiduEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<RichardEntity>> RICHARD = servant("richard", RichardEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<AlcidesEntity>> ALCIDES = servant("alcides", AlcidesEntity::new, 0.7f, 2.2f);
+    public static final DeferredHolder<EntityType<?>, EntityType<HippolytaEntity>> HIPPOLYTA = servant("hippolyta", HippolytaEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<DumasEntity>> DUMAS = servant("dumas", DumasEntity::new, 0.7f, 1.95f);
+    public static final DeferredHolder<EntityType<?>, EntityType<AssassinAlamutEntity>> ASSASSIN_ALAMUT = servant("assassin_alamut", AssassinAlamutEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<JackEntity>> JACK = servant("jack", JackEntity::new, 0.6f, 2.1f);
+    public static final DeferredHolder<EntityType<?>, EntityType<PaleRiderEntity>> PALE_RIDER = servant("pale_rider", PaleRiderEntity::new, 1.3f, 2.6f);
+    // ---- Fate/strange Fake (True War)
+    public static final DeferredHolder<EntityType<?>, EntityType<PrelatiEntity>> PRELATI = servant("prelati", PrelatiEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<HassanTrueEntity>> HASSAN_TRUE = servant("hassan_true", HassanTrueEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<HumbabaEntity>> HUMBABA = servant("humbaba", HumbabaEntity::new, 1.5f, 3.5f);
+    public static final DeferredHolder<EntityType<?>, EntityType<WatcherEntity>> WATCHER = servant("watcher", WatcherEntity::new, 0.6f, 1.8f);
+    // ---- Fate/Zero
+    public static final DeferredHolder<EntityType<?>, EntityType<ArtoriaAlterEntity>> ARTORIA_ALTER = servant("artoria_alter", ArtoriaAlterEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<LancelotBerserkerEntity>> LANCELOT_BERSERKER = servant("lancelot_berserker", LancelotBerserkerEntity::new, 0.7f, 2.0f);
+    public static final DeferredHolder<EntityType<?>, EntityType<DiarmuidEntity>> DIARMUID = servant("diarmuid", DiarmuidEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<IskandarEntity>> ISKANDAR = servant("iskandar", IskandarEntity::new, 1.2f, 2.4f);
+    public static final DeferredHolder<EntityType<?>, EntityType<GillesEntity>> GILLES = servant("gilles", GillesEntity::new, 0.7f, 2.0f);
+    public static final DeferredHolder<EntityType<?>, EntityType<KireiAssassinEntity>> KIREI_ASSASSIN = servant("kirei_assassin", KireiAssassinEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<LancelotSaberEntity>> LANCELOT_SABER = servant("lancelot_saber", LancelotSaberEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<EmiyaAssassinEntity>> EMIYA_ASSASSIN = servant("emiya_assassin", EmiyaAssassinEntity::new, 0.6f, 1.85f);
+    // ---- Fate/stay night (Additional - Heaven's Feel & Side Characters)
+    public static final DeferredHolder<EntityType<?>, EntityType<SakuraAlterEntity>> SAKURA_ALTER = servant("sakura_alter", SakuraAlterEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<TaigaEntity>> TAIGA = servant("taiga", TaigaEntity::new, 0.6f, 1.75f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ZoukenEntity>> ZOUKEN = servant("zouken", ZoukenEntity::new, 0.6f, 1.6f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ShinjiEntity>> SHINJI = servant("shinji", ShinjiEntity::new, 0.6f, 1.7f);
+    // ---- Fate/Extra
+    public static final DeferredHolder<EntityType<?>, EntityType<NeroEntity>> NERO = servant("nero", NeroEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<TamamoEntity>> TAMAMO = servant("tamamo", TamamoEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<AlteraEntity>> ALTERA = servant("altera", AlteraEntity::new, 1.0f, 2.0f);
+    public static final DeferredHolder<EntityType<?>, EntityType<GawainEntity>> GAWAIN = servant("gawain", GawainEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<RobinHoodEntity>> ROBIN_HOOD = servant("robin_hood", RobinHoodEntity::new, 0.6f, 1.9f);
+    // ---- Fate/Apocrypha
+    public static final DeferredHolder<EntityType<?>, EntityType<MordredEntity>> MORDRED = servant("mordred", MordredEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<JeanneEntity>> JEANNE = servant("jeanne", JeanneEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<SiegfriedEntity>> SIEGFRIED = servant("siegfried", SiegfriedEntity::new, 0.7f, 2.0f);
+    public static final DeferredHolder<EntityType<?>, EntityType<KarnaEntity>> KARNA = servant("karna", KarnaEntity::new, 0.6f, 1.95f);
+    public static final DeferredHolder<EntityType<?>, EntityType<VladApocryphaEntity>> VLAD_APOCRYPHA = servant("vlad_apocrypha", VladApocryphaEntity::new, 0.7f, 2.1f);
+    public static final DeferredHolder<EntityType<?>, EntityType<AchillesEntity>> ACHILLES = servant("achilles", AchillesEntity::new, 0.6f, 2.0f);
+    public static final DeferredHolder<EntityType<?>, EntityType<AstolfoEntity>> ASTOLFO = servant("astolfo", AstolfoEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<FranEntity>> FRAN = servant("fran", FranEntity::new, 0.7f, 2.0f);
+    public static final DeferredHolder<EntityType<?>, EntityType<SemiramisEntity>> SEMIRAMIS = servant("semiramis", SemiramisEntity::new, 0.6f, 1.9f);
+    // ---- Fate/Grand Order
+    public static final DeferredHolder<EntityType<?>, EntityType<MashEntity>> MASH = servant("mash", MashEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<OrionEntity>> ORION = servant("orion", OrionEntity::new, 0.6f, 1.9f);
+    // ---- Tsukihime / Kara no Kyoukai / Mahoyo
+    public static final DeferredHolder<EntityType<?>, EntityType<ArcueidEntity>> ARCUEID = servant("arcueid", ArcueidEntity::new, 1.0f, 2.0f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ShikiTohnoEntity>> SHIKI_TOHNO = servant("shiki_tohno", ShikiTohnoEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ShikiRyougiEntity>> SHIKI_RYOUGI = servant("shiki_ryougi", ShikiRyougiEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<AokoEntity>> AOKO = servant("aoko", AokoEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<CielEntity>> CIEL = servant("ciel", CielEntity::new, 0.6f, 1.85f);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<GateWeaponEntity>> GATE_WEAPON = ENTITIES.register("gate_weapon",
+            () -> EntityType.Builder.<GateWeaponEntity>of(GateWeaponEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
+                    .clientTrackingRange(10).updateInterval(1).build("gate_weapon"));
+    public static final DeferredHolder<EntityType<?>, EntityType<ThrownSpearEntity>> THROWN_SPEAR = ENTITIES.register("thrown_spear",
+            () -> EntityType.Builder.<ThrownSpearEntity>of(ThrownSpearEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
+                    .clientTrackingRange(10).updateInterval(1).build("thrown_spear"));
+    public static final DeferredHolder<EntityType<?>, EntityType<MagicBoltEntity>> MAGIC_BOLT = ENTITIES.register("magic_bolt",
+            () -> EntityType.Builder.<MagicBoltEntity>of(MagicBoltEntity::new, MobCategory.MISC).sized(0.4f, 0.4f)
+                    .clientTrackingRange(8).updateInterval(1).build("magic_bolt"));
+    public static final DeferredHolder<EntityType<?>, EntityType<PegasusEntity>> PEGASUS = ENTITIES.register("pegasus",
+            () -> EntityType.Builder.<PegasusEntity>of(PegasusEntity::new, MobCategory.MISC).sized(1.4f, 1.6f)
+                    .clientTrackingRange(12).updateInterval(1).build("pegasus"));
+    public static final DeferredHolder<EntityType<?>, EntityType<SpartoiEntity>> SPARTOI = ENTITIES.register("spartoi",
+            () -> EntityType.Builder.<SpartoiEntity>of(SpartoiEntity::new, MobCategory.MISC).sized(0.6f, 1.95f)
+                    .clientTrackingRange(8).build("spartoi"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<PhantomEntity>> PHANTOM = ENTITIES.register("phantom",
+            () -> EntityType.Builder.<PhantomEntity>of(PhantomEntity::new, MobCategory.MISC).sized(1.0f, 1.8f)
+                    .clientTrackingRange(10).updateInterval(1).noSave().build("phantom"));
+
+    private static <T extends ServantEntity> DeferredHolder<EntityType<?>, EntityType<T>> servant(String name, EntityType.EntityFactory<T> f, float w, float h) {
+        return ENTITIES.register(name, () -> EntityType.Builder.of(f, MobCategory.MISC).sized(w, h)
+                .clientTrackingRange(16).updateInterval(2).fireImmune().build(name));
+    }
+
+    public static void registerAttributes(EntityAttributeCreationEvent e) {
+        // Fate/stay night
+        e.put(ARTHUR.get(), ServantEntity.createAttributes().build());
+        e.put(EMIYA.get(), ServantEntity.createAttributes().build());
+        e.put(CU_CHULAINN.get(), ServantEntity.createAttributes().build());
+        e.put(GILGAMESH.get(), ServantEntity.createAttributes().build());
+        e.put(MEDUSA.get(), ServantEntity.createAttributes().build());
+        e.put(MEDEA.get(), ServantEntity.createAttributes().build());
+        e.put(KOJIRO.get(), ServantEntity.createAttributes().build());
+        e.put(HASSAN.get(), ServantEntity.createAttributes().build());
+        e.put(HERACLES.get(), ServantEntity.createAttributes().build());
+        e.put(ANGRA_MAINYU.get(), ServantEntity.createAttributes().build());
+        // Fate/strange Fake (False War)
+        e.put(ENKIDU.get(), ServantEntity.createAttributes().build());
+        e.put(RICHARD.get(), ServantEntity.createAttributes().build());
+        e.put(ALCIDES.get(), ServantEntity.createAttributes().build());
+        e.put(HIPPOLYTA.get(), ServantEntity.createAttributes().build());
+        e.put(DUMAS.get(), ServantEntity.createAttributes().build());
+        e.put(ASSASSIN_ALAMUT.get(), ServantEntity.createAttributes().build());
+        e.put(JACK.get(), ServantEntity.createAttributes().build());
+        e.put(PALE_RIDER.get(), ServantEntity.createAttributes().build());
+        // Fate/strange Fake (True War)
+        e.put(PRELATI.get(), ServantEntity.createAttributes().build());
+        e.put(HASSAN_TRUE.get(), ServantEntity.createAttributes().build());
+        e.put(HUMBABA.get(), ServantEntity.createAttributes().build());
+        e.put(WATCHER.get(), ServantEntity.createAttributes().build());
+        // Fate/Zero
+        e.put(ARTORIA_ALTER.get(), ServantEntity.createAttributes().build());
+        e.put(LANCELOT_BERSERKER.get(), ServantEntity.createAttributes().build());
+        e.put(DIARMUID.get(), ServantEntity.createAttributes().build());
+        e.put(ISKANDAR.get(), ServantEntity.createAttributes().build());
+        e.put(GILLES.get(), ServantEntity.createAttributes().build());
+        e.put(KIREI_ASSASSIN.get(), ServantEntity.createAttributes().build());
+        e.put(LANCELOT_SABER.get(), ServantEntity.createAttributes().build());
+        e.put(EMIYA_ASSASSIN.get(), ServantEntity.createAttributes().build());
+        // Fate/stay night (Additional)
+        e.put(SAKURA_ALTER.get(), ServantEntity.createAttributes().build());
+        e.put(TAIGA.get(), ServantEntity.createAttributes().build());
+        e.put(ZOUKEN.get(), ServantEntity.createAttributes().build());
+        e.put(SHINJI.get(), ServantEntity.createAttributes().build());
+        // Fate/Extra
+        e.put(NERO.get(), ServantEntity.createAttributes().build());
+        e.put(TAMAMO.get(), ServantEntity.createAttributes().build());
+        e.put(ALTERA.get(), ServantEntity.createAttributes().build());
+        e.put(GAWAIN.get(), ServantEntity.createAttributes().build());
+        e.put(ROBIN_HOOD.get(), ServantEntity.createAttributes().build());
+        // Fate/Apocrypha
+        e.put(MORDRED.get(), ServantEntity.createAttributes().build());
+        e.put(JEANNE.get(), ServantEntity.createAttributes().build());
+        e.put(SIEGFRIED.get(), ServantEntity.createAttributes().build());
+        e.put(KARNA.get(), ServantEntity.createAttributes().build());
+        e.put(VLAD_APOCRYPHA.get(), ServantEntity.createAttributes().build());
+        e.put(ACHILLES.get(), ServantEntity.createAttributes().build());
+        e.put(ASTOLFO.get(), ServantEntity.createAttributes().build());
+        e.put(FRAN.get(), ServantEntity.createAttributes().build());
+        e.put(SEMIRAMIS.get(), ServantEntity.createAttributes().build());
+        // Fate/Grand Order
+        e.put(MASH.get(), ServantEntity.createAttributes().build());
+        e.put(ORION.get(), ServantEntity.createAttributes().build());
+        // Tsukihime / KnK / Mahoyo
+        e.put(ARCUEID.get(), ServantEntity.createAttributes().build());
+        e.put(SHIKI_TOHNO.get(), ServantEntity.createAttributes().build());
+        e.put(SHIKI_RYOUGI.get(), ServantEntity.createAttributes().build());
+        e.put(AOKO.get(), ServantEntity.createAttributes().build());
+        e.put(CIEL.get(), ServantEntity.createAttributes().build());
+        // Misc
+        e.put(PEGASUS.get(), PegasusEntity.createAttributes().build());
+        e.put(SPARTOI.get(), SpartoiEntity.createAttributes().build());
+    }
+
+    private GWEntities() {}
+}

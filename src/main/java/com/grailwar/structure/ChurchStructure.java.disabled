@@ -1,0 +1,205 @@
+package com.grailwar.structure;
+
+import com.grailwar.GrailWar;
+import com.grailwar.registry.GWBlocks;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+import javax.annotation.Nullable;
+import java.util.Optional;
+
+/**
+ * Church Structure - Neutral territory where Masters can meet, heal, and get information.
+ * Overseer (Kirei) resides here. Contains Command Seal recharging station.
+ */
+public class ChurchStructure extends Structure {
+    public static final ResourceKey<Structure> KEY = ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(GrailWar.MODID, "church"));
+    public static final StructureType<ChurchStructure> TYPE = () -> GrailWar.STRUCTURE_TYPE_CHURCH.get();
+
+    public ChurchStructure(StructureSettings settings) {
+        super(settings);
+    }
+
+    @Override
+    public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        // Generate in plains, forests, or near villages
+        BlockPos center = context.chunkPos().getMiddleBlockPosition(0);
+        return Optional.of(new GenerationStub(center, stub -> new Pieces.ChurchPiece(context.structureTemplateManager(), center)));
+    }
+
+    @Override
+    public StructureType<?> type() {
+        return TYPE;
+    }
+
+    public static class Pieces {
+        public static class ChurchPiece extends StructurePiece {
+            public ChurchPiece(StructureTemplateManager templateManager, BlockPos centerPos) {
+                super(GrailWar.STRUCTURE_PIECE_CHURCH.get(), 0);
+                this.boundingBox = new BoundingBox(
+                        centerPos.getX() - 15, centerPos.getY() - 5, centerPos.getZ() - 20,
+                        centerPos.getX() + 15, centerPos.getY() + 25, centerPos.getZ() + 20
+                );
+            }
+
+            public ChurchPiece(StructurePieceSerializationContext context, CompoundTag tag) {
+                super(GrailWar.STRUCTURE_PIECE_CHURCH.get(), tag);
+            }
+
+            @Override
+            public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator chunkGenerator, RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
+                buildChurch(level, random);
+            }
+
+            private void buildChurch(ServerLevelAccessor level, RandomSource random) {
+                BlockPos center = getBoundingBox().getCenter();
+
+                // Foundation
+                for (int x = -12; x <= 12; x++) {
+                    for (int z = -18; z <= 18; z++) {
+                        level.setBlock(center.offset(x, -3, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                    }
+                }
+
+                // Main floor - stone bricks with carpet
+                for (int x = -10; x <= 10; x++) {
+                    for (int z = -16; z <= 16; z++) {
+                        level.setBlock(center.offset(x, 0, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                        if (Math.abs(x) < 8 && z < 0) {
+                            level.setBlock(center.offset(x, 1, z), Blocks.RED_CARPET.defaultBlockState(), 2);
+                        }
+                    }
+                }
+
+                // Nave walls
+                for (int y = 1; y <= 12; y++) {
+                    for (int x = -10; x <= 10; x++) {
+                        level.setBlock(center.offset(x, y, -16), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                        level.setBlock(center.offset(x, y, 16), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                    }
+                    for (int z = -15; z <= 15; z++) {
+                        level.setBlock(center.offset(-10, y, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                        level.setBlock(center.offset(10, y, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                    }
+                }
+
+                // Stained glass windows
+                for (int y = 2; y <= 8; y++) {
+                    for (int z = -14; z <= 14; z += 3) {
+                        level.setBlock(center.offset(-10, y, z), GWBlocks.STAINED_GLASS_BLUE.get().defaultBlockState(), 2);
+                        level.setBlock(center.offset(10, y, z), GWBlocks.STAINED_GLASS_RED.get().defaultBlockState(), 2);
+                    }
+                }
+
+                // Pillars
+                for (int y = 1; y <= 12; y++) {
+                    BlockPos[] pillars = {
+                            center.offset(-8, y, -8), center.offset(8, y, -8),
+                            center.offset(-8, y, 8), center.offset(8, y, 8)
+                    };
+                    for (BlockPos pos : pillars) {
+                        level.setBlock(pos, Blocks.QUARTZ_PILLAR.defaultBlockState(), 2);
+                    }
+                }
+
+                // Altar at the back
+                for (int x = -4; x <= 4; x++) {
+                    for (int z = 0; z <= 2; z++) {
+                        level.setBlock(center.offset(x, 1, 14 + z), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
+                    }
+                }
+                // Altar centerpiece
+                level.setBlock(center.offset(0, 2, 15), GWBlocks.ALTAR_HOLY.get().defaultBlockState(), 2);
+                level.setBlock(center.offset(0, 3, 15), GWBlocks.CROSS_GOLD.get().defaultBlockState(), 2);
+
+                // Pews
+                for (int row = 0; row < 6; row++) {
+                    int z = -13 + row * 3;
+                    for (int x = -6; x <= -4; x++) {
+                        level.setBlock(center.offset(x, 1, z), Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(Blocks.DARK_OAK_STAIRS.defaultBlockState().getProperties().get("facing"), net.minecraft.core.Direction.NORTH), 2);
+                    }
+                    for (int x = 4; x <= 6; x++) {
+                        level.setBlock(center.offset(x, 1, z), Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(Blocks.DARK_OAK_STAIRS.defaultBlockState().getProperties().get("facing"), net.minecraft.core.Direction.NORTH), 2);
+                    }
+                }
+
+                // Confessionals
+                for (int side = -1; side <= 1; side += 2) {
+                    BlockPos confessional = center.offset(side * 10, 1, -12);
+                    for (int y = 1; y <= 3; y++) {
+                        for (int x = -1; x <= 1; x++) {
+                            for (int z = -1; z <= 1; z++) {
+                                if (x == 0 && z == 0) continue;
+                                level.setBlock(confessional.offset(x, y, z), Blocks.DARK_OAK_PLANKS.defaultBlockState(), 2);
+                            }
+                        }
+                    }
+                    level.setBlock(confessional.offset(0, 1, 0), GWBlocks.CONFESSIONAL_SCREEN.get().defaultBlockState(), 2);
+                }
+
+                // Steeple
+                for (int y = 13; y <= 30; y++) {
+                    int size = 4 - (y - 13) / 4;
+                    for (int x = -size; x <= size; x++) {
+                        for (int z = -size; z <= size; z++) {
+                            if (x == -size || x == size || z == -size || z == size) {
+                                level.setBlock(center.offset(x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                            }
+                        }
+                    }
+                }
+                // Cross on top
+                level.setBlock(center.offset(0, 31, 0), GWBlocks.CROSS_GOLD.get().defaultBlockState(), 2);
+
+                // Bell tower
+                level.setBlock(center.offset(-12, 13, 0), GWBlocks.BELL_HOLY.get().defaultBlockState(), 2);
+
+                // Command Seal recharge station (in side room)
+                BlockPos rechargePos = center.offset(12, 1, 0);
+                level.setBlock(rechargePos, GWBlocks.COMMAND_SEAL_STATION.get().defaultBlockState(), 2);
+
+                // Healing fountain (holy water)
+                level.setBlock(center.offset(-12, 1, 0), GWBlocks.HOLY_WATER_FOUNTAIN.get().defaultBlockState(), 2);
+
+                // Lighting
+                for (int y = 3; y <= 11; y += 4) {
+                    for (int x = -8; x <= 8; x += 8) {
+                        level.setBlock(center.offset(x, y, -8), Blocks.END_ROD.defaultBlockState(), 2);
+                        level.setBlock(center.offset(x, y, 8), Blocks.END_ROD.defaultBlockState(), 2);
+                    }
+                }
+
+                // Graveyard behind church
+                for (int x = -15; x <= 15; x++) {
+                    for (int z = 18; z <= 30; z++) {
+                        if (random.nextFloat() < 0.15f) {
+                            level.setBlock(center.offset(x, 0, z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                            if (random.nextBoolean()) {
+                                level.setBlock(center.offset(x, 1, z), GWBlocks.GRAVESTONE.get().defaultBlockState(), 2);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

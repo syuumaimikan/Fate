@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BRB",
+    "RSR",
+    "BRB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bone_block"
+    },
+    "R": {
+      "item": "minecraft:rotten_flesh"
+    },
+    "S": {
+      "item": "grailwar:spirit_origin"
+    }
+  },
+  "result": {
+    "id": "grailwar:catalyst_pale_rider",
+    "count": 1
+  }
+}

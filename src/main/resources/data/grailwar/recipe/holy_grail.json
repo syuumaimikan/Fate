@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "FGF",
+    "FSF"
+  ],
+  "key": {
+    "F": {
+      "item": "grailwar:grail_fragment"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "result": {
+    "id": "grailwar:holy_grail",
+    "count": 1
+  }
+}

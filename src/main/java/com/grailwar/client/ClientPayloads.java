@@ -1,0 +1,25 @@
+package com.grailwar.client;
+
+import com.grailwar.client.vfx.VfxManager;
+import com.grailwar.net.GWNetwork;
+import com.grailwar.net.VfxPayload;
+import com.grailwar.registry.GWAttachments;
+import net.minecraft.client.Minecraft;
+
+/** Client-side handlers for server payloads (only ever class-loaded on the client). */
+public final class ClientPayloads {
+    public static void masterSync(GWNetwork.MasterSync p) {
+        var player = Minecraft.getInstance().player;
+        if (player != null) player.getData(GWAttachments.MASTER).readSync(p.tag());
+    }
+
+    public static void vfx(VfxPayload p) {
+        VfxManager.add(p);
+    }
+
+    public static void warSync(GWNetwork.WarSync p) {
+        WarClientState.onSync(p);
+    }
+
+    private ClientPayloads() {}
+}

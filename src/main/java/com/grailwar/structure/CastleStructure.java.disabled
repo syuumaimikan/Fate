@@ -1,0 +1,319 @@
+package com.grailwar.structure;
+
+import com.grailwar.GrailWar;
+import com.grailwar.registry.GWBlocks;
+import com.grailwar.structure.ModStructures;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.NbtOps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+import javax.annotation.Nullable;
+import java.util.Optional;
+
+/**
+ * Castle Structure - Fortress for Masters to claim and defend.
+ * Contains workshops, barracks, throne room, and magical defenses.
+ * Can be captured by Masters to gain strategic advantages.
+ */
+public class CastleStructure extends Structure {
+    public static final ResourceKey<Structure> KEY = ResourceKey.create(Registries.STRUCTURE, ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "castle"));
+    public static final StructureType<CastleStructure> TYPE = () -> CastleStructure.CODEC;
+
+    public CastleStructure(StructureSettings settings) {
+        super(settings);
+    }
+
+    @Override
+    public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        BlockPos center = context.chunkPos().getMiddleBlockPosition(0);
+        return Optional.of(new GenerationStub(center, stub -> new Pieces.CastlePiece(context.structureTemplateManager(), center)));
+    }
+
+    @Override
+    public StructureType<?> type() {
+        return TYPE;
+    }
+
+    public static class Pieces {
+        public static class CastlePiece extends StructurePiece {
+            private final int castleSize;
+
+            public CastlePiece(StructureTemplateManager templateManager, BlockPos centerPos) {
+                super(ModStructures.PIECE_CASTLE.get(), createTag(centerPos));
+                this.castleSize = 20;
+                this.boundingBox = new BoundingBox(
+                        centerPos.getX() - castleSize, centerPos.getY() - 5, centerPos.getZ() - castleSize,
+                        centerPos.getX() + castleSize, centerPos.getY() + 40, centerPos.getZ() + castleSize
+                );
+            }
+
+            public CastlePiece(StructurePieceSerializationContext context, CompoundTag tag) {
+                super(ModStructures.PIECE_CASTLE.get(), tag);
+                this.castleSize = tag.getInt("size");
+            }
+
+            private static CompoundTag createTag(BlockPos pos) {
+                CompoundTag tag = new CompoundTag();
+                tag.putInt("GD", 0);
+                tag.put("BB", BoundingBox.CODEC.encodeStart(NbtOps.INSTANCE, new BoundingBox(pos.getX() - 20, pos.getY() - 5, pos.getZ() - 20, pos.getX() + 20, pos.getY() + 40, pos.getZ() + 20)).getOrThrow());
+                return tag;
+            }
+
+            @Override
+            protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+                tag.putInt("size", castleSize);
+            }
+
+            @Override
+            public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator chunkGenerator, RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
+                buildCastle(level, random);
+            }
+
+            private void buildCastle(ServerLevelAccessor level, RandomSource random) {
+                BlockPos center = getBoundingBox().getCenter();
+
+                // Foundation - deep stone
+                for (int x = -castleSize; x <= castleSize; x++) {
+                    for (int z = -castleSize; z <= castleSize; z++) {
+                        level.setBlock(center.offset(x, -5, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                    }
+                }
+
+                // Moat
+                for (int x = -castleSize - 3; x <= castleSize + 3; x++) {
+                    for (int z = -castleSize - 3; z <= castleSize + 3; z++) {
+                        boolean onEdge = Math.abs(x) >= castleSize - 1 || Math.abs(z) >= castleSize - 1;
+                        if (onEdge && (Math.abs(x) > castleSize || Math.abs(z) > castleSize)) {
+                            level.setBlock(center.offset(x, 0, z), Blocks.WATER.defaultBlockState(), 2);
+                        }
+                    }
+                }
+
+                // Outer walls
+                for (int y = 0; y <= 15; y++) {
+                    for (int x = -castleSize; x <= castleSize; x++) {
+                        level.setBlock(center.offset(x, y, -castleSize), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                        level.setBlock(center.offset(x, y, castleSize), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                    }
+                    for (int z = -castleSize + 1; z <= castleSize - 1; z++) {
+                        level.setBlock(center.offset(-castleSize, y, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                        level.setBlock(center.offset(castleSize, y, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                    }
+                }
+
+                // Corner towers
+                int[] towerX = {-castleSize, castleSize};
+                int[] towerZ = {-castleSize, castleSize};
+                for (int tx : towerX) {
+                    for (int tz : towerZ) {
+                        for (int y = 0; y <= 25; y++) {
+                            for (int dx = -3; dx <= 3; dx++) {
+                                for (int dz = -3; dz <= 3; dz++) {
+                                    if (dx * dx + dz * dz <= 9) {
+                                        level.setBlock(center.offset(tx + dx, y, tz + dz), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                                    }
+                                }
+                            }
+                        }
+                        // Tower roof
+                        for (int dx = -3; dx <= 3; dx++) {
+                            for (int dz = -3; dz <= 3; dz++) {
+                                if (dx * dx + dz * dz <= 9) {
+                                    level.setBlock(center.offset(tx + dx, 26, tz + dz), GWBlocks.ROOF_TILE_BLUE.get().defaultBlockState(), 2);
+                                }
+                            }
+                        }
+                        // Tower flag
+                        level.setBlock(center.offset(tx, 27, tz), GWBlocks.FLAG_CASTLE.get().defaultBlockState(), 2);
+                    }
+                }
+
+                // Gatehouse
+                for (int y = 0; y <= 10; y++) {
+                    for (int z = -3; z <= 3; z++) {
+                        level.setBlock(center.offset(-castleSize, y, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                    }
+                }
+                // Portcullis
+                for (int y = 1; y <= 4; y++) {
+                    level.setBlock(center.offset(-castleSize + 1, y, 0), GWBlocks.PORTCULLIS_IRON.get().defaultBlockState(), 2);
+                }
+                // Gate doors
+                level.setBlock(center.offset(-castleSize, 1, -1), Blocks.DARK_OAK_DOOR.defaultBlockState(), 2);
+                level.setBlock(center.offset(-castleSize, 2, -1), Blocks.DARK_OAK_DOOR.defaultBlockState().setValue(Blocks.DARK_OAK_DOOR.defaultBlockState().getProperties().get("half"), net.minecraft.world.level.block.state.properties.DoorHingeSide.TOP), 2);
+                level.setBlock(center.offset(-castleSize, 1, 1), Blocks.DARK_OAK_DOOR.defaultBlockState(), 2);
+                level.setBlock(center.offset(-castleSize, 2, 1), Blocks.DARK_OAK_DOOR.defaultBlockState().setValue(Blocks.DARK_OAK_DOOR.defaultBlockState().getProperties().get("half"), net.minecraft.world.level.block.state.properties.DoorHingeSide.TOP), 2);
+
+                // Inner courtyard floor
+                for (int x = -castleSize + 2; x <= castleSize - 2; x++) {
+                    for (int z = -castleSize + 2; z <= castleSize - 2; z++) {
+                        level.setBlock(center.offset(x, 0, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                    }
+                }
+
+                // Keep (main building)
+                for (int y = 0; y <= 12; y++) {
+                    for (int x = -6; x <= 6; x++) {
+                        for (int z = -6; z <= 6; z++) {
+                            if (y == 0 || y == 12 || x == -6 || x == 6 || z == -6 || z == 6) {
+                                level.setBlock(center.offset(x, y, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                            } else if (y < 12) {
+                                level.setBlock(center.offset(x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                            }
+                        }
+                    }
+                }
+
+                // Throne room (top floor of keep)
+                for (int x = -5; x <= 5; x++) {
+                    for (int z = -5; z <= 5; z++) {
+                        level.setBlock(center.offset(x, 12, z), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
+                        level.setBlock(center.offset(x, 13, z), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
+                    }
+                }
+                // Throne
+                level.setBlock(center.offset(0, 12, 4), GWBlocks.THRONE_GOLD.get().defaultBlockState(), 2);
+                // Banners behind throne
+                for (int y = 12; y <= 18; y++) {
+                    level.setBlock(center.offset(0, y, 6), GWBlocks.BANNER_CASTLE.get().defaultBlockState(), 2);
+                }
+
+                // Workshop (side room)
+                for (int x = 8; x <= 14; x++) {
+                    for (int z = -4; z <= 4; z++) {
+                        for (int y = 0; y <= 6; y++) {
+                            if (y == 0 || y == 6 || x == 8 || x == 14 || z == -4 || z == 4) {
+                                level.setBlock(center.offset(x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                            } else {
+                                level.setBlock(center.offset(x, y, z), Blocks.STONE.defaultBlockState(), 2);
+                            }
+                        }
+                    }
+                }
+                // Workbenches
+                level.setBlock(center.offset(10, 1, 0), Blocks.CRAFTING_TABLE.defaultBlockState(), 2);
+                level.setBlock(center.offset(11, 1, 0), GWBlocks.ENCHANTING_TABLE_GOLD.get().defaultBlockState(), 2);
+                level.setBlock(center.offset(12, 1, 0), GWBlocks.ANVIL_MAGICAL.get().defaultBlockState(), 2);
+                level.setBlock(center.offset(10, 1, -1), Blocks.CHEST.defaultBlockState(), 2);
+                level.setBlock(center.offset(11, 1, -1), Blocks.CHEST.defaultBlockState(), 2);
+
+                // Barracks (other side)
+                for (int x = -14; x <= -8; x++) {
+                    for (int z = -4; z <= 4; z++) {
+                        for (int y = 0; y <= 6; y++) {
+                            if (y == 0 || y == 6 || x == -14 || x == -8 || z == -4 || z == 4) {
+                                level.setBlock(center.offset(x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                            } else {
+                                level.setBlock(center.offset(x, y, z), Blocks.STONE.defaultBlockState(), 2);
+                            }
+                        }
+                    }
+                }
+                // Beds
+                for (int i = 0; i < 4; i++) {
+                    level.setBlock(center.offset(-12, 1, -2 + i * 2), Blocks.RED_BED.defaultBlockState(), 2);
+                    level.setBlock(center.offset(-11, 1, -2 + i * 2), Blocks.RED_BED.defaultBlockState().setValue(Blocks.RED_BED.defaultBlockState().getProperties().get("part"), net.minecraft.world.level.block.state.properties.BedPart.HEAD), 2);
+                }
+
+                // Armory (tower base)
+                for (int x = -3; x <= 3; x++) {
+                    for (int z = -castleSize + 2; z <= -castleSize + 6; z++) {
+                        for (int y = 0; y <= 4; y++) {
+                            if (y == 0 || y == 4 || x == -3 || x == 3 || z == -castleSize + 2 || z == -castleSize + 6) {
+                                level.setBlock(center.offset(x, y, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                            } else {
+                                level.setBlock(center.offset(x, y, z), Blocks.STONE.defaultBlockState(), 2);
+                            }
+                        }
+                    }
+                }
+                // Weapon racks
+                for (int i = 0; i < 4; i++) {
+                    level.setBlock(center.offset(-2 + i, 1, -castleSize + 4), GWBlocks.WEAPON_RACK.get().defaultBlockState(), 2);
+                }
+
+                // Dungeon (underground)
+                for (int y = -4; y <= -1; y++) {
+                    for (int x = -4; x <= 4; x++) {
+                        for (int z = -4; z <= 4; z++) {
+                            if (y == -4 || y == -1 || x == -4 || x == 4 || z == -4 || z == 4) {
+                                level.setBlock(center.offset(x, y, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                            } else {
+                                level.setBlock(center.offset(x, y, z), Blocks.IRON_BARS.defaultBlockState(), 2);
+                            }
+                        }
+                    }
+                }
+                // Dungeon entrance
+                level.setBlock(center.offset(0, -1, -5), Blocks.IRON_DOOR.defaultBlockState(), 2);
+
+                // Magic circle in courtyard center
+                for (int ring = 0; ring < 4; ring++) {
+                    int r = 4 + ring;
+                    for (double angle = 0; angle < Math.PI * 2; angle += Math.PI / 32) {
+                        int x = (int) Math.round(Math.cos(angle) * r);
+                        int z = (int) Math.round(Math.sin(angle) * r);
+                        level.setBlock(center.offset(x, 0, z), GWBlocks.MAGIC_CIRCLE_BLUE.get().defaultBlockState(), 2);
+                    }
+                }
+
+                // Teleportation circle
+                level.setBlock(center.offset(0, 1, 0), GWBlocks.TELEPORT_CIRCLE.get().defaultBlockState(), 2);
+
+                // Lighting - torches on walls
+                for (int y = 2; y <= 14; y += 4) {
+                    for (int x = -castleSize; x <= castleSize; x += 6) {
+                        level.setBlock(center.offset(x, y, -castleSize), Blocks.TORCH.defaultBlockState(), 2);
+                        level.setBlock(center.offset(x, y, castleSize), Blocks.TORCH.defaultBlockState(), 2);
+                    }
+                    for (int z = -castleSize + 1; z <= castleSize - 1; z += 6) {
+                        level.setBlock(center.offset(-castleSize, y, z), Blocks.TORCH.defaultBlockState(), 2);
+                        level.setBlock(center.offset(castleSize, y, z), Blocks.TORCH.defaultBlockState(), 2);
+                    }
+                }
+
+                // Defensive magical wards on walls
+                for (int y = 5; y <= 15; y += 5) {
+                    for (int x = -castleSize; x <= castleSize; x += 4) {
+                        level.setBlock(center.offset(x, y, -castleSize), GWBlocks.MAGIC_WARD.get().defaultBlockState(), 2);
+                        level.setBlock(center.offset(x, y, castleSize), GWBlocks.MAGIC_WARD.get().defaultBlockState(), 2);
+                    }
+                    for (int z = -castleSize + 1; z <= castleSize - 1; z += 4) {
+                        level.setBlock(center.offset(-castleSize, y, z), GWBlocks.MAGIC_WARD.get().defaultBlockState(), 2);
+                        level.setBlock(center.offset(castleSize, y, z), GWBlocks.MAGIC_WARD.get().defaultBlockState(), 2);
+                    }
+                }
+
+                // Resource storage
+                level.setBlock(center.offset(-6, 1, -6), Blocks.BARREL.defaultBlockState(), 2);
+                level.setBlock(center.offset(-5, 1, -6), Blocks.BARREL.defaultBlockState(), 2);
+                level.setBlock(center.offset(-4, 1, -6), Blocks.BARREL.defaultBlockState(), 2);
+                level.setBlock(center.offset(6, 1, 6), Blocks.BARREL.defaultBlockState(), 2);
+                level.setBlock(center.offset(5, 1, 6), Blocks.BARREL.defaultBlockState(), 2);
+                level.setBlock(center.offset(4, 1, 6), Blocks.BARREL.defaultBlockState(), 2);
+            }
+        }
+    }
+}

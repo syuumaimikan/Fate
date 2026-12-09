@@ -1,0 +1,165 @@
+package com.grailwar.entity.servant;
+
+import com.grailwar.entity.servant.ServantAction;
+import com.grailwar.core.ServantType;
+import com.grailwar.particle.FxOptions;
+import com.grailwar.registry.GWParticles;
+import com.grailwar.registry.GWSounds;
+import com.grailwar.util.FxUtil;
+import com.grailwar.vfx.Vfx;
+import com.grailwar.vfx.VfxKind;
+import com.grailwar.vfx.VfxMath;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+
+/**
+ * True Assassin (Hassan-i-Sabbah / Shadow) — Zabaniya: Delusional Phantasm.
+ */
+public class HassanTrueEntity extends ServantEntity {
+    public static final int SHADOW = 0xFF0A0A0A, PURPLE = 0xFF6A00A0, RED = 0xFFE03030, WHITE = 0xFFFFFFFF;
+
+    private int combo;
+    private int comboTimer;
+
+    private final ServantAction atk1 = act("attack1", 9).rooted().cooldown(2).cooldownKey("melee").onTick((t, tg) -> {
+        if (t == 1) sound(GWSounds.SWING, 1.1f, 1.4f);
+        if (t == 3) swing(3.0, 65, 1.1f, 0.5, new Vec3(0.7, 0, 0.2), new Vec3(0, 0, 1), 120, 1.0f, PURPLE, RED);
+    });
+    private final ServantAction atk2 = act("attack2", 9).rooted().cooldown(2).cooldownKey("melee").onTick((t, tg) -> {
+        if (t == 1) sound(GWSounds.SWING, 1.1f, 1.5f);
+        if (t == 3) swing(3.0, 65, 1.1f, 0.5, new Vec3(-0.7, 0, 0.2), new Vec3(0, 0.1, 1), 110, 1.0f, PURPLE, RED);
+    });
+    private final ServantAction atk3 = act("attack3", 14).rooted().cooldown(7).cooldownKey("melee").onTick((t, tg) -> {
+        if (t == 1) sound(GWSounds.SWING_HEAVY, 1.1f, 1.2f);
+        if (t == 6) {
+            Vec3 c = local(0, 0, 1.5);
+            VfxMath.slash(position().add(0, 1.0, 0), dirLocal(0, 0.3, 0.5), dirLocal(0, 0, 1), 100, 2.8f, PURPLE, RED, 7).send(level());
+            slam(c, 2.8, 1.5f, 1.0, PURPLE, 0.35f);
+            sound(GWSounds.SLAM, 0.8f, 1.4f);
+        }
+    });
+
+    /** Shadow Meld: become one with shadows, invulnerable and fast. */
+    private final ServantAction shadowMeld = act("skill1", 30).cooldown(180).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.hassan_true.shadow");
+            sound(GWSounds.DEMATERIALIZE, 0.7f, 1.5f);
+            Vfx.of(VfxKind.SPIRAL, position().add(0, 1, 0)).dir(new Vec3(0, 2, 0)).a(2f).b(3).color(SHADOW).life(12).variant(Vfx.P_GLOW).send(level());
+            setFlag(F_STEALTH, true);
+            setNoGravity(true);
+        }
+        if (t > 0 && t < 25) {
+            if (tg != null) {
+                Vec3 behind = tg.position().add(tg.getLookAngle().scale(-2));
+                setDeltaMovement(behind.subtract(position()).scale(0.15));
+            }
+        }
+        if (t == 25) {
+            setFlag(F_STEALTH, false);
+            setNoGravity(false);
+            if (tg != null) {
+                sound(GWSounds.SWING_HEAVY, 1.3f, 1.2f);
+                swing(4.0, 100, 2.0f, 1.2, new Vec3(0, 0, 0.5), new Vec3(0, 0.2, 1), 180, 1.3f, PURPLE, RED);
+            }
+        }
+    });
+
+    /** Zabaniya: Delusional Phantasm - attack through target's shadow. */
+    private final ServantAction zabaniyaPhantasm = act("skill2", 25).rooted().cooldown(200).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.hassan_true.zabaniya");
+            sound(GWSounds.NP_CHARGE, 1.5f, 0.8f);
+            Vfx.of(VfxKind.GATHER, tg != null ? tg.position().add(0, 0.5, 0) : position().add(0, 1, 0)).a(4f).b(5).color(PURPLE).life(20).variant(Vfx.P_GLOW).send(level());
+        }
+        if (t == 15 && tg != null) {
+            sound(GWSounds.BIG_IMPACT, 1.5f, 1.3f);
+            sound(GWSounds.DEMATERIALIZE, 1f, 1.4f);
+            Vfx.of(VfxKind.SHOCKWAVE, tg.position().add(0, 0.5, 0)).a(5).b(1).color(RED).life(14).send(level());
+            Vfx.burst(level(), tg.position().add(0, 1, 0), Vfx.P_SPARK, 35, 0.5f, 0.6f, PURPLE, 20);
+            Vfx.of(VfxKind.PILLAR, tg.position().add(0, 0.5, 0)).a(0.5f).b(25).colors(PURPLE, RED).life(35).range(96).send(level());
+            if (strike(tg, attackDamage() * 3.5f, npSource(), 0, true)) {
+                tg.setDeltaMovement(tg.getDeltaMovement().add(0, 0.8, 0));
+                hitSpark(tg, RED);
+            }
+        }
+    });
+
+    /** Shadow Clone: create a decoy that distracts enemies. */
+    private final ServantAction shadowClone = act("skill3", 20).cooldown(150).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.hassan_true.clone");
+            sound(GWSounds.WHOOSH, 0.9f, 1.3f);
+            Vfx.of(VfxKind.SPIRAL, position().add(0, 1, 0)).dir(forward().scale(-3)).a(2f).b(3).color(SHADOW).life(12).send(level());
+            // Visual clone effect
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(1.5f).color(SHADOW).life(120).follow(this).send(level());
+        }
+    });
+
+    private final ServantAction np = act("np", 55).rooted().cinematic().onTick(this::npTick);
+
+    public HassanTrueEntity(EntityType<? extends ServantEntity> type, Level level) {
+        super(type, level);
+    }
+
+    @Override
+    public ServantType servantType() {
+        return ServantType.HASSAN_TRUE;
+    }
+
+    @Override
+    protected void serverTick() {
+        if (comboTimer > 0 && --comboTimer == 0) combo = 0;
+    }
+
+    @Nullable
+    @Override
+    protected ServantAction chooseAction(LivingEntity target, double dist) {
+        if (dist < 12 && ready(shadowMeld) && (getHealth() < getMaxHealth() * 0.4f || random.nextInt(80) == 0)) return shadowMeld;
+        if (dist < 15 && ready(zabaniyaPhantasm) && target.getHealth() > target.getMaxHealth() * 0.6f && random.nextInt(100) == 0) return zabaniyaPhantasm;
+        if (ready(shadowClone) && random.nextInt(150) == 0) return shadowClone;
+        if (dist <= 3.0 && cooldowns.getInt("melee") <= 0) {
+            comboTimer = 30;
+            int c = combo++ % 3;
+            return c == 0 ? atk1 : c == 1 ? atk2 : atk3;
+        }
+        return null;
+    }
+
+    @Override
+    protected ServantAction noblePhantasm(@Nullable LivingEntity target) {
+        return np;
+    }
+
+    @Override
+    protected float npManaCost() {
+        return 60;
+    }
+
+    private void npTick(int t, @Nullable LivingEntity tg) {
+        if (t == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.hassan_true", PURPLE, SHADOW, 80);
+            speak("grailwar.speech.hassan_true.np");
+            sound(GWSounds.NP_CHARGE, 2f, 0.8f);
+            if (tg != null) {
+                Vfx.of(VfxKind.GATHER, tg.position().add(0, 0.5, 0)).a(5f).b(5).color(PURPLE).life(24).variant(Vfx.P_GLOW).send(level());
+            }
+        }
+        if (t == 22 && tg != null) {
+            speak("grailwar.speech.hassan_true.np2");
+            sound(GWSounds.BIG_IMPACT, 1.8f, 1.3f);
+            sound(GWSounds.DEMATERIALIZE, 1f, 1.5f);
+            Vfx.of(VfxKind.SHOCKWAVE, tg.position().add(0, 0.5, 0)).a(6).b(1).color(RED).life(16).send(level());
+            Vfx.burst(level(), tg.position().add(0, 1, 0), Vfx.P_SPARK, 50, 0.5f, 0.6f, PURPLE, 22);
+            Vfx.of(VfxKind.PILLAR, tg.position().add(0, 0.5, 0)).a(0.6f).b(30).colors(PURPLE, RED).life(40).range(96).send(level());
+            if (strike(tg, attackDamage() * 4.5f, npSource(), 0, true)) {
+                tg.setDeltaMovement(tg.getDeltaMovement().add(0, 1.2, 0));
+                hitSpark(tg, RED);
+            }
+        }
+    }
+}

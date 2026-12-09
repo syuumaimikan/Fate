@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FWF",
+    "DSD",
+    "FWF"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:feather"
+    },
+    "W": {
+      "item": "minecraft:white_wool"
+    },
+    "D": {
+      "item": "minecraft:iron_sword"
+    },
+    "S": {
+      "item": "grailwar:spirit_origin"
+    }
+  },
+  "result": {
+    "id": "grailwar:catalyst_assassin_alamut",
+    "count": 1
+  }
+}

@@ -1,0 +1,118 @@
+package com.grailwar.event;
+
+import com.grailwar.GrailWar;
+import com.grailwar.entity.servant.ServantEntity;
+import com.grailwar.master.MasterData;
+import com.grailwar.master.MasterManager;
+import com.grailwar.registry.GWEffects;
+import com.grailwar.war.GrailWarManager;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/** Game-bus hooks: Master ticking, login persistence, curses, commands, and Holy Grail War. */
+@EventBusSubscriber(modid = GrailWar.MODID)
+public final class GWEvents {
+    @SubscribeEvent
+    public static void playerTick(PlayerTickEvent.Post e) {
+        if (e.getEntity() instanceof ServerPlayer sp) MasterManager.tick(sp);
+    }
+
+    @SubscribeEvent
+    public static void serverTick(ServerTickEvent.Post e) {
+        GrailWarManager.setServerInstance(e.getServer());
+        GrailWarManager.get().onServerTick(e);
+    }
+
+    @SubscribeEvent
+    public static void login(PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) {
+            MasterData md = MasterManager.data(sp);
+            md.dirty = true;
+            md.missingTicks = 25;
+            GrailWarManager.get().onPlayerJoin(e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) {
+            // step out first, or vanilla would pack the possessed servant into the player file as their mount
+            if (sp.getVehicle() instanceof ServantEntity) sp.stopRiding();
+            ServantEntity s = MasterManager.findServant(sp);
+            if (s != null) {
+                MasterManager.data(sp).setSnapshot(s.saveSnapshot());
+                s.discard();
+            }
+            GrailWarManager.get().onPlayerLeave(e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void changeDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) MasterManager.data(sp).missingTicks = 10;
+    }
+
+    @SubscribeEvent
+    public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) MasterManager.data(sp).dirty = true;
+    }
+
+    @SubscribeEvent
+    public static void entityJoin(EntityJoinLevelEvent e) {
+        GrailWarManager.get().onEntityJoin(e);
+    }
+
+    @SubscribeEvent
+    public static void livingDeath(LivingDeathEvent e) {
+        GrailWarManager.get().onLivingDeath(e);
+    }
+
+    @SubscribeEvent
+    public static void levelUnload(LevelEvent.Unload e) {
+        if (!e.getLevel().isClientSide()) {
+            GrailWarManager.get().save(e.getLevel().getServer());
+        }
+    }
+
+    @SubscribeEvent
+    public static void levelLoad(LevelEvent.Load e) {
+        if (!e.getLevel().isClientSide()) {
+            GrailWarManager.get().load(e.getLevel().getServer());
+        }
+    }
+
+    /** Wounds from the cursed spear refuse to close. */
+    /** While possessing, the Master has no body of their own: every blow lands on the servant instead. */
+    @SubscribeEvent
+    public static void possessedDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(p.getVehicle() instanceof ServantEntity s) || s.possessor() != p) return;
+        var src = e.getSource();
+        if (src.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD) || src.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)) return;
+        e.setCanceled(true);
+        if (src.getEntity() == s || src.getDirectEntity() == s) return;
+        if (src.is(net.minecraft.tags.DamageTypeTags.IS_DROWNING) || src.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
+                || src.is(net.minecraft.world.damagesource.DamageTypes.CRAMMING) || src.is(net.minecraft.tags.DamageTypeTags.IS_FALL)) return;
+        s.hurt(src, e.getAmount());
+    }
+
+    @SubscribeEvent
+    public static void heal(LivingHealEvent e) {
+        if (e.getEntity().hasEffect(GWEffects.THORN_CURSE)) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void commands(RegisterCommandsEvent e) {
+        GWCommands.register(e.getDispatcher());
+    }
+
+    private GWEvents() {}
+}

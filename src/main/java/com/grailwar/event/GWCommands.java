@@ -1,0 +1,151 @@
+package com.grailwar.event;
+
+import com.grailwar.core.ServantType;
+import com.grailwar.entity.servant.ServantEntity;
+import com.grailwar.master.MasterData;
+import com.grailwar.master.MasterManager;
+import com.grailwar.registry.GWItems;
+import com.grailwar.war.GrailWarManager;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Arrays;
+
+/** /grailwar — status for everyone, testing tools for operators. */
+public final class GWCommands {
+    public static void register(CommandDispatcher<CommandSourceStack> d) {
+        d.register(Commands.literal("grailwar")
+                .then(Commands.literal("status").executes(GWCommands::status))
+                .then(Commands.literal("release").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    MasterManager.releaseContract(p);
+                    return 1;
+                }))
+                .then(Commands.literal("summon").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("servant", StringArgumentType.word()).suggests(GWCommands::suggestServants)
+                                .executes(c -> {
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    ServantType t = servant(c);
+                                    if (t == null) return 0;
+                                    MasterManager.contract(p, t, p.position().add(p.getLookAngle().multiply(2, 0, 2)));
+                                    return 1;
+                                })))
+                .then(Commands.literal("rogue").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("servant", StringArgumentType.word()).suggests(GWCommands::suggestServants)
+                                .executes(c -> {
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    ServantType t = servant(c);
+                                    if (t == null) return 0;
+                                    return MasterManager.spawnRogueNear(p, t) != null ? 1 : 0;
+                                })))
+                .then(Commands.literal("seals").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("count", IntegerArgumentType.integer(0, MasterData.MAX_SEALS)).executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            MasterData md = MasterManager.data(p);
+                            md.setMaster(true);
+                            md.setSeals(IntegerArgumentType.getInteger(c, "count"));
+                            return 1;
+                        })))
+                .then(Commands.literal("refill").requires(s -> s.hasPermission(2)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    MasterData md = MasterManager.data(p);
+                    md.setMana(md.maxMana());
+                    md.setRespawnCooldown(0);
+                    ServantEntity s = MasterManager.findServant(p);
+                    if (s != null) {
+                        s.setNp(100);
+                        s.setHealth(s.getMaxHealth());
+                    }
+                    return 1;
+                }))
+                .then(Commands.literal("grail").requires(s -> s.hasPermission(2)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    p.getInventory().placeItemBackInInventory(new ItemStack(GWItems.HOLY_GRAIL.get()));
+                    return 1;
+                }))
+                // War management commands
+                .then(Commands.literal("war").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("start").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            GrailWarManager.get().registerParticipant(p);
+                            if (GrailWarManager.get().getPhase() == GrailWarManager.Phase.WAITING) {
+                                GrailWarManager.get().startPreparation();
+                            }
+                            return 1;
+                        }))
+                        .then(Commands.literal("force_start").executes(c -> {
+                            GrailWarManager.get().startWar();
+                            return 1;
+                        }))
+                        .then(Commands.literal("end").executes(c -> {
+                            GrailWarManager.get().endWar(null);
+                            return 1;
+                        }))
+                        .then(Commands.literal("reset").executes(c -> {
+                            GrailWarManager.get().resetWar();
+                            return 1;
+                        }))
+                        .then(Commands.literal("join").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            if (GrailWarManager.get().registerParticipant(p)) {
+                                c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.war.joined").withStyle(ChatFormatting.GREEN), false);
+                            } else {
+                                c.getSource().sendFailure(Component.translatable("grailwar.cmd.war.cannot_join"));
+                            }
+                            return 1;
+                        }))
+                        .then(Commands.literal("leave").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            GrailWarManager.get().unregisterParticipant(p.getUUID());
+                            c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.war.left").withStyle(ChatFormatting.GREEN), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("status").executes(c -> {
+                            GrailWarManager w = GrailWarManager.get();
+                            c.getSource().sendSuccess(() -> Component.literal("Phase: " + w.getPhase().id + " | Timer: " + w.getPhaseTimer() / 20 + "s | Players: " + w.getParticipantCount())
+                                    .withStyle(ChatFormatting.AQUA), false);
+                            return 1;
+                        })))
+                .then(Commands.literal("contract_item").requires(s -> s.hasPermission(2)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    p.getInventory().placeItemBackInInventory(new ItemStack(GWItems.CONTRACT_ITEM.get()));
+                    return 1;
+                })));
+    }
+
+    private static ServantType servant(CommandContext<CommandSourceStack> c) {
+        String id = StringArgumentType.getString(c, "servant");
+        ServantType t = ServantType.byId(id);
+        if (t == null) c.getSource().sendFailure(Component.translatable("grailwar.cmd.unknown_servant", id));
+        return t;
+    }
+
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestServants(
+            CommandContext<CommandSourceStack> c, com.mojang.brigadier.suggestion.SuggestionsBuilder b) {
+        return SharedSuggestionProvider.suggest(Arrays.stream(ServantType.values()).map(t -> t.id), b);
+    }
+
+    private static int status(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        MasterData md = MasterManager.data(p);
+        if (!md.isMaster()) {
+            c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.not_master").withStyle(ChatFormatting.GRAY), false);
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.status", md.seals(), (int) md.mana(), (int) md.maxMana(),
+                md.servant() != null ? md.servant().trueName() : Component.literal("-"), md.bondLevel()).withStyle(ChatFormatting.GOLD), false);
+        return 1;
+    }
+
+    private GWCommands() {}
+}

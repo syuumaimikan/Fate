@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NRN",
+    "RFR",
+    "NRN"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:gold_nugget"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "F": {
+      "item": "grailwar:grail_fragment"
+    }
+  },
+  "result": {
+    "id": "grailwar:counterfeit_grail_shard",
+    "count": 1
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "grailwar:add_item",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/pillager_outpost"
+    }
+  ],
+  "item": "grailwar:catalyst_hippolyta",
+  "chance": 0.1
+}

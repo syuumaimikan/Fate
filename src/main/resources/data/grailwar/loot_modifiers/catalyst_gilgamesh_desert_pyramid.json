@@ -1,0 +1,11 @@
+{
+  "type": "grailwar:add_item",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/desert_pyramid"
+    }
+  ],
+  "item": "grailwar:catalyst_gilgamesh",
+  "chance": 0.1
+}

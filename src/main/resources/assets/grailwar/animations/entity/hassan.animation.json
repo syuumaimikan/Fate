@@ -1,0 +1,366 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.hassan.idle": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [ "math.sin(query.life_time * 150) * 1", 0, 0 ]
+        },
+        "hood": {
+          "rotation": [ "math.sin(query.life_time * 150) * 1", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "math.sin(query.life_time * 100) * 2", 0, "math.sin(query.life_time * 100) * 1.5" ]
+        },
+        "arm_l": {
+          "rotation": [ "math.sin(query.life_time * 100) * 2", 0, "math.sin(query.life_time * 100) * -1.5" ]
+        },
+        "forearm_r": {
+          "rotation": [ "math.sin(query.life_time * 100) * -1", 0, 0 ]
+        },
+        "forearm_l": {
+          "rotation": [ "math.sin(query.life_time * 100) * -1", 0, 0 ]
+        },
+        "leg_r": {
+          "rotation": [ "math.sin(query.life_time * 150) * 0.5", 0, 0 ]
+        },
+        "leg_l": {
+          "rotation": [ "math.sin(query.life_time * 150) * -0.5", 0, 0 ]
+        },
+        "robe_f": {
+          "rotation": [ "math.sin(query.life_time * 75) * 1.5", 0, 0 ]
+        },
+        "robe_b": {
+          "rotation": [ "math.sin(query.life_time * 75) * -1.5", 0, 0 ]
+        },
+        "zabaniya": {
+          "rotation": [ "math.sin(query.life_time * 200) * 2", "math.sin(query.life_time * 200) * 1", 0 ],
+          "scale": [ "1 + math.sin(query.life_time * 400) * 0.05", "1 + math.sin(query.life_time * 400) * 0.05", "1 + math.sin(query.life_time * 400) * 0.05" ]
+        }
+      }
+    },
+    "animation.hassan.walk": {
+      "loop": true,
+      "bones": {
+        "hips": {
+          "position": [ 0, "math.sin(query.life_time * 600) * 0.08", 0 ],
+          "rotation": [ "math.sin(query.life_time * 600) * 1.5", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "math.sin(query.life_time * 600) * 35", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "math.sin(query.life_time * 600) * -35", 0, 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "math.sin(query.life_time * 600) * -10", 0, 0 ]
+        },
+        "forearm_l": {
+          "rotation": [ "math.sin(query.life_time * 600) * -10", 0, 0 ]
+        },
+        "leg_r": {
+          "rotation": [ "math.sin(query.life_time * 600) * 45", 0, 0 ]
+        },
+        "leg_l": {
+          "rotation": [ "math.sin(query.life_time * 600) * -45", 0, 0 ]
+        },
+        "shin_r": {
+          "rotation": [ "math.sin(query.life_time * 600) * -25", 0, 0 ]
+        },
+        "shin_l": {
+          "rotation": [ "math.sin(query.life_time * 600) * 25", 0, 0 ]
+        },
+        "robe_f": {
+          "rotation": [ "math.sin(query.life_time * 600) * 5", 0, 0 ]
+        },
+        "robe_b": {
+          "rotation": [ "math.sin(query.life_time * 600) * -5", 0, 0 ]
+        },
+        "zabaniya": {
+          "rotation": [ "math.sin(query.life_time * 600) * 10", 0, 0 ]
+        }
+      }
+    },
+    "animation.hassan.run": {
+      "loop": true,
+      "bones": {
+        "hips": {
+          "position": [ 0, "math.sin(query.life_time * 900) * 0.15", 0 ],
+          "rotation": [ "math.sin(query.life_time * 900) * 4", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "math.sin(query.life_time * 900) * 60", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "math.sin(query.life_time * 900) * -60", 0, 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "math.sin(query.life_time * 900) * -20", 0, 0 ]
+        },
+        "forearm_l": {
+          "rotation": [ "math.sin(query.life_time * 900) * -20", 0, 0 ]
+        },
+        "leg_r": {
+          "rotation": [ "math.sin(query.life_time * 900) * 65", 0, 0 ]
+        },
+        "leg_l": {
+          "rotation": [ "math.sin(query.life_time * 900) * -65", 0, 0 ]
+        },
+        "shin_r": {
+          "rotation": [ "math.sin(query.life_time * 900) * -40", 0, 0 ]
+        },
+        "shin_l": {
+          "rotation": [ "math.sin(query.life_time * 900) * 40", 0, 0 ]
+        },
+        "robe_f": {
+          "rotation": [ "math.sin(query.life_time * 900) * 15", 0, 0 ]
+        },
+        "robe_b": {
+          "rotation": [ "math.sin(query.life_time * 900) * -15", 0, 0 ],
+          "position": [ 0, 0, "math.sin(query.life_time * 900) * 0.5" ]
+        },
+        "zabaniya": {
+          "rotation": [ "math.sin(query.life_time * 900) * 20", 0, 0 ]
+        }
+      }
+    },
+    "animation.hassan.attack_1": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -100", 0, "variable.attack_time * 10" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * -15", 0, 0 ]
+        },
+        "zabaniya": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ],
+          "scale": [ "variable.attack_time * 2", "variable.attack_time * 2", "variable.attack_time * 2" ]
+        },
+        "zabaniya_claw_1": {
+          "rotation": [ "variable.attack_time * 45", 0, 0 ]
+        },
+        "zabaniya_claw_2": {
+          "rotation": [ "variable.attack_time * 45", 0, 0 ]
+        },
+        "zabaniya_claw_3": {
+          "rotation": [ "variable.attack_time * 45", 0, 0 ]
+        }
+      }
+    },
+    "animation.hassan.attack_2": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -90", 0, "variable.attack_time * 20" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * -10", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.attack_time * -80", 0, "variable.attack_time * -20" ]
+        },
+        "forearm_l": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        },
+        "hand_l": {
+          "rotation": [ "variable.attack_time * -10", 0, 0 ]
+        },
+        "zabaniya": {
+          "rotation": [ "variable.attack_time * 60", 0, 0 ]
+        },
+        "assassin_dagger": {
+          "rotation": [ "variable.attack_time * -60", 0, 0 ]
+        }
+      }
+    },
+    "animation.hassan.attack_3": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -120", 0, 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 40", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * 10", 0, 0 ]
+        },
+        "zabaniya": {
+          "rotation": [ "variable.attack_time * 180", 0, 0 ],
+          "scale": [ "variable.attack_time * 3", "variable.attack_time * 3", "variable.attack_time * 3" ]
+        },
+        "zabaniya_claw_1": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        },
+        "zabaniya_claw_2": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        },
+        "zabaniya_claw_3": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        },
+        "zabaniya_trail_1": {
+          "rotation": [ "variable.attack_time * 360", 0, 0 ]
+        },
+        "zabaniya_trail_2": {
+          "rotation": [ "variable.attack_time * 360", 0, 0 ]
+        },
+        "zabaniya_trail_3": {
+          "rotation": [ "variable.attack_time * 360", 0, 0 ]
+        }
+      }
+    },
+    "animation.hassan.skill_shadow_step": {
+      "loop": false,
+      "bones": {
+        "hips": {
+          "position": [ 0, "variable.attack_time * 3", 0 ],
+          "scale": [ "1 - variable.attack_time * 0.3", "1 - variable.attack_time * 0.3", "1 - variable.attack_time * 0.3" ]
+        },
+        "torso": {
+          "scale": [ "1 - variable.attack_time * 0.3", "1 - variable.attack_time * 0.3", "1 - variable.attack_time * 0.3" ]
+        },
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -45", 0, "variable.attack_time * -30" ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.attack_time * -45", 0, "variable.attack_time * 30" ]
+        },
+        "robe_f": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ]
+        },
+        "robe_b": {
+          "rotation": [ "variable.attack_time * -30", 0, 0 ]
+        },
+        "zabaniya": {
+          "rotation": [ "variable.attack_time * -30", 0, 0 ],
+          "scale": [ "1 - variable.attack_time * 0.5", "1 - variable.attack_time * 0.5", "1 - variable.attack_time * 0.5" ]
+        }
+      }
+    },
+    "animation.hassan.skill_wind_protection": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -60", 0, "variable.attack_time * -20" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 10", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.attack_time * -60", 0, "variable.attack_time * 20" ]
+        },
+        "forearm_l": {
+          "rotation": [ "variable.attack_time * 10", 0, 0 ]
+        },
+        "robe_f": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "robe_b": {
+          "rotation": [ "variable.attack_time * -20", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "robe_l": {
+          "rotation": [ 0, 0, "variable.attack_time * 20" ],
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "robe_r": {
+          "rotation": [ 0, 0, "variable.attack_time * -20" ],
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        }
+      }
+    },
+    "animation.hassan.np_zabaniya": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -150", 0, "variable.attack_time * 30" ],
+          "position": [ 0, "variable.attack_time * 3", 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * -20", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ]
+        },
+        "zabaniya": {
+          "rotation": [ "variable.attack_time * 720", 0, 0 ],
+          "scale": [ "variable.attack_time * 5", "variable.attack_time * 5", "variable.attack_time * 5" ],
+          "position": [ 0, "variable.attack_time * -5", "variable.attack_time * -5" ]
+        },
+        "zabaniya_claw_1": {
+          "rotation": [ "variable.attack_time * 360", 0, 0 ]
+        },
+        "zabaniya_claw_2": {
+          "rotation": [ "variable.attack_time * 360", 0, 0 ]
+        },
+        "zabaniya_claw_3": {
+          "rotation": [ "variable.attack_time * 360", 0, 0 ]
+        },
+        "zabaniya_trail_1": {
+          "rotation": [ "variable.attack_time * 1440", 0, 0 ],
+          "scale": [ "variable.attack_time * 10", "variable.attack_time * 10", "variable.attack_time * 10" ]
+        },
+        "zabaniya_trail_2": {
+          "rotation": [ "variable.attack_time * 1440", 0, 0 ],
+          "scale": [ "variable.attack_time * 10", "variable.attack_time * 10", "variable.attack_time * 10" ]
+        },
+        "zabaniya_trail_3": {
+          "rotation": [ "variable.attack_time * 1440", 0, 0 ],
+          "scale": [ "variable.attack_time * 10", "variable.attack_time * 10", "variable.attack_time * 10" ]
+        },
+        "head": {
+          "rotation": [ "variable.attack_time * -20", 0, 0 ]
+        },
+        "robe_f": {
+          "rotation": [ "variable.attack_time * 40", 0, 0 ]
+        },
+        "robe_b": {
+          "rotation": [ "variable.attack_time * -40", 0, 0 ]
+        }
+      }
+    },
+    "animation.hassan.death": {
+      "loop": false,
+      "bones": {
+        "hips": {
+          "rotation": [ "variable.death_time * -15", 0, 0 ],
+          "position": [ 0, "variable.death_time * -6", 0 ]
+        },
+        "torso": {
+          "rotation": [ "variable.death_time * 35", 0, 0 ]
+        },
+        "head": {
+          "rotation": [ "variable.death_time * -25", 0, 0 ]
+        },
+        "hood": {
+          "rotation": [ "variable.death_time * -30", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "variable.death_time * 20", 0, "variable.death_time * 50" ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.death_time * 20", 0, "variable.death_time * -50" ]
+        },
+        "zabaniya": {
+          "rotation": [ "variable.death_time * -45", 0, 0 ],
+          "scale": [ "1 - variable.death_time", "1 - variable.death_time", "1 - variable.death_time" ]
+        },
+        "robe_f": {
+          "rotation": [ "variable.death_time * 20", 0, 0 ]
+        },
+        "robe_b": {
+          "rotation": [ "variable.death_time * -20", 0, 0 ]
+        }
+      }
+    }
+  }
+}

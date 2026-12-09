@@ -1,0 +1,11 @@
+{
+  "type": "grailwar:add_item",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/ancient_city"
+    }
+  ],
+  "item": "grailwar:catalyst_arthur",
+  "chance": 0.06
+}

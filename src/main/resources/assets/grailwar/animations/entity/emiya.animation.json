@@ -1,0 +1,336 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.emiya.idle": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [ "math.sin(query.life_time * 180) * 1.5", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "math.sin(query.life_time * 120) * 3", 0, "math.sin(query.life_time * 120) * 2" ]
+        },
+        "arm_l": {
+          "rotation": [ "math.sin(query.life_time * 120) * 3", 0, "math.sin(query.life_time * 120) * -2" ]
+        },
+        "forearm_r": {
+          "rotation": [ "math.sin(query.life_time * 120) * -2", 0, 0 ]
+        },
+        "forearm_l": {
+          "rotation": [ "math.sin(query.life_time * 120) * -2", 0, 0 ]
+        },
+        "leg_r": {
+          "rotation": [ "math.sin(query.life_time * 180) * 1", 0, 0 ]
+        },
+        "leg_l": {
+          "rotation": [ "math.sin(query.life_time * 180) * -1", 0, 0 ]
+        },
+        "shin_r": {
+          "rotation": [ "math.sin(query.life_time * 180) * -0.5", 0, 0 ]
+        },
+        "shin_l": {
+          "rotation": [ "math.sin(query.life_time * 180) * 0.5", 0, 0 ]
+        },
+        "cape": {
+          "rotation": [ "math.sin(query.life_time * 90) * 2", 0, 0 ]
+        }
+      }
+    },
+    "animation.emiya.walk": {
+      "loop": true,
+      "bones": {
+        "hips": {
+          "position": [ 0, "math.sin(query.life_time * 720) * 0.1", 0 ],
+          "rotation": [ "math.sin(query.life_time * 720) * 2", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "math.sin(query.life_time * 720) * 45", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "math.sin(query.life_time * 720) * -45", 0, 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "math.sin(query.life_time * 720) * -15", 0, 0 ]
+        },
+        "forearm_l": {
+          "rotation": [ "math.sin(query.life_time * 720) * -15", 0, 0 ]
+        },
+        "leg_r": {
+          "rotation": [ "math.sin(query.life_time * 720) * 50", 0, 0 ]
+        },
+        "leg_l": {
+          "rotation": [ "math.sin(query.life_time * 720) * -50", 0, 0 ]
+        },
+        "shin_r": {
+          "rotation": [ "math.sin(query.life_time * 720) * -30", 0, 0 ]
+        },
+        "shin_l": {
+          "rotation": [ "math.sin(query.life_time * 720) * 30", 0, 0 ]
+        },
+        "foot_r": {
+          "rotation": [ "math.max(0, math.sin(query.life_time * 720) * 20)", 0, 0 ]
+        },
+        "foot_l": {
+          "rotation": [ "math.max(0, math.sin(query.life_time * 720) * -20)", 0, 0 ]
+        },
+        "cape": {
+          "rotation": [ "math.sin(query.life_time * 720) * 10", 0, 0 ]
+        }
+      }
+    },
+    "animation.emiya.run": {
+      "loop": true,
+      "bones": {
+        "hips": {
+          "position": [ 0, "math.sin(query.life_time * 1080) * 0.2", 0 ],
+          "rotation": [ "math.sin(query.life_time * 1080) * 5", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "math.sin(query.life_time * 1080) * 70", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "math.sin(query.life_time * 1080) * -70", 0, 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "math.sin(query.life_time * 1080) * -30", 0, 0 ]
+        },
+        "forearm_l": {
+          "rotation": [ "math.sin(query.life_time * 1080) * -30", 0, 0 ]
+        },
+        "leg_r": {
+          "rotation": [ "math.sin(query.life_time * 1080) * 70", 0, 0 ]
+        },
+        "leg_l": {
+          "rotation": [ "math.sin(query.life_time * 1080) * -70", 0, 0 ]
+        },
+        "shin_r": {
+          "rotation": [ "math.sin(query.life_time * 1080) * -45", 0, 0 ]
+        },
+        "shin_l": {
+          "rotation": [ "math.sin(query.life_time * 1080) * 45", 0, 0 ]
+        },
+        "foot_r": {
+          "rotation": [ "math.max(0, math.sin(query.life_time * 1080) * 30)", 0, 0 ]
+        },
+        "foot_l": {
+          "rotation": [ "math.max(0, math.sin(query.life_time * 1080) * -30)", 0, 0 ]
+        },
+        "cape": {
+          "rotation": [ "math.sin(query.life_time * 1080) * 20", 0, 0 ]
+        }
+      }
+    },
+    "animation.emiya.attack": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ 0, 0, 0 ],
+          "position": [ 0, 0, 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ 0, 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ 0, 0, 0 ]
+        }
+      }
+    },
+    "animation.emiya.attack_1": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -90", 0, 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 45", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * -20", 0, 0 ]
+        },
+        "kanshou": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        },
+        "bakuya": {
+          "rotation": [ "variable.attack_time * -90", 0, 0 ]
+        }
+      }
+    },
+    "animation.emiya.attack_2": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -90", 0, "variable.attack_time * 20" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * -10", 0, 0 ]
+        },
+        "kanshou": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        }
+      }
+    },
+    "animation.emiya.attack_3": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -110", 0, "variable.attack_time * -15" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * 10", 0, 0 ]
+        },
+        "kanshou": {
+          "rotation": [ "variable.attack_time * 120", 0, 0 ]
+        },
+        "bakuya": {
+          "rotation": [ "variable.attack_time * -120", 0, 0 ]
+        }
+      }
+    },
+    "animation.emiya.skill_projection": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -60", 0, "variable.attack_time * -30" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 10", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        },
+        "kanshou": {
+          "rotation": [ "variable.attack_time * 45", 0, 0 ],
+          "scale": [ "1 - variable.attack_time * 0.3", "1 - variable.attack_time * 0.3", "1 - variable.attack_time * 0.3" ]
+        },
+        "bakuya": {
+          "rotation": [ "variable.attack_time * -45", 0, 0 ],
+          "scale": [ "1 - variable.attack_time * 0.3", "1 - variable.attack_time * 0.3", "1 - variable.attack_time * 0.3" ]
+        }
+      }
+    },
+    "animation.emiya.skill_crane_wing": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -120", 0, "variable.attack_time * 40" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 10", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.attack_time * -120", 0, "variable.attack_time * -40" ]
+        },
+        "forearm_l": {
+          "rotation": [ "variable.attack_time * 10", 0, 0 ]
+        },
+        "kanshou": {
+          "rotation": [ "variable.attack_time * 180", 0, 0 ]
+        },
+        "bakuya": {
+          "rotation": [ "variable.attack_time * -180", 0, 0 ]
+        }
+      }
+    },
+    "animation.emiya.np_ubw": {
+      "loop": false,
+      "bones": {
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -160", 0, "variable.attack_time * 50" ],
+          "position": [ 0, "variable.attack_time * 2", 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * -30", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.attack_time * -160", 0, "variable.attack_time * -50" ],
+          "position": [ 0, "variable.attack_time * 2", 0 ]
+        },
+        "forearm_l": {
+          "rotation": [ "variable.attack_time * -30", 0, 0 ]
+        },
+        "hand_l": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        },
+        "kanshou": {
+          "rotation": [ "variable.attack_time * 360", 0, 0 ],
+          "scale": [ "variable.attack_time * 2", "variable.attack_time * 2", "variable.attack_time * 2" ]
+        },
+        "bakuya": {
+          "rotation": [ "variable.attack_time * -360", 0, 0 ],
+          "scale": [ "variable.attack_time * 2", "variable.attack_time * 2", "variable.attack_time * 2" ]
+        },
+        "projected_sword_1": {
+          "rotation": [ "variable.attack_time * 720", 0, 0 ],
+          "scale": [ "variable.attack_time * 3", "variable.attack_time * 3", "variable.attack_time * 3" ]
+        },
+        "projected_sword_2": {
+          "rotation": [ 0, "variable.attack_time * 720", 0 ],
+          "scale": [ "variable.attack_time * 3", "variable.attack_time * 3", "variable.attack_time * 3" ]
+        },
+        "projected_sword_3": {
+          "rotation": [ 0, 0, "variable.attack_time * 720" ],
+          "scale": [ "variable.attack_time * 3", "variable.attack_time * 3", "variable.attack_time * 3" ]
+        },
+        "projected_sword_4": {
+          "rotation": [ "variable.attack_time * -720", 0, 0 ],
+          "scale": [ "variable.attack_time * 3", "variable.attack_time * 3", "variable.attack_time * 3" ]
+        },
+        "projected_sword_5": {
+          "rotation": [ 0, "variable.attack_time * -720", 0 ],
+          "scale": [ "variable.attack_time * 3", "variable.attack_time * 3", "variable.attack_time * 3" ]
+        },
+        "projected_sword_6": {
+          "rotation": [ 0, 0, "variable.attack_time * -720" ],
+          "scale": [ "variable.attack_time * 3", "variable.attack_time * 3", "variable.attack_time * 3" ]
+        },
+        "projected_sword_7": {
+          "rotation": [ "variable.attack_time * 540", "variable.attack_time * 540", 0 ],
+          "scale": [ "variable.attack_time * 3", "variable.attack_time * 3", "variable.attack_time * 3" ]
+        },
+        "projected_sword_8": {
+          "rotation": [ "variable.attack_time * -540", "variable.attack_time * -540", 0 ],
+          "scale": [ "variable.attack_time * 3", "variable.attack_time * 3", "variable.attack_time * 3" ]
+        }
+      }
+    },
+    "animation.emiya.death": {
+      "loop": false,
+      "bones": {
+        "hips": {
+          "rotation": [ "variable.death_time * -20", 0, 0 ],
+          "position": [ 0, "variable.death_time * -8", 0 ]
+        },
+        "torso": {
+          "rotation": [ "variable.death_time * 40", 0, 0 ]
+        },
+        "head": {
+          "rotation": [ "variable.death_time * -30", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "variable.death_time * 30", 0, "variable.death_time * 40" ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.death_time * 30", 0, "variable.death_time * -40" ]
+        },
+        "leg_r": {
+          "rotation": [ "variable.death_time * -10", 0, "variable.death_time * 15" ]
+        },
+        "leg_l": {
+          "rotation": [ "variable.death_time * -10", 0, "variable.death_time * -15" ]
+        },
+        "cape": {
+          "rotation": [ "variable.death_time * 10", 0, 0 ]
+        }
+      }
+    }
+  }
+}

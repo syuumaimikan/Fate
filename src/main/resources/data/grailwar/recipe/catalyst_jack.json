@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GNG",
+    "NSN",
+    "GNG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gray_dye"
+    },
+    "N": {
+      "item": "minecraft:shears"
+    },
+    "S": {
+      "item": "grailwar:spirit_origin"
+    }
+  },
+  "result": {
+    "id": "grailwar:catalyst_jack",
+    "count": 1
+  }
+}

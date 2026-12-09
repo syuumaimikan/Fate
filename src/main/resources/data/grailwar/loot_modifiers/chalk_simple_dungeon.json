@@ -1,0 +1,11 @@
+{
+  "type": "grailwar:add_item",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/simple_dungeon"
+    }
+  ],
+  "item": "grailwar:mercury_chalk",
+  "chance": 0.35
+}

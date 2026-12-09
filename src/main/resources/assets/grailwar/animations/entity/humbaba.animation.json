@@ -1,0 +1,504 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.humbaba.idle": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [ "math.sin(query.life_time * 60) * 2", "math.sin(query.life_time * 50) * 1.5", 0 ]
+        },
+        "horn_l": {
+          "rotation": [ "math.sin(query.life_time * 80) * 2", "math.sin(query.life_time * 70) * 1", 0 ]
+        },
+        "horn_r": {
+          "rotation": [ "math.sin(query.life_time * 80) * 2", "math.sin(query.life_time * 70) * -1", 0 ]
+        },
+        "mandible_l": {
+          "rotation": [ "math.sin(query.life_time * 100) * 3", 0, 0 ]
+        },
+        "mandible_r": {
+          "rotation": [ "math.sin(query.life_time * 100) * 3", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "math.sin(query.life_time * 50) * 5", 0, "math.sin(query.life_time * 50) * 3" ]
+        },
+        "forearm_l": {
+          "rotation": [ "math.sin(query.life_time * 50) * -2", 0, 0 ]
+        },
+        "hand_l": {
+          "rotation": [ "math.sin(query.life_time * 50) * -1", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "math.sin(query.life_time * 50) * 5", 0, "math.sin(query.life_time * 50) * -3" ]
+        },
+        "forearm_r": {
+          "rotation": [ "math.sin(query.life_time * 50) * -2", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "math.sin(query.life_time * 50) * -1", 0, 0 ]
+        },
+        "leg_l": {
+          "rotation": [ "math.sin(query.life_time * 60) * 1", 0, 0 ]
+        },
+        "shin_l": {
+          "rotation": [ "math.sin(query.life_time * 60) * -0.5", 0, 0 ]
+        },
+        "leg_r": {
+          "rotation": [ "math.sin(query.life_time * 60) * -1", 0, 0 ]
+        },
+        "shin_r": {
+          "rotation": [ "math.sin(query.life_time * 60) * 0.5", 0, 0 ]
+        },
+        "tree_back_1": {
+          "rotation": [ "math.sin(query.life_time * 40) * 3", 0, 0 ]
+        },
+        "tree_back_2": {
+          "rotation": [ "math.sin(query.life_time * 40) * -3", 0, 0 ]
+        },
+        "vine_1": {
+          "rotation": [ "math.sin(query.life_time * 70) * 2", "math.sin(query.life_time * 60) * 1", 0 ]
+        },
+        "vine_2": {
+          "rotation": [ "math.sin(query.life_time * 70) * 2", "math.sin(query.life_time * 60) * -1", 0 ]
+        },
+        "cedar_crown": {
+          "rotation": [ 0, "query.life_time * 10", 0 ],
+          "scale": [ "1 + math.sin(query.life_time * 120) * 0.05", "1 + math.sin(query.life_time * 120) * 0.05", "1 + math.sin(query.life_time * 120) * 0.05" ]
+        },
+        "glow_chest": {
+          "scale": [ "1 + math.sin(query.life_time * 200) * 0.3", "1 + math.sin(query.life_time * 200) * 0.3", "1 + math.sin(query.life_time * 200) * 0.3" ]
+        },
+        "glow_horns_l": {
+          "scale": [ "1 + math.sin(query.life_time * 200) * 0.2", "1 + math.sin(query.life_time * 200) * 0.2", "1 + math.sin(query.life_time * 200) * 0.2" ]
+        },
+        "glow_horns_r": {
+          "scale": [ "1 + math.sin(query.life_time * 200) * 0.2", "1 + math.sin(query.life_time * 200) * 0.2", "1 + math.sin(query.life_time * 200) * 0.2" ]
+        },
+        "glow_eyes": {
+          "scale": [ "1 + math.sin(query.life_time * 200) * 0.5", "1 + math.sin(query.life_time * 200) * 0.5", "1 + math.sin(query.life_time * 200) * 0.5" ]
+        }
+      }
+    },
+    "animation.humbaba.walk": {
+      "loop": true,
+      "bones": {
+        "hips": {
+          "position": [ 0, "math.sin(query.life_time * 300) * 0.2", 0 ],
+          "rotation": [ "math.sin(query.life_time * 300) * 3", 0, 0 ]
+        },
+        "torso": {
+          "rotation": [ "math.sin(query.life_time * 300) * -1.5", 0, 0 ]
+        },
+        "head": {
+          "rotation": [ "math.sin(query.life_time * 300) * -1", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "math.sin(query.life_time * 300) * 40", 0, 0 ]
+        },
+        "forearm_l": {
+          "rotation": [ "math.sin(query.life_time * 300) * -15", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "math.sin(query.life_time * 300) * -40", 0, 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "math.sin(query.life_time * 300) * -15", 0, 0 ]
+        },
+        "leg_l": {
+          "rotation": [ "math.sin(query.life_time * 300) * 50", 0, 0 ]
+        },
+        "shin_l": {
+          "rotation": [ "math.sin(query.life_time * 300) * -30", 0, 0 ]
+        },
+        "foot_l": {
+          "rotation": [ "math.max(0, math.sin(query.life_time * 300) * 20)", 0, 0 ]
+        },
+        "leg_r": {
+          "rotation": [ "math.sin(query.life_time * 300) * -50", 0, 0 ]
+        },
+        "shin_r": {
+          "rotation": [ "math.sin(query.life_time * 300) * 30", 0, 0 ]
+        },
+        "foot_r": {
+          "rotation": [ "math.max(0, math.sin(query.life_time * 300) * -20)", 0, 0 ]
+        },
+        "tree_back_1": {
+          "rotation": [ "math.sin(query.life_time * 300) * 10", 0, 0 ]
+        },
+        "tree_back_2": {
+          "rotation": [ "math.sin(query.life_time * 300) * -10", 0, 0 ]
+        },
+        "vine_1": {
+          "rotation": [ "math.sin(query.life_time * 300) * 5", 0, 0 ]
+        },
+        "vine_2": {
+          "rotation": [ "math.sin(query.life_time * 300) * 5", 0, 0 ]
+        }
+      }
+    },
+    "animation.humbaba.run": {
+      "loop": true,
+      "bones": {
+        "hips": {
+          "position": [ 0, "math.sin(query.life_time * 500) * 0.4", 0 ],
+          "rotation": [ "math.sin(query.life_time * 500) * 6", 0, 0 ]
+        },
+        "torso": {
+          "rotation": [ "math.sin(query.life_time * 500) * -3", 0, 0 ]
+        },
+        "head": {
+          "rotation": [ "math.sin(query.life_time * 500) * -2", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "math.sin(query.life_time * 500) * 60", 0, 0 ]
+        },
+        "forearm_l": {
+          "rotation": [ "math.sin(query.life_time * 500) * -25", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "math.sin(query.life_time * 500) * -60", 0, 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "math.sin(query.life_time * 500) * -25", 0, 0 ]
+        },
+        "leg_l": {
+          "rotation": [ "math.sin(query.life_time * 500) * 70", 0, 0 ]
+        },
+        "shin_l": {
+          "rotation": [ "math.sin(query.life_time * 500) * -45", 0, 0 ]
+        },
+        "foot_l": {
+          "rotation": [ "math.max(0, math.sin(query.life_time * 500) * 30)", 0, 0 ]
+        },
+        "leg_r": {
+          "rotation": [ "math.sin(query.life_time * 500) * -70", 0, 0 ]
+        },
+        "shin_r": {
+          "rotation": [ "math.sin(query.life_time * 500) * 45", 0, 0 ]
+        },
+        "foot_r": {
+          "rotation": [ "math.max(0, math.sin(query.life_time * 500) * -30)", 0, 0 ]
+        },
+        "tree_back_1": {
+          "rotation": [ "math.sin(query.life_time * 500) * 20", 0, 0 ]
+        },
+        "tree_back_2": {
+          "rotation": [ "math.sin(query.life_time * 500) * -20", 0, 0 ]
+        },
+        "vine_1": {
+          "rotation": [ "math.sin(query.life_time * 500) * 10", 0, 0 ]
+        },
+        "vine_2": {
+          "rotation": [ "math.sin(query.life_time * 500) * 10", 0, 0 ]
+        }
+      }
+    },
+    "animation.humbaba.attack_1": {
+      "loop": false,
+      "bones": {
+        "head": {
+          "rotation": [ "variable.attack_time * -30", 0, 0 ]
+        },
+        "mandible_l": {
+          "rotation": [ "variable.attack_time * 45", 0, 0 ]
+        },
+        "mandible_r": {
+          "rotation": [ "variable.attack_time * 45", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -90", 0, 0 ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        }
+      }
+    },
+    "animation.humbaba.attack_2": {
+      "loop": false,
+      "bones": {
+        "head": {
+          "rotation": [ "variable.attack_time * -20", 0, 0 ]
+        },
+        "mandible_l": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ]
+        },
+        "mandible_r": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.attack_time * -100", 0, "variable.attack_time * 20" ]
+        },
+        "forearm_l": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        },
+        "hand_l": {
+          "rotation": [ "variable.attack_time * 15", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -100", 0, "variable.attack_time * -20" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * 15", 0, 0 ]
+        }
+      }
+    },
+    "animation.humbaba.attack_3": {
+      "loop": false,
+      "bones": {
+        "head": {
+          "rotation": [ "variable.attack_time * -40", 0, 0 ]
+        },
+        "mandible_l": {
+          "rotation": [ "variable.attack_time * 60", 0, 0 ]
+        },
+        "mandible_r": {
+          "rotation": [ "variable.attack_time * 60", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.attack_time * -120", 0, "variable.attack_time * 30" ]
+        },
+        "forearm_l": {
+          "rotation": [ "variable.attack_time * 40", 0, 0 ]
+        },
+        "hand_l": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -120", 0, "variable.attack_time * -30" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 40", 0, 0 ]
+        },
+        "hand_r": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ]
+        }
+      }
+    },
+    "animation.humbaba.skill_forest_roar": {
+      "loop": false,
+      "bones": {
+        "head": {
+          "rotation": [ "variable.attack_time * -60", "variable.attack_time * 20 * math.sin(query.life_time * 720)", 0 ]
+        },
+        "mandible_l": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        },
+        "mandible_r": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        },
+        "horn_l": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "horn_r": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "cedar_crown": {
+          "scale": [ "1 + variable.attack_time * 2", "1 + variable.attack_time * 2", "1 + variable.attack_time * 2" ],
+          "rotation": [ 0, "variable.attack_time * 720", 0 ]
+        },
+        "glow_chest": {
+          "scale": [ "1 + variable.attack_time * 5", "1 + variable.attack_time * 5", "1 + variable.attack_time * 5" ]
+        },
+        "glow_horns_l": {
+          "scale": [ "1 + variable.attack_time * 3", "1 + variable.attack_time * 3", "1 + variable.attack_time * 3" ]
+        },
+        "glow_horns_r": {
+          "scale": [ "1 + variable.attack_time * 3", "1 + variable.attack_time * 3", "1 + variable.attack_time * 3" ]
+        },
+        "glow_eyes": {
+          "scale": [ "1 + variable.attack_time * 5", "1 + variable.attack_time * 5", "1 + variable.attack_time * 5" ]
+        }
+      }
+    },
+    "animation.humbaba.skill_cedar_blessing": {
+      "loop": false,
+      "bones": {
+        "arm_l": {
+          "rotation": [ "variable.attack_time * -80", 0, "variable.attack_time * -30" ]
+        },
+        "forearm_l": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -80", 0, "variable.attack_time * 30" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 20", 0, 0 ]
+        },
+        "cedar_crown": {
+          "rotation": [ 0, "variable.attack_time * 1440", 0 ],
+          "scale": [ "1 + variable.attack_time * 3", "1 + variable.attack_time * 3", "1 + variable.attack_time * 3" ]
+        },
+        "vine_1": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 2", "1 + variable.attack_time * 2", "1 + variable.attack_time * 2" ]
+        },
+        "vine_2": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 2", "1 + variable.attack_time * 2", "1 + variable.attack_time * 2" ]
+        },
+        "tree_back_1": {
+          "rotation": [ "variable.attack_time * 45", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 1", "1 + variable.attack_time * 1", "1 + variable.attack_time * 1" ]
+        },
+        "tree_back_2": {
+          "rotation": [ "variable.attack_time * -45", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 1", "1 + variable.attack_time * 1", "1 + variable.attack_time * 1" ]
+        },
+        "glow_chest": {
+          "scale": [ "1 + variable.attack_time * 3", "1 + variable.attack_time * 3", "1 + variable.attack_time * 3" ]
+        }
+      }
+    },
+    "animation.humbaba.np_monstrous_strength": {
+      "loop": false,
+      "bones": {
+        "head": {
+          "rotation": [ "variable.attack_time * -50", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "mandible_l": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        },
+        "mandible_r": {
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        },
+        "torso": {
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.attack_time * -150", 0, "variable.attack_time * 40" ],
+          "scale": [ "1 + variable.attack_time * 1", "1 + variable.attack_time * 1", "1 + variable.attack_time * 1" ]
+        },
+        "forearm_l": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 1", "1 + variable.attack_time * 1", "1 + variable.attack_time * 1" ]
+        },
+        "hand_l": {
+          "scale": [ "1 + variable.attack_time * 1", "1 + variable.attack_time * 1", "1 + variable.attack_time * 1" ]
+        },
+        "arm_r": {
+          "rotation": [ "variable.attack_time * -150", 0, "variable.attack_time * -40" ],
+          "scale": [ "1 + variable.attack_time * 1", "1 + variable.attack_time * 1", "1 + variable.attack_time * 1" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.attack_time * 30", 0, 0 ],
+          "scale": [ "1 + variable.attack_time * 1", "1 + variable.attack_time * 1", "1 + variable.attack_time * 1" ]
+        },
+        "hand_r": {
+          "scale": [ "1 + variable.attack_time * 1", "1 + variable.attack_time * 1", "1 + variable.attack_time * 1" ]
+        },
+        "leg_l": {
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "shin_l": {
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "foot_l": {
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "leg_r": {
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "shin_r": {
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "foot_r": {
+          "scale": [ "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5", "1 + variable.attack_time * 0.5" ]
+        },
+        "horn_l": {
+          "scale": [ "1 + variable.attack_time * 2", "1 + variable.attack_time * 2", "1 + variable.attack_time * 2" ],
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        },
+        "horn_r": {
+          "scale": [ "1 + variable.attack_time * 2", "1 + variable.attack_time * 2", "1 + variable.attack_time * 2" ],
+          "rotation": [ "variable.attack_time * 90", 0, 0 ]
+        },
+        "cedar_crown": {
+          "scale": [ "1 + variable.attack_time * 5", "1 + variable.attack_time * 5", "1 + variable.attack_time * 5" ],
+          "rotation": [ 0, "variable.attack_time * 2880", 0 ]
+        },
+        "glow_chest": {
+          "scale": [ "1 + variable.attack_time * 10", "1 + variable.attack_time * 10", "1 + variable.attack_time * 10" ]
+        },
+        "glow_horns_l": {
+          "scale": [ "1 + variable.attack_time * 5", "1 + variable.attack_time * 5", "1 + variable.attack_time * 5" ]
+        },
+        "glow_horns_r": {
+          "scale": [ "1 + variable.attack_time * 5", "1 + variable.attack_time * 5", "1 + variable.attack_time * 5" ]
+        },
+        "glow_eyes": {
+          "scale": [ "1 + variable.attack_time * 10", "1 + variable.attack_time * 10", "1 + variable.attack_time * 10" ]
+        }
+      }
+    },
+    "animation.humbaba.death": {
+      "loop": false,
+      "bones": {
+        "hips": {
+          "rotation": [ "variable.death_time * -30", 0, 0 ],
+          "position": [ 0, "variable.death_time * -12", 0 ]
+        },
+        "torso": {
+          "rotation": [ "variable.death_time * 50", 0, 0 ]
+        },
+        "head": {
+          "rotation": [ "variable.death_time * -40", 0, 0 ]
+        },
+        "mandible_l": {
+          "rotation": [ "variable.death_time * 30", 0, 0 ]
+        },
+        "mandible_r": {
+          "rotation": [ "variable.death_time * 30", 0, 0 ]
+        },
+        "arm_l": {
+          "rotation": [ "variable.death_time * 40", 0, "variable.death_time * 50" ]
+        },
+        "forearm_l": {
+          "rotation": [ "variable.death_time * 20", 0, 0 ]
+        },
+        "arm_r": {
+          "rotation": [ "variable.death_time * 40", 0, "variable.death_time * -50" ]
+        },
+        "forearm_r": {
+          "rotation": [ "variable.death_time * 20", 0, 0 ]
+        },
+        "leg_l": {
+          "rotation": [ "variable.death_time * -20", 0, "variable.death_time * 20" ]
+        },
+        "leg_r": {
+          "rotation": [ "variable.death_time * -20", 0, "variable.death_time * -20" ]
+        },
+        "tree_back_1": {
+          "rotation": [ "variable.death_time * 30", 0, 0 ]
+        },
+        "tree_back_2": {
+          "rotation": [ "variable.death_time * -30", 0, 0 ]
+        },
+        "cedar_crown": {
+          "scale": [ "1 - variable.death_time", "1 - variable.death_time", "1 - variable.death_time" ]
+        },
+        "glow_chest": {
+          "scale": [ "1 - variable.death_time", "1 - variable.death_time", "1 - variable.death_time" ]
+        },
+        "glow_horns_l": {
+          "scale": [ "1 - variable.death_time", "1 - variable.death_time", "1 - variable.death_time" ]
+        },
+        "glow_horns_r": {
+          "scale": [ "1 - variable.death_time", "1 - variable.death_time", "1 - variable.death_time" ]
+        },
+        "glow_eyes": {
+          "scale": [ "1 - variable.death_time", "1 - variable.death_time", "1 - variable.death_time" ]
+        }
+      }
+    }
+  }
+}
