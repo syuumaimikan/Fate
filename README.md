@@ -1,0 +1,237 @@
+# Fate Mod - Heroic Spirit Summoning System
+
+A comprehensive Fate series Minecraft mod featuring Holy Grail War mechanics, 60+ Servants, Master/Servant contracts, Noble Phantasms, and multiplayer war system.
+
+## 📸 Screenshots
+
+*In-game screenshots will be added here after running the mod*
+
+## 🎯 Current Status (as of 2026-12-10)
+
+### ✅ Completed Systems
+- **Core Mod Framework**: NeoForge 1.20.x with GeckoLib animation support
+- **Servant Entity System**: 60+ Servants with unique action states (attack1-3, skill1-4, NP)
+- **Master Entity System**: 30+ Masters with Command Seals, mana management, Servant contracts
+- **Holy Grail War Manager**: Multiplayer war phases (Waiting → Preparation → War → Finished)
+- **Noble Phantasm System**: Cinematic NPs with charge/release, rank-based damage
+- **NP Clash System**: Rank-based NP collision resolution (E to EX+), perfect clash mechanics
+- **Servant Dialogue System**: Configurable triggers, conditions, weighted random selection
+- **Combat Enhancements**: Critical hits, dodge/block callbacks, health threshold triggers
+- **VFX System**: 26 particle effect types with color coding per servant class
+- **Sound System**: 68 registered sound events (~70 .ogg files)
+- **Structure Generation**: Holy Grail, Church, Castle structures (temporarily disabled for API fixes)
+
+### 📊 Asset Audit Summary
+
+#### 3D Models (Blockbench/GeckoLib)
+| Status | Count | Details |
+|--------|-------|---------|
+| **Complete with Textures** | 20 | Alcides, Arthur, Cu Chulainn, Dumas, Enkidu, Gilgamesh, Heracles, Hippolyta, Jack, Kojiro, Medea, Medusa, Pale Rider, Pegasus, Phantom (Amazon/Knight/Lion/Wraith), Richard, Spartoi |
+| **Model Only (No Texture)** | 10 | Angra Mainyu, Artoria, EMIYA, Hassan, Hassan True, Humbaba, Phantom Swordsman, Prelati, Watcher |
+| **Missing Entirely** | 32 | Aoko, Alteria, Arcueid, Artoria Alter, Astolfo, Ciel, Diarmuid, EMIYA Assassin, Fran, Gawain, Gilles, Iskandar, Jeanne, Karna, Kirei Assassin, Lancelot (Berserker/Saber), Mash, Mordred, Nero, Orion, Robin Hood, Sakura Alter, Semiramis, Shiki Ryougi, Shiki Tohno, Shinji, Siegfried, Taiga, Tamamo, Vlad Apocrypha, Zouken |
+
+#### Sound Assets (GWSounds.java - 68 events)
+| Status | Count |
+|--------|-------|
+| **Files Exist** | ~44 events have .ogg files |
+| **Missing Files** | ~12 events (summon.*, wind.burst, spear.*, war.horn) |
+| **Not in sounds.json** | 12 newly added events (critical.hit, explosion, shield, command_seal, buff, shoot, heal, stealth, summon, deny, throw, magic) |
+
+#### VFX System
+- **26 VfxKind enum values** covering all major effect types
+- Color-coded per servant class (Saber=Blue, Archer=Red/Yellow, Lancer=Red/Blue, etc.)
+- Particle textures: 23 base + 20 glowmasks (320x320 to 384x384)
+
+#### Servant Classes Implemented
+- **Base 7**: Saber, Archer, Lancer, Rider, Caster, Assassin, Berserker
+- **Extra 3**: Shielder, Ruler, Executor
+
+## 🎨 Asset Pipeline Standards (Planned)
+
+### 3D Model Standards (Blockbench)
+```
+Target Poly Counts:
+├── Humanoid Servants: 1,500-3,000 triangles
+├── Large Servants (Heracles, Humbaba): 3,000-5,000 triangles
+├── Mounts (Pegasus): 2,000-4,000 triangles
+└── Weapons/Accessories: 200-800 triangles each
+
+Bone Hierarchy (GeckoLib):
+root
+├── hips
+│   ├── thigh_L / thigh_R
+│   │   ├── leg_L / leg_R
+│   │   │   └── foot_L / foot_R
+├── spine
+│   ├── chest
+│   │   ├── shoulder_L / shoulder_R
+│   │   │   ├── arm_L / arm_R
+│   │   │   │   └── hand_L / hand_R
+│   │   │   │       └── fingers
+│   │   └── neck
+│   │       └── head
+└── weapon bones (parented to hand_R)
+```
+
+**UV Standards**: 512x512 base, 1024x1024 for NP effects, 4px padding, mirrored halves
+**Texture Resolution**: 512x512 standard, 1024x1024 for major NPs
+**PBR Maps**: Albedo, Normal, Roughness, Emissive (for NP glows/circuits)
+**Animations Required**: idle, walk, run, attack1-3, skill1-4, NP, hurt, death, materialize, dematerialize
+
+### Texture Style Guide (Fate Anime Aesthetic)
+- **Cel-shaded** with subtle gradients (3-tone: base/shadow/highlight)
+- **Line work**: 2px equivalent at 512px
+- **Class Palettes**:
+  - Saber: Blue/Gold/White
+  - Archer: Red/Black/Gold
+  - Lancer: Red/Blue/Silver
+  - Rider: Purple/Pink/Gold
+  - Caster: Purple/Blue/Gold
+  - Assassin: Dark Blue/Gray/Red
+  - Berserker: Red/Black/Orange
+  - Shielder: Blue/White/Silver
+  - Ruler: Gold/White/Blue
+  - Executor: Red/Black/White
+
+### Sound Design Specification
+- **Format**: 48kHz/24-bit WAV source → 44.1kHz OGG Vorbis for game
+- **Categories**:
+  - Combat: swing, hit, clash, thrust, sheath
+  - Magic: cast, bolt, laser, teleport, shatter, rune
+  - NP: charge, release, beam, holy, rupture
+  - UI: seal, chant, menu, notifications
+  - Ambient: wind, thunder, gallop, lute, war horn
+- **Loudness**: -16 LUFS (SFX), -14 LUFS (music)
+- **Dynamic Layering**: Base + class variant per servant
+
+### Music Composition Guide
+- **Format**: OGG Vorbis, 44.1kHz, stereo
+- **Required Tracks**:
+  - Main Menu (2-3 min loop)
+  - Peaceful/Exploration (3-4 min loop)
+  - Battle - per class variant (2-3 min loop, 2 intensity layers)
+  - NP Activation - per major servant (30-60s cinematic)
+  - Victory/Defeat (15-30s)
+  - Grail War Phase transitions (5-10s stingers)
+- **Leitmotif System**: 5-10s motif per major Servant (Gilgamesh, Artoria, EMIYA, Cu Chulainn, Medusa, Medea, Iskandar, etc.)
+
+### VFX/Particle Standards
+- **Atlas**: 512x512 with 32x32 cells = 256 particles
+- **Categories**: Magic, Combat, Elemental, UI, Servant-specific
+- **Performance Budget**: Max 100 particles per effect, LOD at distance
+
+## 📁 Resource Pack Structure
+```
+assets/grailwar/
+├── animations/entity/*.animation.json (27 files)
+├── blockstates/summoning_circle.json
+├── geo/entity/*.geo.json (30 files)
+├── lang/en_us.json, ja_jp.json
+├── models/block/summoning_circle.json
+├── models/item/*.json (40+ catalyst/spawn egg files)
+├── sounds.json
+├── sounds/ (subdirs: blade/, combat/, earth/, gate/, impact/, magic/, music/, np/, seal/, servant/, spear/, summon/, war/, wind/)
+├── textures/block/summoning_circle.png
+├── textures/entity/*.png (23 base + 20 glowmasks)
+├── textures/gui/screen_crack.png, seal_0-2.png, seal_base.png
+└── textures/item/*.png (catalyst icons)
+```
+
+## 🔧 Development Commands
+
+### Build
+```bash
+./gradlew build
+```
+
+### Run Client
+```bash
+./gradlew runClient
+```
+
+### Run Server
+```bash
+./gradlew runServer
+```
+
+### Generate Sounds (Procedural)
+```bash
+python tools/gen_sounds.py
+```
+
+### Blockbench Model Editing
+1. Open `.bbmodel` files in Blockbench
+2. Export as GeoJSON to `src/main/resources/assets/grailwar/geo/entity/`
+3. Export animations to `src/main/resources/assets/grailwar/animations/entity/`
+
+## 🎮 Gameplay Features
+
+### Holy Grail War
+- 7 Masters per war (configurable)
+- Phases: Waiting → Preparation → War → Finished
+- Win condition: Claim the Holy Grail
+- Rogue Servant encounters and contracting
+- Multiple Servant contracts per Master
+- Command Seal system (3 seals, regeneration over time)
+
+### Combat System
+- Action state machine per Servant
+- Critical hit cinematics
+- Dodge/block mechanics
+- Health threshold dialogue triggers
+- NP clash/cancellation system
+
+### Master/Servant Contract
+- Catalyst-based summoning
+- Command Seal usage (heal, empower, teleport, NP force)
+- Servant materialization/dematerialization
+- Possession system (Master rides Servant)
+- Mana/NP gauge management
+
+## 📋 TODO / Known Issues
+
+### High Priority
+- [ ] Create Blockbench models for 32 missing Servants
+- [ ] Add textures for 42 Servants needing them
+- [ ] Generate missing sound files (12 events)
+- [ ] Add sounds.json entries for 12 new sounds
+- [ ] Fix structure generation API compatibility
+- [ ] Implement NP clash visual/audio feedback
+
+### Medium Priority
+- [ ] Create Blockbench template with standard bone hierarchy
+- [ ] Design particle texture atlas (512x512)
+- [ ] Compose leitmotifs for 15+ major Servants
+- [ ] Create Battle music tracks (7 class variants × 2 layers)
+- [ ] Add PBR normal/roughness/emissive maps
+- [ ] Implement adaptive music system
+
+### Low Priority
+- [ ] Add more Servant-specific dialogue lines
+- [ ] Create custom catalyst models
+- [ ] Design Holy Grail War HUD/UI
+- [ ] Add configuration GUI for dialogue system
+- [ ] Implement Servant skin variants (ascension stages)
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create Blockbench models following the standards above
+3. Export as `.geo.json` and `.animation.json`
+4. Create textures at 512x512 following class palette
+5. Submit PR with model + texture + animations
+
+## 📄 License
+
+MIT License - See LICENSE file for details
+
+## 🙏 Credits
+
+- **Fate Series**: TYPE-MOON
+- **Minecraft Modding**: NeoForge Team, GeckoLib
+- **Procedural Audio**: Custom Python synthesis tools
+- **Asset Pipeline**: Blockbench, custom workflows
+
+---
+
+*Last Updated: 2026-12-10 | Mod Version: 1.0.0-dev | Minecraft: 1.20.x | NeoForge: 21.1.x*

@@ -1,0 +1,577 @@
+{
+  "version": "1.0",
+  "description": "Servant model creation specifications for all 60+ servants in the Fate mod",
+  "base_template": "assets/blockbench/templates/servant_template.bbmodel",
+  "servants": [
+    {
+      "id": "arthur",
+      "class": "SABER",
+      "source": "Fate/stay night",
+      "true_name": "Artoria Pendragon",
+      "height_cm": 171,
+      "body_type": "athletic_female",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Excalibur (invisible air effect)",
+        "Avalon sheath on back",
+        "Ahoge (hair antenna)",
+        "Blue dress with armor accents",
+        "Mana burst visual on sword"
+      ],
+      "color_palette": {
+        "primary": "#F4D36B",
+        "secondary": "#3F6FD8",
+        "accent": "#FFFFFF",
+        "metal": "#C0C0C0",
+        "fabric": "#1A3A5C",
+        "skin": "#FFE4C4",
+        "hair": "#FFD700",
+        "eyes": "#4169E1"
+      },
+      "special_effects": [
+        "Invisible Air wind particles on sword",
+        "Excalibur golden light beam (NP)",
+        "Avalon passive healing glow",
+        "Mana burst sparkles on charge",
+        "Command seal glow on hand"
+      ],
+      "animation_notes": {
+        "idle": "Regal stance, hand on sword hilt",
+        "walk": "Graceful, measured steps",
+        "run": "Light-footed, cloak flowing",
+        "attack_1": "Vertical slash with wind trail",
+        "attack_2": "Horizontal sweep",
+        "attack_3": "Thrust with mana burst",
+        "skill_1": "Mana burst charge pose",
+        "skill_2": "Instinct dodge animation",
+        "np_charge": "Sword raised, wind gathering",
+        "np_release": "Excalibur swing, golden beam",
+        "summon": "Sword in stone pull animation",
+        "victory": "Sword planted, cape flutter"
+      },
+      "weapon_slots": ["right_hand"],
+      "has_cape": true,
+      "has_skirt": true,
+      "hair_style": "twin_tails_with_ahoge",
+      "eye_type": "expressive_anime"
+    },
+    {
+      "id": "emiya",
+      "class": "ARCHER",
+      "source": "Fate/stay night",
+      "true_name": "Emiya Shirou (Counter Guardian)",
+      "height_cm": 187,
+      "body_type": "lean_muscular_male",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Kanshou and Bakuya (married swords)",
+        "Red cloak/coat with hood",
+        "White hair, tanned skin",
+        "Projection magic circuits glow",
+        "Bow formation from swords"
+      ],
+      "color_palette": {
+        "primary": "#E0B030",
+        "secondary": "#C0392B",
+        "accent": "#FFFFFF",
+        "metal": "#8B4513",
+        "fabric": "#8B0000",
+        "skin": "#DEB887",
+        "hair": "#FFFFFF",
+        "eyes": "#B22222"
+      },
+      "special_effects": [
+        "Projection circuit glow (red)",
+        "Kanshou/Bakuya tracing particles",
+        "UBW reality marble background (NP)",
+        "Sword rain projectiles",
+        "Broken phantasm shatter effect"
+      ],
+      "animation_notes": {
+        "idle": "Arms crossed, swords floating",
+        "walk": "Confident stride, coat flowing",
+        "run": "Low stance, dual-wield ready",
+        "attack_1": "Kanshou overhead strike",
+        "attack_2": "Bakuya rising slash",
+        "attack_3": "Crane wing dual slash",
+        "skill_1": "Projection: trace weapon",
+        "skill_2": "Hrunting throw pose",
+        "np_charge": "Bow stance, swords merging",
+        "np_release": "UBW deployment, sword rain",
+        "summon": "Circuit activation, swords appear",
+        "victory": "Swords dissolve, adjust coat"
+      },
+      "weapon_slots": ["right_hand", "left_hand"],
+      "has_cape": true,
+      "has_skirt": false,
+      "hair_style": "spiky_white",
+      "eye_type": "sharp_determined"
+    },
+    {
+      "id": "cu_chulainn",
+      "class": "LANCER",
+      "source": "Fate/stay night",
+      "true_name": "Cú Chulainn",
+      "height_cm": 185,
+      "body_type": "athletic_male",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Gae Bolg (cursed spear)",
+        "Blue bodysuit with runes",
+        "Spiky blue hair",
+        "Earrings",
+        "Rune tattoos on body"
+      ],
+      "color_palette": {
+        "primary": "#E03A3A",
+        "secondary": "#2B5FD9",
+        "accent": "#FFD700",
+        "metal": "#B8860B",
+        "fabric": "#1E3A5F",
+        "skin": "#F5DEB3",
+        "hair": "#4169E1",
+        "eyes": "#FF4500"
+      },
+      "special_effects": [
+        "Gae Bolg red curse particles",
+        "Rune glow on activation",
+        "Battle continuation aura",
+        "Protection from Arrows wind shield",
+        "Gae Bolg thrown NP streak"
+      ],
+      "animation_notes": {
+        "idle": "Spear resting on shoulder",
+        "walk": "Hunter's gait, alert",
+        "run": "Spear pointed forward",
+        "attack_1": "Quick thrust combo",
+        "attack_2": "Sweeping spear arc",
+        "attack_3": "Gae Bolg activation pose",
+        "skill_1": "Protection from Arrows gesture",
+        "skill_2": "Battle Continuation roar",
+        "np_charge": "Spear heart, curse gathering",
+        "np_release": "Gae Bolg thrown, cause/effect",
+        "summon": "Spear materializes in hand",
+        "victory": "Spear planted, grin"
+      },
+      "weapon_slots": ["right_hand"],
+      "has_cape": false,
+      "has_skirt": false,
+      "hair_style": "spiky_blue",
+      "eye_type": "feral_bright"
+    },
+    {
+      "id": "medusa",
+      "class": "RIDER",
+      "source": "Fate/stay night",
+      "true_name": "Medusa",
+      "height_cm": 172,
+      "body_type": "tall_slender_female",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Blindfold/visor",
+        "Chained daggers (nail guns)",
+        "Pegasus summoning",
+        "Snake hair (when unsealed)",
+        "Tall, elegant frame"
+      ],
+      "color_palette": {
+        "primary": "#B07CFF",
+        "secondary": "#4A1E6E",
+        "accent": "#FFD700",
+        "metal": "#C0C0C0",
+        "fabric": "#2D0A3D",
+        "skin": "#FFF0F5",
+        "hair": "#8B008B",
+        "eyes": "#FF00FF"
+      },
+      "special_effects": [
+        "Mystic eyes petrify particles",
+        "Chain dagger trails",
+        "Pegasus summoning magic circle",
+        "Blood Fort Andromeda boundary field",
+        "Bellerophon golden reins glow"
+      ],
+      "animation_notes": {
+        "idle": "Arms folded, blindfold on",
+        "walk": "Silent, predatory grace",
+        "run": "Low, chains ready",
+        "attack_1": "Nail gun rapid fire",
+        "attack_2": "Chain whip strike",
+        "attack_3": "Kick + dagger combo",
+        "skill_1": "Mystic eyes reveal",
+        "skill_2": "Blood Fort deployment",
+        "np_charge": "Pegasus call, reins form",
+        "np_release": "Bellerophon charge",
+        "summon": "Chains uncoil from wrists",
+        "victory": "Blindfold adjust, dismiss chains"
+      },
+      "weapon_slots": ["right_hand", "left_hand"],
+      "has_cape": false,
+      "has_skirt": false,
+      "hair_style": "long_purple_straight",
+      "eye_type": "mystic_eyes_hidden"
+    },
+    {
+      "id": "medea",
+      "class": "CASTER",
+      "source": "Fate/stay night",
+      "true_name": "Medea",
+      "height_cm": 150,
+      "body_type": "petite_female",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Rule Breaker dagger",
+        "High-speed divine words",
+        "Dragon tooth warriors summon",
+        "Purple/white robe",
+        "Twintails with hair ornaments"
+      ],
+      "color_palette": {
+        "primary": "#C58CFF",
+        "secondary": "#3B2470",
+        "accent": "#FFD700",
+        "metal": "#8B008B",
+        "fabric": "#4B0082",
+        "skin": "#FFF8DC",
+        "hair": "#9370DB",
+        "eyes": "#8A2BE2"
+      },
+      "special_effects": [
+        "Magic circle spellcasting",
+        "Rule Breaker purple shatter",
+        "Dragon tooth soldier summon",
+        "High-speed incantation glow",
+        "Argon Coin golden fleece"
+      ],
+      "animation_notes": {
+        "idle": "Floating, book in hand",
+        "walk": "Gliding, feet not touching",
+        "run": "Teleport burst movement",
+        "attack_1": "Magic bolt volley",
+        "attack_2": "Rule Breaker slash",
+        "attack_3": "Area spell cast",
+        "skill_1": "Dragon tooth summon",
+        "skill_2": "Territory creation",
+        "np_charge": "Rule Breaker charged",
+        "np_release": "Rule Breaker: all magic broken",
+        "summon": "Magic circle rise, appear",
+        "victory": "Book close, curtsy"
+      },
+      "weapon_slots": ["right_hand"],
+      "has_cape": false,
+      "has_skirt": true,
+      "hair_style": "twintails_with_ornaments",
+      "eye_type": "calculating_magical"
+    },
+    {
+      "id": "kojiro",
+      "class": "ASSASSIN",
+      "source": "Fate/stay night",
+      "true_name": "Sasaki Kojirō",
+      "height_cm": 176,
+      "body_type": "lean_male",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Monohoshizao (long nodachi)",
+        "Traditional kimono",
+        "Long dark hair tied back",
+        "Tsubame Gaeshi stance",
+        "No Noble Phantasm (technique)"
+      ],
+      "color_palette": {
+        "primary": "#DCE6FF",
+        "secondary": "#3C4A7A",
+        "accent": "#FFFFFF",
+        "metal": "#B8860B",
+        "fabric": "#2F4F4F",
+        "skin": "#F5F5DC",
+        "hair": "#2F1B1B",
+        "eyes": "#4682B4"
+      },
+      "special_effects": [
+        "Tsubame Gaeshi multi-slash trails",
+        "Mind's Eye (True) perception lines",
+        "Vacuum blade wind pressure",
+        "No NP - technique perfection glow"
+      ],
+      "animation_notes": {
+        "idle": "Sword sheathed, meditative",
+        "walk": "Silent, centered balance",
+        "run": "Low iaido draw stance",
+        "attack_1": "Single perfect draw",
+        "attack_2": "Return strike",
+        "attack_3": "Tsubame Gaeshi 3-slash",
+        "skill_1": "Mind's Eye focus",
+        "skill_2": "Vacuum blade prep",
+        "np_charge": "Sword lowered, breathing",
+        "np_release": "Tsubame Gaeshi - infinite",
+        "summon": "Kneeling, sword appears",
+        "victory": "Sheath sword, bow"
+      },
+      "weapon_slots": ["right_hand"],
+      "has_cape": false,
+      "has_skirt": false,
+      "hair_style": "long_tied_back",
+      "eye_type": "serene_focused"
+    },
+    {
+      "id": "hassan",
+      "class": "ASSASSIN",
+      "source": "Fate/stay night",
+      "true_name": "Hassan-i Sabbah (Hundred-Faced)",
+      "height_cm": 168,
+      "body_type": "variable_male",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Multiple masks/personalities",
+        "Zabaniya: Delusional Illusion",
+        "Throwing knives/daggers",
+        "Dark robes with hood",
+        "Can split into multiple bodies"
+      ],
+      "color_palette": {
+        "primary": "#6A7BA0",
+        "secondary": "#E8E8F0",
+        "accent": "#FF0000",
+        "metal": "#696969",
+        "fabric": "#1A1A2E",
+        "skin": "#DCDCDC",
+        "hair": "#1C1C1C",
+        "eyes": "#FF4500"
+      },
+      "special_effects": [
+        "Mask shift particle burst",
+        "Zabaniya shadow tendrils",
+        "Clone/illusion shimmer",
+        "Presence concealment fade",
+        "Knife throw trails"
+      ],
+      "animation_notes": {
+        "idle": "Hooded, knives concealed",
+        "walk": "Silent, weightless",
+        "run": "Blurred motion",
+        "attack_1": "Knife throw volley",
+        "attack_2": "Melee dagger combo",
+        "attack_3": "Zabaniya shadow strike",
+        "skill_1": "Personality shift (mask change)",
+        "skill_2": "Presence concealment",
+        "np_charge": "Shadows gather",
+        "np_release": "Delusional Illusion - split",
+        "summon": "Emerge from shadows",
+        "victory": "Masks float, fade"
+      },
+      "weapon_slots": ["right_hand", "left_hand"],
+      "has_cape": true,
+      "has_skirt": false,
+      "hair_style": "hidden_under_hood",
+      "eye_type": "variable_by_personality"
+    },
+    {
+      "id": "heracles",
+      "class": "BERSERKER",
+      "source": "Fate/stay night",
+      "true_name": "Heracles",
+      "height_cm": 240,
+      "body_type": "massive_muscular_male",
+      "model_scale": 1.6,
+      "unique_features": [
+        "Massive stone axe-sword",
+        "God Hand (12 lives) visual",
+        "Madness enhancement glow",
+        "Chains/seals on body",
+        "Nemean Lion pelt"
+      ],
+      "color_palette": {
+        "primary": "#FF3B2F",
+        "secondary": "#2A1A12",
+        "accent": "#FFD700",
+        "metal": "#8B4513",
+        "fabric": "#8B0000",
+        "skin": "#CD853F",
+        "hair": "#8B4513",
+        "eyes": "#FF0000"
+      },
+      "special_effects": [
+        "God Hand life counter glow",
+        "Madness red aura",
+        "Axe-sword shockwaves",
+        "Nine Lives multi-hit trails",
+        "Chains breaking on resurrection"
+      ],
+      "animation_notes": {
+        "idle": "Hunched, axe dragged",
+        "walk": "Earth-shaking steps",
+        "run": "Charge like avalanche",
+        "attack_1": "Overhead axe smash",
+        "attack_2": "Horizontal sweep",
+        "attack_3": "Ground slam shockwave",
+        "skill_1": "God Hand activate",
+        "skill_2": "Madness enhancement",
+        "np_charge": "Axe raised, lives glow",
+        "np_release": "Nine Lives: nine simultaneous",
+        "summon": "Chains snap, roar",
+        "victory": "Axe on shoulder, breathe"
+      },
+      "weapon_slots": ["right_hand"],
+      "has_cape": false,
+      "has_skirt": false,
+      "hair_style": "wild_messy",
+      "eye_type": "madness_glow"
+    },
+    {
+      "id": "gilgamesh",
+      "class": "ARCHER",
+      "source": "Fate/stay night",
+      "true_name": "Gilgamesh",
+      "height_cm": 182,
+      "body_type": "regal_male",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Gate of Babylon portals",
+        "Golden armor (full set)",
+        "Enkidu chains",
+        "Ea (Sword of Rupture)",
+        "Arrogant posture"
+      ],
+      "color_palette": {
+        "primary": "#FFD34D",
+        "secondary": "#B01E1E",
+        "accent": "#FFFFFF",
+        "metal": "#FFD700",
+        "fabric": "#8B0000",
+        "skin": "#FFE4B5",
+        "hair": "#FFD700",
+        "eyes": "#FF4500"
+      },
+      "special_effects": [
+        "Gate of Babylon golden ripples",
+        "Weapon rain from portals",
+        "Enkidu chain bind glow",
+        "Ea rotation tri-color",
+        "Sha Naqba Imuru clairvoyance eyes"
+      ],
+      "animation_notes": {
+        "idle": "Arms crossed, weapons float",
+        "walk": "Regal, weapons orbit",
+        "run": "Disdainful, teleport",
+        "attack_1": "Single sword launch",
+        "attack_2": "Weapon volley",
+        "attack_3": "Enkidu chain bind",
+        "skill_1": "Gate opening gesture",
+        "skill_2": "Golden rule sparkle",
+        "np_charge": "Ea segments rotate",
+        "np_release": "Enuma Elish - world rupture",
+        "summon": "Gate opens, step through",
+        "victory": "Weapons return, smirk"
+      },
+      "weapon_slots": ["right_hand", "portals"],
+      "has_cape": true,
+      "has_skirt": false,
+      "hair_style": "golden_spiky",
+      "eye_type": "arrogant_heterochromia"
+    },
+    {
+      "id": "angra_mainyu",
+      "class": "ARCHER",
+      "source": "Fate/stay night",
+      "true_name": "Angra Mainyu",
+      "height_cm": 170,
+      "body_type": "emaciated_male",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Verg Avesta (counter NP)",
+        "Bandaged/scarred body",
+        "Shadow tendrils",
+        "All World's Evil aura",
+        "Tattered grey rags"
+      ],
+      "color_palette": {
+        "primary": "#2A2A2A",
+        "secondary": "#8B0000",
+        "accent": "#FF0000",
+        "metal": "#4A4A4A",
+        "fabric": "#3A3A3A",
+        "skin": "#8B7355",
+        "hair": "#1A1A1A",
+        "eyes": "#FF0000"
+      },
+      "special_effects": [
+        "Verg Avesta damage reflection",
+        "Shadow corruption spread",
+        "Curse of all evils miasma",
+        "Self-damage transfer lines"
+      ],
+      "animation_notes": {
+        "idle": "Slumped, suffering",
+        "walk": "Stumbling, pained",
+        "run": "Desperate scramble",
+        "attack_1": "Wild flail",
+        "attack_2": "Shadow lash",
+        "attack_3": "Verg Avesta pose",
+        "skill_1": "Self-harm trigger",
+        "skill_2": "Curse spread",
+        "np_charge": "Accept all pain",
+        "np_release": "Verg Avesta - reflect all",
+        "summon": "Rise from mud",
+        "victory": "Collapse, shadows consume"
+      },
+      "weapon_slots": ["right_hand"],
+      "has_cape": false,
+      "has_skirt": false,
+      "hair_style": "matted_dark",
+      "eye_type": "hollow_cursed"
+    },
+    {
+      "id": "enkidu",
+      "class": "LANCER",
+      "source": "Fate/strange Fake",
+      "true_name": "Enkidu",
+      "height_cm": 175,
+      "body_type": "androgynous_divine",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Green hair, violet eyes",
+        "Chain of Heaven (Enkidu)",
+        "Nature communion (flowers)",
+        "Genderless divine form",
+        "Clay/earth texture skin"
+      ],
+      "color_palette": {
+        "primary": "#FFC848",
+        "secondary": "#40D8A0",
+        "accent": "#FFD700",
+        "metal": "#DAA520",
+        "fabric": "#8FBC8F",
+        "skin": "#F5F5DC",
+        "hair": "#228B22",
+        "eyes": "#8A2BE2"
+      },
+      "special_effects": [
+        "Chain of Heaven golden bonds",
+        "Flower bloom on step",
+        "Age of Babylon connection",
+        "Enuma Elish counter glow",
+        "Nature harmony particles"
+      ],
+      "animation_notes": {
+        "idle": "Floating, chains coiled",
+        "walk": "Flowers bloom footsteps",
+        "run": "Wind-assisted glide",
+        "attack_1": "Chain whip extend",
+        "attack_2": "Chain bind trap",
+        "attack_3": "Earth shape weapon",
+        "skill_1": "Transfiguration shape",
+        "skill_2": "Presence detection",
+        "np_charge": "Chains multiply, gold",
+        "np_release": "Enuma Elish - star creation",
+        "summon": "Clay forms, life breathes",
+        "victory": "Chains rest, flower crown"
+      },
+      "weapon_slots": ["chains"],
+      "has_cape": false,
+      "has_skirt": false,
+      "hair_style": "long_green_flowing",
+      "eye_type": "violet_divine"
+    }
+  ]
+}

@@ -1,0 +1,694 @@
+{
+  "credit": "Fate Mod - Servant Template",
+  "texture_width": 160,
+  "texture_height": 160,
+  "visible_bounds_width": 4,
+  "visible_bounds_height": 4,
+  "visible_bounds_offset": [0, 1.5, 0],
+  "format_version": "1.12.0",
+  "elements": [
+    {
+      "name": "Root",
+      "type": "group",
+      "origin": [0, 0, 0],
+      "children": [
+        {
+          "name": "Hips",
+          "type": "group",
+          "origin": [0, 12, 0],
+          "children": [
+            {
+              "name": "Pelvis",
+              "type": "cube",
+              "origin": [-3.5, 11, -2.0],
+              "size": [7, 2, 4],
+              "uv": [88, 53],
+              "inflate": 0.1
+            },
+            {
+              "name": "HipOverlay",
+              "type": "cube",
+              "origin": [-3.5, 11, -2],
+              "size": [7, 1, 4],
+              "uv": [24, 60],
+              "inflate": 0.25
+            },
+            {
+              "name": "BeltBuckle",
+              "type": "cube",
+              "origin": [-1, 11, -2.4],
+              "size": [2, 1, 1],
+              "uv": [84, 66],
+              "inflate": 0.1
+            }
+          ]
+        },
+        {
+          "name": "Spine",
+          "type": "group",
+          "origin": [0, 13, 0],
+          "parent": "Hips",
+          "children": [
+            {
+              "name": "LowerSpine",
+              "type": "cube",
+              "origin": [-4.0, 16, -2.5],
+              "size": [8, 6, 5],
+              "uv": [118, 24]
+            },
+            {
+              "name": "MidSpine",
+              "type": "cube",
+              "origin": [-3.5, 13, -2.0],
+              "size": [7, 3, 4],
+              "uv": [130, 44]
+            },
+            {
+              "name": "SolarPlexus",
+              "type": "cube",
+              "origin": [-1, 22, -1],
+              "size": [2, 1, 2],
+              "uv": [28, 66]
+            },
+            {
+              "name": "RibCage",
+              "type": "cube",
+              "origin": [-3.5, 17, -3],
+              "size": [7, 5, 1],
+              "uv": [110, 53]
+            },
+            {
+              "name": "CollarBase",
+              "type": "cube",
+              "origin": [-4, 21, -2.5],
+              "size": [8, 1, 5],
+              "uv": [62, 53],
+              "inflate": 0.05
+            }
+          ]
+        },
+        {
+          "name": "Neck",
+          "type": "group",
+          "origin": [0, 22.5, 0],
+          "parent": "Spine",
+          "children": [
+            {
+              "name": "NeckBase",
+              "type": "cube",
+              "origin": [-3.5, 23, -3.5],
+              "size": [7, 7, 7],
+              "uv": [58, 24]
+            },
+            {
+              "name": "Chin",
+              "type": "cube",
+              "origin": [-4, 28, -4],
+              "size": [8, 3, 8],
+              "uv": [86, 24]
+            },
+            {
+              "name": "Face",
+              "type": "cube",
+              "origin": [-4, 24, 1],
+              "size": [8, 5, 3],
+              "uv": [84, 44],
+              "inflate": 0.05
+            },
+            {
+              "name": "EarR",
+              "type": "cube",
+              "origin": [-4, 25, -4],
+              "size": [1, 4, 5],
+              "uv": [144, 24]
+            },
+            {
+              "name": "EarL",
+              "type": "cube",
+              "origin": [3, 25, -4],
+              "size": [1, 4, 5],
+              "uv": [0, 44]
+            },
+            {
+              "name": "HairFront",
+              "type": "cube",
+              "origin": [-2, 30, -2],
+              "size": [3, 1, 3],
+              "uv": [102, 60],
+              "rotation": [0, 20, 10],
+              "pivot": [-0.5, 30.5, -0.5]
+            },
+            {
+              "name": "Forehead",
+              "type": "cube",
+              "origin": [-4, 28, -4.2],
+              "size": [8, 1, 1],
+              "uv": [56, 66],
+              "inflate": -0.2
+            },
+            {
+              "name": "HairAccent",
+              "type": "cube",
+              "origin": [-0.5, 28.5, -4.4],
+              "size": [1, 1, 1],
+              "uv": [90, 66]
+            }
+          ]
+        },
+        {
+          "name": "ShoulderR",
+          "type": "group",
+          "origin": [-5.5, 21, 0],
+          "parent": "Spine",
+          "children": [
+            {
+              "name": "UpperArmR",
+              "type": "cube",
+              "origin": [-7.0, 16, -1.5],
+              "size": [3, 6, 3],
+              "uv": [12, 44]
+            },
+            {
+              "name": "ShoulderArmorR",
+              "type": "cube",
+              "origin": [-7.5, 19, -2],
+              "size": [4, 3, 4],
+              "uv": [0, 53],
+              "inflate": 0.1
+            },
+            {
+              "name": "ShoulderPadR",
+              "type": "cube",
+              "origin": [-7.5, 18.5, -2],
+              "size": [4, 1, 4],
+              "uv": [46, 60],
+              "inflate": 0.15
+            }
+          ]
+        },
+        {
+          "name": "ElbowR",
+          "type": "group",
+          "origin": [-5.5, 16, 0],
+          "parent": "ShoulderR",
+          "children": [
+            {
+              "name": "ForearmR",
+              "type": "cube",
+              "origin": [-7.0, 11, -1.5],
+              "size": [3, 5, 3],
+              "uv": [106, 44]
+            },
+            {
+              "name": "ForearmArmorR",
+              "type": "cube",
+              "origin": [-7.0, 11, -1.5],
+              "size": [3, 3, 3],
+              "uv": [126, 53],
+              "inflate": 0.2
+            },
+            {
+              "name": "WristGuardR",
+              "type": "cube",
+              "origin": [-7.0, 13.6, -1.5],
+              "size": [3, 1, 3],
+              "uv": [114, 60],
+              "inflate": 0.22
+            }
+          ]
+        },
+        {
+          "name": "HandR",
+          "type": "group",
+          "origin": [-5.5, 11, 0],
+          "parent": "ElbowR",
+          "children": [
+            {
+              "name": "HandBaseR",
+              "type": "cube",
+              "origin": [-7.0, 9, -1.5],
+              "size": [3, 2, 3],
+              "uv": [78, 60],
+              "inflate": -0.1
+            }
+          ]
+        },
+        {
+          "name": "WeaponR",
+          "type": "group",
+          "origin": [-5.5, 10, 0],
+          "parent": "HandR"
+        },
+        {
+          "name": "ShoulderL",
+          "type": "group",
+          "origin": [5.5, 21, 0],
+          "parent": "Spine",
+          "children": [
+            {
+              "name": "UpperArmL",
+              "type": "cube",
+              "origin": [4.0, 16, -1.5],
+              "size": [3, 6, 3],
+              "uv": [48, 44]
+            },
+            {
+              "name": "ShoulderArmorL",
+              "type": "cube",
+              "origin": [3.5, 19, -2],
+              "size": [4, 3, 4],
+              "uv": [16, 53],
+              "inflate": 0.1
+            },
+            {
+              "name": "ShoulderPadL",
+              "type": "cube",
+              "origin": [3.5, 18.5, -2],
+              "size": [4, 1, 4],
+              "uv": [62, 60],
+              "inflate": 0.15
+            }
+          ]
+        },
+        {
+          "name": "ElbowL",
+          "type": "group",
+          "origin": [5.5, 16, 0],
+          "parent": "ShoulderL",
+          "children": [
+            {
+              "name": "ForearmL",
+              "type": "cube",
+              "origin": [4.0, 11, -1.5],
+              "size": [3, 5, 3],
+              "uv": [118, 44]
+            },
+            {
+              "name": "ForearmArmorL",
+              "type": "cube",
+              "origin": [4.0, 11, -1.5],
+              "size": [3, 3, 3],
+              "uv": [0, 60],
+              "inflate": 0.2
+            },
+            {
+              "name": "WristGuardL",
+              "type": "cube",
+              "origin": [4.0, 13.6, -1.5],
+              "size": [3, 1, 3],
+              "uv": [126, 60],
+              "inflate": 0.22
+            }
+          ]
+        },
+        {
+          "name": "HandL",
+          "type": "group",
+          "origin": [5.5, 11, 0],
+          "parent": "ElbowL",
+          "children": [
+            {
+              "name": "HandBaseL",
+              "type": "cube",
+              "origin": [4.0, 9, -1.5],
+              "size": [3, 2, 3],
+              "uv": [90, 60],
+              "inflate": -0.1
+            }
+          ]
+        },
+        {
+          "name": "WeaponL",
+          "type": "group",
+          "origin": [5.5, 10, 0],
+          "parent": "HandL"
+        },
+        {
+          "name": "ThighR",
+          "type": "group",
+          "origin": [-2, 12, 0],
+          "parent": "Hips",
+          "children": [
+            {
+              "name": "ThighUpperR",
+              "type": "cube",
+              "origin": [-3.5, 6, -1.5],
+              "size": [3, 6, 3],
+              "uv": [24, 44]
+            },
+            {
+              "name": "ThighArmorR",
+              "type": "cube",
+              "origin": [-3.5, 6, -1.6],
+              "size": [3, 3, 1],
+              "uv": [148, 60],
+              "inflate": 0.1
+            }
+          ]
+        },
+        {
+          "name": "KneeR",
+          "type": "group",
+          "origin": [-2, 6, 0],
+          "parent": "ThighR",
+          "children": [
+            {
+              "name": "ShinR",
+              "type": "cube",
+              "origin": [-3.5, 0, -1.5],
+              "size": [3, 6, 3],
+              "uv": [36, 44]
+            },
+            {
+              "name": "KneeArmorR",
+              "type": "cube",
+              "origin": [-3.5, 0, -2],
+              "size": [3, 3, 1],
+              "uv": [0, 66],
+              "inflate": 0.15
+            },
+            {
+              "name": "GreavesR",
+              "type": "cube",
+              "origin": [-3.5, 3, -1.5],
+              "size": [3, 3, 3],
+              "uv": [138, 53],
+              "inflate": 0.2
+            }
+          ]
+        },
+        {
+          "name": "ThighL",
+          "type": "group",
+          "origin": [2, 12, 0],
+          "parent": "Hips",
+          "children": [
+            {
+              "name": "ThighUpperL",
+              "type": "cube",
+              "origin": [0.5, 6, -1.5],
+              "size": [3, 6, 3],
+              "uv": [60, 44]
+            },
+            {
+              "name": "ThighArmorL",
+              "type": "cube",
+              "origin": [0.5, 6, -1.6],
+              "size": [3, 3, 1],
+              "uv": [8, 66],
+              "inflate": 0.1
+            }
+          ]
+        },
+        {
+          "name": "KneeL",
+          "type": "group",
+          "origin": [2, 6, 0],
+          "parent": "ThighL",
+          "children": [
+            {
+              "name": "ShinL",
+              "type": "cube",
+              "origin": [0.5, 0, -1.5],
+              "size": [3, 6, 3],
+              "uv": [72, 44]
+            },
+            {
+              "name": "KneeArmorL",
+              "type": "cube",
+              "origin": [0.5, 0, -2],
+              "size": [3, 3, 1],
+              "uv": [16, 66],
+              "inflate": 0.15
+            },
+            {
+              "name": "GreavesL",
+              "type": "cube",
+              "origin": [0.5, 3, -1.5],
+              "size": [3, 3, 3],
+              "uv": [12, 60],
+              "inflate": 0.2
+            }
+          ]
+        },
+        {
+          "name": "SkirtFront",
+          "type": "group",
+          "origin": [0, 11, -2],
+          "parent": "Hips",
+          "children": [
+            {
+              "name": "SkirtFrontPanel",
+              "type": "cube",
+              "origin": [-3, 5, -2.6],
+              "size": [6, 6, 1],
+              "uv": [48, 53],
+              "inflate": -0.1
+            }
+          ]
+        },
+        {
+          "name": "SkirtBack",
+          "type": "group",
+          "origin": [0, 11, 2],
+          "parent": "Hips",
+          "children": [
+            {
+              "name": "SkirtBackPanel",
+              "type": "cube",
+              "origin": [-3.5, 5, 1.6],
+              "size": [7, 6, 1],
+              "uv": [32, 53],
+              "inflate": -0.1
+            }
+          ]
+        },
+        {
+          "name": "Cape",
+          "type": "group",
+          "origin": [0, 21.5, 2.6],
+          "parent": "Spine",
+          "children": [
+            {
+              "name": "CapeMain",
+              "type": "cube",
+              "origin": [-4, 4, 2.6],
+              "size": [8, 18, 1],
+              "uv": [40, 24],
+              "inflate": -0.2
+            },
+            {
+              "name": "CapeCollar",
+              "type": "cube",
+              "origin": [-4.5, 21, 2.2],
+              "size": [9, 1, 1],
+              "uv": [36, 66],
+              "inflate": 0.1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "Armature",
+      "origin": [0, 0, 0],
+      "children": [
+        {"name": "Root", "color": 0xFF888888},
+        {"name": "Hips", "color": 0xFF888888},
+        {"name": "Spine", "color": 0xFF888888},
+        {"name": "Neck", "color": 0xFF888888},
+        {"name": "Head", "color": 0xFF888888},
+        {"name": "ShoulderR", "color": 0xFF88AAFF},
+        {"name": "ElbowR", "color": 0xFF88AAFF},
+        {"name": "HandR", "color": 0xFF88AAFF},
+        {"name": "WeaponR", "color": 0xFFFF8800},
+        {"name": "ShoulderL", "color": 0xFFAA88FF},
+        {"name": "ElbowL", "color": 0xFFAA88FF},
+        {"name": "HandL", "color": 0xFFAA88FF},
+        {"name": "WeaponL", "color": 0xFFFF8800},
+        {"name": "ThighR", "color": 0xFF88FFAA},
+        {"name": "KneeR", "color": 0xFF88FFAA},
+        {"name": "ThighL", "color": 0xFFFFAA88},
+        {"name": "KneeL", "color": 0xFFFFAA88},
+        {"name": "SkirtFront", "color": 0xFFFF8888},
+        {"name": "SkirtBack", "color": 0xFFFF8888},
+        {"name": "Cape", "color": 0xFF88FFFF}
+      ]
+    }
+  ],
+  "animations": {
+    "animation.grailwar.idle": {
+      "loop": true,
+      "length": 2.0,
+      "bones": {}
+    },
+    "animation.grailwar.walk": {
+      "loop": true,
+      "length": 1.0,
+      "bones": {}
+    },
+    "animation.grailwar.run": {
+      "loop": true,
+      "length": 0.6,
+      "bones": {}
+    },
+    "animation.grailwar.attack_1": {
+      "loop": false,
+      "length": 0.8,
+      "bones": {}
+    },
+    "animation.grailwar.attack_2": {
+      "loop": false,
+      "length": 0.8,
+      "bones": {}
+    },
+    "animation.grailwar.attack_3": {
+      "loop": false,
+      "length": 1.0,
+      "bones": {}
+    },
+    "animation.grailwar.skill_1": {
+      "loop": false,
+      "length": 1.5,
+      "bones": {}
+    },
+    "animation.grailwar.skill_2": {
+      "loop": false,
+      "length": 1.5,
+      "bones": {}
+    },
+    "animation.grailwar.np_charge": {
+      "loop": true,
+      "length": 2.0,
+      "bones": {}
+    },
+    "animation.grailwar.np_release": {
+      "loop": false,
+      "length": 3.0,
+      "bones": {}
+    },
+    "animation.grailwar.damage": {
+      "loop": false,
+      "length": 0.5,
+      "bones": {}
+    },
+    "animation.grailwar.death": {
+      "loop": false,
+      "length": 2.0,
+      "bones": {}
+    },
+    "animation.grailwar.summon": {
+      "loop": false,
+      "length": 3.0,
+      "bones": {}
+    },
+    "animation.grailwar.victory": {
+      "loop": false,
+      "length": 2.0,
+      "bones": {}
+    },
+    "animation.grailwar.emote_salute": {
+      "loop": false,
+      "length": 1.5,
+      "bones": {}
+    },
+    "animation.grailwar.emote_ready": {
+      "loop": false,
+      "length": 1.0,
+      "bones": {}
+    }
+  },
+  "textures": [
+    {
+      "name": "main",
+      "path": "textures/entity/servant_template.png"
+    },
+    {
+      "name": "armor",
+      "path": "textures/entity/servant_template_armor.png"
+    },
+    {
+      "name": "weapon",
+      "path": "textures/entity/servant_template_weapon.png"
+    },
+    {
+      "name": "effects",
+      "path": "textures/entity/servant_template_effects.png"
+    }
+  ],
+  "display": {
+    "head": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "gui": {
+      "rotation": [30, 45, 0],
+      "translation": [0, -2, 0],
+      "scale": [0.625, 0.625, 0.625]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "thirdperson_righthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    }
+  },
+  "metadata": {
+    "uv_layout_regions": {
+      "head": {"u": 0, "v": 0, "w": 32, "h": 32, "description": "Face, hair, ears"},
+      "head_overlay": {"u": 32, "v": 0, "w": 32, "h": 32, "description": "Hair layer 2, accessories"},
+      "torso": {"u": 64, "v": 0, "w": 64, "h": 32, "description": "Chest, abdomen, back"},
+      "torso_overlay": {"u": 128, "v": 0, "w": 64, "h": 32, "description": "Armor, clothing layer"},
+      "right_arm": {"u": 0, "v": 32, "w": 32, "h": 64, "description": "Right arm, hand, weapon"},
+      "right_arm_overlay": {"u": 32, "v": 32, "w": 32, "h": 64, "description": "Right arm armor, sleeves"},
+      "left_arm": {"u": 64, "v": 32, "w": 32, "h": 64, "description": "Left arm, hand, shield"},
+      "left_arm_overlay": {"u": 96, "v": 32, "w": 32, "h": 64, "description": "Left arm armor, sleeves"},
+      "right_leg": {"u": 128, "v": 32, "w": 32, "h": 64, "description": "Right leg, foot"},
+      "right_leg_overlay": {"u": 160, "v": 32, "w": 32, "h": 64, "description": "Right leg armor, greaves"},
+      "left_leg": {"u": 0, "v": 96, "w": 32, "h": 64, "description": "Left leg, foot"},
+      "left_leg_overlay": {"u": 32, "v": 96, "w": 32, "h": 64, "description": "Left leg armor, greaves"},
+      "cape": {"u": 64, "v": 96, "w": 32, "h": 64, "description": "Cape, cloak, back cloth"},
+      "skirt": {"u": 96, "v": 96, "w": 32, "h": 32, "description": "Skirt, tassets, front/back cloth"},
+      "weapon_main": {"u": 128, "v": 96, "w": 32, "h": 64, "description": "Primary weapon texture"},
+      "weapon_alt": {"u": 160, "v": 96, "w": 32, "h": 64, "description": "Secondary weapon/shield"},
+      "effects_glow": {"u": 0, "v": 160, "w": 64, "h": 64, "description": "Glowing parts, circuits, eyes"},
+      "effects_particles": {"u": 64, "v": 160, "w": 64, "h": 64, "description": "Particle emitters, magic circles"}
+    },
+    "pivot_points_anime_proportions": {
+      "head_height_ratio": 0.125,
+      "torso_height_ratio": 0.3,
+      "leg_height_ratio": 0.5,
+      "arm_length_ratio": 0.375,
+      "shoulder_width_ratio": 0.25,
+      "hip_width_ratio": 0.2,
+      "notes": "Anime proportions: larger head (1/7.5-1/8 of height), longer legs, narrower shoulders/hips"
+    }
+  }
+}
