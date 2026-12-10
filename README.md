@@ -38,6 +38,7 @@ A comprehensive Fate series Minecraft mod featuring Holy Grail War mechanics, 60
 ### ✅ Latest Updates
 - **All 60+ Servant Models Complete**: Every Servant now has a base Blockbench model with 20+ bone hierarchy
 - **High-Quality Models & Textures for Major Servants**: Artoria Alter, EMIYA, Gilgamesh, Cu Chulainn, Medusa, Heracles (512x512 + glowmasks)
+- **All 68 Sound Events Complete**: All sound files generated and registered in sounds.json (commit bcaae7d)
 - **Clean Build**: Mod compiles successfully with no errors
 
 ### ✅ Completed Systems
@@ -51,7 +52,7 @@ A comprehensive Fate series Minecraft mod featuring Holy Grail War mechanics, 60
 - **Combat Enhancements**: Critical hits, dodge/block callbacks, health threshold triggers
 - **VFX System**: 26 particle effect types with color coding per servant class
 - **Sound System**: 68 registered sound events (~70 .ogg files)
-- **Structure Generation**: Holy Grail, Church, Castle structures (temporarily disabled for API fixes)
+- **Structure Generation**: Holy Grail, Church, Castle structures (basic implementations exist; needs integration with GrailWarManager)
 
 ### 📊 Asset Audit Summary
 
@@ -66,9 +67,9 @@ A comprehensive Fate series Minecraft mod featuring Holy Grail War mechanics, 60
 #### Sound Assets (GWSounds.java - 68 events)
 | Status | Count |
 |--------|-------|
-| **Files Exist** | ~44 events have .ogg files |
-| **Missing Files** | ~12 events (summon.*, wind.burst, spear.*, war.horn) |
-| **Not in sounds.json** | 12 newly added events (critical.hit, explosion, shield, command_seal, buff, shoot, heal, stealth, summon, deny, throw, magic) |
+| **Files Exist** | **68 events** - All sound files present! |
+| **Missing Files** | 0 |
+| **Not in sounds.json** | 0 - All 68 events have entries in sounds.json |
 
 #### VFX System
 - **26 VfxKind enum values** covering all major effect types
@@ -257,9 +258,9 @@ python tools/gen_sounds.py
 
 ### High Priority
 - [x] Create Blockbench models for all 60+ Servants ✅
+- [x] **Generate missing sound files** - All 68 sound events now have .ogg files! ✅
+- [x] **Add sounds.json entries** - All 68 events have entries in sounds.json! ✅
 - [ ] Add textures for 42 Servants needing them
-- [ ] Generate missing sound files (12 events: summon.*, wind.burst, spear.*, war.horn)
-- [ ] Add sounds.json entries for 12 new sounds (critical.hit, explosion, shield, command_seal, buff, shoot, heal, stealth, summon, deny, throw, magic)
 - [ ] Fix structure generation API compatibility
 - [ ] Implement NP clash visual/audio feedback
 
@@ -300,3 +301,5 @@ MIT License - See LICENSE file for details
 ---
 
 *Last Updated: 2026-12-10 | Mod Version: 1.0.0-dev | Minecraft: 1.20.x | NeoForge: 21.1.x*
+
+> **Note**: The sound system is now complete with all 68 events having .ogg files and sounds.json entries. Structure generation requires integration with GrailWarManager (see TODO).

@@ -2,6 +2,7 @@ package com.grailwar;
 
 import com.grailwar.net.GWNetwork;
 import com.grailwar.registry.*;
+import com.grailwar.structure.ModStructures;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -26,6 +27,7 @@ public class GrailWar {
         GWEffects.EFFECTS.register(modBus);
         GWCreativeTab.TABS.register(modBus);
         GWLoot.MODIFIERS.register(modBus);
+        ModStructures.STRUCTURES.register(modBus);
         modBus.addListener(GWNetwork::register);
         modBus.addListener(GWEntities::registerAttributes);
         container.registerConfig(ModConfig.Type.COMMON, GWConfig.SPEC);

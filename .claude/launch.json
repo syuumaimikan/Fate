@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "minecraft-client",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "./gradlew runClient"],
+      "port": 25565
+    }
+  ]
+}

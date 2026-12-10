@@ -9,6 +9,7 @@ import com.grailwar.registry.GWAttachments;
 import com.grailwar.registry.GWItems;
 import com.grailwar.registry.GWParticles;
 import com.grailwar.registry.GWSounds;
+import com.grailwar.structure.HolyGrailStructure;
 import com.grailwar.util.FxUtil;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
@@ -337,6 +338,9 @@ public final class GrailWarManager {
         grailPos = pos;
         grailLevel = overworld;
         grailSpawned = true;
+
+        // Generate the Holy Grail structure
+        HolyGrailStructure.generateHolyGrailStructure(overworld, pos);
 
         // Visual
         Vfx.of(VfxKind.PILLAR, new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5)).a(3f).b(100).colors(0xFFFFE27A, 0xFFFFFFFF).life(600).range(512).send(overworld);

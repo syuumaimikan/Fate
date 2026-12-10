@@ -38,3 +38,9 @@ run/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
+
+### Reference Images (not committed) ###
+assets/references/
+*.reference.png
+*.reference.jpg
+*.reference.jpeg
