@@ -37,7 +37,7 @@ A comprehensive Fate series Minecraft mod featuring Holy Grail War mechanics, 60
 
 ### ✅ Latest Updates
 - **All 60+ Servant Models Complete**: Every Servant now has a base Blockbench model with 20+ bone hierarchy
-- **Gilgamesh Model Enhanced**: Golden armor, crown, Gate of Babylon weapon bone, cape
+- **High-Quality Models & Textures for Major Servants**: Artoria Alter, EMIYA, Gilgamesh, Cu Chulainn, Medusa, Heracles (512x512 + glowmasks)
 - **Clean Build**: Mod compiles successfully with no errors
 
 ### ✅ Completed Systems
@@ -58,8 +58,9 @@ A comprehensive Fate series Minecraft mod featuring Holy Grail War mechanics, 60
 #### 3D Models (Blockbench/GeckoLib)
 | Status | Count | Details |
 |--------|-------|---------|
-| **Complete with Textures** | 20 | Alcides, Arthur, Cu Chulainn, Dumas, Enkidu, Gilgamesh, Heracles, Hippolyta, Jack, Kojiro, Medea, Medusa, Pale Rider, Pegasus, Phantom (Amazon/Knight/Lion/Wraith), Richard, Spartoi |
-| **Model Only (No Texture)** | 40 | Aoko, Alteria, Angra Mainyu, Arcuid, Artoria, Artoria Alter, Astolfo, Ciel, Diarmuid, EMIYA, EMIYA Assassin, Fran, Gawain, Gilles, Hassan, Hassan True, Humbaba, Iskandar, Jeanne, Karna, Kirei Assassin, Lancelot (Berserker/Saber), Mash, Mordred, Nero, Orion, Phantom Swordsman, Prelati, Robin Hood, Sakura Alter, Semiramis, Shiki Ryougi, Shiki Tohno, Shinji, Siegfried, Taiga, Tamamo, Vlad Apocrypha, Watcher, Zouken |
+| **High-Quality (512x512 + Glowmasks)** | 6 | **Artoria Alter** (Excalibur Morgan, ornate armor), **EMIYA** (Kanshou & Bakuya, circuits, UBW), **Gilgamesh** (Full gold armor, Crown, Ea, Enkidu chains, Gate portals), **Cu Chulainn** (Gae Bolg, rune tattoos), **Medusa** (Blindfold, nail guns, chains), **Heracles** (God Hand 12 lives, Axe-sword, Nemean Lion pelt) |
+| **Complete with Textures** | 17 | Alcides, Arthur, Cu Chulainn, Dumas, Enkidu, Gilgamesh, Heracles, Hippolyta, Jack, Kojiro, Medea, Medusa, Pale Rider, Pegasus, Phantom (Amazon/Knight/Lion/Wraith), Richard, Spartoi |
+| **Model Only (Base Texture)** | 37 | Aoko, Alteria, Angra Mainyu, Arcuid, Artoria, Artoria Alter, Astolfo, Ciel, Diarmuid, EMIYA, EMIYA Assassin, Fran, Gawain, Gilles, Hassan, Hassan True, Humbaba, Iskandar, Jeanne, Karna, Kirei Assassin, Lancelot (Berserker/Saber), Mash, Mordred, Nero, Orion, Phantom Swordsman, Prelati, Robin Hood, Sakura Alter, Semiramis, Shiki Ryougi, Shiki Tohno, Shinji, Siegfried, Taiga, Tamamo, Vlad Apocrypha, Watcher, Zouken |
 | **Missing Entirely** | 0 | All 60+ Servants now have base models! |
 
 #### Sound Assets (GWSounds.java - 68 events)
@@ -77,6 +78,38 @@ A comprehensive Fate series Minecraft mod featuring Holy Grail War mechanics, 60
 #### Servant Classes Implemented
 - **Base 7**: Saber, Archer, Lancer, Rider, Caster, Assassin, Berserker
 - **Extra 3**: Shielder, Ruler, Executor
+
+### 🏆 High-Quality Servant Details (512x512 + Glowmasks)
+
+#### Artoria Alter (Salter) - Saber
+- **Model**: Excalibur Morgan (detailed blade with gold veins), ornate silver/blue armor, ahoge, flowing cape, mana burst effect
+- **Texture**: Blue/gold/white palette, metallic armor shading, Excalibur Morgan glowmask
+- **Key Features**: Crown-less regal design, armored skirt, gauntlets, Excalibur Morgan NP
+
+#### EMIYA (Archer) - Archer
+- **Model**: Kanshou & Bakuya (married swords with distinct guards/handles), projection circuits on forearms, hooded red coat, UBW floating blades
+- **Texture**: Red/black/white/gold palette, circuit glowmask, UBW blade glowmask, projection circle glow
+- **Key Features**: Dual-wield married swords, Crane Wing stance, UBW Reality Marble blades
+
+#### Gilgamesh (Archer) - Archer
+- **Model**: Full golden armor set (pauldrons, chest, waist, greaves), ornate crown, Ea (Sword of Rupture - 3 rotating segments), Enkidu chains, Gate of Babylon portals (4), Sha Naqba Imuru eye
+- **Texture**: Gold/crimson/white palette, pure gold armor glowmask, Ea tri-color rotation glow, Gate portal glow, all-seeing eye glow
+- **Key Features**: Maximum regal design, 4 floating Gate portals, Ea with rotating segments, Enkidu chain bind
+
+#### Cu Chulainn (Lancer) - Lancer
+- **Model**: Gae Bolg (cursed spear with red curse), blue bodysuit, gold bracers/greaves, spiky blue hair, earrings
+- **Texture**: Blue/red/gold palette, rune tattoo glowmask (chest, arms, back, legs), Gae Bolg curse glow, fierce orange eyes
+- **Key Features**: Rune-covered body, Protection from Arrows stance, Gae Bolg thrown NP
+
+#### Medusa (Rider) - Rider
+- **Model**: Blindfold (mystic eyes), dual nail guns with chains, long straight purple hair with snake accents, silver bracers/greaves
+- **Texture**: Purple/black/gold/silver palette, mystic eye glow through blindfold, nail gun/chains glow, back magic circle glow
+- **Key Features**: Blood Fort Andromeda, Bellerophon reins, petrifying mystic eyes
+
+#### Heracles (Berserker) - Berserker
+- **Model**: Massive build (wider), God Hand (12 life counter on chest), massive axe-sword (stone/axe hybrid), Nemean Lion pelt (shoulder + back), broken chains on arms
+- **Texture**: Red/black/gold/bronze palette, God Hand lives glow, axe-sword gold veins, chain breaking glow, madness red eyes
+- **Key Features**: Nine Lives multi-hit, God Hand resurrection, Axe-sword shockwaves
 
 ## 🎨 Asset Pipeline Standards (Planned)
 
