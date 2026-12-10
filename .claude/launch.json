@@ -6,6 +6,11 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": ["-c", "./gradlew runClient"],
       "port": 25565
+    },
+    {
+      "name": "web-browser",
+      "url": "https://typemoon.fandom.com/wiki/Sakura_Matou_(Alter)",
+      "port": 9222
     }
   ]
 }

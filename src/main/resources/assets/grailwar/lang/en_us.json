@@ -773,5 +773,17 @@
   "subtitles.grailwar.war_horn": "War horn sounds",
   "subtitles.grailwar.whoosh": "Whoosh",
   "subtitles.grailwar.wind": "Wind bursts",
-  "subtitles.grailwar.wings": "Wings beat"
+  "subtitles.grailwar.wings": "Wings beat",
+  "subtitles.grailwar.throw": "Item thrown",
+  "subtitles.grailwar.buff": "Buff applied",
+  "subtitles.grailwar.deny": "Action denied",
+  "subtitles.grailwar.magic": "Magic effect",
+  "subtitles.grailwar.explosion": "Explosion",
+  "subtitles.grailwar.heal": "Healing magic",
+  "subtitles.grailwar.shield": "Shield raised",
+  "subtitles.grailwar.shoot": "Arrow fired",
+  "subtitles.grailwar.summon": "Summoning",
+  "subtitles.grailwar.critical_hit": "Critical hit",
+  "subtitles.grailwar.stealth": "Stealth activated",
+  "subtitles.grailwar.command_seal": "Command Seal burns"
 }

@@ -1,0 +1,4 @@
+# Ignore all reference images (copyrighted material from Fate/Type-Moon)
+*
+!.gitignore
+!README.md

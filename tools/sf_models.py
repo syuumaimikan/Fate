@@ -899,10 +899,99 @@ def pale_rider():
     return m
 
 
+# ============================================================================ ACHILLES (Rider)
+def achilles():
+    """The greatest of the Achaeans: bronze panoply of Mycenaean design, the world-shield Akhilleus Kosmos on his arm,
+    and the Pelian ash spear. His heel is his only vulnerability."""
+    m = humanoid("achilles", (192, 192), skin="#d8b88a", broad=True, seed=71)
+    F.beard_col_holder[0] = "#c8a078"
+    BRONZE = Mat("#c89048", "metal", light="#f0c880", dark="#6a4a18", outline=0.25)
+    BRONZE_D = Mat("#a87838", "metal", light="#e0b070", dark="#5a3a14")
+    GOLD = Mat("#f0c848", "gold", light="#fff4b0", dark="#8a6a18")
+    RED = Mat("#c02a2a", "cloth", trim="#f0c848", trim_w=2, dark="#600808")
+    RED_PLAIN = Mat("#a01a1a", "cloth", dark="#4a0606")
+    LEATHER = Mat("#5a3a2a", "leather", dark="#2a1a0c")
+    HAIR = Mat("#b88a4a", "hair", light="#e0c080", dark="#6a4a1a")
+    CLOAK = Mat("#8a1a1a", "cloth", trim="#c89048", trim_w=1, dark="#3a0606")
+    SHIELD = Mat("#c8d0d8", "metal", light="#ffffff", dark="#6a7a8a", outline=0.2)
+    SHIELD_GLOW = Mat("#40ffd0", "glow", glow=True, glow_alpha=200, light="#c0fff8")
+    SPEAR = Mat("#8a6a3a", "wood", dark="#4a3a1a", light="#b89a6a")
+
+    fringe = ["hhhhhhhhhhhhhh", "hhhhhhhhhhhhhh", "hhh.hhhhhh.hhh", "hh...h..h...hh", "h............h"]
+    beard = ["..............", "h............h", "hh....mm....hh", "hhhhh....hhhhh", ".hhhhhhhhhhhh."]
+    f = face("#d8b88a", "#4a9ad8", white="#d8e8ff", brow="#8a6a3a", fringe=fringe, hair="#b88a4a", beard=beard,
+             mouth="#8a5040", marks=[(1, 10, "g"), (12, 9, "g")])
+
+    body_parts(m, BRONZE, BRONZE_D, LEATHER, m.skin, m.skin, m.skin, BRONZE_D, BRONZE_D, boot=BRONZE, face_fn=f)
+
+    t = m["torso"]
+    # Bronze cuirass with anatomical muscle definition
+    t.cube([-4.5, 13, -3], [9, 9, 6], BRONZE, inflate=0.15,
+           faces={"front": pixel_art(["..gg..", "..gg..", ".gggg.", "gggggg", "gggggg", ".gggg.", "..gg..", "..gg.."],
+                                     {"g": "#e0b070"})})
+    # Pteruges (leather skirt strips)
+    for i, x in enumerate([-4, -2, 0, 2]):
+        t.cube([x, 10, -3.2], [2, 3, 1], LEATHER, inflate=0.1, rotation=[0, 0, -5 + i * 2])
+    # Red cloak pinned at right shoulder
+    t.cube([-4.5, 13, -3.2], [9, 1, 1], GOLD, inflate=0.2)  # fibula
+    cape = m.bone("cape", "torso", pivot=(0, 21.5, 2.8))
+    cape.cube([-5, 5, 2.8], [10, 18, 1], CLOAK, inflate=-0.15)
+    cape.cube([-5, 22, 2.4], [10, 1, 1], LEATHER, inflate=0.1)  # fur trim
+
+    for side, sgn in (("r", -1), ("l", 1)):
+        ax = sgn * m.arm_x
+        # Bronze pauldrons
+        m[f"arm_{side}"].cube([ax - 2.5, 19, -2.5], [5, 3, 5], BRONZE, inflate=0.1)
+        m[f"arm_{side}"].cube([ax - 2, 19.5, -2], [4, 1, 4], GOLD, inflate=0.15)
+        # Vambraces
+        m[f"forearm_{side}"].cube([ax - 1.5, 11, -1.5], [3, 4, 3], BRONZE, inflate=0.2)
+        m[f"forearm_{side}"].cube([ax - 1.5, 14.6, -1.5], [3, 1, 3], GOLD, inflate=0.22)
+        # Greaves
+        m[f"leg_{side}"].cube([sgn * 2 - 1.5, 6, -1.6], [3, 3, 1], BRONZE, inflate=0.1)  # knee cop
+        m[f"shin_{side}"].cube([sgn * 2 - 1.5, 1, -2], [3, 5, 1], BRONZE, inflate=0.15)
+
+    # ---- Akhilleus Kosmos: the world-shield on the left arm
+    shield_bone = m.bone("shield", "forearm_l", pivot=(m.arm_x, 10, -2))
+    shield_bone.cube([m.arm_x - 5, 6, -2], [10, 12, 1], SHIELD,
+                     faces={"front": pixel_art(["........", "..cccc..", ".cccccc.", "cccccccc", "cccccccc", ".cccccc.", "..cccc..", "........"],
+                                               {"c": "#6a8aa0"})})
+    shield_bone.cube([m.arm_x - 5, 6, -2], [10, 12, 1], SHIELD, inflate=0.01,
+                     faces={"front": pixel_art(["........", "........", "...gg...", "..gggg..", "..gggg..", "...gg...", "........", "........"],
+                                               {"g": "#40ffd0"}, glow_keys="g")})
+    shield_bone.cube([m.arm_x - 5.5, 6, -2.5], [11, 12, 1], GOLD, inflate=0.05)  # gold rim
+    shield_bone.cube([m.arm_x - 1, 0, -2.5], [2, 6, 1], BRONZE, inflate=0.1)  # central boss
+    shield_bone.cube([m.arm_x - 0.5, -0.5, -2.5], [1, 1, 1], SHIELD_GLOW, inflate=0.2)  # center glow
+
+    # ---- Pelian ash spear in right hand
+    w = m["weapon_r"]
+    ax = -m.arm_x
+    w.cube([ax - 0.5, 9.5, -22], [1, 1, 30], SPEAR, inflate=-0.02)
+    w.cube([ax - 0.5, 9.5, -27], [1, 1, 5], BRONZE, inflate=0.04)  # spearhead
+    w.cube([ax - 1.5, 9.5, -25], [3, 1, 3], BRONZE, inflate=-0.12)  # leaf blade
+    w.cube([ax - 1.0, 9.5, -23], [2, 1, 1], BRONZE, inflate=-0.1)
+    w.cube([ax - 0.5, 9.5, 8], [1, 1, 1], GOLD, inflate=0.05)  # butt spike
+    trail(m, "weapon_r", (ax, 10, -18), (ax, 10, -27))
+
+    # Hair: golden-blonde, medium length swept back
+    h = m["head"]
+    h.cube([-4, 28, -4], [8, 3, 8], HAIR)
+    h.cube([-4, 23, 0], [8, 6, 4], HAIR, inflate=0.05)
+    h.cube([-4.2, 22, -4], [1, 7, 4], HAIR)
+    h.cube([3.2, 22, -4], [1, 7, 4], HAIR)
+    h.cube([-1.5, 29, -4.5], [3, 4, 1], HAIR, rotation=[-15, 0, 0])  # swept bang
+
+    # Chariot attachment points (for NP visual)
+    chariot_base = m.bone("chariot_base", "hips", pivot=(0, 11, -4))
+    chariot_base.cube([-3, 5, -6], [6, 4, 2], BRONZE_D, inflate=-0.1)
+
+    m.save()
+    return m
+
+
 ALL = {"enkidu": enkidu, "richard": richard, "phantom_knight": phantom_knight, "phantom_lion": phantom_lion,
        "alcides": alcides, "hippolyta": hippolyta, "phantom_amazon": phantom_amazon,
        "dumas": dumas, "phantom_swordsman": phantom_swordsman, "assassin_alamut": assassin_alamut, "jack": jack,
-       "pale_rider": pale_rider, "phantom_wraith": phantom_wraith}
+       "pale_rider": pale_rider, "phantom_wraith": phantom_wraith, "achilles": achilles}
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(ALL)
