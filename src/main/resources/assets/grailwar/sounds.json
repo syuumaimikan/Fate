@@ -276,5 +276,77 @@
    "grailwar:earth/rise_1",
    "grailwar:earth/rise_2"
   ]
+ },
+ "critical.hit": {
+  "subtitle": "subtitles.grailwar.critical_hit",
+  "sounds": [
+   "grailwar:combat/critical_hit"
+  ]
+ },
+ "explosion": {
+  "subtitle": "subtitles.grailwar.explosion",
+  "sounds": [
+   "grailwar:impact/explosion"
+  ]
+ },
+ "shield": {
+  "subtitle": "subtitles.grailwar.shield",
+  "sounds": [
+   "grailwar:combat/shield"
+  ]
+ },
+ "command_seal": {
+  "subtitle": "subtitles.grailwar.command_seal",
+  "sounds": [
+   "grailwar:seal/command_seal"
+  ]
+ },
+ "buff": {
+  "subtitle": "subtitles.grailwar.buff",
+  "sounds": [
+   "grailwar:magic/buff"
+  ]
+ },
+ "shoot": {
+  "subtitle": "subtitles.grailwar.shoot",
+  "sounds": [
+   "grailwar:combat/shoot"
+  ]
+ },
+ "heal": {
+  "subtitle": "subtitles.grailwar.heal",
+  "sounds": [
+   "grailwar:magic/heal"
+  ]
+ },
+ "stealth": {
+  "subtitle": "subtitles.grailwar.stealth",
+  "sounds": [
+   "grailwar:magic/stealth"
+  ]
+ },
+ "summon": {
+  "subtitle": "subtitles.grailwar.summon",
+  "sounds": [
+   "grailwar:summon/summon"
+  ]
+ },
+ "deny": {
+  "subtitle": "subtitles.grailwar.deny",
+  "sounds": [
+   "grailwar:combat/deny"
+  ]
+ },
+ "throw": {
+  "subtitle": "subtitles.grailwar.throw",
+  "sounds": [
+   "grailwar:combat/throw"
+  ]
+ },
+ "magic": {
+  "subtitle": "subtitles.grailwar.magic",
+  "sounds": [
+   "grailwar:magic/magic"
+  ]
  }
 }
