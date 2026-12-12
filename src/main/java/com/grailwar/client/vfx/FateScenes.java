@@ -538,6 +538,45 @@ final class FateScenes {
         }
     }
 
+    static final class GoldenTheater extends Effects.Effect {
+        GoldenTheater(VfxPayload payload, ClientLevel level) {
+            super(payload, level);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float partialTick) {
+            float time = time(partialTick);
+            float open = easeOut(time / 18) * Mth.clamp((life - time) / 18, 0, 1);
+            if (open < 0.01f) return;
+            Vec3 center = origin(partialTick);
+            VertexConsumer stone = ctx.solid(GWRenderTypes.ROCK);
+            Matrix4f matrix = ctx.m();
+            float radius = p.a() * open;
+            for (int segment = 0; segment < 36; segment++) {
+                double a = segment * Math.PI * 2 / 36;
+                double b = (segment + 1) * Math.PI * 2 / 36;
+                Vec3 va = new Vec3(Math.cos(a), 0, Math.sin(a));
+                Vec3 vb = new Vec3(Math.cos(b), 0, Math.sin(b));
+                for (int tier = 0; tier < 3; tier++) {
+                    double inner = radius * (0.70 + tier * 0.10);
+                    double outer = inner + radius * 0.10;
+                    double y = 0.06 + tier * 0.32;
+                    plate(stone, matrix, center.add(va.scale(inner)).add(0,y,0),
+                            center.add(vb.scale(inner)).add(0,y,0), center.add(vb.scale(outer)).add(0,y,0),
+                            center.add(va.scale(outer)).add(0,y,0), tier % 2 == 0 ? 0xFFAC804B : 0xFFDAAD63);
+                }
+                if (segment % 3 != 0) continue;
+                Vec3 column = center.add(va.scale(radius * 0.95));
+                Vec3 side = new Vec3(-va.z, 0, va.x);
+                CamelotGate.block(stone, matrix, column, side, va, 0.27, 0.27, 4.6 * open, 0xFFF1DAAB);
+                CamelotGate.block(stone, matrix, column.add(0, 4.6 * open, 0), side, va, 0.47, 0.43, 0.26, 0xFFE6B451);
+            }
+            VertexConsumer glow = ctx.add(GWRenderTypes.BEAM);
+            ring(glow, matrix, center.add(0, 0.09, 0), new Vec3(1,0,0), new Vec3(0,0,1),
+                    radius * 0.68f, radius * 0.71f, 48, 0x20FFD36A, 0xB0FFE6A8);
+        }
+    }
+
     private static void plate(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color) {
         v(out, matrix, a, 0, 0, color);
         v(out, matrix, b, 1, 0, color);

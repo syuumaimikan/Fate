@@ -71,6 +71,7 @@ public final class Effects {
             case SOLAR_SPEAR -> new NoblePhantasms.SolarSpear(p, level);
             case HANGING_GARDENS -> new FateScenes.HangingGardens(p, level);
             case CAMELOT_GATE -> new FateScenes.CamelotGate(p, level);
+            case GOLDEN_THEATER -> new FateScenes.GoldenTheater(p, level);
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);

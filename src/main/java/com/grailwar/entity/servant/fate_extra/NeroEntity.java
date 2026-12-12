@@ -183,60 +183,36 @@ public class NeroEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.nero", ROSE_GOLD, GOLD, 120);
-            speak("grailwar.speech.nero.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.8f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(12f).b(3).d(15).colors(ROSE_GOLD, GOLD).life(110).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(15f).color(0x30B8860B).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            actionOrigin = position();
+            Vfx.npTitle(level(), actionOrigin, "grailwar.np.nero", GOLD, ROSE_RED, 116);
+            Vfx.of(VfxKind.GOLDEN_THEATER, actionOrigin).a(11).b(4).colors(GOLD, ROSE_RED)
+                    .life(122).range(96).send(level());
+            sound(GWSounds.HOLY_CHOIR, 1.25f, 1.32f);
         }
-        if (t == 22) speak("grailwar.speech.nero.np2");
-        if (t == 25) {
-            sound(GWSounds.HOLY_CHOIR, 2f, 1f);
-            sound(GWSounds.EXPLOSION, 1.5f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(ROSE_GOLD, GOLD).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(22).b(1).color(ROSE_GOLD).life(35).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.4f, 128, ROSE_GOLD, 45);
-            Vfx.shake(level(), position(), 2.2f, 128, 50);
-            // Golden theater expands
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                if (strike(e, magicPower() * 3.5f, npSource(), 1.8, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 1.2, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 400, 1));
-                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0)); // Burn
-                }
-            }
-            // Ally buff
-            for (LivingEntity e : alliesNear(position(), 22)) {
-                e.heal(getMaxHealth() * 0.3f);
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 1));
-            }
-            // Rose petal storm
-            for (int i = 0; i < 50; i++) {
-                double ang = random.nextDouble() * Math.PI * 2;
-                double r = random.nextDouble() * 22;
-                Vec3 p = position().add(Math.cos(ang) * r, 1 + random.nextDouble() * 3, Math.sin(ang) * r);
-                Vfx.of(VfxKind.PETAL, p).dir(new Vec3((random.nextDouble() - 0.5) * 0.5, -0.2, (random.nextDouble() - 0.5) * 0.5))
-                        .a(0.1f).b(1).colors(ROSE_RED, ROSE_GOLD).life(40).send(level());
-            }
+        if (tick == 20) {
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 100, 1));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1));
+            sound(GWSounds.CHIME_ECHO, 1.25f, 1.45f);
         }
-        if (t >= 35 && t <= 110 && t % 6 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 1.5f, npSource(), 0.5, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0));
-                }
-            }
-            // Continuous rose petals
-            for (int i = 0; i < 8; i++) {
-                double ang = random.nextDouble() * Math.PI * 2;
-                double r = 5 + random.nextDouble() * 20;
-                Vec3 p = position().add(Math.cos(ang) * r, 1 + random.nextDouble() * 3, Math.sin(ang) * r);
-                Vfx.of(VfxKind.PETAL, p).dir(new Vec3((random.nextDouble() - 0.5) * 0.3, -0.3, (random.nextDouble() - 0.5) * 0.3))
-                        .a(0.1f).b(1).colors(ROSE_RED, ROSE_GOLD).life(25).send(level());
-            }
+        if (tick >= 24 && tick <= 88 && tick % 8 == 0) {
+            double angle = tick * 0.45;
+            Vec3 rose = actionOrigin.add(Math.cos(angle) * 5, 2.0, Math.sin(angle) * 5);
+            Vfx.of(VfxKind.BURST, rose).dir(new Vec3(0, -0.08, 0)).a(0.15f).b(12)
+                    .colors(ROSE_RED, ROSE_GOLD).life(24).variant(Vfx.P_EMBER).send(level());
         }
+        if (target == null || !target.isAlive() || !hasLineOfSight(target)) return;
+        if (tick == 37 && distanceToSqr(target) < 12 * 12) {
+            Vec3 near = target.position().subtract(forward().scale(2.1));
+            if (level().noCollision(this, getBoundingBox().move(near.subtract(position())))) blinkTo(near);
+        }
+        if (tick != 45 && tick != 56 && tick != 67) return;
+        if (distanceToSqr(target) >= 4.2 * 4.2) return;
+        Vec3 impact = target.getBoundingBox().getCenter();
+        Vfx.slash(level(), impact, dirLocal(tick == 56 ? -0.4 : 0.4, 0.3, 1), 2.8f, 170,
+                tick == 56 ? -38 : 38, ROSE_RED, GOLD, 12);
+        sound(GWSounds.SHING, 1.35f, 1.1f + (tick - 45) * 0.01f);
+        strike(target, attackDamage() * (tick == 67 ? 2.6f : 1.3f), npSource(), 0.3, true);
     }
 }

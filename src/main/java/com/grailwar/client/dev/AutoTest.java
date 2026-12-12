@@ -902,6 +902,14 @@ public final class AutoTest {
             }
             if (dummy.getHealth() < 160) throw new IllegalStateException("Lord Camelot damaged the target");
         }));
+        camera(85, x, z, 15, 8, 12, 0, 2, 3);
+        canonCast(ServantType.NERO, "np", x, z, 5);
+        shot(27, "nero_golden_theater");
+        shot(22, "nero_theater_slash");
+        step(22, () -> server(sl -> {
+            assertCanonDamage("Golden Theater swordplay");
+            if (!servant.hasEffect(MobEffects.DAMAGE_BOOST)) throw new IllegalStateException("Golden Theater did not empower Nero");
+        }));
         camera(0, x, z, 13, 5, 4, 0, 1.8, 7);
         canonCast(ServantType.SIEGFRIED, "np", x, z, 14);
         shot(29, "siegfried_balmung");
