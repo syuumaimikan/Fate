@@ -118,7 +118,7 @@ public class TamamoEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Eightfold Blessings of Amaterasu - Full Release: Sun goddess power. */
-    private final ServantAction np = act("np", 130).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 112).rooted().cinematic().onTick(this::npTick);
 
     public TamamoEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -168,54 +168,39 @@ public class TamamoEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.tamamo", AMATERASU_GOLD, FOX_ORANGE, 130);
-            speak("grailwar.speech.tamamo.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(15f).b(3).d(18).colors(FOX_ORANGE, AMATERASU_GOLD).life(120).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x30FFD700).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            actionOrigin = position();
+            Vfx.npTitle(level(), position(), "grailwar.np.tamamo", 0xFFFF65D8, 0xFF75DFFF, 105);
+            Vfx.of(VfxKind.TAMAMO_MIRROR, actionOrigin).dir(forward()).a(6.5f).b(6)
+                    .colors(0xFFFF61DB, 0xFF68D8FF).life(111).range(96).send(level());
+            sound(GWSounds.NP_CHARGE, 1.2f, 1.27f);
         }
-        if (t == 25) speak("grailwar.speech.tamamo.np2");
-        if (t == 28) {
-            sound(GWSounds.HOLY_CHOIR, 2.5f, 0.9f);
-            sound(GWSounds.EXPLOSION, 2f, 0.7f);
-            Vfx.of(VfxKind.PILLAR, position()).a(4f).b(60).colors(FOX_ORANGE, AMATERASU_GOLD).life(80).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(25).b(1).color(AMATERASU_GOLD).life(40).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.6f, 128, AMATERASU_GOLD, 60);
-            Vfx.shake(level(), position(), 2.5f, 128, 60);
-            // Sun goddess wrath
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 4.0f, npSource(), 2.0, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 1.5, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 400, 0)); // Burn
-                    e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400, 1));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 2));
-                }
-            }
-            // Ally full heal and buff
-            for (LivingEntity e : alliesNear(position(), 25)) {
-                e.heal(e.getMaxHealth());
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 1200, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1200, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 1200, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 1200, 0));
-                e.removeAllEffects();
-            }
-            // Nine massive pillars
-            for (int i = 0; i < 9; i++) {
-                double ang = i * Math.PI * 2 / 9;
-                double r = 8;
-                Vec3 p = position().add(Math.cos(ang) * r, 0.5, Math.sin(ang) * r);
-                Vfx.of(VfxKind.PILLAR, p).a(2f).b(20).colors(FOX_ORANGE, AMATERASU_GOLD).life(80).send(level());
-            }
+        if (tick == 16 || tick == 28 || tick == 42) {
+            sound(GWSounds.CHIME_ECHO, 0.8f, 1.24f + tick * 0.006f);
         }
-        if (t >= 40 && t <= 120 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 28)) {
-                if (strike(e, magicPower() * 1.8f, npSource(), 0.6, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 100, 0));
-                }
-            }
+        if (tick == 55) {
+            sound(GWSounds.HOLY_CHOIR, 1.15f, 1.23f);
+            Vfx.of(VfxKind.SPIRAL, actionOrigin.add(0, 0.3, 0)).dir(new Vec3(0, 5.8, 0)).a(2.1f).b(5)
+                    .colors(0xFFFF70E5, 0xFF5BDFFF).life(32).variant(Vfx.P_GLOW).send(level());
         }
+        if (tick != 66) return;
+        heal(getMaxHealth() * 0.24f);
+        addNp(24);
+        recoverSkillCooldowns(100);
+        for (LivingEntity ally : alliesNear(actionOrigin, 10)) {
+            ally.heal(ally.getMaxHealth() * 0.24f);
+            if (ally instanceof ServantEntity servant) {
+                servant.addNp(24);
+                servant.recoverSkillCooldowns(100);
+            }
+            Vec3 at = ally.position().add(0, 0.08, 0);
+            Vfx.of(VfxKind.SPIRAL, at).dir(new Vec3(0, 2.6, 0)).a(0.8f).b(3)
+                    .colors(0xFFFF83E9, 0xFF8BE7FF).life(23).variant(Vfx.P_GLOW).send(level());
+            Vfx.burst(level(), ally.getBoundingBox().getCenter(), Vfx.P_GLOW, 12, 0.25f, 0.25f, 0xFFFFD184, 18);
+        }
+        Vfx.of(VfxKind.SHOCKWAVE, actionOrigin.add(0, 0.1, 0)).a(10).b(1)
+                .color(0xFF80E4FF).life(22).send(level());
+        sound(GWSounds.HEAL, 1.4f, 1.18f);
     }
 }

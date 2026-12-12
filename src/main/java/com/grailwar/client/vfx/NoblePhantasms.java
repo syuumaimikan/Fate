@@ -312,6 +312,99 @@ final class NoblePhantasms {
         }
     }
 
+    /** The eight talismans, shrine gates and sacred mirror gather in successive stages. */
+    static final class TamamoMirror extends Effects.Effect {
+        private static final int MAGENTA = 0xFFFF53E4;
+        private static final int BLUE = 0xFF4BD7FF;
+        private static final int GOLD = 0xFFFFD27D;
+
+        TamamoMirror(VfxPayload payload, ClientLevel level) {
+            super(payload, level);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float partialTick) {
+            float time = time(partialTick);
+            float fade = Mth.clamp((life - time) / 16, 0, 1);
+            float talismans = easeOut((time - 4) / 13) * fade;
+            float gates = easeOut((time - 24) / 14) * fade;
+            float mirror = easeOut((time - 42) / 14) * fade;
+            Vec3 center = origin(partialTick);
+            Matrix4f matrix = ctx.m();
+            VertexConsumer glow = ctx.add(GWRenderTypes.BEAM);
+            Vec3 xAxis = new Vec3(1, 0, 0);
+            Vec3 zAxis = new Vec3(0, 0, 1);
+            for (int i = 0; i < 3; i++) {
+                float radius = p.a() * (0.38f + i * 0.2f);
+                float pulse = 0.65f + 0.18f * Mth.sin(time * 0.17f - i);
+                ring(glow, matrix, center.add(0, 0.05 + i * 0.025, 0), xAxis, zAxis,
+                        radius - 0.10f, radius + 0.06f, 48, 0x0649BFEF,
+                        argb(BLUE, talismans * pulse));
+            }
+            for (int i = 0; i < 8; i++) {
+                double angle = i * Math.PI / 4 + time * 0.012;
+                Vec3 radial = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+                Vec3 side = UP.cross(radial).normalize();
+                Vec3 position = center.add(radial.scale(p.a() * 0.52)).add(0, 2.0 + Mth.sin(time * 0.09f + i) * 0.12, 0);
+                Vec3 horizontal = side.scale(0.33), vertical = UP.scale(0.74);
+                int border = argb(MAGENTA, talismans * 0.92f);
+                Vec3 topLeft = position.subtract(horizontal).add(vertical);
+                Vec3 topRight = position.add(horizontal).add(vertical);
+                Vec3 lowerLeft = position.subtract(horizontal).subtract(vertical);
+                Vec3 lowerRight = position.add(horizontal).subtract(vertical);
+                face(glow, matrix, topLeft, topRight, lowerRight, lowerLeft, argb(MAGENTA, talismans * 0.16f));
+                ribbon(glow, matrix, topLeft, topRight, 0.12f, 0.12f, 0, 1, border, border);
+                ribbon(glow, matrix, topRight, lowerRight, 0.12f, 0.12f, 0, 1, border, border);
+                ribbon(glow, matrix, lowerRight, lowerLeft, 0.12f, 0.12f, 0, 1, border, border);
+                ribbon(glow, matrix, lowerLeft, topLeft, 0.12f, 0.12f, 0, 1, border, border);
+                ribbon(glow, matrix, position.add(0, 0.38, 0), position.subtract(0, 0.38, 0),
+                        0.035f, 0.035f, 0, 1, border, border);
+
+                Vec3 gate = center.add(radial.scale(p.a() * 0.91));
+                float gateHeight = 4.6f * gates;
+                Vec3 left = gate.subtract(side.scale(1.22));
+                Vec3 right = gate.add(side.scale(1.22));
+                int gateColor = argb(MAGENTA, gates * 0.67f);
+                ribbon(glow, matrix, left, left.add(0, gateHeight, 0), 0.31f, 0.36f, 0, 1, gateColor, gateColor);
+                ribbon(glow, matrix, right, right.add(0, gateHeight, 0), 0.31f, 0.36f, 0, 1, gateColor, gateColor);
+                ribbon(glow, matrix, left.add(0, gateHeight, 0).subtract(side.scale(0.3)),
+                        right.add(0, gateHeight, 0).add(side.scale(0.3)), 0.34f, 0.34f, 0, 1, gateColor, gateColor);
+                ribbon(glow, matrix, left.add(0, gateHeight * 0.70, 0),
+                        right.add(0, gateHeight * 0.70, 0), 0.24f, 0.24f, 0, 1, gateColor, gateColor);
+            }
+
+            float currents = easeOut((time - 36) / 14) * fade;
+            for (int strand = 0; strand < 5; strand++) {
+                Vec3 previous = null;
+                for (int segment = 0; segment <= 36; segment++) {
+                    double angle = segment * Math.PI / 10 + strand * Math.PI * 0.4 + time * 0.08;
+                    double radius = p.a() * (0.20 + 0.50 * segment / 36.0);
+                    Vec3 point = center.add(Math.cos(angle) * radius, 0.18 + segment * 0.045, Math.sin(angle) * radius);
+                    if (previous != null) {
+                        int color = argb(strand % 2 == 0 ? BLUE : MAGENTA, currents * 0.50f);
+                        ribbon(glow, matrix, previous, point, 0.12f, 0.16f, 0, 1, color, color);
+                    }
+                    previous = point;
+                }
+            }
+            Vec3 axis = normal();
+            Vec3[] plane = VfxMath.basis(axis);
+            Vec3 disc = center.add(0, 3.8, 0);
+            float radius = 1.30f * mirror;
+            ring(glow, matrix, disc, plane[0], plane[1], radius * 0.8f, radius, 40,
+                    argb(BLUE, mirror * 0.22f), argb(GOLD, mirror * 0.90f));
+            for (int i = 0; i < 8; i++) {
+                double angle = i * Math.PI / 4;
+                Vec3 spoke = plane[0].scale(Math.cos(angle)).add(plane[1].scale(Math.sin(angle)));
+                Vec3 jewel = disc.add(spoke.scale(radius * 1.18));
+                ring(glow, matrix, jewel, plane[0], plane[1], 0.08f * mirror, 0.15f * mirror, 12,
+                        0x00100000, argb(GOLD, mirror));
+            }
+            VertexConsumer flares = ctx.add(GWRenderTypes.GLOW);
+            billboard(flares, matrix, disc, radius * 1.45f, 0, argb(0xFFE5FFFF, mirror * 0.66f));
+        }
+    }
+
     private static void prism(VertexConsumer out, Matrix4f m, Vec3 a, Vec3 b,
                               double startRadius, double endRadius, int sides, int color, double rotation) {
         Vec3 axis = b.subtract(a);

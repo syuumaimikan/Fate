@@ -87,6 +87,9 @@ public final class AutoTest {
 
     // server-thread state
     private static ServantEntity servant;
+    private static ServantEntity supportAlly;
+    private static ServantAction supportSkill;
+    private static int supportCooldown;
     private static net.minecraft.world.entity.Mob dummy;
     private static double groundY = -60;
     private static BlockPos snowfieldMarker;
@@ -200,6 +203,10 @@ public final class AutoTest {
         }
         if (ONLY.equals("summons")) {
             summonReview();
+            return;
+        }
+        if (ONLY.equals("tamamo-review")) {
+            tamamoReview();
             return;
         }
         if (ONLY.equals("castle-review")) {
@@ -888,6 +895,43 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void tamamoReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 12, 5.7, 11, 0, 2.5, 0);
+        canonCast(ServantType.TAMAMO, "np", x, z, 7);
+        step(2, () -> server(sl -> {
+            servant.setHealth(servant.getMaxHealth() * 0.5f);
+            supportAlly = ServantType.ARTHUR.entityType().create(sl);
+            if (supportAlly == null) throw new IllegalStateException("Tamamo ally could not spawn");
+            supportAlly.moveTo(x + 2.5, groundY, z + 1, 0, 0);
+            supportAlly.devStripAi();
+            if (!sl.addFreshEntity(supportAlly)) throw new IllegalStateException("Tamamo ally spawn rejected");
+            supportAlly.setHealth(supportAlly.getMaxHealth() * 0.5f);
+            supportAlly.setNp(0);
+            supportSkill = supportAlly.skillSlots().stream().map(ServantEntity.SkillSlot::action)
+                    .max(java.util.Comparator.comparingInt(ServantAction::cooldown)).orElseThrow();
+            if (!supportAlly.startAction(supportSkill, dummy)) throw new IllegalStateException("Ally skill did not start");
+            supportAlly.endAction();
+            supportCooldown = supportAlly.cooldownLeft(supportSkill);
+            if (supportCooldown < 180) throw new IllegalStateException("Ally skill needs longer cooldown for review");
+        }));
+        shot(18, "tamamo_talismans");
+        shot(21, "tamamo_torii");
+        shot(18, "tamamo_mirror");
+        shot(11, "tamamo_healing");
+        step(2, () -> server(sl -> {
+            if (servant.getHealth() <= servant.getMaxHealth() * 0.6f) throw new IllegalStateException("Tamamo did not heal herself");
+            if (supportAlly.getHealth() <= supportAlly.getMaxHealth() * 0.6f) throw new IllegalStateException("Tamamo did not heal her ally");
+            if (supportAlly.getNp() < 20 || servant.getNp() < 20) throw new IllegalStateException("Tamamo did not replenish NP");
+            int elapsed = supportAlly.tickCount;
+            if (supportAlly.cooldownLeft(supportSkill) > Math.max(0, supportCooldown - elapsed - 90)) {
+                throw new IllegalStateException("Tamamo did not recover skill cooldown");
+            }
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Tamamo harmed the target");
+            LOG.info("[TamamoReview] Ally and caster healing, NP recovery and skill cooldown recovery passed");
         }));
     }
 

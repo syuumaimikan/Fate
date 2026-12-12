@@ -524,6 +524,16 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         return a.cooldown() > 0 ? cooldowns.getInt(a.cooldownKey()) : 0;
     }
 
+    /** Reduce each active skill's remaining cooldown without affecting attack or Noble Phantasm cooldowns. */
+    public void recoverSkillCooldowns(int ticks) {
+        if (ticks <= 0) return;
+        for (SkillSlot slot : skillSlots()) {
+            String key = slot.action().cooldownKey();
+            int remaining = cooldowns.getInt(key);
+            if (remaining > 0) cooldowns.put(key, Math.max(0, remaining - ticks));
+        }
+    }
+
     /** Orders skill {@code slot} now, or as soon as the current move ends. */
     public Order orderSkill(int slot, @Nullable LivingEntity target, @Nullable Vec3 aim) {
         List<SkillSlot> list = skillSlots();
