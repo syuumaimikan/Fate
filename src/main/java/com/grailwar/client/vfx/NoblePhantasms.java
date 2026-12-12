@@ -405,6 +405,75 @@ final class NoblePhantasms {
         }
     }
 
+    /** Troias Tragōidia: three horses pull a silver, two-wheeled chariot. */
+    static final class AchillesChariot extends Effects.Effect {
+        private static final int SILVER = 0xFFBFC9D1, EDGE = 0xFF6B7885, DARK = 0xFF343038;
+        private static final int[] COATS = {0xFFE5E3D7, 0xFF34343A, 0xFF987052};
+
+        AchillesChariot(VfxPayload payload, ClientLevel level) {
+            super(payload, level);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            Vec3 f = new Vec3(dir.x, 0, dir.z).normalize();
+            if (f.lengthSqr() < 0.01) f = new Vec3(0, 0, 1);
+            Vec3 side = new Vec3(-f.z, 0, f.x);
+            Vec3 center = origin(pt);
+            Matrix4f m = ctx.m();
+            VertexConsumer solid = ctx.solid(GWRenderTypes.GLOW);
+            // Low, pointed silver hull, with the rider standing between the wheels.
+            Vec3 floor = center.add(0, 0.30, 0);
+            prism(solid, m, floor.subtract(f.scale(1.15)), floor.add(f.scale(1.5)), 0.86, 0.20, 4, SILVER, Math.PI / 4);
+            for (int sign : new int[]{-1, 1}) {
+                Vec3 rail = center.add(side.scale(sign * 0.82));
+                prism(solid, m, rail.subtract(f.scale(1.05)).add(0, 0.35, 0),
+                        rail.add(f.scale(1.15)).add(0, 0.65, 0), 0.12, 0.09, 4, EDGE, Math.PI / 4);
+                Vec3 wheel = center.add(side.scale(sign * 1.03)).subtract(f.scale(0.52)).add(0, 0.62, 0);
+                prism(solid, m, wheel.subtract(side.scale(0.12)), wheel.add(side.scale(0.12)), 0.67, 0.67, 12, EDGE, 0);
+                prism(solid, m, wheel.add(side.scale(sign * 0.13)), wheel.add(side.scale(sign * 0.16)), 0.45, 0.45, 12, SILVER, 0);
+                for (int spoke = 0; spoke < 5; spoke++) {
+                    double a = spoke * Math.PI * 2 / 5 + time * 0.24;
+                    Vec3 edge = wheel.add(side.scale(sign * 0.18)).add(f.scale(Math.cos(a) * 0.43)).add(0, Math.sin(a) * 0.43, 0);
+                    prism(solid, m, wheel.add(side.scale(sign * 0.18)), edge, 0.055, 0.055, 4, EDGE, 0);
+                }
+            }
+            for (int i = 0; i < 3; i++) {
+                double lane = (i - 1) * 1.12;
+                Vec3 horse = center.add(side.scale(lane)).add(f.scale(3.25)).add(0, 1.25, 0);
+                int coat = COATS[i];
+                prism(solid, m, horse.subtract(f.scale(0.62)), horse.add(f.scale(0.55)), 0.40, 0.34, 4, coat, Math.PI / 4);
+                Vec3 neck = horse.add(f.scale(0.52));
+                Vec3 head = neck.add(f.scale(0.43)).add(0, 0.56, 0);
+                prism(solid, m, neck, head, 0.25, 0.19, 4, coat, Math.PI / 4);
+                prism(solid, m, head, head.add(f.scale(0.43)).add(0, -0.15, 0), 0.21, 0.14, 4, coat, Math.PI / 4);
+                prism(solid, m, head.add(0, 0.13, 0), head.add(0, 0.38, 0), 0.10, 0.02, 3, coat, 0);
+                prism(solid, m, neck.add(0, 0.23, 0), head.add(0, 0.20, 0), 0.10, 0.08, 4, i == 0 ? 0xFFD0C49B : DARK, 0);
+                for (int leg = 0; leg < 4; leg++) {
+                    double phase = time * 0.38 + (leg == 0 || leg == 3 ? 0 : Math.PI);
+                    Vec3 joint = horse.add(f.scale(leg < 2 ? 0.43 : -0.44))
+                            .add(side.scale((leg % 2 == 0 ? -1 : 1) * 0.22)).add(0, -0.25, 0);
+                    Vec3 foot = joint.add(f.scale(Math.sin(phase) * 0.28)).add(0, -0.72 + Math.max(0, Math.cos(phase)) * 0.15, 0);
+                    prism(solid, m, joint, foot, 0.095, 0.065, 4, coat, Math.PI / 4);
+                }
+                prism(solid, m, horse.subtract(f.scale(0.65)).add(0, 0.10, 0),
+                        horse.subtract(f.scale(1.05)).add(0, -0.18, 0), 0.12, 0.04, 4, DARK, 0);
+                // Reins connect each harness to the driver's position.
+                prism(solid, m, head, center.add(0, 1.35, 0).add(side.scale(lane * 0.16)), 0.025, 0.025, 3, DARK, 0);
+            }
+            VertexConsumer trail = ctx.add(GWRenderTypes.BEAM);
+            float fade = Mth.clamp((life - time) / 12, 0, 1);
+            if (time > 18) {
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 start = center.add(side.scale(i * 0.75)).add(0, 0.42, 0).subtract(f.scale(1.2));
+                    ribbon(trail, m, start.subtract(f.scale(7)), start, 0.10f, 0.30f, 0, 1,
+                            argb(0xFF23A9FF, 0), argb(0xFF70E8FF, 0.7f * fade));
+                }
+            }
+        }
+    }
+
     private static void prism(VertexConsumer out, Matrix4f m, Vec3 a, Vec3 b,
                               double startRadius, double endRadius, int sides, int color, double rotation) {
         Vec3 axis = b.subtract(a);

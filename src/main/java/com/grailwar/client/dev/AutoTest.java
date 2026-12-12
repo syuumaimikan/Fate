@@ -91,6 +91,7 @@ public final class AutoTest {
     private static ServantAction supportSkill;
     private static int supportCooldown;
     private static net.minecraft.world.entity.Mob dummy;
+    private static Husk chariotBystander;
     private static double groundY = -60;
     private static BlockPos snowfieldMarker;
     private static final List<ServantEntity> rosterPreview = new ArrayList<>();
@@ -207,6 +208,10 @@ public final class AutoTest {
         }
         if (ONLY.equals("tamamo-review")) {
             tamamoReview();
+            return;
+        }
+        if (ONLY.equals("achilles-review")) {
+            achillesReview();
             return;
         }
         if (ONLY.equals("castle-review")) {
@@ -895,6 +900,47 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void achillesReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 13, 6, 11, 0, 1.5, 2);
+        canonCast(ServantType.ACHILLES, "np", x, z, 11);
+        step(2, () -> server(sl -> {
+            chariotBystander = EntityType.HUSK.create(sl);
+            if (chariotBystander == null) throw new IllegalStateException("Chariot bystander unavailable");
+            chariotBystander.moveTo(x + 8, groundY, z + 7, 0, 0);
+            chariotBystander.setNoAi(true);
+            chariotBystander.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            chariotBystander.setHealth(160);
+            sl.addFreshEntity(chariotBystander);
+        }));
+        shot(22, "achilles_three_horse_chariot");
+        step(1, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Chariot hit before charging");
+        }));
+        camera(0, x, z, 16, 7, 16, 0, 1.5, 10);
+        shot(21, "achilles_charge");
+        shot(27, "achilles_aftermath");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Troias Tragōidia");
+            if (chariotBystander.getHealth() < 160) throw new IllegalStateException("Chariot harmed an enemy off its path");
+            if (servant.getZ() < z + 15) throw new IllegalStateException("Chariot did not travel along its path");
+            LOG.info("[AchillesReview] Three-horse charge hit its path and spared the bystander");
+        }));
+        canonCast(ServantType.ACHILLES, "np", x, z, 11);
+        step(2, () -> server(sl -> {
+            for (int dx = -3; dx <= 3; dx++) for (int dy = 0; dy < 4; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 5),
+                        net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            }
+        }));
+        shot(75, "achilles_wall_collision");
+        step(2, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Chariot hit through a wall");
+            if (servant.getZ() > z + 1.5) throw new IllegalStateException("Chariot horses entered a wall");
+            LOG.info("[AchillesReview] Wall blocked movement and damage");
         }));
     }
 

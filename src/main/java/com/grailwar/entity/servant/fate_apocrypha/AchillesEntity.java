@@ -12,9 +12,14 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Achilles - Rider of Red.
@@ -28,6 +33,9 @@ public class AchillesEntity extends com.grailwar.entity.servant.ServantEntity {
     private int comboTimer;
     private boolean chariotActive = false;
     private int heelVulnerable = 0;
+    private Vec3 chariotDirection = Vec3.ZERO;
+    private boolean chariotBlocked;
+    private final Set<UUID> chariotHits = new HashSet<>();
 
     private final ServantAction atk1 = act("attack1", 8).rooted().cooldown(1).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING, 1.1f, 1.3f);
@@ -76,10 +84,6 @@ public class AchillesEntity extends com.grailwar.entity.servant.ServantEntity {
             addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 500, 2));
             addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 500, 1));
             addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 500, 2));
-            // Summon chariot phantom
-            com.grailwar.entity.misc.PegasusEntity chariot = new com.grailwar.entity.misc.PegasusEntity(level(), this);
-            chariot.moveTo(position().add(forward().scale(3)));
-            level().addFreshEntity(chariot);
             Vfx.of(VfxKind.PILLAR, position()).a(2f).b(30).colors(GREEK_GOLD, CHARIOT_SILVER).life(50).range(256).send(level());
             Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(15).b(1).color(GREEK_GOLD).life(25).send(level());
             sound(GWSounds.EXPLOSION, 1.5f, 0.9f);
@@ -107,8 +111,8 @@ public class AchillesEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** Akhilleus Kosmos - Troias Tragoudi: Chariot charges through the world-shield. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    /** Troias Tragōidia: the three-horse chariot charges along its chosen path. */
+    private final ServantAction np = act("np", 92).rooted().cinematic().freeFacing().noGravity().onTick(this::npTick);
 
     public AchillesEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -161,48 +165,62 @@ public class AchillesEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private void npTick(int t, @Nullable LivingEntity tg) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.achilles", GREEK_GOLD, GREEK_BRONZE, 110);
+            Vec3 aim = actionAim.subtract(position());
+            chariotDirection = new Vec3(aim.x, 0, aim.z).normalize();
+            if (chariotDirection.lengthSqr() < 0.01) chariotDirection = forward();
+            faceToward(position().add(chariotDirection));
+            chariotHits.clear();
+            chariotBlocked = false;
+            Vfx.npTitle(level(), position(), "grailwar.np.achilles", GREEK_GOLD, CHARIOT_SILVER, 92);
             speak("grailwar.speech.achilles.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(GREEK_GOLD, CHARIOT_SILVER).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x30FFD700).life(200).follow(this).send(level());
+            sound(GWSounds.NP_CHARGE, 1.5f, 1.1f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1, 1)).a(4).b(3).colors(0xFF58D5FF, 0xFFFFFFFF).life(18).send(level());
         }
-        if (t == 22) speak("grailwar.speech.achilles.np2");
-        if (t == 25) {
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            sound(GWSounds.SLAM, 2f, 1f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(GREEK_GOLD, CHARIOT_SILVER).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(25).b(1).color(GREEK_GOLD).life(40).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.3, 0), 1.5f, 128, GREEK_GOLD, 50);
-            Vfx.shake(level(), position(), 2.5f, 128, 50);
-            // Chariot charge through everything
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.3, 0)).normalize();
-                for (int i = 0; i < 40; i++) {
-                    Vec3 p = position().add(0, 1.3, 0).add(d.scale(i * 2.5));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(6)).a(0.3f).b(4).colors(GREEK_GOLD, GREEK_BRONZE).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.3, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(100)), 4.0)) {
-                    if (strike(e, magicPower() * 4.5f, npSource(), 2.5, true)) {
-                        e.setDeltaMovement(e.getDeltaMovement().add(0, 2.0, 0).add(d.scale(-1.0)));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2));
-                    }
+        if (t == 8) {
+            Vfx.of(VfxKind.ACHILLES_CHARIOT, position()).dir(chariotDirection).follow(this).life(76).range(128).send(level());
+            sound(GWSounds.WHOOSH, 1.4f, 1.15f);
+        }
+        if (t == 28) speak("grailwar.speech.achilles.np2");
+        if (t >= 16 && t < 68 && t % 5 == 0) {
+            sound(net.minecraft.sounds.SoundEvents.HORSE_GALLOP, 0.9f, 0.85f + (t % 10) * 0.025f);
+        }
+        if (t == 38) {
+            sound(GWSounds.WHOOSH, 2.0f, 0.75f);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(5).b(0.5f)
+                    .colors(0xFF49CFFF, 0xFFFFFFFF).life(15).send(level());
+        }
+        if (t >= 38 && t < 68) {
+            Vec3 previous = position();
+            // Include the next movement step and the foremost horse's muzzle.
+            Vec3 probe = previous.add(chariotDirection.scale(5.8)).add(0, 1, 0);
+            boolean clear = level().clip(new ClipContext(previous.add(0, 1, 0), probe,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
+            if (!clear || chariotBlocked) {
+                if (!chariotBlocked) sound(GWSounds.SLAM, 1.3f, 0.9f);
+                chariotBlocked = true;
+                return;
+            }
+            move(net.minecraft.world.entity.MoverType.SELF, chariotDirection.scale(0.95));
+            Vec3 current = position();
+            // The horses lead the hull; sweep only the distance actually travelled.
+            Vec3 start = previous.add(chariotDirection.scale(3.0)).add(0, 1, 0);
+            Vec3 end = current.add(chariotDirection.scale(3.8)).add(0, 1, 0);
+            for (LivingEntity enemy : enemiesInCapsule(start, end, 2.0)) {
+                if (chariotHits.add(enemy.getUUID()) && strike(enemy, magicPower() * 4.5f, npSource(), 1.4, true)) {
+                    Vfx.of(VfxKind.BURST, enemy.position().add(0, 1, 0)).a(0.5f).b(12)
+                            .colors(0xFF71DFFF, 0xFFFFFFFF).life(12).send(level());
+                    sound(GWSounds.SLAM, 1.0f, 1.1f);
                 }
             }
-            // World shield explosion
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 3.0f, npSource(), 1.5, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 1));
-                }
-            }
+            if (t % 4 == 0) Vfx.of(VfxKind.BURST, previous.add(0, 0.25, 0)).dir(chariotDirection.scale(-0.2))
+                    .a(0.14f).b(5).colors(0xFF5ACDFF, 0xFFFFFFFF).life(12).send(level());
+        }
+        if (t == 68) {
+            sound(GWSounds.EXPLOSION, 1.5f, 1.1f);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(6).b(0.7f)
+                    .colors(0xFF38C2FF, 0xFFFFFFFF).life(18).send(level());
+            Vfx.shake(level(), position(), 0.8f, 48, 10);
             chariotActive = false;
-        }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 28)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
-                }
-            }
         }
     }
 }

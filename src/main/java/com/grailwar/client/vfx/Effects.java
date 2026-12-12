@@ -73,6 +73,7 @@ public final class Effects {
             case CAMELOT_GATE -> new FateScenes.CamelotGate(p, level);
             case GOLDEN_THEATER -> new FateScenes.GoldenTheater(p, level);
             case TAMAMO_MIRROR -> new NoblePhantasms.TamamoMirror(p, level);
+            case ACHILLES_CHARIOT -> new NoblePhantasms.AchillesChariot(p, level);
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);
