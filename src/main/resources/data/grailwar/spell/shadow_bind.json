@@ -1,0 +1,17 @@
+{
+  "type": "grailwar:shadow_bind",
+  "name": "Shadow Bind",
+  "description": "Binds the target using shadows from imaginary space.",
+  "magecraft": "grailwar:imaginary_numbers",
+  "cost": 15,
+  "cooldown": 40,
+  "element": "IMAGINARY",
+  "effects": [
+    "IMMOBILIZE",
+    "MANA_DRAIN",
+    "SHACKLE"
+  ],
+  "damage": 5,
+  "range": 15,
+  "duration": 100
+}

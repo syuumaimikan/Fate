@@ -115,7 +115,7 @@ public class PaleRiderEntity extends ServantEntity {
         }
     });
     /** The Fourth Seal: the seal in the heavens breaks, and death passes over the land. */
-    private final ServantAction fourthSeal = act("np", 120).cinematic().onTick(this::fourthSeal);
+    private final ServantAction doomsday = act("np", 120).rooted().cinematic().onTick(this::doomsdayCome);
 
     public PaleRiderEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -148,92 +148,37 @@ public class PaleRiderEntity extends ServantEntity {
         Vfx.burst(level(), g.add(0, 0.5, 0), Vfx.P_SMOKE, 24, 0.3f, 1.0f, 0xFF6A7A50, 40);
     }
 
-    private void fourthSeal(int t, @Nullable LivingEntity tg) {
-        Vec3 c = tg != null && tg.isAlive() ? tg.position() : position().add(forward().scale(8));
-        if (t < 30) {
-            if (tg != null) faceToward(tg.position());
-            setDeltaMovement(0, getDeltaMovement().y, 0);
-        }
-        if (t == 0) {
+    private void doomsdayCome(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            LivingEntity anchor = getOwnerPlayer();
+            if (anchor == null || anchor.distanceToSqr(this) > 28 * 28) {
+                anchor = level().getEntitiesOfClass(ServantEntity.class, getBoundingBox().inflate(24),
+                        entity -> entity.servantType() == ServantType.TSUBAKI && entity.isAlive()).stream()
+                        .min(java.util.Comparator.comparingDouble(entity -> entity.distanceToSqr(this))).orElse(this);
+            }
+            sealAt = groundAt(anchor.getX(), anchor.getZ(), anchor.getY());
             Vfx.npTitle(level(), position(), "grailwar.np.pale_rider", PALE, GRAVE, 120);
-            speak("grailwar.speech.pale_rider.np1");
-            sound(GWSounds.NP_CHARGE, 1.6f, 0.5f);
-            sound(GWSounds.THUNDER, 1.4f, 0.6f);
-            sealAt = c.add(0, 14, 0);
+            Vfx.of(VfxKind.CIRCLE, sealAt.add(0, 0.07, 0)).a(11).b(2).d(11)
+                    .colors(PALE, GRAVE).life(120).variant(Vfx.TEX_RUNE).send(level());
+            sound(GWSounds.HEARTBEAT, 1.55f, 0.54f);
         }
-        if (t == 6) {
-            Vfx.of(VfxKind.CIRCLE, sealAt).a(9f).b(4).d(8).colors(PALE, GRAVE).life(30).variant(Vfx.TEX_GATE).range(160).send(level());
-            Vfx.of(VfxKind.CIRCLE, c.add(0, 0.05, 0)).a(8f).b(3).d(6).colors(PALE, GRAVE).life(110).variant(Vfx.TEX_BLOOD).send(level());
-            sound(GWSounds.GATE_OPEN, 1.6f, 0.5f);
-        }
-        if (t == 20) sound(GWSounds.HEARTBEAT, 1.6f, 0.5f);
-        if (t == 30) {
-            // the seal shatters
-            sound(GWSounds.SHATTER, 2.2f, 0.6f);
-            sound(GWSounds.THUNDER, 1.8f, 0.8f);
-            Vfx.of(VfxKind.FLARE, sealAt).a(8f).color(PALE).life(20).range(160).send(level());
-            Vfx.burst(level(), sealAt, Vfx.P_SHARD, 60, 1.0f, 0.3f, PALE, 30);
-            Vfx.flash(level(), c, 0.35f, 60, 0xFFD0FFD8, 12);
-            speak("grailwar.speech.pale_rider.np2");
-        }
-        // pale light rains down from where the seal was
-        if (t >= 32 && t <= 86 && t % 3 == 0) {
-            double a = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * 7;
-            Vec3 g = groundAt(c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, c.y);
-            Vfx.of(VfxKind.BEAM, sealAt.add((random.nextDouble() - 0.5) * 6, 0, (random.nextDouble() - 0.5) * 6)).dir(g.subtract(sealAt)).a(0.25f).b(2).colors(PALE, 0xFFFFFFFF).life(6).variant(0).range(160).send(level());
-            Vfx.burst(level(), g.add(0, 0.2, 0), Vfx.P_SMOKE, 3, 0.15f, 0.5f, 0xFF7A8A70, 24);
-            for (LivingEntity e : enemiesNear(g.add(0, 0.8, 0), 1.6)) {
-                if (strike(e, attackDamage() * 0.35f, npSource(), 0.1, true)) e.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
+        if (tick == 16) {
+            Vfx.of(VfxKind.DOME, sealAt.add(0, 0.1, 0)).a(11).color(0x20657862).life(102).send(level());
+            addBlight(sealAt, 11, 100, attackDamage() * 0.35f);
+            for (int i = 0; i < 10; i++) {
+                double angle = i * Math.PI / 5;
+                Vec3 edge = sealAt.add(Math.cos(angle) * 10, 0.05, Math.sin(angle) * 10);
+                Vfx.of(VfxKind.SPIKE, edge).a(0.55f).b(2.3f + i % 3).c(8)
+                        .colors(GRAVE, PALE).life(99).send(level());
             }
+            sound(GWSounds.GATE_OPEN, 1.45f, 0.59f);
         }
-        // three passes through the foe, each from a different side
-        for (int pass = 0; pass < 3; pass++) {
-            int start = 34 + pass * 16;
-            if (t == start) {
-                trampled.clear();
-                double a = Math.atan2(getZ() - c.z, getX() - c.x) + (pass == 0 ? 0 : 2.1);
-                passFrom = groundAt(c.x + Math.cos(a) * 9, c.z + Math.sin(a) * 9, c.y);
-                passTo = groundAt(c.x - Math.cos(a) * 9, c.z - Math.sin(a) * 9, c.y);
-                if (pass > 0) blinkTo(passFrom);
-                sound(GWSounds.GALLOP, 2.2f, 0.75f);
-                sound(GWSounds.ROAR, 1f, 0.5f);
+        if (tick == 41 || tick == 66 || tick == 91) {
+            Vfx.of(VfxKind.SHOCKWAVE, sealAt.add(0, 0.19, 0)).a(11).b(1).color(PALE).life(18).send(level());
+            for (LivingEntity enemy : enemiesNear(sealAt, 11)) {
+                enemy.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 30));
+                enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 42, 1));
             }
-            if (t > start && t <= start + 12) {
-                Vec3 d = passTo.subtract(position()).multiply(1, 0, 1);
-                if (d.lengthSqr() > 0.25) gallop(d, 1.5, attackDamage() * 1.3f);
-                if (t % 2 == 0) {
-                    Vfx.of(VfxKind.GROUND_CRACK, groundAt(getX(), getZ(), getY()).add(0, 0.03, 0)).a(1.4f).color(PALE).life(70).send(level());
-                }
-            }
-            if (t == start + 13) setDeltaMovement(0, getDeltaMovement().y, 0);
-        }
-        if (t == 86) {
-            Vec3 back = position().subtract(c).multiply(1, 0, 1);
-            back = back.lengthSqr() < 1e-4 ? forward().scale(-1) : back.normalize();
-            blinkTo(groundAt(c.x + back.x * 5, c.z + back.z * 5, c.y));
-            faceToward(c);
-            setDeltaMovement(0, getDeltaMovement().y, 0);
-        }
-        if (t == 96) {
-            sound(GWSounds.NP_RELEASE, 2.4f, 0.5f);
-            sound(GWSounds.BIG_IMPACT, 2f, 0.6f);
-            sound(GWSounds.CURSE, 2f, 0.4f);
-            Vfx.of(VfxKind.PILLAR, c).a(3f).b(22).colors(PALE, 0xFFFFFFFF).life(26).range(160).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, c.add(0, 0.2, 0)).a(12).b(1).color(PALE).life(22).variant(1).range(160).send(level());
-            Vfx.of(VfxKind.FLARE, c.add(0, 1.2, 0)).a(6f).color(PALE).life(16).range(160).send(level());
-            Vfx.of(VfxKind.SPIRAL, c).dir(new Vec3(0, 8, 0)).a(2.6f).b(4).color(PALE).life(26).variant(Vfx.P_GLOW).send(level());
-            Vfx.burst(level(), c.add(0, 0.5, 0), Vfx.P_SMOKE, 40, 0.5f, 1.2f, 0xFF5A6A50, 50);
-            Vfx.flash(level(), c, 0.5f, 64, 0xFFD8FFE0, 14);
-            Vfx.shake(level(), c, 1.2f, 64, 22);
-            for (LivingEntity e : enemiesNear(c, 8)) {
-                e.invulnerableTime = 0;
-                if (strike(e, attackDamage() * 3.0f, npSource(), 1.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 160, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1));
-                    hitSpark(e, PALE);
-                }
-            }
-            addBlight(c, 6, 100, attackDamage() * 0.3f);
         }
     }
 
@@ -286,7 +231,7 @@ public class PaleRiderEntity extends ServantEntity {
 
     @Override
     protected ServantAction noblePhantasm(@Nullable LivingEntity target) {
-        return fourthSeal;
+        return doomsday;
     }
 
     @Override

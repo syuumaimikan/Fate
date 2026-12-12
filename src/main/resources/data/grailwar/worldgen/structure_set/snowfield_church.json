@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "grailwar:snowfield_church",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 80369831,
+    "spacing": 38,
+    "separation": 15
+  }
+}

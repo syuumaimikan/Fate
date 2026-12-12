@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "grailwar:block/snowfield_marker"},
+    "facing=east": {"model": "grailwar:block/snowfield_marker", "y": 90},
+    "facing=south": {"model": "grailwar:block/snowfield_marker", "y": 180},
+    "facing=west": {"model": "grailwar:block/snowfield_marker", "y": 270}
+  }
+}

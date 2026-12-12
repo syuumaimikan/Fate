@@ -1,0 +1,9 @@
+{
+  "structures": [{"structure": "grailwar:snowfield_outpost", "weight": 1}],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 20391221,
+    "spacing": 34,
+    "separation": 12
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:enuma_elish",
+  "name": "Enuma Elish",
+  "description": "Gilgamesh's ultimate Noble Phantasm - the sword that ripped the world, outputting the truth of the world's creation.",
+  "rank": "EX",
+  "type": "ANTI_WORLD",
+  "owner": "gilgamesh",
+  "stealable": true,
+  "steal_difficulty": "IMPOSSIBLE",
+  "effects": [
+    "WORLD_RIP",
+    "TRUTH_OUTPUT",
+    "CONCEPTUAL_DESTRUCTION",
+    "SPACE_TIME_CUT"
+  ]
+}

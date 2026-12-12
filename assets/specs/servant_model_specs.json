@@ -267,7 +267,7 @@
       "id": "kojiro",
       "class": "ASSASSIN",
       "source": "Fate/stay night",
-      "true_name": "Sasaki Kojir≈ç",
+      "true_name": "Sasaki Kojir≈?",
       "height_cm": 176,
       "body_type": "lean_male",
       "model_scale": 1.0,
@@ -572,6 +572,323 @@
       "has_skirt": false,
       "hair_style": "long_green_flowing",
       "eye_type": "violet_divine"
+    },
+    {
+      "id": "alice_kuonji",
+      "class": "CASTER",
+      "source": "Mahoyo",
+      "true_name": "Alice Kuonji",
+      "height_cm": 156,
+      "body_type": "petite_female",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Ploy Kickshaws (living storybook constructs)",
+        "Flat Snark (reality rewriting grimoire)",
+        "Nameless Forest Reality Marble",
+        "Victorian gothic dress with lace",
+        "Storybook pages floating around"
+      ],
+      "color_palette": {
+        "primary": "#FF69B4",
+        "secondary": "#8A2BE2",
+        "accent": "#FFD700",
+        "metal": "#C0C0C0",
+        "fabric": "#4B0082",
+        "skin": "#FFF0F5",
+        "hair": "#FFB6C1",
+        "eyes": "#FF1493"
+      },
+      "special_effects": [
+        "Storybook page particle trails",
+        "Ploy manifestation glow (Cinderella, Snow White, Sleeping Beauty)",
+        "Flat Snark reality distortion field",
+        "Nameless Forest dream world overlay",
+        "Fairy tale sound effects on hit"
+      ],
+      "animation_notes": {
+        "idle": "Reading floating storybook",
+        "walk": "Pages flutter around feet",
+        "run": "Gliding on storybook wind",
+        "attack_1": "Cinderella - glass slipper projectile",
+        "attack_2": "Snow White - poisoned apple spread",
+        "attack_3": "Sleeping Beauty - thorn vine bind",
+        "skill_1": "Cinderella Ploy activation",
+        "skill_2": "Snow White Ploy activation",
+        "np_charge": "Flat Snark pages turning",
+        "np_release": "Nameless Forest deployment",
+        "summon": "Storybook opens, Alice emerges",
+        "victory": "Book closes, curtsy with sparkles"
+      },
+      "weapon_slots": ["storybook"],
+      "has_cape": false,
+      "has_skirt": true,
+      "hair_style": "short_pink_bob",
+      "eye_type": "innocent_magical"
+    },
+    {
+      "id": "touko_aozaki",
+      "class": "CASTER",
+      "source": "Kara no Kyoukai / Mahoyo",
+      "true_name": "Touko Aozaki",
+      "height_cm": 168,
+      "body_type": "slender_female",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Puppet/doll familiars (multiple bodies)",
+        "Mystic Eye of Binding (blue eye glow)",
+        "Soumatou (parallel processing) aura",
+        "Red coat with puppet strings",
+        "Detachable limbs (puppet body swap)"
+      ],
+      "color_palette": {
+        "primary": "#8B0000",
+        "secondary": "#FFD700",
+        "accent": "#4169E1",
+        "metal": "#B8860B",
+        "fabric": "#8B0000",
+        "skin": "#F5DEB3",
+        "hair": "#8B4513",
+        "eyes": "#00BFFF"
+      },
+      "special_effects": [
+        "Puppet string particle trails",
+        "Mystic Eye beam effect",
+        "Soumatou afterimage blur",
+        "Doll assembly/disassembly animation",
+        "Consciousness transfer sparkle"
+      ],
+      "animation_notes": {
+        "idle": "Adjusting puppet strings on fingers",
+        "walk": "Puppet-like jerky grace",
+        "run": "Soumatou speed blur",
+        "attack_1": "Puppet claw strike",
+        "attack_2": "Detachable limb attack",
+        "attack_3": "Doll familiar summon",
+        "skill_1": "Doll Creation ritual",
+        "skill_2": "Mystic Eye of Binding gaze",
+        "skill_3": "Soumatou activation",
+        "np_charge": "Grand Puppet Theater preparation",
+        "np_release": "Army of dolls, consciousness transfer",
+        "summon": "Puppet parts assemble into body",
+        "victory": "Strings cut, bow elegantly"
+      },
+      "weapon_slots": ["puppet_strings"],
+      "has_cape": true,
+      "has_skirt": false,
+      "hair_style": "short_red_bob",
+      "eye_type": "mystic_eye_piercing"
+    },
+    {
+      "id": "soujuurou",
+      "class": "ASSASSIN",
+      "source": "Mahoyo",
+      "true_name": "Soujuurou Shizuki",
+      "height_cm": 175,
+      "body_type": "lean_male",
+      "model_scale": 1.0,
+      "unique_features": [
+        "No magecraft - pure physical perfection",
+        "Retrograde Canal (instinctive magecraft perception)",
+        "Heat Haze (superhuman speed afterimages)",
+        "Ordinary school uniform",
+        "Unassuming appearance hiding power"
+      ],
+      "color_palette": {
+        "primary": "#4169E1",
+        "secondary": "#808080",
+        "accent": "#FFD700",
+        "metal": "#C0C0C0",
+        "fabric": "#1E3A5F",
+        "skin": "#F5DEB3",
+        "hair": "#2F1B1B",
+        "eyes": "#4682B4"
+      },
+      "special_effects": [
+        "Retrograde Canal - golden instinct lines",
+        "Heat Haze - orange speed afterimages",
+        "Ordinary Life - gray reality rejection field",
+        "Perfect counter spark on block",
+        "Minimal particles - 'just a student'"
+      ],
+      "animation_notes": {
+        "idle": "Hands in pockets, relaxed",
+        "walk": "Normal student gait",
+        "run": "Heat Haze blur movement",
+        "attack_1": "Simple palm strike",
+        "attack_2": "Elbow counter",
+        "attack_3": "Retrograde Canal perfect parry",
+        "skill_1": "Retrograde Canal focus",
+        "skill_2": "Heat Haze acceleration",
+        "skill_3": "Ordinary Life stance",
+        "np_charge": "Denial of supernatural",
+        "np_release": "Ordinary high school student punch",
+        "summon": "Walks in from nowhere",
+        "victory": "Adjusts collar, walks away"
+      },
+      "weapon_slots": ["fists"],
+      "has_cape": false,
+      "has_skirt": false,
+      "hair_style": "short_black_messy",
+      "eye_type": "ordinary_determined"
+    },
+    {
+      "id": "araya_souren",
+      "class": "CASTER",
+      "source": "Kara no Kyoukai",
+      "true_name": "Araya Souren",
+      "height_cm": 185,
+      "body_type": "tall_male",
+      "model_scale": 1.2,
+      "unique_features": [
+        "Boundary manipulation (spatial walls)",
+        "Origin detection (seeing true nature)",
+        "Stigmata (red lines on body)",
+        "Enlightenment (Unified Language) aura",
+        "Monk robes with sutra patterns"
+      ],
+      "color_palette": {
+        "primary": "#FFFFFF",
+        "secondary": "#FFD700",
+        "accent": "#8B0000",
+        "metal": "#DAA520",
+        "fabric": "#1A1A1A",
+        "skin": "#F5F5DC",
+        "hair": "#1A1A1A",
+        "eyes": "#4169E1"
+      },
+      "special_effects": [
+        "Boundary field walls (transparent planes)",
+        "Origin sight - golden targeting lines",
+        "Stigmata red energy pulses",
+        "Enlightenment blue wisdom aura",
+        "Unified Language - reality rewriting text"
+      ],
+      "animation_notes": {
+        "idle": "Meditating, sutras floating",
+        "walk": "Phasing through boundaries",
+        "run": "Spatial step teleportation",
+        "attack_1": "Boundary slash (ignores defense)",
+        "attack_2": "Stigmata strike",
+        "attack_3": "Origin contact (instant kill attempt)",
+        "skill_1": "Boundary Field deployment",
+        "skill_2": "Origin Detection gaze",
+        "skill_3": "Enlightenment activation",
+        "np_charge": "Path to Root opening",
+        "np_release": "Boundless Boundary - Root access",
+        "summon": "Emerges from spatial distortion",
+        "victory": "Sutras settle, eyes close"
+      },
+      "weapon_slots": ["sutras"],
+      "has_cape": false,
+      "has_skirt": false,
+      "hair_style": "long_black_traditional",
+      "eye_type": "enlightened_piercing"
+    },
+    {
+      "id": "tsubaki",
+      "class": "RULER",
+      "source": "Fate/strange Fake",
+      "true_name": "Tsubaki Kuruoka",
+      "height_cm": 145,
+      "body_type": "child_female",
+      "model_scale": 1.0,
+      "unique_features": [
+        "Nameless Forest Reality Marble (dream world)",
+        "Dream manifestation (storybook creatures)",
+        "Nightmare invasion (fear effects)",
+        "Hospital gown / pajamas",
+        "Innocent appearance, terrifying power"
+      ],
+      "color_palette": {
+        "primary": "#FFB6C1",
+        "secondary": "#9370DB",
+        "accent": "#FFD700",
+        "metal": "#C0C0C0",
+        "fabric": "#FFF8DC",
+        "skin": "#FFF0F5",
+        "hair": "#FFB6C1",
+        "eyes": "#9370DB"
+      },
+      "special_effects": [
+        "Dream particle sparkles (pink/purple)",
+        "Nightmare corruption (black/purple)",
+        "Storybook world overlay",
+        "Reality Marble expansion wave",
+        "Lullaby sound effects"
+      ],
+      "animation_notes": {
+        "idle": "Sleeping/floating, dreams visible",
+        "walk": "Dream glide, feet not touching",
+        "run": "Nightmare sprint",
+        "attack_1": "Dream construct projectile",
+        "attack_2": "Nightmare wave",
+        "attack_3": "Storybook page slash",
+        "skill_1": "Dream Manifestation",
+        "skill_2": "Nightmare Invasion",
+        "skill_3": "Nameless Forest activation",
+        "np_charge": "Once Upon a Time...",
+        "np_release": "Nameless Forest - Snowfield overwritten",
+        "summon": "Wakes from coma, eyes open",
+        "victory": "Falls asleep, dreams fade"
+      },
+      "weapon_slots": ["dreams"],
+      "has_cape": false,
+      "has_skirt": true,
+      "hair_style": "long_pink_braids",
+      "eye_type": "dreamy_violet"
+    },
+    {
+      "id": "zelretch",
+      "class": "CASTER",
+      "source": "Fate/strange Fake / Clock Tower",
+      "true_name": "Zelretch",
+      "height_cm": 180,
+      "body_type": "elderly_male",
+      "model_scale": 1.1,
+      "unique_features": [
+        "Jewel Sword Zelretch (rainbow prism blade)",
+        "Kaleidoscope (Second Magic) - dimensional portals",
+        "Parallel world viewing eyes",
+        "Wizard Marshall robes with gem decorations",
+        "Prismatic aura - all colors at once"
+      ],
+      "color_palette": {
+        "primary": "#FF00FF",
+        "secondary": "#00BFFF",
+        "accent": "#FFD700",
+        "metal": "#FFD700",
+        "fabric": "#4B0082",
+        "skin": "#F5DEB3",
+        "hair": "#FFFFFF",
+        "eyes": "#FF00FF"
+      },
+      "special_effects": [
+        "Kaleidoscope rainbow portals",
+        "Jewel Sword prismatic beam",
+        "Dimensional travel blur",
+        "Parallel world fragment summon",
+        "Second Magic - reality prism shatter"
+      ],
+      "animation_notes": {
+        "idle": "Floating, gems orbiting",
+        "walk": "Dimensional step",
+        "run": "Kaleidoscope teleport",
+        "attack_1": "Prism beam shot",
+        "attack_2": "Multi-dimensional volley",
+        "attack_3": "Jewel Sword slash",
+        "skill_1": "Kaleidoscope activation",
+        "skill_2": "Jewel Sword deployment",
+        "skill_3": "Dimensional Travel",
+        "np_charge": "Second Magic chant",
+        "np_release": "Ethereal Dark - infinite worlds",
+        "summon": "Portal opens, steps through",
+        "victory": "Adjusts glasses, portal closes"
+      },
+      "weapon_slots": ["jewel_sword"],
+      "has_cape": true,
+      "has_skirt": false,
+      "hair_style": "long_white_wizard",
+      "eye_type": "kaleidoscope_heterochromia"
     }
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "type": "grailwar:noble_phantasm_theft",
+  "name": "Noble Phantasm Theft",
+  "description": "Avenger's ability to steal and use enemy Noble Phantasms - the Verg Avesta curse turned offensive.",
+  "magecraft": "grailwar:consumption",
+  "cost": 80,
+  "cooldown": 600,
+  "element": "VOID",
+  "effects": [
+    "NP_STEAL",
+    "NP_COPY",
+    "NP_USE",
+    "CURSE_REFLECTION"
+  ],
+  "steal_chance": 0.3,
+  "max_stolen": 3
+}

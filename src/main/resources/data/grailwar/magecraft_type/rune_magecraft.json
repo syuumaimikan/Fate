@@ -1,0 +1,21 @@
+{
+  "type": "grailwar:rune_magecraft",
+  "name": "Rune Magecraft",
+  "description": "Ancient Norse magecraft using runes to inscribe concepts onto the world. Used by Cu Chulainn and Scathach.",
+  "family": "runecaster",
+  "tier": "HIGH",
+  "elements": ["FIRE", "WIND", "EARTH"],
+  "base_cost": 15,
+  "spells": [
+    "grailwar:rune_fehu",
+    "grailwar:rune_ansuz",
+    "grailwar:rune_thurisaz",
+    "grailwar:rune_sowilo",
+    "grailwar:rune_ehwaz",
+    "grailwar:rune_primordial"
+  ],
+  "passive_effects": [
+    "RUNE_MASTERY",
+    "CONCEPT_INSCRIPTION"
+  ]
+}

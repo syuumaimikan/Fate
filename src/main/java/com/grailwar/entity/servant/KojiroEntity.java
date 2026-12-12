@@ -85,7 +85,7 @@ public class KojiroEntity extends ServantEntity {
     });
 
     /** Tsubame Gaeshi: The technique that rivals True Magic - simultaneous three strikes. */
-    private final ServantAction np = act("np", 80).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 46).rooted().cinematic().clash(18, 5, TSUBAME_WHITE).clash(18, 5, 0xFFD1DBFF).onTick(this::npTick);
 
     public KojiroEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -134,50 +134,20 @@ public class KojiroEntity extends ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.kojiro", TSUBAME_WHITE, SWORD_BLUE, 80);
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.kojiro", TSUBAME_WHITE, SWORD_BLUE, 43);
             speak("grailwar.speech.kojiro.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(12f).b(3).d(15).colors(TSUBAME_WHITE, SWORD_BLUE).life(70).variant(Vfx.TEX_SUMMON).send(level());
         }
-        if (t == 15) speak("grailwar.speech.kojiro.np2");
-        if (t == 18) {
-            sound(GWSounds.SWING_HEAVY, 2f, 1.5f);
-            sound(GWSounds.SLAM, 2f, 1.3f);
-            Vfx.of(VfxKind.PILLAR, position()).a(2f).b(30).colors(TSUBAME_WHITE, SWORD_BLUE).life(40).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(15).b(1).color(TSUBAME_WHITE).life(25).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.3, 0), 1.2f, 128, TSUBAME_WHITE, 35);
-            Vfx.shake(level(), position(), 1.8f, 128, 35);
-            // Tsubame Gaeshi - three simultaneous strikes from different angles
-            if (tg != null) {
-                Vec3[] angles = {
-                    forward(),
-                    new Vec3(forward().x + 0.3, forward().y, forward().z + 0.3).normalize(),
-                    new Vec3(forward().x - 0.3, forward().y, forward().z - 0.3).normalize()
-                };
-                for (Vec3 d : angles) {
-                    for (int i = 0; i < 8; i++) {
-                        Vec3 p = position().add(0, 1.3, 0).add(d.scale(i * 1.0));
-                        Vfx.of(VfxKind.SLASH, p).dir(d).a(0.2f).b(2).colors(TSUBAME_WHITE, SWORD_BLUE).life(8).send(level());
-                    }
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.3, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 3.0)) {
-                    // Three simultaneous strikes
-                    for (int strike = 0; strike < 3; strike++) {
-                        if (strike(e, attackDamage() * 2.5f, physicalSource(), 1.0, true)) {
-                            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 2));
-                        }
-                    }
-                }
-            }
-        }
-        if (t >= 25 && t <= 70 && t % 4 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 18)) {
-                if (strike(e, attackDamage() * 2.0f, physicalSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
-                }
-            }
+        if (tick == 15) speak("grailwar.speech.kojiro.np2");
+        if (tick != 18) return;
+        Vec3 center = local(0, 1.27, 2.3);
+        Vfx.slash(level(), center, dirLocal(0, 1, 0), 3.6f, 150, 14, SWORD_BLUE, TSUBAME_WHITE, 9);
+        Vfx.slash(level(), center, dirLocal(-0.77, 0.63, 0), 3.45f, 145, 132, SWORD_BLUE, TSUBAME_WHITE, 9);
+        Vfx.slash(level(), center, dirLocal(0.77, 0.63, 0), 3.45f, 145, -108, SWORD_BLUE, TSUBAME_WHITE, 9);
+        sound(GWSounds.SWING_HEAVY, 1.6f, 1.53f);
+        for (LivingEntity foe : enemiesInArc(5.0, 65, 2.4)) {
+            if (strike(foe, attackDamage() * 5.45f, physicalSource(), 0.44, true)) hitSpark(foe, TSUBAME_WHITE);
         }
     }
 }

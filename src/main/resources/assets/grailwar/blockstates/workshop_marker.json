@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "grailwar:block/workshop_marker"
+    },
+    "facing=east": {
+      "model": "grailwar:block/workshop_marker"
+    },
+    "facing=south": {
+      "model": "grailwar:block/workshop_marker"
+    },
+    "facing=west": {
+      "model": "grailwar:block/workshop_marker"
+    }
+  }
+}

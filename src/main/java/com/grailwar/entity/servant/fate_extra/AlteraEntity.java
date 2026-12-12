@@ -115,7 +115,7 @@ public class AlteraEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Photon Ray - Full Release: Sephyr's civilization-ending laser. */
-    private final ServantAction np = act("np", 140).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 76).rooted().cinematic().freeFacing().onTick(this::npTick);
 
     public AlteraEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -165,51 +165,42 @@ public class AlteraEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.alterra", PHOTON_BLUE, PHOTON_WHITE, 140);
-            speak("grailwar.speech.alterra.np1");
-            sound(GWSounds.NP_CHARGE, 3f, 0.5f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(18f).b(4).d(22).colors(PHOTON_BLUE, PHOTON_WHITE).life(130).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(20f).color(0x304682B4).life(200).follow(this).send(level());
+    private final java.util.Set<java.util.UUID> photonHits = new java.util.HashSet<>();
+
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            photonHits.clear();
+            Vfx.npTitle(level(), position(), "grailwar.np.altera", 0xFFFF8D64, 0xFF72E9FF, 78);
+            sound(GWSounds.NP_CHARGE, 1.8f, 1.38f);
+            Vfx.of(VfxKind.PHOTON_RAY, local(0.39, 1.4, 0.46)).dir(new Vec3(0, 1, 0)).a(0.62f).b(3.1f)
+                    .life(23).variant(0).follow(this).send(level());
         }
-        if (t == 30) speak("grailwar.speech.alterra.np2");
-        if (t == 35) {
-            sound(GWSounds.LASER, 3f, 0.6f);
-            sound(GWSounds.EXPLOSION, 2f, 0.7f);
-            Vfx.of(VfxKind.PILLAR, position()).a(5f).b(80).colors(PHOTON_BLUE, PHOTON_WHITE).life(100).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(30).b(1).color(PHOTON_BLUE).life(50).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.8, 0), 2.0f, 256, PHOTON_BLUE, 80);
-            Vfx.shake(level(), position(), 3.0f, 256, 80);
-            // Sephyr's full power
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.8, 0)).normalize();
-                for (int i = 0; i < 50; i++) {
-                    Vec3 p = position().add(0, 1.8, 0).add(d.scale(i * 2.0));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(8)).a(0.3f).b(4).colors(PHOTON_BLUE, PHOTON_WHITE).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.8, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(100)), 3.0)) {
-                    if (strike(e, magicPower() * 6.0f, npSource(), 3.0, true)) {
-                        e.setDeltaMovement(e.getDeltaMovement().add(0, 2.0, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 4));
-                        e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 3));
-                        e.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 600, 4));
-                    }
-                }
-            }
-            // Area damage
-            for (LivingEntity e : enemiesNear(position(), 30)) {
-                if (strike(e, magicPower() * 3.0f, npSource(), 1.5, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
-                }
-            }
+        if (tick == 22) {
+            actionOrigin = position();
+            Vec3 horizontal = aimDir().multiply(1, 0, 1).normalize();
+            photonDirection = horizontal.lengthSqr() > 0.1 ? horizontal : forward();
+            faceToward(position().add(photonDirection));
+            sound(GWSounds.NP_RELEASE, 2.05f, 1.1f);
+            Vec3 from = local(0.1, 1.16, 0.15);
+            var barrier = level().clip(new net.minecraft.world.level.ClipContext(from, from.add(photonDirection.scale(23)),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            float trail = (float) from.distanceTo(barrier.getLocation());
+            Vfx.of(VfxKind.PHOTON_RAY, from).dir(photonDirection).a(2.1f).b(trail)
+                    .life(34).variant(1).send(level());
         }
-        if (t >= 45 && t <= 130 && t % 6 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 35)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
-                }
+        if (tick < 22 || tick > 35) return;
+        Vec3 from = position();
+        move(net.minecraft.world.entity.MoverType.SELF, photonDirection.scale(1.45));
+        hurtMarked = true;
+        Vec3 to = position();
+        if (from.distanceToSqr(to) < 0.04) return;
+        for (LivingEntity enemy : enemiesInCapsule(from.add(0, 1, 0), to.add(0, 1, 0), 1.8)) {
+            if (photonHits.add(enemy.getUUID()) && strike(enemy, magicPower() * 3.7f, npSource(), 1.0, true)) {
+                enemy.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+                Vfx.burst(level(), enemy.getBoundingBox().getCenter(), Vfx.P_SHARD, 22, 0.45f, 0.26f, 0xFFFFBE7B, 19);
             }
         }
     }
+
+    private Vec3 photonDirection = Vec3.ZERO;
 }

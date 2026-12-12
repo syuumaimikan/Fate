@@ -2,6 +2,7 @@ package com.grailwar.client.vfx;
 
 import com.grailwar.client.gui.ScreenFx;
 import com.grailwar.client.render.Draw;
+import com.mojang.logging.LogUtils;
 import com.grailwar.client.render.GWRenderTypes;
 import com.grailwar.net.VfxPayload;
 import com.grailwar.particle.FxOptions;
@@ -16,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -27,22 +29,62 @@ import java.util.List;
 
 /** Client registry of live world-space effects. Ticks with the client and renders after particles. */
 public final class VfxManager {
+    private static final boolean REPORT_RENDER_ERRORS = Boolean.getBoolean("grailwar.autotest");
     private static final List<Effects.Effect> EFFECTS = new ArrayList<>();
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new ByteBufferBuilder(1 << 18));
     private static final int MAX_EFFECTS = 600;
+
+    // Screen effect state
+    private static float globalTimeScale = 1f;
+    private static float globalChromaticAberration = 0f;
+    private static float globalRadialDistortion = 0f;
+    private static float globalDirectionalDistortion = 0f;
+    private static float globalVignette = 0f;
+    private static float hitPauseTimer = 0f;
+    private static float screenFlashIntensity = 0f;
+    private static int screenFlashColor = 0xFFFFFFFF;
 
     public static void add(VfxPayload p) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         VfxKind kind = VfxKind.byId(p.kind());
         switch (kind) {
-            case FLASH, SHAKE, NP_TITLE, CINEMATIC, SCREEN_CRACK, CHANT -> ScreenFx.add(kind, p);
+            case FLASH, SHAKE, NP_TITLE, CINEMATIC, SCREEN_CRACK, CHANT,
+                 TIME_DILATION, CHROMATIC_ABERR, SCREEN_DISTORT -> ScreenFx.add(kind, p);
             default -> {
+                if (kind == VfxKind.PETAL && p.variant() == 1) {
+                    EFFECTS.removeIf(e -> e instanceof Effects.PetalShield && e.p.entity() == p.entity());
+                }
                 Effects.Effect e = Effects.create(kind, p, level);
                 if (e != null && EFFECTS.size() < MAX_EFFECTS) EFFECTS.add(e);
             }
         }
     }
+
+    // Screen effect getters/setters
+    public static float getGlobalTimeScale() { return globalTimeScale; }
+    public static void setGlobalTimeScale(float scale) { globalTimeScale = Mth.clamp(scale, 0.01f, 1f); }
+
+    public static float getGlobalChromaticAberration() { return globalChromaticAberration; }
+    public static void setGlobalChromaticAberration(float intensity) { globalChromaticAberration = Math.max(0, intensity); }
+
+    public static float getGlobalRadialDistortion() { return globalRadialDistortion; }
+    public static void setGlobalRadialDistortion(float intensity) { globalRadialDistortion = Math.max(0, intensity); }
+
+    public static float getGlobalDirectionalDistortion() { return globalDirectionalDistortion; }
+    public static void setGlobalDirectionalDistortion(float intensity) { globalDirectionalDistortion = Math.max(0, intensity); }
+
+    public static float getGlobalVignette() { return globalVignette; }
+    public static void setGlobalVignette(float intensity) { globalVignette = Mth.clamp(intensity, 0, 1); }
+
+    public static float getHitPauseTimer() { return hitPauseTimer; }
+    public static void setHitPauseTimer(float ticks) { hitPauseTimer = Math.max(0, ticks); }
+
+    public static float getScreenFlashIntensity() { return screenFlashIntensity; }
+    public static void setScreenFlashIntensity(float intensity) { screenFlashIntensity = Math.max(0, intensity); }
+
+    public static int getScreenFlashColor() { return screenFlashColor; }
+    public static void setScreenFlashColor(int color) { screenFlashColor = color; }
 
     public static void tick() {
         ClientLevel level = Minecraft.getInstance().level;
@@ -50,6 +92,7 @@ public final class VfxManager {
             EFFECTS.clear();
             TrailManager.clear();
             ScreenFx.clear();
+            resetScreenEffects();
             return;
         }
         if (Minecraft.getInstance().isPaused()) return;
@@ -61,6 +104,39 @@ public final class VfxManager {
         }
         TrailManager.tick(level);
         ScreenFx.tick();
+        tickScreenEffects();
+    }
+
+    private static void tickScreenEffects() {
+        // Decay time scale back to 1
+        if (globalTimeScale < 1f) globalTimeScale = Math.min(1f, globalTimeScale + 0.02f);
+
+        // Decay chromatic aberration
+        if (globalChromaticAberration > 0) globalChromaticAberration = Math.max(0, globalChromaticAberration - 0.05f);
+
+        // Decay distortions
+        if (globalRadialDistortion > 0) globalRadialDistortion = Math.max(0, globalRadialDistortion - 0.08f);
+        if (globalDirectionalDistortion > 0) globalDirectionalDistortion = Math.max(0, globalDirectionalDistortion - 0.08f);
+
+        // Decay vignette
+        if (globalVignette > 0) globalVignette = Math.max(0, globalVignette - 0.03f);
+
+        // Decay hit pause
+        if (hitPauseTimer > 0) hitPauseTimer--;
+
+        // Decay screen flash
+        if (screenFlashIntensity > 0) screenFlashIntensity = Math.max(0, screenFlashIntensity - 0.15f);
+    }
+
+    private static void resetScreenEffects() {
+        globalTimeScale = 1f;
+        globalChromaticAberration = 0f;
+        globalRadialDistortion = 0f;
+        globalDirectionalDistortion = 0f;
+        globalVignette = 0f;
+        hitPauseTimer = 0f;
+        screenFlashIntensity = 0f;
+        screenFlashColor = 0xFFFFFFFF;
     }
 
     public static void render(RenderLevelStageEvent ev) {
@@ -74,6 +150,7 @@ public final class VfxManager {
             try {
                 e.render(ctx, pt);
             } catch (RuntimeException ex) {
+                if (REPORT_RENDER_ERRORS) LogUtils.getLogger().error("Failed to render Grail War effect {}", e.p.kind(), ex);
                 e.age = e.life;
             }
         }
@@ -104,6 +181,18 @@ public final class VfxManager {
     }
 
     // ===================================================================== particle helpers
+    // New particle variant constants
+    public static final int P_MAGIC_RUNE_3D = 12;
+    public static final int P_REALITY_TEAR = 13;
+    public static final int P_DIVINE_LIGHT = 14;
+    public static final int P_CURSED_MUD = 15;
+    public static final int P_HOLY_FEATHER = 16;
+    public static final int P_CHAIN_LINK = 17;
+    public static final int P_SWORD_RIBBON = 18;
+    public static final int P_BLOOD_ROSE = 19;
+    public static final int P_STAR_FRAGMENT = 20;
+    public static final int P_VOID_PARTICLE = 21;
+
     public static FxParticleType particleType(int variant) {
         return switch (variant) {
             case Vfx.P_SPARK -> GWParticles.SPARK.get();
@@ -117,6 +206,16 @@ public final class VfxManager {
             case Vfx.P_FLAME -> GWParticles.FLAME.get();
             case Vfx.P_WIND -> GWParticles.WIND.get();
             case Vfx.P_SLASH -> GWParticles.SLASH.get();
+            case P_MAGIC_RUNE_3D -> GWParticles.MAGIC_RUNE_3D.get();
+            case P_REALITY_TEAR -> GWParticles.REALITY_TEAR.get();
+            case P_DIVINE_LIGHT -> GWParticles.DIVINE_LIGHT.get();
+            case P_CURSED_MUD -> GWParticles.CURSED_MUD.get();
+            case P_HOLY_FEATHER -> GWParticles.HOLY_FEATHER.get();
+            case P_CHAIN_LINK -> GWParticles.CHAIN_LINK.get();
+            case P_SWORD_RIBBON -> GWParticles.SWORD_RIBBON.get();
+            case P_BLOOD_ROSE -> GWParticles.BLOOD_ROSE.get();
+            case P_STAR_FRAGMENT -> GWParticles.STAR_FRAGMENT.get();
+            case P_VOID_PARTICLE -> GWParticles.VOID_PARTICLE.get();
             default -> GWParticles.GLOW.get();
         };
     }
@@ -132,6 +231,17 @@ public final class VfxManager {
             case Vfx.P_EMBER -> t.opt(color, size, life, -0.03f, 0.93f, FxOptions.GLOWY | FxOptions.FLICKER);
             case Vfx.P_RUNE, Vfx.P_RING -> t.opt(color, size, life, -0.005f, 0.92f, FxOptions.GLOWY | FxOptions.FADE_IN);
             case Vfx.P_WIND -> t.opt(color, size, life, 0f, 0.95f, FxOptions.ADDITIVE | FxOptions.EMISSIVE | FxOptions.NO_COLLIDE | FxOptions.FADE_IN | FxOptions.SPIN);
+            // New particle types
+            case P_MAGIC_RUNE_3D -> t.opt(color, size, life, 0f, 0.95f, FxOptions.ADDITIVE | FxOptions.EMISSIVE | FxOptions.SPIN | FxOptions.NO_COLLIDE | FxOptions.FADE_IN);
+            case P_REALITY_TEAR -> t.opt(color, size, life, 0f, 0.98f, FxOptions.ADDITIVE | FxOptions.EMISSIVE | FxOptions.NO_COLLIDE | FxOptions.SHRINK);
+            case P_DIVINE_LIGHT -> t.opt(color, size, life, -0.01f, 0.97f, FxOptions.GLOWY | FxOptions.ANIMATED | FxOptions.FADE_IN);
+            case P_CURSED_MUD -> t.opt(color, size, life, -0.05f, 0.85f, FxOptions.GROW | FxOptions.NO_COLLIDE);
+            case P_HOLY_FEATHER -> t.opt(color, size, life, 0.02f, 0.96f, FxOptions.SPIN | FxOptions.FADE_IN | FxOptions.NO_COLLIDE | FxOptions.GLOWY);
+            case P_CHAIN_LINK -> t.opt(color, size, life, 0f, 0.98f, FxOptions.ADDITIVE | FxOptions.EMISSIVE | FxOptions.SHRINK);
+            case P_SWORD_RIBBON -> t.opt(color, size, life, 0.9f, 0.97f, FxOptions.ADDITIVE | FxOptions.EMISSIVE | FxOptions.SPIN | FxOptions.SHRINK);
+            case P_BLOOD_ROSE -> t.opt(color, size, life, 0.01f, 0.94f, FxOptions.SPIN | FxOptions.FADE_IN | FxOptions.GLOWY);
+            case P_STAR_FRAGMENT -> t.opt(color, size, life, 0f, 0.99f, FxOptions.ADDITIVE | FxOptions.EMISSIVE | FxOptions.SPIN | FxOptions.FADE_IN);
+            case P_VOID_PARTICLE -> t.opt(color, size, life, 0f, 0.95f, FxOptions.ADDITIVE | FxOptions.EMISSIVE | FxOptions.NO_COLLIDE | FxOptions.SHRINK);
             default -> t.opt(color, size, life, 0f, 0.9f, FxOptions.GLOWY);
         };
     }

@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:excalibur",
+  "name": "Excalibur",
+  "description": "Artoria's Noble Phantasm - the Sword of Promised Victory, converting mana into light of the planet.",
+  "rank": "EX",
+  "type": "ANTI_FORTRESS",
+  "owner": "artoria",
+  "stealable": true,
+  "steal_difficulty": "EXTREME",
+  "effects": [
+    "PLANET_LIGHT",
+    "HOLY_SWORD",
+    "WAVE_MOTION",
+    "SEALING"
+  ]
+}

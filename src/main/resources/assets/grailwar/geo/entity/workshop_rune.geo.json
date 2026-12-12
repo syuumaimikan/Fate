@@ -1,0 +1,224 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.grailwar.workshop_rune",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 4,
+    "visible_bounds_height": 4,
+    "visible_bounds_offset": [
+     0,
+     1.5,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "body",
+     "pivot": [
+      0,
+      11,
+      0
+     ],
+     "parent": "root",
+     "cubes": [
+      {
+       "origin": [
+        -6,
+        0,
+        -5
+       ],
+       "size": [
+        12,
+        4,
+        10
+       ],
+       "uv": [
+        0,
+        20
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        5,
+        -2
+       ],
+       "size": [
+        8,
+        16,
+        4
+       ],
+       "uv": [
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        30,
+        0
+       ],
+       "pivot": [
+        0,
+        10,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        7,
+        -2.75
+       ],
+       "size": [
+        1,
+        11,
+        1
+       ],
+       "uv": [
+        44,
+        20
+       ],
+       "inflate": -0.12
+      },
+      {
+       "origin": [
+        -0.5,
+        10,
+        -2.8
+       ],
+       "size": [
+        1,
+        5,
+        1
+       ],
+       "uv": [
+        52,
+        20
+       ],
+       "inflate": -0.13,
+       "rotation": [
+        0,
+        0,
+        48
+       ],
+       "pivot": [
+        0,
+        10,
+        -2.3
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        16,
+        -2.8
+       ],
+       "size": [
+        1,
+        5,
+        1
+       ],
+       "uv": [
+        56,
+        20
+       ],
+       "inflate": -0.13,
+       "rotation": [
+        0,
+        0,
+        -45
+       ],
+       "pivot": [
+        0,
+        16,
+        -2.3
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        7,
+        1.75
+       ],
+       "size": [
+        1,
+        11,
+        1
+       ],
+       "uv": [
+        48,
+        20
+       ],
+       "inflate": -0.12
+      },
+      {
+       "origin": [
+        -0.5,
+        10,
+        1.8
+       ],
+       "size": [
+        1,
+        5,
+        1
+       ],
+       "uv": [
+        60,
+        20
+       ],
+       "inflate": -0.13,
+       "rotation": [
+        0,
+        0,
+        48
+       ],
+       "pivot": [
+        0,
+        10,
+        2.3
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        16,
+        1.8
+       ],
+       "size": [
+        1,
+        5,
+        1
+       ],
+       "uv": [
+        0,
+        34
+       ],
+       "inflate": -0.13,
+       "rotation": [
+        0,
+        0,
+        -45
+       ],
+       "pivot": [
+        0,
+        16,
+        2.3
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "grailwar:boundary_create",
+  "name": "Create Boundary Field",
+  "description": "Creates a bounded field that separates inside from outside.",
+  "magecraft": "grailwar:boundary_field",
+  "cost": 20,
+  "cooldown": 60,
+  "element": "WIND",
+  "effects": [
+    "BOUNDARY_FIELD",
+    "SPACE_SEPARATION",
+    "INTRUSION_DETECTION",
+    "MANA_BARRIER"
+  ],
+  "radius": 20,
+  "duration": 1200
+}

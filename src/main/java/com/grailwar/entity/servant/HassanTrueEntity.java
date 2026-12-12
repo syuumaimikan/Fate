@@ -10,6 +10,8 @@ import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -100,7 +102,7 @@ public class HassanTrueEntity extends ServantEntity {
         }
     });
 
-    private final ServantAction np = act("np", 55).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 55).rooted().cinematic().onTick(this::npTick).onEnd(() -> setFlag(F_STEALTH, false));
 
     public HassanTrueEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -140,26 +142,28 @@ public class HassanTrueEntity extends ServantEntity {
         return 60;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.hassan_true", PURPLE, SHADOW, 80);
-            speak("grailwar.speech.hassan_true.np");
-            sound(GWSounds.NP_CHARGE, 2f, 0.8f);
-            if (tg != null) {
-                Vfx.of(VfxKind.GATHER, tg.position().add(0, 0.5, 0)).a(5f).b(5).color(PURPLE).life(24).variant(Vfx.P_GLOW).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            actionOrigin = position();
+            Vfx.npTitle(level(), position(), "grailwar.np.hassan_true", PURPLE, SHADOW, 76);
+            sound(GWSounds.DEMATERIALIZE, 1.35f, 0.65f);
+            setFlag(F_STEALTH, true);
+            Vfx.of(VfxKind.CIRCLE, actionOrigin.add(0, 0.04, 0)).a(8).b(2).d(5)
+                    .colors(0xFF332349, PURPLE).life(68).variant(Vfx.TEX_RUNE).send(level());
+        }
+        if (tick >= 10 && tick <= 58 && tick % 6 == 4) {
+            Vfx.of(VfxKind.SHOCKWAVE, actionOrigin.add(0, 0.09, 0)).a(8).b(1)
+                    .color(0xFF38244B).life(16).send(level());
+            for (LivingEntity enemy : enemiesNear(actionOrigin, 8)) {
+                enemy.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 18, 0, false, false));
             }
         }
-        if (t == 22 && tg != null) {
-            speak("grailwar.speech.hassan_true.np2");
-            sound(GWSounds.BIG_IMPACT, 1.8f, 1.3f);
-            sound(GWSounds.DEMATERIALIZE, 1f, 1.5f);
-            Vfx.of(VfxKind.SHOCKWAVE, tg.position().add(0, 0.5, 0)).a(6).b(1).color(RED).life(16).send(level());
-            Vfx.burst(level(), tg.position().add(0, 1, 0), Vfx.P_SPARK, 50, 0.5f, 0.6f, PURPLE, 22);
-            Vfx.of(VfxKind.PILLAR, tg.position().add(0, 0.5, 0)).a(0.6f).b(30).colors(PURPLE, RED).life(40).range(96).send(level());
-            if (strike(tg, attackDamage() * 4.5f, npSource(), 0, true)) {
-                tg.setDeltaMovement(tg.getDeltaMovement().add(0, 1.2, 0));
-                hitSpark(tg, RED);
-            }
+        if (tick == 36 && target != null && target.isAlive() && target.distanceToSqr(actionOrigin) <= 8 * 8) {
+            Vec3 at = target.getBoundingBox().getCenter();
+            Vfx.slash(level(), at, new Vec3(0.8, 0.1, 0.6), 2.3f, 151, -45, PURPLE, RED, 11);
+            Vfx.burst(level(), at, Vfx.P_SMOKE, 22, 0.3f, 0.4f, SHADOW, 23);
+            if (strike(target, attackDamage() * 2.9f, npSource(), 0.32, true)) hitSpark(target, RED);
+            sound(GWSounds.SHING, 1.4f, 0.78f);
         }
     }
 }

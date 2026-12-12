@@ -2,10 +2,12 @@ package com.grailwar.event;
 
 import com.grailwar.GrailWar;
 import com.grailwar.entity.servant.ServantEntity;
+import com.grailwar.magecraft.LeylineSites;
 import com.grailwar.master.MasterData;
 import com.grailwar.master.MasterManager;
 import com.grailwar.registry.GWEffects;
 import com.grailwar.war.GrailWarManager;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -15,6 +17,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -30,6 +33,11 @@ public final class GWEvents {
     public static void serverTick(ServerTickEvent.Post e) {
         GrailWarManager.setServerInstance(e.getServer());
         GrailWarManager.get().onServerTick(e);
+        for (ServerLevel level : e.getServer().getAllLevels()) {
+            GilgameshEnkiduBattleEvent.tick(level);
+            MahoyoEncounter.tick(level);
+            LeylineSites.get(level).tick(level);
+        }
     }
 
     @SubscribeEvent
@@ -72,12 +80,25 @@ public final class GWEvents {
     }
 
     @SubscribeEvent
+    public static void breakLeyline(BlockEvent.BreakEvent event) {
+        if (event.getState().getBlock() instanceof com.grailwar.block.LeylineAnchorBlock
+                && event.getLevel() instanceof ServerLevel level && event.getPlayer() instanceof ServerPlayer player
+                && !player.hasPermissions(2) && !LeylineSites.get(level).canBreak(level, event.getPos(), player)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public static void livingDeath(LivingDeathEvent e) {
         GrailWarManager.get().onLivingDeath(e);
     }
 
     @SubscribeEvent
     public static void levelUnload(LevelEvent.Unload e) {
+        if (e.getLevel() instanceof ServerLevel level) {
+            GilgameshEnkiduBattleEvent.stop(level);
+            MahoyoEncounter.stop(level);
+        }
         if (!e.getLevel().isClientSide()) {
             GrailWarManager.get().save(e.getLevel().getServer());
         }

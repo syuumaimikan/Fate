@@ -1,0 +1,159 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.grailwar.tsubaki",
+				"texture_width": 512,
+				"texture_height": 512,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [0, 1.4, 0]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [0, 0, 0]
+				},
+				{
+					"name": "hips",
+					"pivot": [0, 10, 0],
+					"parent": "root"
+				},
+				{
+					"name": "torso",
+					"pivot": [0, 11, 0],
+					"parent": "hips"
+				},
+				{
+					"name": "head",
+					"pivot": [0, 20, 0],
+					"parent": "torso",
+					"cubes": [
+						{
+							"origin": [-3.5, 20, -3.5],
+							"size": [7, 7, 7],
+							"uv": [0, 0]
+						}
+					]
+				},
+				{
+					"name": "arm_l",
+					"pivot": [-4.5, 18, 0],
+					"parent": "torso",
+					"cubes": [
+						{
+							"origin": [-4.5, 10, -1.5],
+							"size": [3, 8, 3],
+							"uv": [28, 0]
+						}
+					]
+				},
+				{
+					"name": "arm_r",
+					"pivot": [4.5, 18, 0],
+					"parent": "torso",
+					"cubes": [
+						{
+							"origin": [1.5, 10, -1.5],
+							"size": [3, 8, 3],
+							"uv": [40, 0]
+						}
+					]
+				},
+				{
+					"name": "leg_l",
+					"pivot": [-1.5, 10, 0],
+					"parent": "hips",
+					"cubes": [
+						{
+							"origin": [-1.5, 0, -1.5],
+							"size": [3, 10, 3],
+							"uv": [0, 28]
+						}
+					]
+				},
+				{
+					"name": "leg_r",
+					"pivot": [1.5, 10, 0],
+					"parent": "hips",
+					"cubes": [
+						{
+							"origin": [-1.5, 0, -1.5],
+							"size": [3, 10, 3],
+							"uv": [12, 28]
+						}
+					]
+				},
+				{
+					"name": "braid_l",
+					"pivot": [-4, 20, 0],
+					"parent": "head",
+					"cubes": [
+						{
+							"origin": [-4, 20, -1],
+							"size": [2, 10, 2],
+							"uv": [56, 0]
+						}
+					]
+				},
+				{
+					"name": "braid_r",
+					"pivot": [2, 20, 0],
+					"parent": "head",
+					"cubes": [
+						{
+							"origin": [0, 20, -1],
+							"size": [2, 10, 2],
+							"uv": [60, 0]
+						}
+					]
+				},
+				{
+					"name": "skirt_f",
+					"pivot": [0, 10, 0],
+					"parent": "hips",
+					"cubes": [
+						{
+							"origin": [-4, 10, -3],
+							"size": [8, 10, 6],
+							"uv": [32, 28]
+						}
+					]
+				},
+				{
+					"name": "skirt_b",
+					"pivot": [0, 10, 0],
+					"parent": "hips",
+					"cubes": [
+						{
+							"origin": [-4, 10, -3],
+							"size": [8, 10, 6],
+							"uv": [48, 28]
+						}
+					]
+				},
+				{
+					"name": "dream_sparkles",
+					"pivot": [0, 15, 0],
+					"parent": "torso"
+				},
+				{
+					"name": "nightmare_aura",
+					"pivot": [0, 12, 0],
+					"parent": "torso"
+				},
+				{
+					"name": "storybook_creature_1",
+					"pivot": [0, 18, 8],
+					"parent": "root"
+				},
+				{
+					"name": "storybook_creature_2",
+					"pivot": [-8, 15, -8],
+					"parent": "root"
+				}
+			]
+		}
+	]
+}

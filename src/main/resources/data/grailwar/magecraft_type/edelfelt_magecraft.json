@@ -1,0 +1,19 @@
+{
+  "type": "grailwar:edelfelt_magecraft",
+  "name": "Edelfelt Magecraft",
+  "description": "The Edelfelt family's Gandr and rune-based magecraft, specialized in curses and projectile attacks.",
+  "family": "edelfelt",
+  "tier": "HIGH",
+  "elements": ["WATER", "WIND"],
+  "base_cost": 12,
+  "spells": [
+    "grailwar:gandr_shot",
+    "grailwar:gandr_barrage",
+    "grailwar:rune_inscription",
+    "grailwar:twin_crest"
+  ],
+  "passive_effects": [
+    "CURSE_POTENCY",
+    "MULTI_CAST"
+  ]
+}

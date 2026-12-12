@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:rune_fehu",
+  "name": "Rune Fehu (Wealth/Cattle)",
+  "description": "Rune of wealth and mobile property. Enhances mana regeneration and item drops.",
+  "magecraft": "grailwar:rune_magecraft",
+  "cost": 10,
+  "cooldown": 60,
+  "element": "EARTH",
+  "effects": [
+    "MANA_REGEN_BOOST",
+    "LUCK_BOOST",
+    "RESOURCE_GAIN"
+  ],
+  "duration": 600
+}

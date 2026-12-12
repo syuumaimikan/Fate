@@ -1,0 +1,19 @@
+{
+  "type": "grailwar:jewel_magecraft",
+  "name": "Jewel Magecraft",
+  "description": "The Tohsaka family's signature magecraft, storing magical energy in gemstones for later release.",
+  "family": "tohsaka",
+  "tier": "HIGH",
+  "elements": ["EARTH", "FIRE"],
+  "base_cost": 10,
+  "spells": [
+    "grailwar:jewel_projection",
+    "grailwar:jewel_blast",
+    "grailwar:jewel_barrier",
+    "grailwar:mana_charge"
+  ],
+  "passive_effects": [
+    "MANA_REGEN",
+    "SPELL_POWER_BOOST"
+  ]
+}

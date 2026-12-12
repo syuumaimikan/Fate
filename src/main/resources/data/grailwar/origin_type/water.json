@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:water",
+  "name": "Water",
+  "description": "The origin of 'Water' - adaptability, flow, and healing through liquid.",
+  "rarity": "COMMON",
+  "element": "WATER",
+  "effects": [
+    "WATER_AFFINITY",
+    "FLOW_STATE",
+    "HEALING_TOUCH",
+    "ADAPTABILITY"
+  ],
+  "unique_magecraft_chance": 0.2,
+  "unique_magecraft": "grailwar:water_magecraft"
+}

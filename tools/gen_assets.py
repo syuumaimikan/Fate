@@ -529,30 +529,39 @@ ITEMS = {
         "................",
         "................",
     ], dict(GOLD, s="#c8c0a8", W="#fffaf0", e="#2ad890")),
-    "crimson_spear": ([
-        "..............o.",
-        ".............oRo",
-        "............oRro",
-        "......o....oRroo",
-        ".....oro..oRro..",
-        "......orooRro...",
-        ".......orRro....",
-        "......odro......",
-        ".....odro.......",
-        "....odro........",
-        "...odro.........",
-        "..odro..........",
-        ".odro...........",
-        ".obo............",
-        ".oo.............",
-        "................",
-    ], {"o": "#1a0406", "R": "#ff4a5a", "r": "#b0101e", "d": "#6a0a12", "b": "#c08a3a"}),
 }
 
 
 def items():
     for name, (rows, pal) in ITEMS.items():
         save(f"item/{name}.png", pix(rows, pal))
+    noble_weapon_textures()
+
+
+def noble_weapon_textures():
+    spear = Image.new("RGBA", (32, 32))
+    red = ImageDraw.Draw(spear)
+    red.line([(1, 30), (24, 7)], fill="#2f0c18", width=3)
+    red.line([(2, 29), (24, 7)], fill="#c33541", width=1)
+    red.polygon([(19, 12), (19, 8), (22, 8), (24, 4), (31, 0),
+                 (28, 7), (24, 10), (23, 13), (21, 11)], fill="#4b0e21")
+    red.polygon([(20, 10), (24, 5), (30, 1), (27, 7), (23, 10), (22, 12)], fill="#e63146")
+    red.line([(22, 9), (28, 3), (30, 1)], fill="#ff9c98", width=1)
+    red.line([(1, 30), (3, 28)], fill="#a98952", width=2)
+    save("item/crimson_spear.png", spear)
+
+    blade = Image.new("RGBA", (32, 32))
+    steel = ImageDraw.Draw(blade)
+    steel.polygon([(4, 27), (7, 25), (8, 21), (12, 20), (15, 14), (19, 13), (23, 7), (30, 1),
+                   (30, 6), (25, 13), (22, 14), (20, 19), (15, 21), (13, 25), (9, 26), (6, 30)],
+                  fill="#351e30")
+    steel.polygon([(9, 23), (12, 20), (16, 16), (21, 12), (29, 3), (24, 12), (21, 13), (18, 18),
+                   (15, 20), (12, 24)], fill="#8f8798")
+    steel.line([(10, 23), (13, 22), (13, 18), (18, 18), (19, 13), (23, 13), (27, 7), (29, 3)], fill="#e3c7b5")
+    steel.line([(9, 23), (10, 21), (15, 21), (15, 17), (20, 16), (21, 11), (25, 10), (29, 4)], fill="#dd514e")
+    steel.line([(5, 23), (11, 29)], fill="#806247", width=2)
+    steel.line([(4, 29), (7, 26)], fill="#ae8c63")
+    save("item/caladbolg_ii.png", blade)
 
 
 # ============================================================================ block: chalk circle

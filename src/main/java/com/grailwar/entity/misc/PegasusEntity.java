@@ -95,7 +95,7 @@ public class PegasusEntity extends PathfinderMob implements GeoEntity {
             yBodyRot = getYRot();
             yHeadRot = getYRot();
         }
-        float pitch = isDiving() ? 55 : (float) Mth.clamp(-v.y * 30, -30, 30);
+        float pitch = isDiving() ? (float) Mth.clamp(-v.y * 38, 8, 55) : (float) Mth.clamp(-v.y * 30, -30, 30);
         setXRot(Mth.approach(getXRot(), pitch, 6));
     }
 

@@ -4,6 +4,7 @@ import com.grailwar.entity.servant.ServantEntity;
 import com.grailwar.core.ServantType;
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.registry.GWSounds;
+import com.grailwar.vfx.SpellVisuals;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
@@ -26,7 +27,6 @@ public class EnkiduEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private int combo;
     private int comboTimer;
-    private boolean enumaActive = false;
 
     private final ServantAction atk1 = act("attack1", 10).rooted().cooldown(2).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING, 1.1f, 1.2f);
@@ -123,7 +123,12 @@ public class EnkiduEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Enuma Elish: The chain that binds the heavens, anti-purge. */
-    private final ServantAction np = act("np", 120).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 120).rooted().cinematic().clash(28, 48, 0xFFFFD348).onTick(this::npTick);
+    private final ServantAction snowfieldClash = act("snowfield_clash", 80).rooted().freeFacing();
+
+    public void poseForSnowfieldClash() {
+        startAction(snowfieldClash, null);
+    }
 
     public EnkiduEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -135,7 +140,7 @@ public class EnkiduEntity extends com.grailwar.entity.servant.ServantEntity {
     }
 
     protected float magicPower() {
-        return attackDamage() * (enumaActive ? 2.0f : 1.5f);
+        return attackDamage() * 1.5f;
     }
 
     @Override
@@ -165,7 +170,6 @@ public class EnkiduEntity extends com.grailwar.entity.servant.ServantEntity {
 
     @Override
     protected ServantAction noblePhantasm(@Nullable LivingEntity target) {
-        enumaActive = true;
         return np;
     }
 
@@ -174,50 +178,45 @@ public class EnkiduEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
+    private Vec3 enumaTarget;
+
+    private void npTick(int t, @Nullable LivingEntity target) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.enkidu", ENUMA_GREEN, DIVINE_GOLD, 120);
+            Vfx.npTitle(level(), position(), "grailwar.np.enkidu", ENUMA_GREEN, DIVINE_GOLD, 83);
             speak("grailwar.speech.enkidu.np1");
-            sound(GWSounds.NP_CHARGE, 3f, 0.5f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(16f).b(4).d(20).colors(ENUMA_GREEN, CLAY_GOLD).life(110).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(20f).color(0x302E8B57).life(200).follow(this).send(level());
+            sound(GWSounds.NP_CHARGE, 2.2f, 0.63f);
+            SpellVisuals.enumaRoots(level(), position(), forward(), 52);
+            Vfx.circle(level(), position().add(0, 0.08, 0), new Vec3(0, 1, 0), 5.7f, ENUMA_GREEN, 26, Vfx.TEX_RUNE, 2.3f);
+        }
+        if (t == 14) {
+            for (int i = 0; i < 8; i++) {
+                double theta = i * Math.PI / 4;
+                Vec3 root = position().add(Math.cos(theta) * 4.25, 0.12, Math.sin(theta) * 4.25);
+                Vfx.of(VfxKind.SPIKE, root).dir(new Vec3(0, 1, 0)).a(0.32f).b(5 + i % 3 * 2).c(5)
+                        .colors(DIVINE_GOLD, 0xFFFFF4CC).life(19).send(level());
+            }
         }
         if (t == 25) speak("grailwar.speech.enkidu.np2");
         if (t == 28) {
-            sound(GWSounds.LASER, 3f, 0.6f);
-            sound(GWSounds.EXPLOSION, 2f, 0.7f);
-            Vfx.of(VfxKind.PILLAR, position()).a(4f).b(70).colors(ENUMA_GREEN, DIVINE_GOLD).life(100).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(25).b(1).color(ENUMA_GREEN).life(50).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.8f, 128, ENUMA_GREEN, 70);
-            Vfx.shake(level(), position(), 2.5f, 128, 70);
-            // Enuma Elish - chains of heaven
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-                for (int i = 0; i < 40; i++) {
-                    Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 2.5));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(6)).a(0.3f).b(4).colors(ENUMA_GREEN, DIVINE_GOLD).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(100)), 3.5)) {
-                    if (strike(e, magicPower() * 4.5f, npSource(), 2.5, true)) {
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 4));
-                        e.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 600, 4));
-                        e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200, 2));
-                    }
-                }
-            }
-            // Divine chains bind all
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 3.0f, npSource(), 1.5, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 400, 3));
-                }
-            }
+            Vec3 launch = position().add(0, 1.15, 0);
+            Vec3 desired = target == null ? aim() : target.getBoundingBox().getCenter();
+            Vec3 displacement = desired.subtract(launch);
+            enumaTarget = displacement.lengthSqr() > 38 * 38 ? launch.add(displacement.normalize().scale(38)) : desired;
+            SpellVisuals.enumaLance(level(), launch, enumaTarget, 7.5f, 21);
+            sound(GWSounds.WIND_BURST, 2f, 0.84f);
+            Vfx.flare(level(), launch, 1.5f, DIVINE_GOLD, 10);
         }
-        if (t >= 40 && t <= 110 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 28)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 100, 1));
+        if (t == 44 && enumaTarget != null) {
+            for (LivingEntity foe : enemiesNear(enumaTarget, 3.6)) {
+                if (strike(foe, magicPower() * 6.0f, npSource(), 0.8, true)) {
+                    foe.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 4));
+                    Vfx.of(VfxKind.CHAIN, enumaTarget).dir(new Vec3(0, 3.5, 0)).follow(foe)
+                            .a(2).colors(DIVINE_GOLD, 0xFFFFF4CC).life(30).send(level());
                 }
             }
+            SpellVisuals.enumaImpact(level(), enumaTarget, enumaTarget.y - 1);
+            sound(GWSounds.BIG_IMPACT, 2f, 0.88f);
+            enumaTarget = null;
         }
     }
 }

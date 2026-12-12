@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:puppet_create_automaton",
+  "name": "Create Automaton",
+  "description": "Creates a mechanical doll puppet with clockwork internals.",
+  "magecraft": "grailwar:puppet_magecraft",
+  "cost": 15,
+  "cooldown": 60,
+  "element": "EARTH",
+  "effects": [
+    "SUMMON_PUPPET",
+    "HEAVY_ARMOR",
+    "PRECISION_COMBAT"
+  ],
+  "puppet_type": "grailwar:automaton",
+  "max_count": 5
+}

@@ -300,63 +300,47 @@ def cu():
 
 # ============================================================================ GILGAMESH (Archer)
 def gilgamesh():
-    m = humanoid("gilgamesh", (176, 176), skin="#d8a882", broad=True, seed=13)
-    beard_col_holder[0] = "#1a1210"
-    gold = Mat("#e8b43a", "gold", light="#fff0a8", dark="#7a4e10")
-    lapis = Mat("#1e3a9a", "gem", light="#5a7ae8", dark="#0c1a50", glow=False)
-    white = Mat("#efe6d2", "cloth", trim="#e8b43a", trim_w=2, dark="#b8a888")
-    white_p = Mat("#efe6d2", "cloth", dark="#b8a888")
-    red = Mat("#9a1a1e", "cloth", trim="#e8b43a", trim_w=1, dark="#4a080a")
-    hair = Mat("#1a1210", "hair", light="#4a3628", dark="#0a0606")
-    fringe = ["hhhhhhhhhhhhhh", "hhhhhhhhhhhhhh", "hhhhhhhhhhhhhh", "h............h", "h............h"]
-    beard = ["h............h", "hhh........hhh", "hhhhh.mm.hhhhh", ".hhhhhhhhhhhh.", "..hhhhhhhhhh.."]
-    beard = [r.replace("m", "m") for r in beard]
-    f = face("#d8a882", "#d83030", brow="#1a1210", fringe=fringe, hair="#1a1210", beard=beard, mouth="#7a3a30")
-    sk = m.skin
-    body_parts(m, sk, sk, white, sk, sk, sk, white_p, sk, boot=gold, face_fn=f)
+    m = humanoid("gilgamesh", (256, 256), skin="#efccaf", broad=True, seed=13)
+    gold = Mat("#e2ad42", "gold", light="#fff1ae", dark="#8b5b25")
+    rim = Mat("#f3ca65", "gold", light="#fff3b6", dark="#9b671e")
+    shadow = Mat("#282438", "metal", light="#48445b", dark="#120f1a")
+    red = Mat("#a42229", "cloth", light="#e14339", dark="#520d1f", trim="#c24936", trim_w=1)
+    hair = Mat("#e2bd61", "hair", light="#fff0a2", dark="#9c7336")
+    f = face("#efccaf", "#ad2534", brow="#9c6c38", hair="#e2bd61",
+             fringe=["hhhhhhhhhhhhhh", "hhhhhhhhh...hh", "h...hhhh.....h", "h............h"])
+    body_parts(m, gold, shadow, gold, shadow, gold, shadow, shadow, gold, boot=rim, face_fn=f)
     t = m["torso"]
-    t.cube([-4.5, 18, -3], [9, 4, 1], gold, inflate=0.05,
-           faces={"front": pixel_art(["gggggggggggggggggg", "gLLgLLgLLgLLgLLgLg", ".gLLgLLgLLgLLgLLg.", "..gggggggggggggg..",
-                                      "....g...g...g.....", "....L...L...L.....", "..................", ".................."],
-                                     {"g": "#ffd860", "L": "#2a4ac0"})})    # pectoral collar
-    t.cube([-4.5, 13, -2.5], [9, 3, 5], white_p, inflate=0.1)
-    t.cube([-4.5, 13, -2.6], [9, 1, 5], gold, inflate=0.15)  # belt
-    t.cube([-4.5, 16, 2.2], [9, 6, 1], white_p, inflate=-0.1)  # robe back
-    # robe draped over left shoulder (diagonal sash)
-    t.cube([-1, 15, -2.8], [3, 8, 1], red, rotation=[0, 0, -30])
-    for side, sgn in (("r", -1), ("l", 1)):
-        ax = sgn * m.arm_x
-        m[f"arm_{side}"].cube([ax - 1.5, 18.5, -1.5], [3, 1, 3], gold, inflate=0.25)   # armlet
-        m[f"arm_{side}"].cube([ax - 1.5, 19.3, -1.5], [3, 1, 3], lapis, inflate=0.2)
-        m[f"forearm_{side}"].cube([ax - 1.5, 11, -1.5], [3, 2, 3], gold, inflate=0.25)  # bracer
-        m[f"shin_{side}"].cube([sgn * 2 - 1.5, 0, -1.5], [3, 4, 3], gold, inflate=0.12)  # greaves/sandal
-    # fringed kilt
-    fringe_mat = Mat("#efe6d2", "cloth", trim="#e8b43a", trim_w=3, dark="#b8a888",
-                     pattern=None)
-    sf = m.bone("skirt_f", "hips", pivot=(0, 12, -2))
-    sf.cube([-4, 3, -2.5], [8, 9, 1], fringe_mat, inflate=-0.1,
-            faces={"front": stripe("#9a1a1e", 0.1, 2, vertical=True)})
-    sb = m.bone("skirt_b", "hips", pivot=(0, 12, 2))
-    sb.cube([-4, 3, 1.5], [8, 9, 1], fringe_mat, inflate=-0.1)
-    m["hips"].cube([-4.5, 9, -2], [1, 3, 4], white_p)
-    m["hips"].cube([3.5, 9, -2], [1, 3, 4], white_p)
-    # red mantle
-    cape = m.bone("cape", "torso", pivot=(0, 21.5, 2.8))
-    cape.cube([-4.5, 3, 2.8], [9, 19, 1], Mat("#8a1418", "cloth", trim="#e8b43a", trim_w=2, dark="#3a0608"), inflate=-0.15)
-    # hair, curled beard and diadem
+    t.cube([-4.4, 18, -3.25], [9, 4, 2], gold,
+           faces={"front": pixel_art([".gg...g...gg.", "g..gg.g.gg..g", "..g..ggg..g..", ".....g.g....."],
+                                     {"g": "#fff0a5"})})
+    t.cube([-1.2, 15, -3.4], [2, 6, 1], rim, rotation=[0, 0, 7], pivot=[0, 19, -3])
+    t.cube([-3.5, 13, -2.7], [7, 1, 5], gold)
+    for side, sign in (("r", -1), ("l", 1)):
+        ax = sign * m.arm_x
+        shoulder = m["torso"]
+        for layer, (width, height, y) in enumerate(((6, 3, 20.7), (5, 2, 19.3), (4, 2, 18.1))):
+            shoulder.cube([ax - width / 2 + sign * 0.3, y, -2.9 + layer * 0.25], [width, height, 6 - layer],
+                          rim if layer == 0 else gold, pivot=[ax, 21, 0], rotation=[0, 0, -sign * (13 - layer * 2)])
+        m[f"forearm_{side}"].cube([ax - 1.75, 11, -1.9], [3, 5, 4], gold, inflate=0.15)
+        m[f"forearm_{side}"].cube([ax - 1.75, 14.7, -2.2], [3, 1, 4], rim, inflate=0.1)
+        m[f"leg_{side}"].cube([sign * 2 - 1.5, 7, -2.1], [3, 5, 2], gold, inflate=-0.1)
+        m[f"shin_{side}"].cube([sign * 2 - 1.5, 4.4, -2.3], [3, 2, 2], rim, inflate=-0.1)
+        waist = m.bone(f"skirt_{side}", "hips", pivot=(sign * 3, 12, 0))
+        waist.cube([sign * 3 - 1.5, 8, -2], [3, 5, 5], gold, rotation=[0, 0, sign * 21], pivot=[sign * 3, 12, 0])
+    cape = m.bone("cape", "torso", pivot=(0, 22, 2.7))
+    cape.cube([-5, 4, 2.8], [10, 18, 1], red, rotation=[11, 0, 0], pivot=[0, 22, 2.8])
+    for sign in (-1, 1):
+        cape.cube([sign * 3.8 - 2.5, 1.6, 3.7], [5, 18, 1], red,
+                  rotation=[15, sign * 15, sign * 20], pivot=[sign * 3.8, 20, 3.7])
     h = m["head"]
-    h.cube([-4, 28, -4], [8, 3, 8], hair)
-    h.cube([-4, 20, 0], [8, 9, 4], hair, inflate=0.05)   # long hair down the back
-    h.cube([-4.3, 23, -4], [1, 6, 4], hair)
-    h.cube([3.3, 23, -4], [1, 6, 4], hair)
-    bd = m.bone("beard", "head", pivot=(0, 23, -3.5))
-    bd.cube([-3, 20, -4], [6, 4, 2], hair, inflate=-0.05,
-            faces={"front": pixel_art(["h.h.h.h.h.h.", ".h.h.h.h.h.h", "h.h.h.h.h.h.", ".h.h.h.h.h.h"],
-                                      {"h": "#3a2a20"})})
-    bd.cube([-2, 19, -3.6], [4, 1, 1], gold, inflate=-0.1)
-    h.cube([-4, 28, -4.3], [8, 2, 1], gold, inflate=-0.1,
-           faces={"front": pixel_art(["gLgLgLgLgLgLgLgL", "gggggggggggggggg"], {"g": "#ffd860", "L": "#2a4ac0"})})
-    h.cube([-1, 29.5, -4.6], [2, 2, 1], gold, faces={"front": emblem("#2a4ac0", "diamond", glow=True, size=0.7)})
+    h.cube([-3.8, 28.6, -3.25], [8, 2, 7], hair)
+    h.cube([-3.6, 25.9, 1.8], [7, 4, 2], hair, inflate=0.07)
+    h.cube([-3.35, 24.8, 3.05], [6, 2, 1], hair, inflate=-0.14)
+    for i, (x, y) in enumerate(((-3, 29), (-1.2, 29.3), (0.6, 29), (2, 28.7))):
+        h.cube([x, y, -2.7], [2, 2 + (i % 3), 5], hair,
+               rotation=[-21 + i * 5, 0, -18 + i * 6], pivot=[x, y, -2.7])
+    h.cube([3.5, 24.5, -1.4], [1, 2, 1], rim, inflate=-0.27)
+    h.cube([-4, 24.5, -1.4], [1, 2, 1], rim, inflate=-0.27)
     # ---- Ea: a blade of three stacked cylinder-seals, engraved with glowing script
     ea = m.bone("ea", "weapon_r", pivot=(-m.arm_x, 10, -2))
     ax = -m.arm_x
@@ -367,8 +351,12 @@ def gilgamesh():
     ea.cube([ax - 2, 9, -3], [4, 2, 2], gold)
     for i, (z, r) in enumerate(((-9, 3), (-15, 2), (-20, 2))):
         sb_ = m.bone(f"ea_seg{i}", "ea", pivot=(ax, 10, z + 3))
-        sb_.cube([ax - r / 2 - 0.5, 10 - r / 2 - 0.5, z], [r + 1, r + 1, 6 if i == 0 else 5], seal_mat,
-                 faces={k: script for k in ("right", "left", "up", "down")})
+        length = 5.75 if i == 0 else 4.75
+        for angle in (0, 45):
+            sb_.cube([ax - r / 2 - 0.5, 10 - r / 2 - 0.5, z], [r + 1, r + 1, length],
+                     seal_mat, pivot=[ax, 10, z], rotation=[0, 0, angle],
+                     faces={k: script for k in ("right", "left", "up", "down")})
+        sb_.cube([ax - r / 2 - 0.3, 10 - r / 2 - 0.3, z + length - 0.4], [r + 0.6, r + 0.6, 0.4], gold)
         sb_.cube([ax - 0.5, 9.5, z - 0.5], [1, 1, 1], gold, inflate=0.3)
     ea.cube([ax - 0.5, 9.5, -22], [1, 1, 2], gold)
     trail(m, "ea", (ax, 10, -4), (ax, 10, -22))

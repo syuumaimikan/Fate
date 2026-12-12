@@ -31,19 +31,21 @@ public final class HudOverlay {
         float pt = dt.getGameTimeDeltaPartialTick(false);
         float time = mc.player.tickCount + pt;
         Font font = mc.font;
-        int x0 = 6, y0 = 6;
+        int x0 = 6, y0 = 6 + ScreenFx.topInset(g.guiHeight(), pt);
 
         ServantType type = md.servant();
         int accent = type != null ? type.color : 0xFFB0B0B0;
-        g.fill(x0 - 3, y0 - 3, x0 + 178, y0 + 51, 0x78000000);
-        g.fill(x0 - 3, y0 - 3, x0 - 2, y0 + 51, 0xFF000000 | accent);
+        int bottom = y0 + (type == null ? 33 : 51);
+        g.fill(x0 - 3, y0 - 3, x0 + 178, bottom, 0x78000000);
+        g.fill(x0 - 3, y0 - 3, x0 - 2, bottom, 0xFF000000 | accent);
 
-        drawCrest(g, x0, y0, 46, md.seals(), md.sealFlash > 0 ? md.sealFlash - pt : 0, time);
+        drawCrest(g, x0, y0, type == null ? 29 : 46, md.seals(), md.sealFlash > 0 ? md.sealFlash - pt : 0, time);
 
         int tx = x0 + 52;
         int ty = y0;
         if (type == null) {
-            g.drawString(font, Component.translatable("grailwar.hud.no_servant").withStyle(ChatFormatting.GRAY), tx, ty + 2, 0xFFFFFFFF, true);
+            g.drawString(font, Component.translatable("grailwar.hud.no_servant").withStyle(ChatFormatting.GRAY), tx, ty, 0xFFFFFFFF, true);
+            ty += 13;
         } else {
             Component head = type.servantClass.displayName().copy().withStyle(s -> s.withColor(type.color & 0xFFFFFF).withBold(true))
                     .append(Component.literal("  ").append(type.trueName().copy().withStyle(ChatFormatting.WHITE)));

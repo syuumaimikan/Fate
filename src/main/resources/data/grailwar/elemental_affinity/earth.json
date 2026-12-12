@@ -1,0 +1,9 @@
+{
+  "type": "grailwar:earth",
+  "name": "Earth",
+  "description": "Affinity for earth and solid-based magecraft. Enhances defense, reinforcement, and material spells.",
+  "opposing": "WIND",
+  "synergy": ["FIRE", "WATER"],
+  "spell_power_bonus": 1.2,
+  "mana_cost_reduction": 0.9
+}

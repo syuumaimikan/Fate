@@ -138,22 +138,25 @@ public class SummoningCircleBlockEntity extends BlockEntity {
     }
 
     @Nullable
-    private static ServantType randomAvailable(ServerPlayer sp, boolean snowfield) {
+    private static ServantType randomAvailable(ServerPlayer sp, boolean counterfeit) {
         EnumSet<ServantType> taken = EnumSet.noneOf(ServantType.class);
         for (ServerPlayer o : sp.server.getPlayerList().getPlayers()) {
             ServantType t = o.getData(GWAttachments.MASTER).servant();
             if (t != null) taken.add(t);
         }
         List<ServantType> pool = new ArrayList<>();
-        for (ServantType t : ServantType.values()) if (!taken.contains(t) && (!snowfield || t.snowfield())) pool.add(t);
-        if (pool.isEmpty()) for (ServantType t : ServantType.values()) if (!snowfield || t.snowfield()) pool.add(t);
-        return pool.get(sp.getRandom().nextInt(pool.size()));
+        for (ServantType t : ServantType.values()) {
+            if (!taken.contains(t) && (!counterfeit || t.answersCounterfeitGrail())) pool.add(t);
+        }
+        if (pool.isEmpty() && !counterfeit) return ServantType.values()[sp.getRandom().nextInt(ServantType.values().length)];
+        return pool.isEmpty() ? null : pool.get(sp.getRandom().nextInt(pool.size()));
     }
 
     public void abortRitual(boolean fx) {
         if (!isRitualActive()) return;
         ritual = -1;
         pending = null;
+        falseRitual = false;
         if (fx && level instanceof ServerLevel sl) {
             Vec3 c = center();
             Vfx.burst(sl, c.add(0, 0.5, 0), Vfx.P_SMOKE, 30, 0.12f, 1f, 0xFF404858, 40);
@@ -229,6 +232,22 @@ public class SummoningCircleBlockEntity extends BlockEntity {
     private void summon(ServerLevel sl, ServerPlayer p, Vec3 c) {
         ServantType type = pending;
         if (type == null) return;
+        if (falseRitual) {
+            if (p.getData(GWAttachments.MASTER).hasServant()) {
+                abortRitual(true);
+                return;
+            }
+            ServantType answering = type;
+            if (sl.getServer().getPlayerList().getPlayers().stream()
+                    .anyMatch(player -> player.getData(GWAttachments.MASTER).servant() == answering)) {
+                type = randomAvailable(p, true);
+                if (type == null) {
+                    abortRitual(true);
+                    return;
+                }
+                pending = type;
+            }
+        }
         int col = type.color;
         // lightning from the heavens, the circle overloads
         Vfx.of(VfxKind.LIGHTNING, c.add(0, 40, 0)).dir(new Vec3(0, -40, 0)).a(0.5f).b(3f).color(col).life(14).variant(5).range(192).send(sl);

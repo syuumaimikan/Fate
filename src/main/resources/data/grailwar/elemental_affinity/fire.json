@@ -1,0 +1,9 @@
+{
+  "type": "grailwar:fire",
+  "name": "Fire",
+  "description": "Affinity for fire and heat-based magecraft. Enhances destruction and purification spells.",
+  "opposing": "WATER",
+  "synergy": ["WIND", "EARTH"],
+  "spell_power_bonus": 1.2,
+  "mana_cost_reduction": 0.9
+}

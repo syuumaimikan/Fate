@@ -1,0 +1,21 @@
+{
+  "type": "grailwar:blue_magecraft",
+  "name": "Blue Magic (Fifth Magic)",
+  "description": "Aoko Aozaki's Magic Blue - the ability to manipulate the output of magical energy, effectively creating something from nothing.",
+  "family": "aozaki",
+  "tier": "TRUE_MAGIC",
+  "elements": ["FIRE", "WIND", "VOID"],
+  "base_cost": 50,
+  "spells": [
+    "grailwar:blue_magic_blast",
+    "grailwar:blue_magic_acceleration",
+    "grailwar:blue_magic_reversal",
+    "grailwar:blue_magic_amplification",
+    "grailwar:starmine"
+  ],
+  "passive_effects": [
+    "INFINITE_MANA",
+    "OUTPUT_MULTIPLIER",
+    "CAST_TIME_ZERO"
+  ]
+}

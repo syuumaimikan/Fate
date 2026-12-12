@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:philosophers_stone",
+  "name": "Philosopher's Stone",
+  "description": "Creates a Philosopher's Stone - the ultimate alchemical achievement granting near-infinite mana.",
+  "magecraft": "grailwar:alchemy",
+  "cost": 500,
+  "cooldown": 72000,
+  "element": "VOID",
+  "effects": [
+    "INFINITE_MANA",
+    "IMMORTALITY",
+    "TRUE_ALCHEMY",
+    "WISH_GRANTING"
+  ],
+  "item_reward": "grailwar:philosophers_stone"
+}

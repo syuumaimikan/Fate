@@ -92,7 +92,6 @@ public class ZoukenEntity extends com.grailwar.entity.servant.ServantEntity {
                 com.grailwar.entity.misc.PhantomEntity ph = com.grailwar.entity.misc.PhantomEntity.summon(this,
                         com.grailwar.entity.misc.PhantomEntity.WRAITH, spawnPos, forward(), 0.6, 300, attackDamage() * 0.6f, WORM_GREEN);
                 ph.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.crest_worm"));
-                level().addFreshEntity(ph);
                 wormSwarm++;
                 Vfx.of(VfxKind.PILLAR, spawnPos).a(0.8f).b(3).colors(WORM_GREEN, WORM_DARK).life(15).send(level());
             }
@@ -222,9 +221,8 @@ public class ZoukenEntity extends com.grailwar.entity.servant.ServantEntity {
                 double ang = random.nextDouble() * Math.PI * 2;
                 double r = 5 + random.nextDouble() * 20;
                 Vec3 spawnPos = position().add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
-                com.grailwar.entity.misc.PhantomEntity ph = com.grailwar.entity.misc.PhantomEntity.summon(this,
+                com.grailwar.entity.misc.PhantomEntity.summon(this,
                         com.grailwar.entity.misc.PhantomEntity.WRAITH, spawnPos, forward(), 0.7, 500, attackDamage() * 0.8f, WORM_GREEN);
-                level().addFreshEntity(ph);
                 wormSwarm++;
                 Vfx.of(VfxKind.PILLAR, spawnPos).a(1f).b(4).colors(WORM_GREEN, WORM_DARK).life(20).send(level());
             }

@@ -44,7 +44,7 @@ neoForge {
         // Dev-only scripted visual test: python tools/contact_sheet.py turns run/screenshots/gwtest into review sheets.
         autotest {
             client()
-            gameDirectory = project.file('run')
+            gameDirectory = project.file(project.findProperty('autotestDir') ?: 'run')
             jvmArgument '-Xmx4G'
             systemProperty 'grailwar.autotest', 'true'
             systemProperty 'grailwar.autotest.only', project.findProperty('only') ?: ''

@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:sword",
+  "name": "Sword",
+  "description": "The origin of 'Sword' - body and soul made of blades. Grants affinity for weapon creation and projection.",
+  "rarity": "MYTHIC",
+  "element": "EARTH",
+  "effects": [
+    "WEAPON_PROJECTION",
+    "BLADE_AFFINITY",
+    "UBW_COMPATIBLE",
+    "STRUCTURAL_ANALYSIS"
+  ],
+  "unique_magecraft_chance": 0.05,
+  "unique_magecraft": "grailwar:projection_magecraft"
+}

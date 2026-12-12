@@ -193,56 +193,53 @@ public class SemiramisEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.semiramis", POISON_PURPLE, GARDEN_GREEN, 130);
-            speak("grailwar.speech.semiramis.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(18f).b(3).d(22).colors(POISON_PURPLE, GARDEN_GREEN).life(120).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(25f).color(0x302E8B57).life(200).follow(this).send(level());
+    private Vec3 artilleryMark = Vec3.ZERO;
+
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.semiramis", POISON_PURPLE, GARDEN_GREEN, 112);
+            actionOrigin = position();
+            Vfx.of(VfxKind.HANGING_GARDENS, actionOrigin).dir(forward()).a(6.2f).b(13.4f)
+                    .colors(POISON_PURPLE, GARDEN_GREEN).life(123).range(132).send(level());
+            Vfx.of(VfxKind.CIRCLE, actionOrigin.add(0, 0.07, 0)).a(11).b(3).d(18)
+                    .colors(POISON_PURPLE, GARDEN_GREEN).life(121).variant(Vfx.TEX_RUNE).send(level());
+            sound(GWSounds.EARTH, 1.78f, 0.68f);
         }
-        if (t == 28) speak("grailwar.speech.semiramis.np2");
-        if (t == 30) {
+        if (tick == 33) {
             gardensActive = true;
-            sound(GWSounds.LASER, 2.5f, 1f);
-            sound(GWSounds.HOLY_CHOIR, 2f, 1f);
-            Vfx.of(VfxKind.PILLAR, position()).a(4f).b(70).colors(GARDEN_GREEN, POISON_PURPLE).life(100).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(28).b(1).color(POISON_PURPLE).life(50).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.8f, 128, POISON_PURPLE, 70);
-            Vfx.shake(level(), position(), 2.5f, 128, 70);
-            // Hanging Gardens - massive territory
-            for (LivingEntity e : enemiesNear(position(), 30)) {
-                if (strike(e, magicPower() * 3.5f, npSource(), 2.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.POISON, 800, 3));
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 800, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 800, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 800, 3));
+            sound(GWSounds.HOLY_CHOIR, 1.3f, 0.73f);
+            for (int i = 0; i < 9; i++) {
+                double angle = i * Math.PI * 2 / 9;
+                Vec3 mist = actionOrigin.add(Math.cos(angle) * 7, 0.22, Math.sin(angle) * 7);
+                Vfx.of(VfxKind.CLOUD, mist).a(2.75f).colors(POISON_PURPLE, GARDEN_GREEN).life(78).send(level());
+            }
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 95, 1));
+        }
+        if (tick == 48) {
+            Vec3 mark = target != null && target.isAlive() && target.distanceToSqr(actionOrigin) < 12 * 12
+                    ? target.position() : actionOrigin.add(forward().scale(5));
+            artilleryMark = groundAt(mark.x, mark.z, mark.y);
+            Vfx.of(VfxKind.CIRCLE, artilleryMark.add(0, 0.08, 0)).a(5).b(3).d(12)
+                    .colors(0xFF7C53EF, 0xFFD0B0FF).life(19).variant(Vfx.TEX_RUNE).send(level());
+        }
+        if (tick == 57) {
+            Vec3 focus = actionOrigin.add(0, 8.2, 0);
+            Vfx.of(VfxKind.BEAM, focus).dir(artilleryMark.subtract(focus)).a(1.8f).b(8).c(4)
+                    .colors(0xFF6940DF, 0xFFE3C8FF).life(16).range(115).send(level());
+            Vfx.of(VfxKind.RUPTURE, artilleryMark).dir(new Vec3(0, 1, 0)).a(5.3f).b(7)
+                    .colors(0xFF9069F0, 0xFFF0DBFF).life(28).send(level());
+            Vfx.shockwave(level(), artilleryMark, 8.0f, 0xFF9672F5, 23, true);
+            Vfx.burst(level(), artilleryMark.add(0, 0.5, 0), Vfx.P_SHARD, 42, 0.48f, 0.54f, 0xFFC59AF4, 23);
+            sound(GWSounds.NP_RELEASE, 2.12f, 0.78f);
+            for (LivingEntity enemy : enemiesNear(artilleryMark, 5.2)) {
+                if (strike(enemy, magicPower() * 3.2f, npSource(), 0.72, true)) {
+                    enemy.addEffect(new MobEffectInstance(MobEffects.POISON, 122, 1));
                 }
-            }
-            // Ally full heal and massive buff
-            for (LivingEntity e : alliesNear(position(), 30)) {
-                e.heal(e.getMaxHealth());
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 1200, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1200, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 1200, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.LUCK, 1200, 2));
-                e.removeAllEffects();
-            }
-            // Poison cloud pillars
-            for (int i = 0; i < 15; i++) {
-                double ang = i * Math.PI * 2 / 15;
-                double r = 10 + random.nextDouble() * 20;
-                Vec3 p = position().add(Math.cos(ang) * r, 1, Math.sin(ang) * r);
-                Vfx.of(VfxKind.DOME, p).a(5f).colors(POISON_PURPLE, GARDEN_GREEN).life(300).send(level());
             }
         }
-        if (t >= 40 && t <= 120 && t % 6 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 35)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 1.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.POISON, 200, 1));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1));
-                }
-            }
+        if (tick < 33 || tick > 109 || (tick - 33) % 16 != 0) return;
+        for (LivingEntity enemy : enemiesNear(actionOrigin, 11)) {
+            enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 34, 0));
         }
     }
 }

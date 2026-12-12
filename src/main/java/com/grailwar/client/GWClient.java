@@ -35,6 +35,7 @@ public final class GWClient {
         e.registerEntityRenderer(GWEntities.PEGASUS.get(), PegasusRenderer::new);
         e.registerEntityRenderer(GWEntities.SPARTOI.get(), SpartoiRenderer::new);
         e.registerEntityRenderer(GWEntities.PHANTOM.get(), PhantomRenderer::new);
+        e.registerEntityRenderer(GWEntities.MAHOYO_CONSTRUCT.get(), MahoyoConstructRenderer::new);
         e.registerEntityRenderer(GWEntities.GATE_WEAPON.get(), GateWeaponRenderer::new);
         e.registerEntityRenderer(GWEntities.THROWN_SPEAR.get(), ThrownSpearRenderer::new);
         e.registerEntityRenderer(GWEntities.MAGIC_BOLT.get(), MagicBoltRenderer::new);

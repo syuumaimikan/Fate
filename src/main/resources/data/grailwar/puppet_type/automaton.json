@@ -1,0 +1,22 @@
+{
+  "type": "grailwar:automaton",
+  "name": "Automaton",
+  "description": "Mechanical dolls with clockwork internals. Durable and precise, used for combat and labor.",
+  "base_health": 40,
+  "base_damage": 8,
+  "base_speed": 0.9,
+  "max_count": 5,
+  "cost": 15,
+  "abilities": [
+    "HEAVY_ARMOR",
+    "PRECISION_STRIKE",
+    "OVERLOAD",
+    "REPAIR_SELF"
+  ],
+  "variants": [
+    "COMBAT_MODEL",
+    "SIEGE_MODEL",
+    "SCOUT_MODEL",
+    "GUARDIAN_MODEL"
+  ]
+}

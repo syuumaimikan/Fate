@@ -78,10 +78,10 @@ public class DiarmuidEntity extends com.grailwar.entity.servant.ServantEntity {
             sound(GWSounds.NP_CHARGE, 1.3f, 1.1f);
             Vfx.of(VfxKind.GATHER, local(-0.3, 1.5, 0.5)).a(3f).b(3).color(RED).life(14).variant(Vfx.P_GLOW).send(level());
         }
-        if (t == 10 && tg != null) {
+        if (t == 10 && tg != null && distanceToSqr(tg) < 5 * 5 && hasLineOfSight(tg)) {
             sound(GWSounds.SWING_HEAVY, 1.2f, 1.3f);
             // Pierce magic: remove all beneficial effects
-            tg.removeAllEffects();
+            dispelBuffs(tg);
             strike(tg, attackDamage() * 2.0f, magicSource(null), 1.0, true);
             tg.setDeltaMovement(tg.getDeltaMovement().add(0, 0.5, 0));
             Vfx.of(VfxKind.SHOCKWAVE, tg.position().add(0, 1, 0)).a(5).b(1).color(RED).life(14).send(level());
@@ -101,8 +101,9 @@ public class DiarmuidEntity extends com.grailwar.entity.servant.ServantEntity {
         if (t % 3 == 0) Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SPARK, 2, 0.1f, 0.12f, SILVER, 10);
     });
 
-    /** Gáe Bolg alternative: dual spear technique. */
-    private final ServantAction np = act("np", 70).rooted().cinematic().onTick(this::npTick);
+    /** Successive strikes with Gáe Dearg and Gáe Buidhe. */
+    private final ServantAction np = act("np", 48).rooted().cinematic().onTick(this::npTick)
+            .onEnd(() -> setFlag(F_REVEALED, false));
 
     public DiarmuidEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -144,7 +145,7 @@ public class DiarmuidEntity extends com.grailwar.entity.servant.ServantEntity {
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
         if (dist < 12 && ready(buidhe) && !buidheActive && random.nextInt(60) == 0) return buidhe;
-        if (dist < 10 && ready(dearg) && target != null && target.getActiveEffects().iterator().hasNext() && random.nextInt(80) == 0) return dearg;
+        if (dist < 5 && ready(dearg) && target.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().value().isBeneficial()) && random.nextInt(80) == 0) return dearg;
         if (ready(vitrification) && getHealth() < getMaxHealth() * 0.5f && random.nextInt(100) == 0) return vitrification;
         if (dist <= 4.2 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 30;
@@ -164,41 +165,37 @@ public class DiarmuidEntity extends com.grailwar.entity.servant.ServantEntity {
         return 70;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.diarmuid", YELLOW, RED, 70);
-            speak("grailwar.speech.diarmuid.np1");
-            sound(GWSounds.NP_CHARGE, 2f, 0.8f);
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
             setFlag(F_REVEALED, true);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(3.5f).b(3).d(8).colors(YELLOW, RED).life(60).variant(Vfx.TEX_SUMMON).send(level());
+            Vfx.npTitle(level(), position(), "grailwar.np.diarmuid", YELLOW, RED, 48);
+            Vfx.flare(level(), local(0.35, 1.5, 0.62), 0.8f, RED, 12);
+            Vfx.flare(level(), local(-0.35, 1.3, 0.53), 0.8f, YELLOW, 21);
         }
-        if (t == 12) {
-            speak("grailwar.speech.diarmuid.np2");
-            sound(GWSounds.NP_RELEASE, 2.5f, 1f);
-            Vec3 o = position().add(0, 1.3, 0).add(forward().scale(1.0));
-            Vec3 d = aimDir();
-            if (Math.abs(d.y) > 0.5) d = new Vec3(d.x, Math.signum(d.y) * 0.5, d.z).normalize();
-            Vec3 end = o.add(d.scale(30));
-            actionOrigin = o;
-            actionAim = end;
-            Vfx.of(VfxKind.BEAM, o).dir(end.subtract(o)).a(2.0f).b(3).c(3f).colors(YELLOW, RED).life(18).variant(0).range(128).send(level());
-            Vfx.flash(level(), o, 0.6f, 48, 0xFFF0E0A0, 14);
-            Vfx.shake(level(), o, 0.9f, 48, 18);
-            // Dual strike: Buidhe then Dearg
-            for (LivingEntity e : enemiesInCapsule(o, end, 1.8)) {
-                strike(e, attackDamage() * 3.0f, npSource(), 1.5, true);
-                e.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.THORN_CURSE, 600, 1));
-                e.removeAllEffects();
+        if (tick == 11 && target != null && hasLineOfSight(target) && distanceToSqr(target) < 11 * 11) {
+            Vec3 step = target.position().subtract(position()).multiply(1, 0, 1);
+            Vec3 near = position().add(step.normalize().scale(Math.max(0, step.length() - 2.25)));
+            if (level().noCollision(this, getBoundingBox().move(near.subtract(position())))) blinkTo(near);
+        }
+        if (tick != 15 && tick != 27) return;
+        int color = tick == 15 ? RED : YELLOW;
+        Vec3 from = local(tick == 15 ? 0.28 : -0.28, 1.25, 0.46);
+        Vec3 end = from.add(aimDir().scale(4.4));
+        sound(GWSounds.THRUST, 1.35f, tick == 15 ? 1.21f : 0.94f);
+        Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(0.15f).b(1)
+                .colors(color, WHITE).life(5).variant(2).send(level());
+        for (LivingEntity enemy : enemiesInCapsule(from, end, 0.76)) {
+            if (!hasLineOfSight(enemy)) continue;
+            if (tick == 15) dispelBuffs(enemy);
+            if (strike(enemy, attackDamage() * 1.60f, npSource(), 0.25, true)) {
+                if (tick == 27) enemy.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.THORN_CURSE, 360, 0));
+                hitSpark(enemy, color);
             }
         }
-        if (t >= 14 && t <= 30 && t % 2 == 0) {
-            Vec3 o = actionOrigin;
-            Vec3 end = actionAim;
-            Vec3 d = end.subtract(o).normalize();
-            for (LivingEntity e : enemiesInCapsule(o, end, 2.0)) {
-                strike(e, attackDamage() * 1.2f, npSource(), 0.2, true);
-            }
-        }
-        if (t == 55) setFlag(F_REVEALED, false);
+    }
+
+    private static void dispelBuffs(LivingEntity target) {
+        target.getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                .filter(effect -> effect.value().isBeneficial()).toList().forEach(target::removeEffect);
     }
 }

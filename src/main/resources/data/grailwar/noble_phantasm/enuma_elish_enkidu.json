@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:enuma_elish_enkidu",
+  "name": "Enuma Elish (Enkidu)",
+  "description": "Enkidu's Noble Phantasm - the chains of heaven that bind the gods, transforming into a spear of light.",
+  "rank": "A++",
+  "type": "ANTI_WORLD",
+  "owner": "enkidu",
+  "stealable": true,
+  "steal_difficulty": "EXTREME",
+  "effects": [
+    "DIVINE_BINDING",
+    "COUNTER_HERO",
+    "WORLD_RIP",
+    "CHAINS_OF_HEAVEN"
+  ]
+}

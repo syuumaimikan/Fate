@@ -74,24 +74,8 @@ public class EmiyaAssassinEntity extends com.grailwar.entity.servant.ServantEnti
         }
     });
 
-    /** Projection: Kanshou & Bakuya thrown as boomerangs. */
-    private final ServantAction craneWing = act("skill2", 28).rooted().cooldown(180).onTick((t, tg) -> {
-        if (t == 0) {
-            speak("grailwar.speech.emiya.crane");
-            sound(GWSounds.SWING, 1f, 0.9f);
-            Vfx.of(VfxKind.SPIRAL, position().add(0, 1.5, 0)).dir(forward()).a(2f).b(3).color(RED).life(16).send(level());
-        }
-        if (t >= 6 && t <= 24 && t % 6 == 0) {
-            sound(GWSounds.SWING, 0.9f, 1.2f);
-            Vec3 o = local(0, 1.5, 0.5);
-            Vec3 d = aimDir();
-            for (LivingEntity e : enemiesInCapsule(o, o.add(d.scale(18)), 1.8)) {
-                if (strike(e, attackDamage() * 1.0f, magicSource(null), 1.3, true)) {
-                    hitSpark(e, RED);
-                }
-            }
-            Vfx.of(VfxKind.SPIRAL, o).dir(d.scale(18)).a(1.5f).b(2).color(RED).life(12).variant(Vfx.P_GLOW).send(level());
-        }
+    private final ServantAction firearm = act("skill2", 28).rooted().cooldown(180).onTick((t, tg) -> {
+        if (t == 8 || t == 13 || t == 18) fireRound(tg, 1.04f);
     });
 
     /** Mind's Eye (True): calm analysis grants perfect evasion and counter. */
@@ -105,8 +89,8 @@ public class EmiyaAssassinEntity extends com.grailwar.entity.servant.ServantEnti
         }
     });
 
-    /** Unlimited Blade Works: Infinite Creation of Swords. */
-    private final ServantAction ubw = act("np", 110).rooted().cinematic().onTick(this::ubwTick);
+    private final ServantAction chronosRose = act("np", 72).rooted().cinematic().freeFacing()
+            .onTick(this::chronosRoseTick);
 
     public EmiyaAssassinEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -130,7 +114,7 @@ public class EmiyaAssassinEntity extends com.grailwar.entity.servant.ServantEnti
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
         if (dist < 12 && ready(concealment) && random.nextInt(60) == 0) return concealment;
-        if (dist < 14 && ready(craneWing) && random.nextInt(80) == 0) return craneWing;
+        if (dist < 14 && ready(firearm) && random.nextInt(80) == 0) return firearm;
         if (ready(mindsEye) && getHealth() < getMaxHealth() * 0.5f && random.nextInt(100) == 0) return mindsEye;
         if (dist <= 3.2 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 35;
@@ -142,7 +126,7 @@ public class EmiyaAssassinEntity extends com.grailwar.entity.servant.ServantEnti
 
     @Override
     protected ServantAction noblePhantasm(@Nullable LivingEntity target) {
-        return ubw;
+        return chronosRose;
     }
 
     @Override
@@ -150,56 +134,50 @@ public class EmiyaAssassinEntity extends com.grailwar.entity.servant.ServantEnti
         return 100;
     }
 
-    private void ubwTick(int t, @Nullable LivingEntity tg) {
-        Vec3 center = position().add(0, 1.2, 0);
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.emiya_assassin", RED, 0xFFC0392B, 110);
-            speak("grailwar.speech.emiya.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.9f);
-            setFlag(F_REVEALED, true);
-            Vfx.of(VfxKind.DOME, center).a(20f).color(0x88E03030).life(100).follow(this).send(level());
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(22f).b(1).d(12).colors(RED, GOLD).life(100).variant(Vfx.TEX_SUMMON).follow(this).send(level());
+    private void fireRound(@Nullable LivingEntity target, float multiplier) {
+        Vec3 from = local(0.24, 1.46, 0.72);
+        Vec3 goal = target != null ? target.getBoundingBox().getCenter() : from.add(aimDir().scale(16));
+        Vec3 to = from.add(goal.subtract(from).normalize().scale(16));
+        var block = level().clip(new net.minecraft.world.level.ClipContext(from, to,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        if (block.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) to = block.getLocation();
+        LivingEntity hit = null;
+        for (LivingEntity candidate : enemiesInCapsule(from, to, 0.28)) {
+            if (hit == null || candidate.distanceToSqr(from) < hit.distanceToSqr(from)) hit = candidate;
         }
-        if (t >= 4 && t < 60) {
-            if (t % 3 == 0) {
-                Vec3 p = center.add((random.nextDouble() - 0.5) * 30, (random.nextDouble() - 0.5) * 10, (random.nextDouble() - 0.5) * 30);
-                Vfx.of(VfxKind.SPIRAL, p).dir(new Vec3(0, 1, 0)).a(1.2f).b(2).color(t % 6 == 0 ? RED : GOLD).life(10).variant(Vfx.P_GLOW).send(level());
-            }
-            if (t % 10 == 0) Vfx.of(VfxKind.SHOCKWAVE, center).a(12).b(1).color(RED).life(20).send(level());
+        if (hit != null) {
+            to = hit.getBoundingBox().getCenter();
+            if (strike(hit, attackDamage() * multiplier, magicSource(null), 0.19, false)) hitSpark(hit, WHITE);
         }
-        if (t == 50) {
-            speak("grailwar.speech.emiya.np2");
-            Vfx.shake(level(), center, 0.6f, 60, 24);
-        }
-        if (t == 60) {
-            sound(GWSounds.NP_RELEASE, 3f, 1f);
-            sound(GWSounds.BEAM_ROAR, 2.5f, 0.9f);
-            Vec3 d = aimDir();
-            if (Math.abs(d.y) > 0.5) d = new Vec3(d.x, Math.signum(d.y) * 0.5, d.z).normalize();
-            Vec3 end = center.add(d.scale(50));
-            actionOrigin = center;
-            actionAim = end;
-            Vfx.of(VfxKind.BEAM, center).dir(d.scale(50)).a(4.0f).b(8).c(5f).colors(RED, GOLD).life(30).variant(0).range(192).send(level());
-            Vfx.flash(level(), center, 1.0f, 80, 0xFFFF6B6B, 24);
-            Vfx.shake(level(), center, 1.5f, 80, 30);
-        }
-        if (t >= 60 && t <= 100) {
-            Vec3 o = actionOrigin;
-            Vec3 end = actionAim;
-            Vec3 d = end.subtract(o).normalize();
-            if (t % 4 == 1) {
-                for (LivingEntity e : enemiesInCapsule(o, end, 3.0)) {
-                    strike(e, attackDamage() * 1.4f, npSource(), 0.3, true);
-                    e.igniteForSeconds(5);
-                }
-            }
-            if (t % 3 == 0) {
-                double along = 5 + random.nextDouble() * 45;
-                Vec3 p = o.add(d.scale(along));
-                Vfx.of(VfxKind.SHOCKWAVE, p).dir(d).a(5 + random.nextFloat() * 3).b(1).color(RED).life(12).send(level());
-                Vfx.burst(level(), p, Vfx.P_SPARK, 20, 0.5f, 0.3f, RED, 18);
-            }
-        }
-        if (t == 105) setFlag(F_REVEALED, false);
+        Vfx.of(VfxKind.BEAM, from).dir(to.subtract(from)).a(0.045f).b(4).c(2)
+                .colors(0xFFFFB953, WHITE).life(3).send(level());
+        Vfx.flare(level(), from, 0.67f, 0xFFFFC267, 4);
+        sound(GWSounds.SHOOT, 1.3f, 0.86f + random.nextFloat() * 0.15f);
     }
+
+    private void chronosRoseTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.emiya_assassin", RED, WHITE, 66);
+            sound(GWSounds.HEARTBEAT, 1.45f, 0.67f);
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.06, 0)).a(2.1f).b(3).d(12)
+                    .colors(DARK_RED, WHITE).life(26).variant(Vfx.TEX_RUNE).send(level());
+        }
+        if (target != null && target.isAlive() && distanceToSqr(target) <= 18 * 18) {
+            if (tick == 16 || tick == 30 || tick == 44) {
+                Vec3 from = position();
+                Vec3 across = target.position().subtract(from).multiply(1, 0, 1).normalize()
+                        .yRot(tick == 30 ? 1.32f : -1.32f);
+                Vec3 step = from.add(across.scale(3.1));
+                if (level().noCollision(this, getBoundingBox().move(step.subtract(from)))) blinkTo(step);
+                Vfx.burst(level(), from.add(0, 1, 0), Vfx.P_SMOKE, 12, 0.19f, 0.22f, DARK_RED, 14);
+                sound(GWSounds.HEARTBEAT, 1.05f, 0.82f + tick / 70f);
+            }
+            faceToward(target.position());
+        }
+        if (tick == 19 || tick == 34 || tick == 48) fireRound(target, 1.55f);
+        if (tick == 55 && target != null && target.distanceToSqr(this) < 4.5 * 4.5 && hasLineOfSight(target)) {
+            swing(4.5, 60, 2.1f, 0.85, new Vec3(0, 0, 0.5), new Vec3(0, 0.3, 1), 155, 1.7f, RED, WHITE);
+        }
+    }
+
 }

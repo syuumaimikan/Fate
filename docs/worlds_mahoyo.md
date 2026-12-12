@@ -1,0 +1,47 @@
+# 冬木・スノーフィールド・三咲
+
+NeoForge 1.21.1 の空き地に、管理者権限で以下のテンプレートを配置できる。地点はテンプレートの北西角。地面を含む範囲にブロックを置くので、建築済みのワールドでは対象範囲を確認する。
+
+| 場所 | 配置コマンド | 平面の大きさ |
+|---|---|---|
+| 冬木市 | `/place template grailwar:fuyuki_city ~ ~-5 ~` | 196×172 |
+| スノーフィールド | `/place template grailwar:snowfield_city ~ ~-5 ~` | 142×124 |
+| 三咲の遊園地とミラーハウス | `/place template grailwar:misaki_amusement_park ~ ~-3 ~` | 116×118 |
+| 橙子の工房 | `/place template grailwar:misaki_puppet_workshop ~ ~-3 ~` | 46×38 |
+
+新規チャンクの平原・ヒマワリ平原・草地には、遊園地か工房が生成される場合がある。`/locate structure grailwar:misaki_amusement_park` と `/locate structure grailwar:misaki_puppet_workshop` で探せる。
+
+## 街と戦闘
+
+- **冬木市**。未遠川の西の深山町に衛宮邸、穂群原学園、遠坂邸、間桐邸、柳洞寺と商店街を置いた。冬木大橋を西から渡ると新都の駅、商業街、教会へ進める。南の住宅街には河畔公園へ続く道があり、東側には新都の高層街と、倉庫・桟橋・クレーンが並ぶ臨港地区を追加した。日本語と英語の看板がある。[劇場版『Heaven’s Feel』公式](https://www.fate-sn.com/1st/story-chara/) [冬木市の地理資料](https://www.tmdict.com/ja/fu.fuyuki-city) [冬木市の地名と区画](https://typemoon.wiki.cre.jp/wiki/%E5%86%AC%E6%9C%A8%E5%B8%82)
+- **スノーフィールド**。中央の街路、病院と警察署、カジノ街を歩ける。北に渓谷、西に森、東に湖沼、南に砂漠を置いた。砂漠の観測標を右クリックするとギルガメッシュとエルキドゥの戦闘の残響を再生する。二つの光が衝突し、金色の柱、空の輪、地面の衝撃が順に出る。[原作小説の地理描写](https://dengekibunko.jp/novecomi/novel/16818622171253245777/16818622171253670848.html) [『Whispers of Dawn』公式映像](https://www.youtube.com/watch?v=EpLKseoUV6Q&t=364s) [衝突の映像](https://www.youtube.com/watch?v=I-ypQw7v3_4&t=98s)
+- **遊園地戦**。広場の緑の「遊園地の残響」を素手で右クリックすると、青子が月を見破る。魔弾を止めた氷が、霧を集める層と魔力を砲身に戻す層の働きで徐々に削られ、最後の魔弾が月を貫く。残った人形の攻撃と、砕けた月から落ちる緑色の油を避ける。油が落ちる場所は地面の術式で確認できる。広場から東へ進むとコースター、振り子塔、バンパーカー棟がある。[原作ゲームの遊園地戦 21:05](https://www.youtube.com/watch?v=6PSfF8X0J00&t=1265s) [原作第5章の場面](https://tri-hermes.org/Novels/Mahoyo/Chapter5-II.html) [劇場版最終予告 1:06](https://www.youtube.com/watch?v=k1jyM2kSBzA&t=66s)
+- **青子人形戦と工房戦**。遊園地南側のミラーハウスで、青い「鏡の間の残響」を調べると青子人形と戦う。工房では茶色の「工房の残響」を調べ、人形二体、ルーン石三つ、黄金のベオウルフの順に倒す。工房の床が発光したら離れる。[青子人形戦 2:44](https://www.youtube.com/watch?v=2q6PZ4kcsgk&t=164s) [橙子戦 3:07](https://www.youtube.com/watch?v=VVxOMH2RRis&t=187s) [原作ゲームの章別資料](https://tsukikan.com/mahoyo/story)
+- **霊地・結界**。支点を素手で右クリックし、支点の近くに約5秒留まると掌握できる。敵対プレイヤーが近くにいると進行が戻る。所有者側がアメジストの欠片を使うと、60秒の侵入検知結界が張られる。敵対者は支点にハサミを3回使うと切断できる。所有者は1回で解除できる。掌握中のマスターには近くにいる間、魔力回復が加わる。支点はアメジストの欠片、銅インゴット、磨かれた深層岩で作れる。
+
+## 魔術と宝具
+
+| 術者 | 実装した作用と演出 |
+|---|---|
+| 蒼崎青子 | 魔弾スナップ、圧縮弾ドロウ、足元に残るスターマイン、四小節のマジック・ブロウ。詠唱中は右腕に青い刻印が発光する。第五魔法は短時間だけ過去の体力を一部取り戻し、赤髪に変化して展開した魔弾を連射する。 |
+| 久遠寺有珠 | ディドルディドル、午睡の鏡、おしゃべり双子、テムズトロル、ロスト・ロビン・ロンドに加え、24羽の黒鶫とスクラッチ・ダンプティを使える。黒鶫は敵を発光で知らせる。ダンプティの卵は標的が目をそらすと落ち、凝視していても制限時間が来ると割れる。「薔薇の猟犬」は白い霧と暗い影を召喚し、影の顔を捉えられない敵を攻撃する。 |
+| 蒼崎橙子 | 炎のルーン、戦う自動人形、視線を合わせた相手への積重魔眼、有珠の夜の饗宴を消す太陽のルーン、黄金のベオウルフの召喚。致命傷から一度立て直す自画像の効果には再使用時間がある。 |
+
+有珠の追加プロイはしゃがみながらスキル1・2を使う。通常時は既定の `Alt+1`／`Alt+2`、憑依中は `1`／`2` が対応する。しゃがみながら宝具キーの `V` を押すとワンダースナッチ、通常の `V` はフラットスナークを発動する。[有珠のプロイ資料](https://typemoon.m.wiki.cre.jp/wiki/%E4%B9%85%E9%81%A0%E5%AF%BA%E6%9C%89%E7%8F%A0) [FGOのワンダースナッチ](https://www.youtube.com/watch?v=vaN-aFMy65I&t=135s)
+
+青子の右腕は劇場版最終予告の0:57、姉妹戦の時の扱いは原作映像で確認した。有珠の宝具は指定のFGO映像で、0:11の点灯、0:14前後の空、0:38以降の落下を照合した。[劇場版最終予告](https://www.youtube.com/watch?v=k1jyM2kSBzA&t=57s) [青子と橙子の決戦](https://www.youtube.com/watch?v=VVxOMH2RRis) [FGOの月の油](https://www.youtube.com/watch?v=vaN-aFMy65I) [公式ゲームのキャラクター資料・画像](https://mahoyo-en.com/character/)
+
+街は資料で確認した主要施設を歩ける縮尺と配置にした。魔術はMinecraftの戦闘、召喚、結界に対応する形で実装した。青子の他者蘇生、有珠の個別プロイ全種、橙子の個別ルーン全種、街全域の路地や建物内部には未実装の範囲がある。[青子の術式資料](https://typemoon.wiki.cre.jp/wiki/%E8%92%BC%E5%B4%8E%E9%9D%92%E5%AD%90) [有珠のプロイ資料](https://typemoon.m.wiki.cre.jp/wiki/%E4%B9%85%E9%81%A0%E5%AF%BA%E6%9C%89%E7%8F%A0) [橙子の人形・ルーン資料](https://typemoon.wiki.cre.jp/wiki/%E8%92%BC%E5%B4%8E%E6%A9%99%E5%AD%90)
+
+## 実機確認
+
+`gradlew runAutotest -Ponly=locations -PautotestDir=build/location-release` はテスト用ワールドで四つのテンプレートを配置する。遊園地戦の開始と完了、有珠の月の油とワンダースナッチの命中、拡張された地区、人形戦と工房戦の進行、霊地の掌握と結界の構築・解除を確認し、`screenshots/gwtest` に画像を保存する。
+
+テンプレートの生成元は `tools/gen_locations.py`、使い魔とマーカーの生成元は `tools/gen_mahoyo_assets.py`。
+
+## 投擲と騎乗の宝具
+
+- メドゥーサの「騎英の手綱」はペガサスに騎乗して上昇し、白青の光と羽根をまとって急降下する。青白い衝撃と破片は、劇場版の突撃を参考にした。[『Heaven’s Feel III』ライダー対セイバーオルタの映像](https://rutube.ru/video/398d94a65db56da147160ed07e86f41f/)
+- クー・フーリンの宝具キーは投擲版の「突き穿つ死翔の槍」を発動する。飛翔する槍は着弾点から棘に分かれ、エミヤのロー・アイアスが間に合うと盾の位置で止まる。[アニメ『Unlimited Blade Works』第18話](https://www.fatestaynightusa.com/ubw/story/18.html) [ゲイ・ボルクの資料](https://typemoon.wiki.cre.jp/wiki/%E3%82%AF%E3%83%BC%E3%83%BB%E3%83%95%E3%83%BC%E3%83%AA%E3%83%B3)
+- 呪腕のハサンの「妄想心音」は、右腕を標的へ伸ばして擬似心臓を掴み、手元に引き戻してから握り潰す。判定は射程と視線が通る標的1体に発生する。[妄想心音の設定](https://typemoon.fandom.com/wiki/Element)
+- エミヤのスキル2は、投影したカラドボルグⅡを弓で放つ。飛翔した剣は着弾時に爆発する。[カラドボルグⅡと壊れた幻想](https://typemoon.wiki.cre.jp/wiki/%E3%82%A8%E3%83%9F%E3%83%A4)

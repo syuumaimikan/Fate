@@ -53,8 +53,7 @@ public class AngraMainyuEntity extends ServantEntity {
             Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(6f).b(2).d(10).colors(VOID_BLACK, EVIL_RED).life(18).variant(Vfx.TEX_SUMMON).send(level());
         }
         if (t == 9) {
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 3)); // Reflect damage (using DAMAGE_RESISTANCE)
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 2));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 180, 1));
             curseStacks = Math.min(10, curseStacks + 2);
             Vfx.of(VfxKind.BURST, position().add(0, 1.3, 0)).a(0.25f).b(12).colors(EVIL_RED, CURSE_PURPLE).life(12).send(level());
             sound(GWSounds.BUFF, 1.4f, 1.2f);
@@ -102,22 +101,28 @@ public class AngraMainyuEntity extends ServantEntity {
         }
         if (t == 12) {
             curseStacks = Math.min(20, curseStacks + 5);
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, curseStacks));
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, curseStacks / 2));
-            addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, curseStacks / 2));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 240, 2));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 240, 1));
+            addEffect(new MobEffectInstance(MobEffects.REGENERATION, 180, 1));
             heal(getMaxHealth() * 0.4f);
             // Curse nearby enemies
             for (LivingEntity e : enemiesNear(position(), 12)) {
-                e.addEffect(new MobEffectInstance(MobEffects.WITHER, 400, curseStacks / 2));
-                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, curseStacks / 2));
+                e.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 0));
+                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 140, 1));
             }
             Vfx.of(VfxKind.BURST, position().add(0, 1.3, 0)).a(0.35f).b(20).colors(GRAIL_MUD, EVIL_RED).life(20).send(level());
             sound(GWSounds.HEAL, 2f, 0.9f);
         }
     });
 
-    /** Verg Avesta - Full Release: The wish that curses the world. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    /** Verg Avesta returns the actual wounds inflicted by the marked enemy. */
+    private final ServantAction np = act("np", 70).rooted().onTick(this::npTick);
+    private float reflectedDamage;
+
+    @Override
+    protected boolean npNeedsTarget() {
+        return true;
+    }
 
     public AngraMainyuEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -167,51 +172,36 @@ public class AngraMainyuEntity extends ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.angra_mainyu", EVIL_RED, VOID_BLACK, 110);
-            speak("grailwar.speech.angra.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.6f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(EVIL_RED, VOID_BLACK).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x301A1A1A).life(200).follow(this).send(level());
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float damage) {
+        float before = getHealth();
+        boolean marked = current == np && source.getEntity() == actionTarget();
+        boolean hit = super.hurt(source, damage);
+        if (hit && marked && current == np) reflectedDamage += Math.max(0, before - getHealth());
+        return hit;
+    }
+
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            reflectedDamage = 0;
+            Vfx.npTitle(level(), position(), "grailwar.np.angra_mainyu", EVIL_RED, VOID_BLACK, 69);
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.07, 0)).a(2.6f).b(2).d(8)
+                    .colors(EVIL_RED, CURSE_PURPLE).life(43).variant(Vfx.TEX_RUNE).follow(this).send(level());
+            sound(GWSounds.HEARTBEAT, 1.75f, 0.68f);
         }
-        if (t == 22) speak("grailwar.speech.angra.np2");
-        if (t == 25) {
-            curseStacks = 20;
-            sound(GWSounds.RUPTURE, 3f, 0.7f);
-            sound(GWSounds.HOLY_CHOIR, 2f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(EVIL_RED, VOID_BLACK).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(20).b(1).color(EVIL_RED).life(35).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.3, 0), 1.5f, 128, EVIL_RED, 50);
-            Vfx.shake(level(), position(), 2.2f, 128, 50);
-            // Verg Avesta - reflects all damage, curses the world
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 4));
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 4));
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 400, 3));
-            // Massive curse field
-            for (LivingEntity e : enemiesNear(position(), 20)) {
-                if (strike(e, magicPower() * 3.5f, npSource(), 2.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 600, 3));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 3));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 4));
-                    e.addEffect(new MobEffectInstance(MobEffects.POISON, 600, 2));
-                }
-            }
-            // Mud eruption
-            for (int i = 0; i < 15; i++) {
-                double ang = random.nextDouble() * Math.PI * 2;
-                double r = 5 + random.nextDouble() * 15;
-                Vec3 p = position().add(Math.cos(ang) * r, 1, Math.sin(ang) * r);
-                Vfx.of(VfxKind.PILLAR, p).a(2f).b(8).colors(GRAIL_MUD, EVIL_RED).life(40).send(level());
-            }
+        if (target == null || !target.isAlive() || distanceToSqr(target) > 16 * 16) return;
+        if (tick == 8 || tick == 20 || tick == 32 || tick == 44) {
+            Vec3 self = getBoundingBox().getCenter();
+            Vec3 mark = target.getBoundingBox().getCenter();
+            Vfx.of(VfxKind.SPIRAL, self).dir(mark.subtract(self)).a(0.24f).b(4)
+                    .color(EVIL_RED).life(14).variant(Vfx.P_RUNE).send(level());
         }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                if (strike(e, magicPower() * 2.5f, npSource(), 1.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
-                    e.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1));
-                }
-            }
+        if (tick == 49 && reflectedDamage > 0) {
+            Vec3 mark = target.getBoundingBox().getCenter();
+            Vfx.burst(level(), mark, Vfx.P_SHARD, 24, 0.5f, 0.31f, EVIL_RED, 18);
+            Vfx.flare(level(), mark, 2.1f, CURSE_PURPLE, 10);
+            sound(GWSounds.RUPTURE, 1.45f, 0.8f);
+            strike(target, reflectedDamage * 1.45f, npSource(), 0.4, true);
         }
     }
 }

@@ -113,7 +113,7 @@ public class ShikiRyougiEntity extends com.grailwar.entity.servant.ServantEntity
     });
 
     /** Void Shiki - Root Connection: Cuts the very concept of existence. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 54).rooted().cinematic().onTick(this::npTick);
 
     public ShikiRyougiEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -163,44 +163,28 @@ public class ShikiRyougiEntity extends com.grailwar.entity.servant.ServantEntity
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.shiki_ryougi", VOID_WHITE, ROOT_BLUE, 110);
-            speak("grailwar.speech.shiki_ryougi.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.6f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(16f).b(3).d(18).colors(VOID_WHITE, VOID_BLACK).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(20f).color(0x300A0A0A).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.shiki_ryougi", ROOT_BLUE, VOID_WHITE, 53);
+            Vfx.flare(level(), local(0.02, 1.65, 0.3), 0.42f, ROOT_BLUE, 14);
+            sound(GWSounds.HEARTBEAT, 1.35f, 0.72f);
         }
-        if (t == 22) speak("grailwar.speech.shiki_ryougi.np2");
-        if (t == 25) {
-            sound(GWSounds.RUPTURE, 3f, 0.7f);
-            sound(GWSounds.HOLY_CHOIR, 2f, 1f);
-            Vfx.of(VfxKind.PILLAR, position()).a(4f).b(60).colors(VOID_WHITE, VOID_BLACK).life(80).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(22).b(1).color(ROOT_BLUE).life(40).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.3, 0), 1.7f, 128, VOID_WHITE, 60);
-            Vfx.shake(level(), position(), 2.5f, 128, 60);
-            // Void cuts everything
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                Vec3 d = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.3, 0)).normalize();
-                for (int i = 0; i < 15; i++) {
-                    Vec3 p = position().add(0, 1.3, 0).add(d.scale(i * 1.0));
-                    Vfx.of(VfxKind.SLASH, p).dir(d).a(0.15f).b(2).colors(VOID_WHITE, ROOT_BLUE).life(8).send(level());
-                }
-                if (strike(e, magicPower() * 5.0f, npSource(), 3.0, true)) {
-                    // Conceptual death - bypasses all defenses
-                    e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                    e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 600, 3));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 4));
-                }
-            }
+        if (target == null || !target.isAlive() || !hasLineOfSight(target)) return;
+        Vec3 at = target.getBoundingBox().getCenter();
+        if (tick == 10 && distanceToSqr(target) <= 9 * 9) {
+            Vfx.of(VfxKind.BEAM, at.add(0.31, 0.58, 0.19)).dir(new Vec3(-0.66, -1.1, -0.24))
+                    .a(0.04f).b(4).colors(VOID_WHITE, 0xFFFFFFFF).life(16).send(level());
+            Vec3 approach = target.position().subtract(forward().scale(1.9));
+            if (level().noCollision(this, getBoundingBox().move(approach.subtract(position())))) blinkTo(approach);
         }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 2.5f, npSource(), 1.2, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
-                }
-            }
+        if (tick != 24 || distanceToSqr(target) > 3.4 * 3.4) return;
+        target.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+        Vfx.slash(level(), at, dirLocal(0.55, 0.28, 1), 2.6f, 148, -38, ROOT_BLUE, VOID_WHITE, 12);
+        Vfx.burst(level(), at, Vfx.P_SHARD, 20, 0.28f, 0.32f, VOID_WHITE, 14);
+        if (strike(target, attackDamage() * 4.3f, npSource(), 0.18, true)) {
+            target.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.THORN_CURSE, 135, 0));
+            hitSpark(target, ROOT_BLUE);
         }
+        sound(GWSounds.SHING, 1.45f, 1.31f);
     }
 }

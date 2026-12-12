@@ -1,0 +1,19 @@
+{
+  "type": "grailwar:starmine",
+  "name": "Starmine",
+  "description": "Aoko's ultimate technique - rapid-fire magical bullets that track and overwhelm targets.",
+  "magecraft": "grailwar:blue_magecraft",
+  "cost": 100,
+  "cooldown": 300,
+  "element": "FIRE",
+  "effects": [
+    "MULTI_SHOT",
+    "HOMING",
+    "RAPID_FIRE",
+    "OUTPUT_MULTIPLIER",
+    "STARLIGHT_VISUAL"
+  ],
+  "damage": 25,
+  "projectile_count": 50,
+  "range": 40
+}

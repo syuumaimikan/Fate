@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:gate_of_babylon",
+  "name": "Gate of Babylon",
+  "description": "Gilgamesh's Noble Phantasm - the King's Treasury containing all treasures of the world.",
+  "rank": "EX",
+  "type": "ANTI_WORLD",
+  "owner": "gilgamesh",
+  "stealable": true,
+  "steal_difficulty": "IMPOSSIBLE",
+  "effects": [
+    "INFINITE_WEAPONS",
+    "ENKI_ACCESS",
+    "TREASURE_PROJECTION",
+    "RAIN_OF_WEAPONS"
+  ]
+}

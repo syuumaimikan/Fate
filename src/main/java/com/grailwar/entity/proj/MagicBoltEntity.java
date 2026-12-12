@@ -27,8 +27,10 @@ import javax.annotation.Nullable;
 
 /** A glowing homing magic projectile (Caster's arcane bolts, Lancer's fire rune). */
 public class MagicBoltEntity extends Projectile {
-    public static final int ARCANE = 0, FIRE_RUNE = 1;
+    public static final int ARCANE = 0, FIRE_RUNE = 1, SNAP = 2, DRAW = 3, PLOY = 4, ARROW = 5, POISON_ARROW = 6;
     private static final EntityDataAccessor<Integer> DATA_KIND = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_TINT = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_CORE = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
     private float damage = 6;
     @Nullable private LivingEntity homing;
 
@@ -48,12 +50,33 @@ public class MagicBoltEntity extends Projectile {
         return entityData.get(DATA_KIND);
     }
 
+    public boolean isArrow() {
+        return kind() == ARROW || kind() == POISON_ARROW;
+    }
+
+    public void setArrowColors(int tint, int core) {
+        entityData.set(DATA_TINT, tint);
+        entityData.set(DATA_CORE, core);
+    }
+
     public int color() {
-        return kind() == FIRE_RUNE ? 0xFFFF7A30 : 0xFFB57BFF;
+        if (isArrow()) return entityData.get(DATA_TINT);
+        return switch (kind()) {
+            case FIRE_RUNE -> 0xFFFF7A30;
+            case SNAP, DRAW -> 0xFF34A7FF;
+            case PLOY -> 0xFF8ED9BB;
+            default -> 0xFFB57BFF;
+        };
     }
 
     public int coreColor() {
-        return kind() == FIRE_RUNE ? 0xFFFFE6A0 : 0xFFFFE0FF;
+        if (isArrow()) return entityData.get(DATA_CORE);
+        return switch (kind()) {
+            case FIRE_RUNE -> 0xFFFFE6A0;
+            case SNAP, DRAW -> 0xFFCAFAFF;
+            case PLOY -> 0xFFE5F7DC;
+            default -> 0xFFFFE0FF;
+        };
     }
 
     public void setHoming(@Nullable LivingEntity t) {
@@ -67,6 +90,8 @@ public class MagicBoltEntity extends Projectile {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(DATA_KIND, ARCANE);
+        b.define(DATA_TINT, 0xFFE1C77F);
+        b.define(DATA_CORE, 0xFFFFFFFF);
     }
 
     @Override
@@ -76,6 +101,10 @@ public class MagicBoltEntity extends Projectile {
         if (level().isClientSide) {
             Vec3 p = position();
             int c = color();
+            if (isArrow()) {
+                level().addParticle(GWParticles.GLOW.get().opt(c, 0.11f, 7), p.x, p.y, p.z, 0, 0, 0);
+                return;
+            }
             level().addParticle(GWParticles.GLOW.get().opt(c, 0.45f, 10), p.x, p.y, p.z, 0, 0, 0);
             if (kind() == FIRE_RUNE) {
                 level().addParticle(GWParticles.FLAME.get().opt(c, 0.3f, 12, -0.02f, 0.9f, FxOptions.GLOWY | FxOptions.ANIMATED), p.x, p.y, p.z,
@@ -98,6 +127,19 @@ public class MagicBoltEntity extends Projectile {
         EntityHitResult eh = ProjectileUtil.getEntityHitResult(level(), this, from, to, getBoundingBox().expandTowards(v).inflate(0.6), this::canHitEntity);
         if (eh != null) to = eh.getLocation();
         setPos(to);
+        if (isArrow()) {
+            if (eh != null || hit.getType() != HitResult.Type.MISS) {
+                if (eh != null && eh.getEntity() instanceof LivingEntity target && getOwner() instanceof ServantEntity owner) {
+                    if (owner.strike(target, damage, owner.physicalSource(), 0.23, false) && kind() == POISON_ARROW) {
+                        target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 140));
+                    }
+                }
+                Vfx.burst(level(), to, Vfx.P_SPARK, 9, 0.25f, 0.16f, color(), 12);
+                Vfx.flare(level(), to, 0.7f, coreColor(), 5);
+                discard();
+            } else if (tickCount > 30) discard();
+            return;
+        }
         if (eh != null || hit.getType() != HitResult.Type.MISS || tickCount > 100) burst(to);
     }
 
@@ -109,7 +151,12 @@ public class MagicBoltEntity extends Projectile {
     private void burst(Vec3 c) {
         int col = color();
         if (getOwner() instanceof ServantEntity s) {
-            double r = kind() == FIRE_RUNE ? 3.2 : 1.8;
+            double r = switch (kind()) {
+                case FIRE_RUNE -> 3.2;
+                case DRAW -> 2.4;
+                case SNAP -> 1.2;
+                default -> 1.8;
+            };
             for (LivingEntity e : s.enemiesNear(c, r)) {
                 e.invulnerableTime = 0;
                 if (s.strike(e, damage, s.magicSource(this), 0.5, true) && kind() == FIRE_RUNE) e.igniteForSeconds(5);

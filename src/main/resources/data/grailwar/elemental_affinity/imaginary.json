@@ -1,0 +1,9 @@
+{
+  "type": "grailwar:imaginary",
+  "name": "Imaginary Numbers",
+  "description": "Affinity for imaginary numbers - the sixth element. Enhances shadow, void, and dimensional spells.",
+  "opposing": "NONE",
+  "synergy": ["VOID", "WATER", "WIND"],
+  "spell_power_bonus": 1.5,
+  "mana_cost_reduction": 0.8
+}

@@ -1,0 +1,24 @@
+{
+  "type": "grailwar:ionioi_hetairei",
+  "name": "Ionioi Hetairoi",
+  "description": "Iskandar's Reality Marble - the Army of the King, summoning his loyal soldiers as an eternal force.",
+  "owner": "iskandar",
+  "marble_type": "INNER_WORLD",
+  "deployment_cost": 100,
+  "duration": 1800,
+  "cooldown": 7200,
+  "radius": 50,
+  "color_primary": 0xFFFFC848,
+  "color_secondary": 0xFFC03020,
+  "effects": [
+    "ARMY_SUMMON",
+    "GRAND_CHARGE",
+    "KING_CHARISMA",
+    "ALLY_BUFF",
+    "MORALE_AURA"
+  ],
+  "requirements": [
+    "ORIGIN_CONQUEST",
+    "KINGLY_DISPOSITION"
+  ]
+}

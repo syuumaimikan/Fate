@@ -135,7 +135,21 @@ public enum ServantType {
     AOKO("aoko", ServantClass.CASTER, () -> GWEntities.AOKO.get(), () -> GWItems.CATALYST_AOKO.get(),
             0xFF0000FF, 0xFFFFD700, 150, 10, 9, 0.33, "E", "D", "C", "EX", "A", "EX"),
     CIEL("ciel", ServantClass.EXECUTOR, () -> GWEntities.CIEL.get(), () -> GWItems.CATALYST_CIEL.get(),
-            0xFF8B0000, 0xFFFFFFFF, 140, 12, 10, 0.32, "C", "B", "B", "B", "A", "A");
+            0xFF8B0000, 0xFFFFFFFF, 140, 12, 10, 0.32, "C", "B", "B", "B", "A", "A"),
+    // ---- Mahoyo / Tsukihime / KnK (Additional)
+    ALICE_KUONJI("alice_kuonji", ServantClass.CASTER, () -> GWEntities.ALICE_KUONJI.get(), () -> GWItems.CATALYST_ALICE_KUONJI.get(),
+            0xFFFF69B4, 0xFF8A2BE2, 140, 8, 7, 0.32, "E", "D", "C", "EX", "A", "EX"),
+    TOUKO_AOZAKI("touko_aozaki", ServantClass.CASTER, () -> GWEntities.TOUKO_AOZAKI.get(), () -> GWItems.CATALYST_TOUKO_AOZAKI.get(),
+            0xFF8B0000, 0xFFFFD700, 145, 10, 8, 0.30, "E", "E", "D", "EX", "A", "A+"),
+    SOUJUUROU("soujuurou", ServantClass.ASSASSIN, () -> GWEntities.SOUJUUROU.get(), () -> GWItems.CATALYST_SOUJUUROU.get(),
+            0xFF4169E1, 0xFF808080, 135, 12, 10, 0.38, "E", "E", "A", "E", "B", "A"),
+    ARAYA_SOUREN("araya_souren", ServantClass.CASTER, () -> GWEntities.ARAYA_SOUREN.get(), () -> GWItems.CATALYST_ARAYA_SOUREN.get(),
+            0xFF1A1A1A, 0xFFFFFFFF, 160, 14, 12, 0.33, "E", "E", "C", "EX", "A", "EX"),
+    // ---- Fate/strange Fake (Additional)
+    TSUBAKI("tsubaki", ServantClass.RULER, () -> GWEntities.TSUBAKI.get(), () -> GWItems.CATALYST_TSUBAKI.get(),
+            0xFFFFB6C1, 0xFF9370DB, 150, 9, 8, 0.30, "E", "E", "D", "EX", "EX", "EX"),
+    ZELRETCH("zelretch", ServantClass.CASTER, () -> GWEntities.ZELRETCH.get(), () -> GWItems.CATALYST_ZELRETCH.get(),
+            0xFFFF00FF, 0xFF00BFFF, 180, 12, 11, 0.31, "E", "E", "C", "EX", "EX", "EX");
 
     public final String id;
     public final ServantClass servantClass;
@@ -189,15 +203,17 @@ public enum ServantType {
             case SIEGFRIED -> 1.4f;
             case VLAD_APOCRYPHA -> 1.4f;
             case MORDRED -> 1.1f;
+            case TSUBAKI -> 1.0f;
+            case ZELRETCH -> 1.1f;
+            case ARAYA_SOUREN -> 1.2f;
             default -> 1f;
         };
     }
 
-    /** Heroes of the false war in the Snowfield: they answer a Counterfeit Grail Shard and may roam as False Servants. */
-    public boolean snowfield() {
+    /** The six classes summoned by Snowfield's imitation ritual. */
+    public boolean answersCounterfeitGrail() {
         return switch (this) {
-            case ENKIDU, RICHARD, ALCIDES, HIPPOLYTA, DUMAS, ASSASSIN_ALAMUT, JACK, PALE_RIDER,
-                 PRELATI, HASSAN_TRUE, HUMBABA, WATCHER -> true;
+            case GILGAMESH, ENKIDU, PALE_RIDER, DUMAS, ASSASSIN_ALAMUT, JACK -> true;
             default -> false;
         };
     }
@@ -238,7 +254,8 @@ public enum ServantType {
     /** Whether this servant originates from Tsukihime/Kara no Kyoukai/Mahoyo. */
     public boolean tsukihimeKnK() {
         return switch (this) {
-            case ARCUEID, SHIKI_TOHNO, SHIKI_RYOUGI, AOKO, CIEL -> true;
+            case ARCUEID, SHIKI_TOHNO, SHIKI_RYOUGI, AOKO, CIEL,
+                 ALICE_KUONJI, TOUKO_AOZAKI, SOUJUUROU, ARAYA_SOUREN -> true;
             default -> false;
         };
     }
@@ -258,6 +275,14 @@ public enum ServantType {
 
     public Component epithet() {
         return Component.translatable("grailwar.servant." + id + ".epithet");
+    }
+
+    public boolean usesChargedTechnique() {
+        return switch (this) {
+            case KOJIRO, WATCHER, HUMBABA, KIREI_ASSASSIN, SAKURA_ALTER, TAIGA, ZOUKEN, SHINJI,
+                    SHIKI_TOHNO, CIEL, ARAYA_SOUREN, TSUBAKI, ZELRETCH -> true;
+            default -> false;
+        };
     }
 
     public Component npName() {

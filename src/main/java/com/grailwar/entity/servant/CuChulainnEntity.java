@@ -118,7 +118,7 @@ public class CuChulainnEntity extends ServantEntity {
     });
 
     /** Gae Bolg: The spear of piercing death, reverses causality. */
-    private final ServantAction np = act("np", 100).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 100).rooted().cinematic().clash(20, 24, 0xFFFF3350).onTick(this::npTick);
 
     public CuChulainnEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -169,42 +169,24 @@ public class CuChulainnEntity extends ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
+    private void npTick(int t, @Nullable LivingEntity target) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.cu_chulainn", GAE_BOLG_RED, SPEAR_BLUE, 100);
+            Vfx.npTitle(level(), position(), "grailwar.np.cu_chulainn", GAE_BOLG_RED, SPEAR_BLUE, 63);
             speak("grailwar.speech.cu.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(12f).b(3).d(15).colors(GAE_BOLG_RED, SPEAR_BLUE).life(90).variant(Vfx.TEX_SUMMON).send(level());
+            sound(GWSounds.NP_CHARGE, 1.4f, 0.82f);
+            Vfx.of(VfxKind.GATHER, local(0.42, 1.67, -0.2)).a(1.9f).b(3).colors(GAE_BOLG_RED, 0xFFFFBAAC)
+                    .variant(Vfx.P_EMBER).life(19).send(level());
         }
-        if (t == 18) speak("grailwar.speech.cu.np2");
-        if (t == 20) {
-            sound(GWSounds.LASER, 3f, 0.8f);
-            sound(GWSounds.RUPTURE, 2f, 1f);
-            Vfx.of(VfxKind.PILLAR, position()).a(2f).b(40).colors(GAE_BOLG_RED, SPEAR_RED).life(50).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(18).b(1).color(GAE_BOLG_RED).life(30).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.4, 0), 1.3f, 128, GAE_BOLG_RED, 40);
-            Vfx.shake(level(), position(), 2.0f, 128, 40);
-            // Gae Bolg - causality reversal, always hits heart
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.4, 0)).normalize();
-                for (int i = 0; i < 15; i++) {
-                    Vec3 p = position().add(0, 1.4, 0).add(d.scale(i * 2.0));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(6)).a(0.2f).b(3).colors(GAE_BOLG_RED, SPEAR_RED).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.4, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 2.5)) {
-                    // True damage - bypasses all defense
-                    e.hurt(level().damageSources().magic(), e.getHealth() * 0.8f + attackDamage() * 4.0f);
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 400, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2));
-                }
-            }
-        }
-        if (t >= 30 && t <= 90 && t % 4 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 20)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
-                }
-            }
-        }
+        if (t == 17) speak("grailwar.speech.cu.np2");
+        if (t != 20) return;
+        Vec3 start = local(0.34, 2.05, 0.75);
+        Vec3 focus = target == null ? aim() : target.getBoundingBox().getCenter();
+        var spear = new com.grailwar.entity.proj.ThrownSpearEntity(level(), this, magicPower() * 4.3f);
+        spear.setPos(start);
+        spear.setHoming(target);
+        spear.shoot(focus.subtract(start), 2.5f);
+        level().addFreshEntity(spear);
+        sound(GWSounds.SHOOT, 2f, 0.66f);
+        Vfx.flare(level(), start, 0.9f, GAE_BOLG_RED, 7);
     }
 }

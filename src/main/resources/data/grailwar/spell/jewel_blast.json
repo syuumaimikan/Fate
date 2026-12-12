@@ -1,0 +1,17 @@
+{
+  "type": "grailwar:jewel_blast",
+  "name": "Jewel Blast",
+  "description": "Detonates a high-grade jewel for a massive magical explosion.",
+  "magecraft": "grailwar:jewel_magecraft",
+  "cost": 30,
+  "cooldown": 100,
+  "element": "FIRE",
+  "effects": [
+    "AoE_EXPLOSION",
+    "MANA_BURST",
+    "BURN"
+  ],
+  "damage": 50,
+  "range": 15,
+  "radius": 8
+}

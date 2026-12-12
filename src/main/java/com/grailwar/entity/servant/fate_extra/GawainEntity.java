@@ -110,7 +110,7 @@ public class GawainEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Excalibur Galatine - Full Release: The sword that splits the earth. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 67).rooted().cinematic().clash(25, 40, 0xFFFBBF68).onTick(this::npTick);
 
     public GawainEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -129,7 +129,7 @@ public class GawainEntity extends com.grailwar.entity.servant.ServantEntity {
     protected void serverTick() {
         if (comboTimer > 0 && --comboTimer == 0) combo = 0;
         // Passive solar gain
-        if (tickCount % 400 == 0 && solarLevel < 3) {
+        if (tickCount % 400 == 0 && solarLevel < 3 && level().isDay() && level().canSeeSky(blockPosition())) {
             solarLevel++;
             if (solarLevel >= 3) speak("grailwar.speech.gawain.noon");
         }
@@ -165,54 +165,25 @@ public class GawainEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.gawain", SUN_GOLD, SUN_ORANGE, 110);
-            speak("grailwar.speech.gawain.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(SUN_GOLD, SUN_ORANGE).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(16f).color(0x30FFD700).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.gawain", SUN_GOLD, SUN_ORANGE, 64);
+            Vfx.of(VfxKind.GATHER, local(0.38, 2.15, 0.52)).a(2.55f).b(3)
+                    .colors(SUN_GOLD, SOLAR_WHITE).life(24).variant(Vfx.P_EMBER).send(level());
+            sound(GWSounds.NP_CHARGE, 1.7f, 0.88f);
         }
-        if (t == 22) speak("grailwar.speech.gawain.np2");
-        if (t == 25) {
-            sound(GWSounds.LASER, 2.5f, 0.9f);
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(SUN_GOLD, SUN_ORANGE).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(22).b(1).color(SUN_GOLD).life(35).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.8, 0), 1.5f, 128, SUN_GOLD, 50);
-            Vfx.shake(level(), position(), 2.2f, 128, 50);
-            // Solar beam
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.8, 0)).normalize();
-                for (int i = 0; i < 30; i++) {
-                    Vec3 p = position().add(0, 1.8, 0).add(d.scale(i * 2.0));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(6)).a(0.3f).b(4).colors(SUN_GOLD, SOLAR_WHITE).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.8, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(60)), 3.0)) {
-                    float mult = 4.0f + solarLevel * 0.5f;
-                    if (strike(e, magicPower() * mult, npSource(), 2.5, true)) {
-                        e.setDeltaMovement(e.getDeltaMovement().add(0, 1.5, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 400, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2 + solarLevel));
-                        e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 1));
-                    }
-                }
-            }
-            // Solar explosion
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                if (strike(e, magicPower() * 3.0f, npSource(), 1.5, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200, 0));
-                }
-            }
-            // Solar level resets after NP
-            solarLevel = 0;
+        if (tick != 25) return;
+        Vec3 from = local(0.18, 1.43, 0.76);
+        Vec3 direction = aimDir();
+        Vec3 end = from.add(direction.scale(39));
+        Vfx.slash(level(), from.add(direction.scale(2)), dirLocal(0.2, 0.6, 1), 3.1f, 190, 32, SUN_GOLD, SOLAR_WHITE, 12);
+        Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(1.4f).b(6).c(4)
+                .colors(SUN_ORANGE, SOLAR_WHITE).life(16).range(110).send(level());
+        Vfx.burst(level(), from, Vfx.P_EMBER, 36, 0.44f, 0.38f, SUN_GOLD, 22);
+        for (LivingEntity enemy : enemiesInCapsule(from, end, 1.35)) {
+            if (strike(enemy, magicPower() * (3.3f + solarLevel * 0.35f), npSource(), 1.65, true)) enemy.igniteForSeconds(4);
         }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 1.8f, npSource(), 0.7, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 100, 0));
-                }
-            }
-        }
+        solarLevel = 0;
+        sound(GWSounds.NP_RELEASE, 2.2f, 1.05f);
     }
 }

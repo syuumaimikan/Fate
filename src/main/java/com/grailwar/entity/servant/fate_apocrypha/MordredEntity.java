@@ -99,7 +99,7 @@ public class MordredEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Clarent Blood Arthur: The Radiant Sword of Rebellion. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 72).rooted().cinematic().clash(25, 40, 0xFFFF4054).onTick(this::npTick);
 
     public MordredEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -149,49 +149,37 @@ public class MordredEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.mordred", BLOOD_RED, DARK_RED, 110);
-            speak("grailwar.speech.mordred.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(15f).b(3).d(18).colors(BLOOD_RED, SILVER).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x308B0000).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.mordred", BLOOD_RED, SILVER, 70);
+            sound(GWSounds.NP_CHARGE, 1.8f, 0.75f);
         }
-        if (t == 22) speak("grailwar.speech.mordred.np2");
-        if (t == 25) {
-            sound(GWSounds.LASER, 2.5f, 0.9f);
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(BLOOD_RED, DARK_RED).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(25).b(1).color(BLOOD_RED).life(40).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.6f, 128, BLOOD_RED, 50);
-            Vfx.shake(level(), position(), 2.5f, 128, 50);
-            // Clarent Blood Arthur beam
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-                for (int i = 0; i < 35; i++) {
-                    Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 2.0));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(6)).a(0.3f).b(4).colors(BLOOD_RED, SILVER).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(70)), 3.5)) {
-                    if (strike(e, magicPower() * 5.0f, npSource(), 3.0, true)) {
-                        e.setDeltaMovement(e.getDeltaMovement().add(0, 1.8, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2));
-                    }
-                }
-            }
-            // Explosion at impact
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 3.0f, npSource(), 1.5, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 200, 1));
-                }
+        if (tick == 7 || tick == 13 || tick == 19) {
+            Vec3 blade = local(0.34, 2.1, 0.43);
+            for (int i = 0; i < 3; i++) {
+                Vec3 branch = dirLocal((i - 1) * 0.81, 0.45, 0.2).scale(2.2 + i * 0.25);
+                Vfx.of(VfxKind.LIGHTNING, blade).dir(branch).a(0.063f).b(0.55f)
+                        .colors(BLOOD_RED, 0xFFFFA3A1).life(8).variant(2).send(level());
             }
         }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 28)) {
-                if (strike(e, magicPower() * 1.8f, npSource(), 0.7, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
-                }
+        if (tick != 25) return;
+        Vec3 from = local(0.24, 1.38, 0.7), d = aimDir();
+        Vec3 end = from.add(d.scale(46));
+        Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(1.65f).b(8).c(4.7f)
+                .colors(0xFFD22635, 0xFFFFD0B9).life(20).send(level());
+        for (int i = 0; i < 5; i++) {
+            Vec3 root = from.add(d.scale(i * 7.5));
+            Vec3 branch = d.scale(15).add(dirLocal((i % 2 == 0 ? -1 : 1) * 0.75, 0.3, 0).scale(2.6));
+            Vfx.of(VfxKind.LIGHTNING, root).dir(branch).a(0.085f).b(1.6f)
+                    .colors(BLOOD_RED, SILVER).life(15).variant(2).send(level());
+        }
+        Vfx.of(VfxKind.RUPTURE, target == null ? from.add(d.scale(15)) : target.getBoundingBox().getCenter())
+                .dir(d).a(4.7f).b(6).colors(BLOOD_RED, 0xFFFD7B7C).life(24).send(level());
+        Vfx.shake(level(), from, 0.77f, 41, 14);
+        sound(GWSounds.NP_RELEASE, 2.35f, 0.78f);
+        for (LivingEntity enemy : enemiesInCapsule(from, end, 2.0)) {
+            if (strike(enemy, magicPower() * 4.5f, npSource(), 1.4, true)) {
+                enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1));
             }
         }
     }

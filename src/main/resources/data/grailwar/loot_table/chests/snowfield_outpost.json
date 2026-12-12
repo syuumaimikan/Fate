@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [{"type": "minecraft:item", "name": "grailwar:counterfeit_grail_shard"}]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "grailwar:catalyst_enkidu"},
+        {"type": "minecraft:item", "name": "grailwar:catalyst_gilgamesh"}
+      ]
+    },
+    {
+      "rolls": 2,
+      "entries": [
+        {"type": "minecraft:item", "name": "minecraft:paper"},
+        {"type": "minecraft:item", "name": "minecraft:compass"},
+        {"type": "minecraft:item", "name": "minecraft:bread"}
+      ]
+    }
+  ]
+}

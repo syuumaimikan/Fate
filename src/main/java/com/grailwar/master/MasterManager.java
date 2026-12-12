@@ -359,7 +359,7 @@ public final class MasterManager {
         Vfx.of(VfxKind.SHOCKWAVE, s.position().add(0, 0.2, 0)).a(4f).b(0).color(c).life(12).send(p.level());
         p.level().playSound(null, s.getX(), s.getY(), s.getZ(), GWSounds.MATERIALIZE.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1f, 1.3f);
         s.setTarget(null);
-        p.startRiding(s, true);
+        if (p.startRiding(s, true)) p.displayClientMessage(Component.translatable("grailwar.possess.footwork"), true);
     }
 
     public static void handleCommand(ServerPlayer p, int action, int targetId) {
@@ -389,7 +389,9 @@ public final class MasterManager {
                 s.npAimOverride = p.getEyePosition().add(p.getLookAngle().scale(28));
                 if (target != null) s.setTarget(target);
                 if (s.releaseNoblePhantasmNow(target)) {
-                    p.displayClientMessage(Component.translatable("grailwar.msg.np_order", s.servantType().npName()).withStyle(ChatFormatting.GOLD), true);
+                    Component name = s.servantType() == ServantType.ALICE_KUONJI && p.isShiftKeyDown()
+                            ? Component.translatable("grailwar.np.alice_kuonji.wandersnatch") : s.servantType().npName();
+                    p.displayClientMessage(Component.translatable("grailwar.msg.np_order", name).withStyle(ChatFormatting.GOLD), true);
                 }
             }
             case GWNetwork.ServantCommand.STANCE -> {
@@ -420,10 +422,20 @@ public final class MasterManager {
                     p.displayClientMessage(Component.translatable("grailwar.msg.not_materialized"), true);
                     return;
                 }
-                orderSkill(p, s, action - GWNetwork.ServantCommand.SKILL_1, target);
+                int slot = action - GWNetwork.ServantCommand.SKILL_1;
+                if (s.servantType() == ServantType.ALICE_KUONJI && p.isShiftKeyDown() && slot < 2) slot += 3;
+                orderSkill(p, s, slot, target);
             }
-            case GWNetwork.ServantCommand.BASIC -> {
-                if (s != null && p.getVehicle() == s) s.possessedAttack(target, target == null ? aimPoint(p) : null);
+            case GWNetwork.ServantCommand.BASIC, GWNetwork.ServantCommand.BASIC_ADVANCE,
+                 GWNetwork.ServantCommand.BASIC_LEFT, GWNetwork.ServantCommand.BASIC_RIGHT -> {
+                if (s == null || p.getVehicle() != s) return;
+                ServantEntity.Footwork footwork = switch (action) {
+                    case GWNetwork.ServantCommand.BASIC_ADVANCE -> ServantEntity.Footwork.ADVANCE;
+                    case GWNetwork.ServantCommand.BASIC_LEFT -> ServantEntity.Footwork.LEFT;
+                    case GWNetwork.ServantCommand.BASIC_RIGHT -> ServantEntity.Footwork.RIGHT;
+                    default -> ServantEntity.Footwork.STAND;
+                };
+                s.possessedAttack(target, target == null ? aimPoint(p) : null, footwork);
             }
             case GWNetwork.ServantCommand.DASH -> {
                 if (s != null && p.getVehicle() == s) s.possessedDash();
@@ -623,7 +635,7 @@ public final class MasterManager {
         if (e == null) return null;
         e.moveTo(x + 0.5, y, z + 0.5, p.getRandom().nextFloat() * 360, 0);
         e.finalizeSpawn(level, level.getCurrentDifficultyAt(e.blockPosition()), MobSpawnType.EVENT, null);
-        boolean fake = type.snowfield();
+        boolean fake = type.answersCounterfeitGrail();
         if (fake) e.setFalseServant(true);
         level.addFreshEntity(e);
         Vec3 pos = e.position();

@@ -94,40 +94,34 @@ public class MedeaEntity extends ServantEntity {
             com.grailwar.entity.misc.PhantomEntity dragon = com.grailwar.entity.misc.PhantomEntity.summon(this,
                     com.grailwar.entity.misc.PhantomEntity.KNIGHT, spawnPos, forward(), 2.0, 500, attackDamage() * 1.5f, DRAGON_GOLD);
             dragon.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.colchis_dragon"));
-            level().addFreshEntity(dragon);
             Vfx.of(VfxKind.PILLAR, spawnPos).a(2f).b(10).colors(DRAGON_GOLD, PURPLE).life(30).send(level());
             sound(GWSounds.ROAR, 2f, 0.8f);
         }
     });
 
-    /** Rule Breaker: The dagger that breaks all contracts and magecraft. */
-    private final ServantAction ruleBreaker = act("skill3", 22).rooted().cooldown(150).onTick((t, tg) -> {
-        if (t == 0) {
-            speak("grailwar.speech.medea.rule_breaker");
-            sound(GWSounds.NP_CHARGE, 1.8f, 0.8f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(8f).b(2).d(12).colors(RULE_BREAKER_RED, PURPLE).life(20).variant(Vfx.TEX_SUMMON).send(level());
+    private final ServantAction withdrawal = act("skill3", 22).rooted().freeFacing().cooldown(150).onTick((t, tg) -> {
+        if (t == 3) {
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(1.8f).b(3).d(4)
+                    .colors(PURPLE, VIOLET).life(16).variant(Vfx.TEX_RUNE).send(level());
         }
-        if (t == 11 && tg != null) {
-            sound(GWSounds.RUPTURE, 2f, 1.2f);
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-            for (int i = 0; i < 10; i++) {
-                Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 1.2));
-                Vfx.of(VfxKind.SLASH, p).dir(d).a(0.15f).b(2).colors(RULE_BREAKER_RED, PURPLE).life(8).send(level());
+        if (t == 11) {
+            Vec3 from = position();
+            Vec3 away = tg == null ? forward().scale(-1) : from.subtract(tg.position()).multiply(1, 0, 1).normalize();
+            for (int step = 5; step >= 1; step--) {
+                Vec3 p = from.add(away.scale(step));
+                if (!level().noCollision(this, getBoundingBox().move(p.subtract(from)))) continue;
+                if (level().noCollision(this, getBoundingBox().move(p.subtract(from).add(0, -0.15, 0)))) continue;
+                blinkTo(p);
+                Vfx.burst(level(), from.add(0, 1, 0), Vfx.P_RUNE, 16, 0.21f, 0.25f, PURPLE, 16);
+                Vfx.burst(level(), p.add(0, 1, 0), Vfx.P_RUNE, 16, 0.21f, 0.25f, VIOLET, 16);
+                sound(GWSounds.DEMATERIALIZE, 1.2f, 1.3f);
+                break;
             }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 1.5)) {
-                if (strike(e, magicPower() * 3.0f, magicSource(null), 1.5, true)) {
-                    // Breaks all buffs and contracts
-                    e.removeAllEffects();
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 3));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2));
-                }
-            }
-            Vfx.of(VfxKind.BURST, tg.position().add(0, tg.getBbHeight() * 0.5, 0)).a(0.3f).b(15).colors(RULE_BREAKER_RED, PURPLE).life(15).send(level());
         }
     });
 
-    /** Rule Breaker - Full Release: Betrays all concepts, breaks the world. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 55).rooted().cinematic()
+            .onTick(this::npTick).onEnd(() -> setFlag(F_REVEALED, false));
 
     public MedeaEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -158,7 +152,7 @@ public class MedeaEntity extends ServantEntity {
     protected ServantAction chooseAction(LivingEntity target, double dist) {
         if (dist < 18 && ready(divineWords) && random.nextInt(80) == 0) return divineWords;
         if (dragonSummoned < 2 && dist < 16 && ready(argonCoin) && random.nextInt(150) == 0) return argonCoin;
-        if (dist < 14 && ready(ruleBreaker) && random.nextInt(100) == 0) return ruleBreaker;
+        if (dist < 5 && ready(withdrawal) && random.nextInt(35) == 0) return withdrawal;
         if (dist <= 18 && cooldowns.getInt("ranged") <= 0) {
             comboTimer = 25;
             int c = combo++ % 3;
@@ -177,45 +171,41 @@ public class MedeaEntity extends ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.medea", RULE_BREAKER_RED, PURPLE, 110);
-            speak("grailwar.speech.medea.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(RULE_BREAKER_RED, PURPLE).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x303B2470).life(200).follow(this).send(level());
+    @Override
+    protected boolean npNeedsTarget() {
+        return true;
+    }
+
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            setFlag(F_REVEALED, true);
+            Vfx.npTitle(level(), position(), "grailwar.np.medea", PURPLE, RULE_BREAKER_RED, 54);
+            sound(GWSounds.CHIME_ECHO, 1.35f, 1.19f);
+            Vfx.flare(level(), local(0.39, 1.35, 0.45), 0.53f, RULE_BREAKER_RED, 13);
         }
-        if (t == 22) speak("grailwar.speech.medea.np2");
-        if (t == 25) {
-            sound(GWSounds.RUPTURE, 2.5f, 1f);
-            sound(GWSounds.HOLY_CHOIR, 2f, 1f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(RULE_BREAKER_RED, PURPLE).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(20).b(1).color(RULE_BREAKER_RED).life(35).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.5f, 128, RULE_BREAKER_RED, 50);
-            Vfx.shake(level(), position(), 2.2f, 128, 50);
-            // Rule Breaker - breaks everything
-            for (LivingEntity e : enemiesNear(position(), 20)) {
-                Vec3 d = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-                for (int i = 0; i < 12; i++) {
-                    Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 1.0));
-                    Vfx.of(VfxKind.SLASH, p).dir(d).a(0.15f).b(2).colors(RULE_BREAKER_RED, PURPLE).life(8).send(level());
-                }
-                if (strike(e, magicPower() * 4.0f, npSource(), 2.0, true)) {
-                    // Breaks ALL effects, contracts, invulnerability
-                    e.removeAllEffects();
-                    e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                    e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 3));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 3));
-                }
+        if (tick == 13 && target != null && target.isAlive() && hasLineOfSight(target)
+                && distanceToSqr(target) > 7 && distanceToSqr(target) < 18 * 18) {
+            Vec3 from = position();
+            Vec3 desired = target.position().subtract(forward().scale(1.8));
+            if (level().noCollision(this, getBoundingBox().move(desired.subtract(from)))) {
+                setPos(desired);
+                Vfx.burst(level(), from.add(0, 1, 0), Vfx.P_EMBER, 16, 0.29f, 0.21f, PURPLE, 16);
+                Vfx.burst(level(), desired.add(0, 1, 0), Vfx.P_EMBER, 16, 0.29f, 0.21f, PURPLE, 16);
             }
         }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.removeAllEffects();
-                }
-            }
+        if (tick != 24 || target == null || distanceToSqr(target) >= 3.3 * 3.3 || !hasLineOfSight(target)) return;
+        target.getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                .filter(effect -> effect.value().isBeneficial()).toList().forEach(target::removeEffect);
+        if (target instanceof ServantEntity spirit) {
+            spirit.setNp(Math.max(0, spirit.getNp() - 45));
+            if (spirit.isCinematic()) spirit.endAction();
         }
+        strike(target, magicPower() * 1.6f, npSource(), 0.19, true);
+        Vec3 at = target.getBoundingBox().getCenter();
+        for (int sign : new int[] {-1, 1}) {
+            Vfx.slash(level(), at, dirLocal(sign, 0.6, 0.6), 2.1f, 80, sign * 35, PURPLE, RULE_BREAKER_RED, 10);
+        }
+        Vfx.burst(level(), at, Vfx.P_SHARD, 29, 0.48f, 0.18f, RULE_BREAKER_RED, 18);
+        sound(GWSounds.SHATTER, 1.6f, 1.12f);
     }
 }

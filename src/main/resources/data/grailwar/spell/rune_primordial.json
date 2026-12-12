@@ -1,0 +1,18 @@
+{
+  "type": "grailwar:rune_primordial",
+  "name": "Primordial Rune",
+  "description": "The original runes from the Age of Gods. Conceptual effect that rewrites reality locally.",
+  "magecraft": "grailwar:rune_magecraft",
+  "cost": 100,
+  "cooldown": 600,
+  "element": "VOID",
+  "effects": [
+    "CONCEPTUAL_REWRITE",
+    "AGE_OF_GODS_AUTHORITY",
+    "MIRACLE",
+    "TRUE_MAGIC_FRAGMENT"
+  ],
+  "damage": 500,
+  "range": 30,
+  "reality_marble": "grailwar:primordial_rune"
+}

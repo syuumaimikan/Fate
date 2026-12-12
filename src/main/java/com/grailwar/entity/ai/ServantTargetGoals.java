@@ -1,6 +1,7 @@
 package com.grailwar.entity.ai;
 
 import com.grailwar.core.Stance;
+import com.grailwar.dialogue.RivalEncounters;
 import com.grailwar.entity.servant.ServantEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -136,6 +137,7 @@ public final class ServantTargetGoals {
     /** Rogue servants hunt players and contracted servants. */
     public static class RogueHunt extends Base {
         private final TargetingConditions cond = TargetingConditions.forCombat().range(32);
+        private long nextSearch;
 
         public RogueHunt(ServantEntity s) {
             super(s);
@@ -143,7 +145,14 @@ public final class ServantTargetGoals {
 
         @Override
         public boolean canUse() {
-            if (!servant.isRogue() || servant.getTarget() != null || servant.tickCount % 10 != 0) return false;
+            long time = servant.level().getGameTime();
+            if (!servant.isRogue() || servant.getTarget() != null || time < nextSearch) return false;
+            nextSearch = time + 10;
+            candidate = servant.level().getEntitiesOfClass(ServantEntity.class, servant.getBoundingBox().inflate(18),
+                            other -> other.isAlive() && other.isRogue() && servant.hasLineOfSight(other)
+                                    && RivalEncounters.duelAsRogues(servant.servantType(), other.servantType()))
+                    .stream().min(Comparator.comparingDouble(servant::distanceToSqr)).orElse(null);
+            if (candidate != null) return true;
             Player p = servant.level().getNearestPlayer(cond, servant);
             LivingEntity best = p;
             for (ServantEntity s : servant.level().getEntitiesOfClass(ServantEntity.class, servant.getBoundingBox().inflate(28), s -> s.isContracted() && s.isAlive())) {

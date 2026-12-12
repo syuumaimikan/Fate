@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:earth",
+  "name": "Earth",
+  "description": "The origin of 'Earth' - stability, endurance, and material strength.",
+  "rarity": "COMMON",
+  "element": "EARTH",
+  "effects": [
+    "EARTH_AFFINITY",
+    "DAMAGE_RESISTANCE",
+    "STABILITY",
+    "MATERIAL_SENSE"
+  ],
+  "unique_magecraft_chance": 0.2,
+  "unique_magecraft": "grailwar:earth_magecraft"
+}

@@ -1,0 +1,24 @@
+{
+  "type": "grailwar:kaleidoscope",
+  "name": "Kaleidoscope (Second Magic)",
+  "description": "Zelretch's Reality Marble - the operation of parallel worlds, allowing travel and interaction between dimensions.",
+  "owner": "zelretch",
+  "marble_type": "ANTI_WORLD",
+  "deployment_cost": 200,
+  "duration": 600,
+  "cooldown": 14400,
+  "radius": 100,
+  "color_primary": 0xFFFF00FF,
+  "color_secondary": 0xFF00FFFF,
+  "effects": [
+    "DIMENSIONAL_TRAVEL",
+    "PARALLEL_WORLD_ACCESS",
+    "TIMELINE_MANIPULATION",
+    "JEWEL_SWORD_PROJECTION",
+    "MULTIVERSE_SIGHT"
+  ],
+  "requirements": [
+    "ORIGIN_TIME",
+    "SECOND_MAGIC"
+  ]
+}

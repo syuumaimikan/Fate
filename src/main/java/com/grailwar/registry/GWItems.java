@@ -14,6 +14,16 @@ import java.util.Map;
 
 public final class GWItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(GrailWar.MODID);
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> SNOWFIELD_MARKER =
+            ITEMS.registerSimpleBlockItem(GWBlocks.SNOWFIELD_MARKER);
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> LEYLINE_ANCHOR =
+            ITEMS.registerSimpleBlockItem(GWBlocks.LEYLINE_ANCHOR);
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> PARK_MARKER =
+            ITEMS.registerSimpleBlockItem(GWBlocks.PARK_MARKER);
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WORKSHOP_MARKER =
+            ITEMS.registerSimpleBlockItem(GWBlocks.WORKSHOP_MARKER);
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> MIRROR_MARKER =
+            ITEMS.registerSimpleBlockItem(GWBlocks.MIRROR_MARKER);
 
     public static final DeferredItem<Item> MERCURY_CHALK = ITEMS.register("mercury_chalk",
             () -> new MercuryChalkItem(new Item.Properties().durability(8)));
@@ -84,6 +94,14 @@ public final class GWItems {
     public static final DeferredItem<Item> CATALYST_SHIKI_RYOUGI = catalyst("catalyst_shiki_ryougi", ServantTypeRef.SHIKI_RYOUGI);
     public static final DeferredItem<Item> CATALYST_AOKO = catalyst("catalyst_aoko", ServantTypeRef.AOKO);
     public static final DeferredItem<Item> CATALYST_CIEL = catalyst("catalyst_ciel", ServantTypeRef.CIEL);
+    // ---- Mahoyo / KnK (Additional) catalysts
+    public static final DeferredItem<Item> CATALYST_ALICE_KUONJI = catalyst("catalyst_alice_kuonji", ServantTypeRef.ALICE_KUONJI);
+    public static final DeferredItem<Item> CATALYST_TOUKO_AOZAKI = catalyst("catalyst_touko_aozaki", ServantTypeRef.TOUKO_AOZAKI);
+    public static final DeferredItem<Item> CATALYST_SOUJUUROU = catalyst("catalyst_soujuurou", ServantTypeRef.SOUJUUROU);
+    public static final DeferredItem<Item> CATALYST_ARAYA_SOUREN = catalyst("catalyst_araya_souren", ServantTypeRef.ARAYA_SOUREN);
+    // ---- Fate/strange Fake (Additional) catalysts
+    public static final DeferredItem<Item> CATALYST_TSUBAKI = catalyst("catalyst_tsubaki", ServantTypeRef.TSUBAKI);
+    public static final DeferredItem<Item> CATALYST_ZELRETCH = catalyst("catalyst_zelretch", ServantTypeRef.ZELRETCH);
 
     public static final DeferredItem<Item> SPIRIT_ORIGIN = ITEMS.register("spirit_origin",
             () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
@@ -105,6 +123,7 @@ public final class GWItems {
     public static final DeferredItem<Item> GATE_GREATSWORD = display("gate_greatsword");
     public static final DeferredItem<Item> GATE_DAGGER = display("gate_dagger");
     public static final DeferredItem<Item> CRIMSON_SPEAR = display("crimson_spear");
+    public static final DeferredItem<Item> CALADBOLG_II = display("caladbolg_ii");
 
     public static final Map<ServantType, DeferredItem<Item>> SPAWN_EGGS = new EnumMap<>(ServantType.class);
 
@@ -172,6 +191,14 @@ public final class GWItems {
         egg(ServantType.SHIKI_RYOUGI, 0xFFFFFF, 0x1A1A1A);
         egg(ServantType.AOKO, 0xFFD700, 0x0000FF);
         egg(ServantType.CIEL, 0xFFFFFF, 0x8B0000);
+        // Mahoyo / KnK (Additional)
+        egg(ServantType.ALICE_KUONJI, 0x8A2BE2, 0xFF69B4);
+        egg(ServantType.TOUKO_AOZAKI, 0xFFD700, 0x8B0000);
+        egg(ServantType.SOUJUUROU, 0x808080, 0x4169E1);
+        egg(ServantType.ARAYA_SOUREN, 0xFFFFFF, 0x1A1A1A);
+        // Fate/strange Fake (Additional)
+        egg(ServantType.TSUBAKI, 0x9370DB, 0xFFB6C1);
+        egg(ServantType.ZELRETCH, 0x00BFFF, 0xFF00FF);
     }
 
     private static void egg(ServantType type, int bg, int fg) {
@@ -204,7 +231,11 @@ public final class GWItems {
         FRAN("fran"), SEMIRAMIS("semiramis"),
         MASH("mash"), ORION("orion"),
         ARCUEID("arcueid"), SHIKI_TOHNO("shiki_tohno"), SHIKI_RYOUGI("shiki_ryougi"),
-        AOKO("aoko"), CIEL("ciel");
+        AOKO("aoko"), CIEL("ciel"),
+        // Mahoyo / KnK (Additional)
+        ALICE_KUONJI("alice_kuonji"), TOUKO_AOZAKI("touko_aozaki"), SOUJUUROU("soujuurou"), ARAYA_SOUREN("araya_souren"),
+        // Fate/strange Fake (Additional)
+        TSUBAKI("tsubaki"), ZELRETCH("zelretch");
         final String id;
 
         ServantTypeRef(String id) {

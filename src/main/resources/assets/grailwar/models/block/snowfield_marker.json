@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "grailwar:block/snowfield_marker_side",
+    "side": "grailwar:block/snowfield_marker_side",
+    "top": "grailwar:block/snowfield_marker_top"
+  },
+  "elements": [
+    {
+      "from": [2, 0, 2], "to": [14, 3, 14],
+      "faces": {
+        "down": {"texture": "#side", "cullface": "down"}, "up": {"texture": "#side"},
+        "north": {"texture": "#side"}, "south": {"texture": "#side"},
+        "east": {"texture": "#side"}, "west": {"texture": "#side"}
+      }
+    },
+    {
+      "from": [4, 3, 4], "to": [12, 11, 12],
+      "faces": {
+        "north": {"texture": "#side"}, "south": {"texture": "#side"},
+        "east": {"texture": "#side"}, "west": {"texture": "#side"}
+      }
+    },
+    {
+      "from": [2, 11, 2], "to": [14, 14, 14],
+      "faces": {
+        "down": {"texture": "#side"}, "up": {"texture": "#top", "uv": [0, 0, 16, 16]},
+        "north": {"texture": "#side"}, "south": {"texture": "#side"},
+        "east": {"texture": "#side"}, "west": {"texture": "#side"}
+      }
+    }
+  ]
+}

@@ -1,0 +1,335 @@
+package com.grailwar.client.vfx;
+
+import com.grailwar.client.render.GWRenderTypes;
+import com.grailwar.net.VfxPayload;
+import com.grailwar.vfx.VfxMath;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+
+import static com.grailwar.client.render.Draw.*;
+
+final class NoblePhantasms {
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+
+    private NoblePhantasms() {}
+
+    static final class EnkiduGarden extends Effects.Effect {
+        private static final int[] LEAVES = {0xFF548B3A, 0xFF7CAF4E, 0xFFA6CB61};
+        private static final int[] BLOOMS = {0xFFF4E9BA, 0xFFEAC36A, 0xFFDED0F2};
+
+        EnkiduGarden(VfxPayload payload, ClientLevel level) {
+            super(payload, level);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            VertexConsumer shoots = ctx.solid(GWRenderTypes.GLOW);
+            float time = time(pt);
+            for (int i = 0; i < 23; i++) {
+                double a = i * 2.39996;
+                float grow = easeOut((time - i * 0.44f) / 17) * Math.min(1, (life - time) / 8);
+                if (grow <= 0.025f) continue;
+                Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+                Vec3 side = UP.cross(out);
+                Vec3 base = pos.add(out.scale((0.20 + Math.sqrt(i / 23.0) * 0.78) * p.a())).add(0, -0.08, 0);
+                Vec3 bend = out.scale(0.61 * grow).add(0, (0.9 + (i % 5) * 0.27) * grow, 0);
+                Vec3 mid = base.add(bend.scale(0.48)).subtract(out.scale(0.29 * grow));
+                Vec3 tip = base.add(bend);
+                prism(shoots, ctx.m(), base, mid, 0.058, 0.046, 4, 0xFF3B512D, 0);
+                prism(shoots, ctx.m(), mid, tip, 0.046, 0.027, 4, 0xFF6D9144, 0);
+                for (int j = 0; j < 3; j++) {
+                    Vec3 joint = mid.lerp(tip, j * 0.31);
+                    Vec3 leaf = out.scale((j % 2 == 0 ? 0.45 : -0.45) * grow).add(0, 0.25 * grow, 0);
+                    Vec3 body = joint.add(leaf.scale(0.54));
+                    face(shoots, ctx.m(), joint, body.add(side.scale(0.15 * grow)), joint.add(leaf),
+                            body.subtract(side.scale(0.15 * grow)), LEAVES[(i + j) % LEAVES.length]);
+                }
+                if (i % 3 == 0 && grow > 0.58f) {
+                    for (int petal = 0; petal < 5; petal++) {
+                        double b = petal * Math.PI * 2 / 5;
+                        Vec3 ray = new Vec3(Math.cos(b), 0, Math.sin(b));
+                        Vec3 cross = UP.cross(ray).scale(0.095 * grow);
+                        Vec3 center = tip.add(ray.scale(0.16 * grow)).add(0, 0.055, 0);
+                        quad(shoots, ctx.m(), center, ray.scale(0.115 * grow).add(0, 0.035, 0), cross,
+                                BLOOMS[i % BLOOMS.length], 0.5f, 0.5f, 0.5f, 0.5f);
+                    }
+                }
+            }
+        }
+    }
+
+    static final class EaDraw extends Effects.Effect {
+        EaDraw(VfxPayload payload, ClientLevel level) {
+            super(payload, level);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float out = easeOut(time / 11);
+            float fade = Math.min(1, (life - time) / 5);
+            Vec3 axis = normal();
+            Vec3 base = pos.subtract(axis.scale(1.55 * (1 - out)));
+            VertexConsumer metal = ctx.solid(GWRenderTypes.GLOW);
+            prism(metal, ctx.m(), base.subtract(axis.scale(0.39)), base, 0.12, 0.12, 6, 0xFFAD762A, 0.25);
+            prism(metal, ctx.m(), base, base.add(axis.scale(0.14)), 0.35, 0.32, 8, 0xFFC9943B, 0.25);
+            Vec3 start = base.add(axis.scale(0.14));
+            for (int section = 0; section < 3; section++) {
+                Vec3 a = start.add(axis.scale(0.55 * section));
+                Vec3 b = a.add(axis.scale(0.51));
+                double phase = time * (section % 2 == 0 ? 0.23 : -0.18);
+                prism(metal, ctx.m(), a, b, 0.255 - 0.023 * section, 0.25 - 0.023 * section, 8, 0xFF2C1823, phase);
+                prism(metal, ctx.m(), b, b.add(axis.scale(0.05)), 0.253 - 0.023 * section,
+                        0.253 - 0.023 * section, 8, 0xFFB82737, phase);
+            }
+            prism(metal, ctx.m(), start.add(axis.scale(1.65)), start.add(axis.scale(1.96)), 0.207, 0.015, 8,
+                    0xFF38212B, 0);
+            VertexConsumer ember = ctx.add(GWRenderTypes.BEAM);
+            Vec3[] basis = VfxMath.basis(axis);
+            Vec3 last = start;
+            for (int i = 0; i <= 36; i++) {
+                double a = time * 0.28 + i * 0.48;
+                Vec3 next = start.add(axis.scale(i * 0.047)).add(basis[0].scale(Math.cos(a) * 0.27))
+                        .add(basis[1].scale(Math.sin(a) * 0.27));
+                if (i > 0) ribbon(ember, ctx.m(), last, next, 0.035f, 0.037f, 0, 1,
+                        argb(p.color(), fade), argb(0xFFFF6260, fade));
+                last = next;
+            }
+        }
+    }
+
+    static final class EnkiduLance extends Effects.Effect {
+        EnkiduLance(VfxPayload payload, ClientLevel level) {
+            super(payload, level);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float fly = Mth.clamp(time / Math.max(1f, life - 5), 0, 1);
+            float alpha = Mth.clamp((life - time) / 5, 0, 1);
+            Vec3 tip = point(fly);
+            Vec3 axis = tip.subtract(point(Math.max(0, fly - 0.047f))).normalize();
+            if (axis.lengthSqr() < 1e-5) return;
+            VertexConsumer gold = ctx.add(GWRenderTypes.BEAM);
+            Vec3 tail = tip.subtract(axis.scale(2.8));
+            ribbon(gold, ctx.m(), tail, tip, 0.52f, 0.045f, 0, 1, argb(p.color(), alpha), argb(p.color2(), alpha));
+            Vec3[] basis = VfxMath.basis(axis);
+            for (int s = 0; s < 4; s++) {
+                Vec3 previous = tip;
+                for (int i = 1; i <= 15; i++) {
+                    float step = i / 15f;
+                    float along = Math.max(0, fly - step * 0.59f);
+                    double angle = s * Math.PI / 2 + i * 0.55 - time * 0.19;
+                    Vec3 next = point(along).add(basis[0].scale(Math.cos(angle) * (0.15 + step * 0.72)))
+                            .add(basis[1].scale(Math.sin(angle) * (0.15 + step * 0.72)));
+                    int glow = argb(p.color(), alpha * (1 - step * 0.75f));
+                    ribbon(gold, ctx.m(), previous, next, 0.105f, 0.06f, 0, 1, glow, glow);
+                    if (i % 2 == 0) ring(gold, ctx.m(), next, basis[i % 4 == 0 ? 0 : 1], axis,
+                            0.095f, 0.16f, 8, glow, argb(p.color2(), alpha * 0.8f));
+                    previous = next;
+                }
+            }
+        }
+
+        private Vec3 point(float t) {
+            return pos.add(dir.scale(t)).add(0, Math.sin(Math.PI * t) * p.a(), 0);
+        }
+    }
+
+    static final class Zabaniya extends Effects.Effect {
+        Zabaniya(VfxPayload payload, ClientLevel level) {
+            super(payload, level);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float extend = easeOut(time / 12);
+            float retract = easeOut((time - 15) / 12);
+            float crush = easeInOut((time - 28) / 3);
+            Vec3 axis = normal();
+            Vec3 side = axis.cross(UP).normalize();
+            if (side.lengthSqr() < 1e-5) side = new Vec3(1, 0, 0);
+            Vec3 palm = pos.add(dir.scale(extend * (1 - 0.85f * retract))).add(0, retract * 0.42, 0);
+            Vec3 elbow = pos.lerp(palm, 0.51).add(side.scale(0.26 * extend)).add(0, 0.25 * extend, 0);
+            VertexConsumer arm = ctx.solid(GWRenderTypes.GLOW);
+            prism(arm, ctx.m(), pos, elbow, 0.15, 0.125, 6, 0xFF4A2029, 0);
+            prism(arm, ctx.m(), elbow, palm, 0.13, 0.10, 6, 0xFF683038, 0);
+            prism(arm, ctx.m(), palm.subtract(axis.scale(0.10)), palm.add(axis.scale(0.16)), 0.15, 0.17, 6, 0xFF71363D, 0);
+            float grip = Math.max(0.6f * retract, crush);
+            for (int finger = -2; finger <= 2; finger++) {
+                Vec3 base = palm.add(side.scale(finger * 0.075)).add(axis.scale(0.12));
+                Vec3 joint = base.add(axis.scale(0.16 + Math.abs(finger) * 0.022)).add(0, 0.14 * grip, 0);
+                Vec3 tip = joint.add(axis.scale(0.18 - 0.20 * grip)).add(0, -0.14 * grip, 0);
+                prism(arm, ctx.m(), base, joint, 0.047, 0.038, 4, 0xFF823D45, 0);
+                prism(arm, ctx.m(), joint, tip, 0.038, 0.013, 4, 0xFFB6756D, 0);
+            }
+            if (time >= 12 && crush < 0.98f) {
+                double pulse = (0.29 + 0.025 * Math.sin(time * 1.7)) * (1 - crush);
+                Vec3 heart = palm.add(axis.scale(0.34)).add(0, 0.15, 0);
+                Vec3 normal = camRight.scale(pulse);
+                face(arm, ctx.m(), heart.subtract(UP.scale(pulse)), heart.add(normal.scale(1.05)),
+                        heart.add(normal.scale(0.72)).add(0, pulse * 0.66, 0), heart.add(0, pulse * 0.27, 0), 0xFFFF3E53);
+                face(arm, ctx.m(), heart.subtract(UP.scale(pulse)), heart.add(0, pulse * 0.27, 0),
+                        heart.subtract(normal.scale(0.72)).add(0, pulse * 0.66, 0), heart.subtract(normal.scale(1.05)), 0xFFE42142);
+                billboard(ctx.add(GWRenderTypes.GLOW), ctx.m(), heart, (float) (pulse * 3.9), 0, 0x93F42648);
+            }
+        }
+    }
+
+    static final class CaladbolgDraw extends Effects.Effect {
+        CaladbolgDraw(VfxPayload payload, ClientLevel level) {
+            super(payload, level);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float draw = easeOut(time / 9) * (1 - easeOut((time - 12) / 2));
+            Vec3 axis = normal();
+            Vec3 bent = UP.subtract(axis.scale(UP.dot(axis))).normalize();
+            if (bent.lengthSqr() < 1e-6) bent = new Vec3(1, 0, 0);
+            VertexConsumer bow = ctx.solid(GWRenderTypes.GLOW);
+            Vec3 midpoint = pos.subtract(axis.scale(0.27 + draw * 0.61));
+            for (int sign : new int[] {-1, 1}) {
+                Vec3 elbow = pos.add(bent.scale(sign * 0.50)).subtract(axis.scale(0.12));
+                Vec3 outer = pos.add(bent.scale(sign * 0.91)).subtract(axis.scale(0.29 + 0.08 * draw));
+                Vec3 tip = outer.add(bent.scale(sign * 0.17)).add(axis.scale(0.14));
+                prism(bow, ctx.m(), pos, elbow, 0.068, 0.057, 4, 0xFF303040, 0.24);
+                prism(bow, ctx.m(), elbow, outer, 0.057, 0.039, 4, 0xFF201B29, 0.24);
+                prism(bow, ctx.m(), outer, tip, 0.039, 0.018, 4, 0xFF483044, 0.24);
+                prism(bow, ctx.m(), tip, midpoint, 0.011, 0.011, 4, 0xFFCAD3CF, 0);
+            }
+            if (time < 13) {
+                Vec3 spearhead = midpoint.add(axis.scale(1.49));
+                prism(bow, ctx.m(), midpoint, spearhead, 0.053, 0.018, 6, 0xFFC0B6B8, 0.25);
+                VertexConsumer edge = ctx.add(GWRenderTypes.BEAM);
+                ribbon(edge, ctx.m(), midpoint, spearhead, 0.14f, 0.021f, 0, 1, 0xB7DE453A, 0xFFFAAE94);
+            }
+        }
+    }
+
+    static final class PhotonRay extends Effects.Effect {
+        private static final int[] SPECTRUM = {0xFFFF5A69, 0xFFFFB448, 0xFFFAEF76, 0xFF80FFB5, 0xFF60DFFF, 0xFFBA9CFF};
+
+        PhotonRay(VfxPayload payload, ClientLevel level) {
+            super(payload, level);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt), alpha = envelope(t(pt), 0.07f, 0.6f);
+            if (alpha < 0.02f) return;
+            boolean dash = p.variant() == 1;
+            Vec3 axis = normal(), start = origin(pt);
+            Vec3[] plane = VfxMath.basis(axis);
+            float length = p.b() * easeOut(time / (dash ? 16 : 9));
+            float width = p.a();
+            VertexConsumer trail = ctx.add(GWRenderTypes.BEAM);
+            Matrix4f m = ctx.m();
+            if (!dash) {
+                Vec3 crossing = start.add(axis.scale(length * 0.54));
+                for (int i = 0; i < 3; i++) {
+                    double phase = 0.45 + i * Math.PI / 3 + time * 0.017;
+                    Vec3 streak = plane[0].scale(Math.cos(phase)).add(plane[1].scale(Math.sin(phase)))
+                            .add(axis.scale((i - 1) * 0.31)).normalize().scale(1.65 * width * easeOut(time / 8));
+                    int[] colors = {0xFFF96482, 0xFFFFE16C, 0xFF76ECFF};
+                    int dim = argb(colors[i], alpha * 0.17f);
+                    int bright = argb(colors[i], alpha * 0.92f);
+                    ribbon(trail, m, crossing.subtract(streak), crossing, 0.012f, 0.053f, 0, 1, dim, bright);
+                    ribbon(trail, m, crossing, crossing.add(streak), 0.053f, 0.012f, 0, 1, bright, dim);
+                }
+            }
+            for (int band = 0; band < SPECTRUM.length; band++) {
+                int bright = argb(SPECTRUM[band], alpha * 0.82f);
+                Vec3 previous = start;
+                for (int node = 1; node <= 22; node++) {
+                    float u = node / 22f;
+                    double phase = u * (dash ? 5.4 : 2.38) + band * Math.PI / 3 - time * 0.29;
+                    float r = width * (dash ? (0.2f + Mth.sin(u * Mth.PI) * 0.75f) : (0.58f - u * 0.46f));
+                    Vec3 at = start.add(axis.scale(length * u)).add(plane[0].scale(Math.cos(phase) * r))
+                            .add(plane[1].scale(Math.sin(phase) * r));
+                    ribbon(trail, m, previous, at, width * 0.12f, width * 0.09f, 0, 1, bright, bright);
+                    previous = at;
+                }
+            }
+            ribbon(trail, m, start, start.add(axis.scale(length)), width * 0.22f, width * 0.05f,
+                    0, 1, argb(0xFF89E9FF, alpha * 0.67f), argb(0xFFE5FAFF, alpha * 0.94f));
+            VertexConsumer glare = ctx.add(GWRenderTypes.FLARE);
+            billboard(glare, m, start.add(axis.scale(length)), width * (dash ? 1.85f : 1.13f), time * 0.24f,
+                    argb(0xFFFFF1E0, alpha * 0.64f));
+        }
+    }
+
+    static final class SolarSpear extends Effects.Effect {
+        SolarSpear(VfxPayload payload, ClientLevel level) {
+            super(payload, level);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            boolean flight = p.variant() == 1;
+            float deploy = flight ? 1 : easeOut((time - 6) / 20);
+            float width = p.a();
+            Vec3 axis = normal();
+            Vec3 from = origin(pt);
+            Vec3 tip = flight ? from.add(axis.scale(Math.min(dir.length(), time * 4))) : from.add(axis.scale(p.b() * deploy));
+            Vec3 neck = tip.subtract(axis.scale(p.b() * 0.31));
+            Vec3 back = tip.subtract(axis.scale(p.b()));
+            Vec3[] circle = VfxMath.basis(axis);
+            VertexConsumer facets = ctx.solid(GWRenderTypes.GLOW);
+            Matrix4f m = ctx.m();
+            if (!flight && time < 21) {
+                for (int i = 0; i < 12; i++) {
+                    double heading = i * Math.PI / 6 + time * 0.16;
+                    Vec3 off = circle[0].scale(Math.cos(heading)).add(circle[1].scale(Math.sin(heading)));
+                    Vec3 shard = from.add(off.scale(width * (1.22 - deploy))).add(axis.scale(i % 4 * 0.37));
+                    prism(facets, m, shard, shard.add(axis.scale(0.42)), 0.16, 0.024, 4, i % 2 == 0 ? p.color() : 0xFFFF9760, heading);
+                }
+            }
+            if (deploy < 0.025f) return;
+            prism(facets, m, back, neck, 0.09 * width, 0.15 * width, 4, 0xFFB54629, time * 0.15);
+            prism(facets, m, neck.subtract(axis.scale(0.46)), neck, 0.11 * width, 0.54 * width, 4, p.color(), 0.6);
+            prism(facets, m, neck, tip, 0.54 * width, 0.01, 4, 0xFFFFF1B1, 0.6);
+            for (int i = 0; i < 4; i++) {
+                double angle = i * Math.PI / 2 + 0.59;
+                Vec3 side = circle[0].scale(Math.cos(angle)).add(circle[1].scale(Math.sin(angle)));
+                Vec3 barb = neck.add(side.scale(width * 0.71)).subtract(axis.scale(0.6));
+                prism(facets, m, neck, barb, 0.15 * width, 0.01, 3, p.color2(), angle);
+            }
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            if (flight) {
+                ribbon(light, m, tip.subtract(axis.scale(p.b() * 2.35)), tip,
+                        width * 0.26f, width * 0.71f, 0, 1, 0x10FE5D35, 0xF8FFECA5);
+            }
+            ring(light, m, neck, circle[0], circle[1], width * 0.59f, width * 1.18f, 36,
+                    0x00FFE986, argb(p.color(), 0.72f));
+        }
+    }
+
+    private static void prism(VertexConsumer out, Matrix4f m, Vec3 a, Vec3 b,
+                              double startRadius, double endRadius, int sides, int color, double rotation) {
+        Vec3 axis = b.subtract(a);
+        if (axis.lengthSqr() < 1e-7) return;
+        Vec3[] plane = VfxMath.basis(axis);
+        for (int i = 0; i < sides; i++) {
+            double t0 = rotation + i * Math.PI * 2 / sides, t1 = t0 + Math.PI * 2 / sides;
+            Vec3 r0 = plane[0].scale(Math.cos(t0)).add(plane[1].scale(Math.sin(t0)));
+            Vec3 r1 = plane[0].scale(Math.cos(t1)).add(plane[1].scale(Math.sin(t1)));
+            face(out, m, a.add(r0.scale(startRadius)), a.add(r1.scale(startRadius)), b.add(r1.scale(endRadius)),
+                    b.add(r0.scale(endRadius)), color);
+        }
+    }
+
+    private static void face(VertexConsumer out, Matrix4f m, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color) {
+        v(out, m, a, 0.5f, 0.5f, color);
+        v(out, m, b, 0.5f, 0.5f, color);
+        v(out, m, c, 0.5f, 0.5f, color);
+        v(out, m, d, 0.5f, 0.5f, color);
+    }
+}

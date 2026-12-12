@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "grailwar:misaki_amusement_park",
+      "weight": 1
+    },
+    {
+      "structure": "grailwar:misaki_puppet_workshop",
+      "weight": 1
+    },
+    {
+      "structure": "grailwar:fuyuki_observatory",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 80369829,
+    "spacing": 45,
+    "separation": 16
+  }
+}

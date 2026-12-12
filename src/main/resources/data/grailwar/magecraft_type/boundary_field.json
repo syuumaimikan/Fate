@@ -1,0 +1,19 @@
+{
+  "type": "grailwar:boundary_field",
+  "name": "Boundary Field",
+  "description": "Magecraft that creates bounded fields to separate space, used by the Aozaki family and others.",
+  "family": "aozaki",
+  "tier": "EX",
+  "elements": ["WIND", "VOID"],
+  "base_cost": 20,
+  "spells": [
+    "grailwar:boundary_create",
+    "grailwar:boundary_repair",
+    "grailwar:boundary_sever",
+    "grailwar:space_lock"
+  ],
+  "passive_effects": [
+    "SPACE_AWARENESS",
+    "TELEPORT_RESIST"
+  ]
+}

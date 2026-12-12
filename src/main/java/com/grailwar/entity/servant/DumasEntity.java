@@ -2,7 +2,6 @@ package com.grailwar.entity.servant;
 
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.core.ServantType;
-import com.grailwar.entity.misc.PhantomEntity;
 import com.grailwar.registry.GWParticles;
 import com.grailwar.registry.GWSounds;
 import com.grailwar.util.FxUtil;
@@ -20,17 +19,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Caster — Alexandre Dumas. He fights the way he wrote: in lines of light from a great quill, with prisons and masks
  * lifted from his own pages, and when it matters most he writes his four friends into the world beside him.
  */
 public class DumasEntity extends ServantEntity {
-    public static final int INK = 0xFF3A6AFF, GILT = 0xFFE0B048, CLARET = 0xFF9A2A3A, MUSKETEER = 0xFF7AA8FF, NIGHT = 0xFF0A1030;
+    public static final int INK = 0xFF3A6AFF, GILT = 0xFFE0B048, CLARET = 0xFF9A2A3A, NIGHT = 0xFF0A1030;
 
-    private final List<PhantomEntity> friends = new ArrayList<>();
 
     private final ServantAction inkLash = act("attack1", 14).rooted().cooldown(8).cooldownKey("cast").onTick((t, tg) -> {
         if (tg != null) faceToward(tg.position());
@@ -126,8 +122,7 @@ public class DumasEntity extends ServantEntity {
             tg.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
         }
     });
-    /** All for One: four phantom swordsmen written onto the field, and at the end, one blow from all of them. */
-    private final ServantAction allForOne = act("np", 120).rooted().cinematic().onTick(this::allForOne);
+    private final ServantAction musketeers = act("np", 64).rooted().cinematic().onTick(this::writeHero);
 
     public DumasEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -171,63 +166,37 @@ public class DumasEntity extends ServantEntity {
         }
     }
 
-    private void allForOne(int t, @Nullable LivingEntity tg) {
-        if (tg != null && t < 110) faceToward(tg.position());
-        Vec3 page = local(0, 2.0, 1.3);
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.dumas", GILT, INK, 110);
-            speak("grailwar.speech.dumas.np1");
-            sound(GWSounds.NP_CHARGE, 1.6f, 1.2f);
-            friends.clear();
+    @Nullable
+    private ServerPlayer patron() {
+        ServerPlayer owner = getOwnerPlayer();
+        return owner != null && owner.isAlive() && owner.distanceToSqr(this) <= 14 * 14 ? owner : null;
+    }
+
+    private void writeHero(int tick, @Nullable LivingEntity ignored) {
+        ServerPlayer recipient = patron();
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.dumas", GILT, INK, 61);
+            sound(GWSounds.LUTE, 1.6f, 1.05f);
         }
-        if (t == 4) {
-            Vfx.of(VfxKind.CIRCLE, page).dir(forward()).a(1.6f).b(4).d(5).colors(GILT, INK).life(110).variant(Vfx.TEX_RUNE).send(level());
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(3.5f).b(3).d(6).colors(GILT, INK).life(110).variant(Vfx.TEX_RUNE).send(level());
-            sound(GWSounds.RUNE, 1.4f, 1.1f);
+        if (tick == 4) {
+            Vfx.of(VfxKind.CIRCLE, quill()).dir(forward()).a(0.9f).b(4).d(5)
+                    .colors(GILT, INK).life(36).variant(Vfx.TEX_RUNE).send(level());
         }
-        if (t >= 6 && t < 24 && t % 2 == 0) {
-            FxUtil.particle(level(), GWParticles.RUNE.get().opt(t % 4 == 0 ? GILT : INK, 0.32f, 18), page.x, page.y, page.z, 3, 0.7, 0.5, 0.7, 0.02);
-            if (t % 6 == 0) sound(GWSounds.SWING, 0.5f, 1.8f);
+        if (recipient == null) return;
+        faceToward(recipient.position());
+        Vec3 mark = recipient.position().add(0, 0.1, 0);
+        if (tick == 12) {
+            Vfx.of(VfxKind.CIRCLE, mark).a(1.8f).b(3).d(5).colors(GILT, INK)
+                    .life(42).variant(Vfx.TEX_RUNE).follow(recipient).send(level());
         }
-        if (t == 26) {
-            sound(GWSounds.SUMMON_BURST, 1.4f, 1.2f);
-            sound(GWSounds.SHING, 1.2f, 1f);
-            Vec3 c = tg != null ? tg.position() : position().add(forward().scale(5));
-            for (int i = 0; i < 4; i++) {
-                double a = i * Math.PI / 2 + Math.PI / 4;
-                Vec3 p = c.add(Math.cos(a) * 2.6, 0, Math.sin(a) * 2.6);
-                Vfx.of(VfxKind.PILLAR, groundAt(p.x, p.z, c.y)).a(0.5f).b(5).colors(MUSKETEER, 0xFFFFFFFF).life(14).send(level());
-                friends.add(PhantomEntity.summon(this, PhantomEntity.SWORDSMAN, p, c.subtract(p), 0.32, 72, attackDamage() * 0.8f, MUSKETEER).knock(0.5));
-            }
-        }
-        if (t > 26 && t < 92 && t % 8 == 0) {
-            Vfx.flare(level(), quill(), 1.0f, GILT, 6);
-            FxUtil.particle(level(), GWParticles.RUNE.get().opt(GILT, 0.28f, 16), page.x, page.y, page.z, 2, 0.6, 0.4, 0.6, 0.02);
-        }
-        if (t == 90) speak("grailwar.speech.dumas.np2");
-        if (t == 96) {
-            Vec3 c = (tg != null && tg.isAlive() ? tg.position() : position().add(forward().scale(5))).add(0, 1.0, 0);
-            sound(GWSounds.NP_RELEASE, 2f, 1.3f);
-            sound(GWSounds.SWING_HEAVY, 1.6f, 1.1f);
-            sound(GWSounds.SHING, 1.6f, 0.8f);
-            // one blow from all four: four blades crossing in the same instant
-            for (int i = 0; i < 4; i++) {
-                Vec3 axis = new Vec3(Math.cos(i * Math.PI / 4), 0, Math.sin(i * Math.PI / 4));
-                Vfx.slash(level(), c, axis, 2.6f, 200, i * 45f, i % 2 == 0 ? MUSKETEER : GILT, 0xFFFFFFFF, 12);
-            }
-            Vfx.of(VfxKind.FLARE, c).a(4.5f).color(MUSKETEER).life(14).send(level());
-            Vfx.of(VfxKind.FLARE, c).a(2.4f).color(0xFFFFFFFF).life(8).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, c.subtract(0, 0.8, 0)).a(6).b(1).color(GILT).life(14).send(level());
-            Vfx.burst(level(), c, Vfx.P_RUNE, 30, 0.6f, 0.2f, GILT, 20);
-            Vfx.flash(level(), c, 0.35f, 40, 0xFFE0E8FF, 10);
-            Vfx.shake(level(), c, 0.7f, 40, 12);
-            for (PhantomEntity p : friends) {
-                if (p.isAlive()) Vfx.of(VfxKind.BEAM, p.position().add(0, 1.2, 0)).dir(c.subtract(p.position().add(0, 1.2, 0))).a(0.25f).b(3).colors(MUSKETEER, 0xFFFFFFFF).life(8).variant(0).send(level());
-            }
-            for (LivingEntity e : enemiesNear(c, 3.4)) {
-                e.invulnerableTime = 0;
-                if (strike(e, attackDamage() * 3.2f, npSource(), 1.4, true)) hitSpark(e, MUSKETEER);
-            }
+        if (tick == 26) {
+            recipient.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 1));
+            recipient.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 0));
+            recipient.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 0));
+            Vfx.of(VfxKind.SPIRAL, mark).dir(new Vec3(0, 3.4, 0)).a(1.1f).b(3)
+                    .colors(GILT, INK).life(21).variant(Vfx.P_RUNE).send(level());
+            Vfx.burst(level(), mark.add(0, 1.5, 0), Vfx.P_RUNE, 30, 0.38f, 0.21f, GILT, 26);
+            sound(GWSounds.NP_RELEASE, 1.6f, 1.4f);
         }
     }
 
@@ -249,7 +218,7 @@ public class DumasEntity extends ServantEntity {
 
     @Override
     protected ServantAction noblePhantasm(@Nullable LivingEntity target) {
-        return allForOne;
+        return patron() != null ? musketeers : null;
     }
 
     @Override

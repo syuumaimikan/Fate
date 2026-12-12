@@ -125,7 +125,7 @@ public class ShikiTohnoEntity extends com.grailwar.entity.servant.ServantEntity 
     });
 
     /** Satsujinki: The killer who sees death, ultimate assassination. */
-    private final ServantAction np = act("np", 90).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 54).rooted().cinematic().onTick(this::npTick);
 
     public ShikiTohnoEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -176,43 +176,28 @@ public class ShikiTohnoEntity extends com.grailwar.entity.servant.ServantEntity 
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.shiki_tohno", DEATH_BLUE, LINE_RED, 90);
-            speak("grailwar.speech.shiki_tohno.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(12f).b(3).d(15).colors(DEATH_BLUE, NANAYA_BLACK).life(80).variant(Vfx.TEX_SUMMON).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.shiki_tohno", DEATH_BLUE, LINE_RED, 53);
+            Vfx.flare(level(), local(0.02, 1.65, 0.3), 0.42f, DEATH_BLUE, 14);
+            sound(GWSounds.HEARTBEAT, 1.35f, 0.72f);
         }
-        if (t == 18) speak("grailwar.speech.shiki_tohno.np2");
-        if (t == 20) {
-            mysticEyesActive = 400;
-            sound(GWSounds.RUPTURE, 3f, 0.8f);
-            sound(GWSounds.SWING_HEAVY, 2f, 1.5f);
-            Vfx.of(VfxKind.PILLAR, position()).a(2f).b(40).colors(DEATH_BLUE, LINE_RED).life(50).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(18).b(1).color(DEATH_BLUE).life(30).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.2, 0), 1.3f, 128, DEATH_BLUE, 40);
-            Vfx.shake(level(), position(), 2.0f, 128, 40);
-            // Satsujinki - cut all death lines in massive range
-            for (LivingEntity e : enemiesNear(position(), 18)) {
-                Vec3 d = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.2, 0)).normalize();
-                for (int i = 0; i < 10; i++) {
-                    Vec3 p = position().add(0, 1.2, 0).add(d.scale(i * 1.0));
-                    Vfx.of(VfxKind.SLASH, p).dir(d).a(0.15f).b(1).colors(DEATH_BLUE, LINE_RED).life(8).send(level());
-                }
-                // True death - instant kill for non-bosses, massive damage for bosses
-                if (strike(e, attackDamage() * 12.0f, npSource(), 4.0, true)) {
-                    boolean isBoss = e.getMaxHealth() > 200;
-                    e.hurt(level().damageSources().magic(), isBoss ? e.getHealth() * 0.5f : e.getHealth());
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 600, 3));
-                }
-            }
+        if (target == null || !target.isAlive() || !hasLineOfSight(target)) return;
+        Vec3 at = target.getBoundingBox().getCenter();
+        if (tick == 10 && distanceToSqr(target) <= 9 * 9) {
+            Vfx.of(VfxKind.BEAM, at.add(0.31, 0.58, 0.19)).dir(new Vec3(-0.66, -1.1, -0.24))
+                    .a(0.04f).b(4).colors(LINE_RED, 0xFFFFFFFF).life(16).send(level());
+            Vec3 approach = target.position().subtract(forward().scale(1.9));
+            if (level().noCollision(this, getBoundingBox().move(approach.subtract(position())))) blinkTo(approach);
         }
-        if (t >= 30 && t <= 80 && t % 4 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 20)) {
-                if (strike(e, attackDamage() * 3.0f, npSource(), 1.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
-                }
-            }
+        if (tick != 24 || distanceToSqr(target) > 3.4 * 3.4) return;
+        target.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+        Vfx.slash(level(), at, dirLocal(0.55, 0.28, 1), 2.6f, 148, -38, DEATH_BLUE, LINE_RED, 12);
+        Vfx.burst(level(), at, Vfx.P_SHARD, 20, 0.28f, 0.32f, LINE_RED, 14);
+        if (strike(target, attackDamage() * 4.3f, npSource(), 0.18, true)) {
+            target.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.THORN_CURSE, 135, 0));
+            hitSpark(target, DEATH_BLUE);
         }
+        sound(GWSounds.SHING, 1.45f, 1.31f);
     }
 }

@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:ars_nova",
+  "name": "Ars Nova (New Art)",
+  "description": "The ultimate Goetia technique - rewrites the contracts of all 72 demons, granting absolute command.",
+  "magecraft": "grailwar:goetia",
+  "cost": 200,
+  "cooldown": 7200,
+  "element": "VOID",
+  "effects": [
+    "ALL_DEMONS_COMMAND",
+    "CONTRACT_REWRITE",
+    "SOLOMON_AUTHORITY",
+    "TRUE_MAGIC_FRAGMENT"
+  ],
+  "duration": 600
+}

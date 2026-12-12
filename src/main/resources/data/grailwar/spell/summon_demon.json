@@ -1,0 +1,26 @@
+{
+  "type": "grailwar:summon_demon",
+  "name": "Summon Demon (Goetia)",
+  "description": "Summons one of the 72 demons of the Ars Goetia using a ritual circle.",
+  "magecraft": "grailwar:goetia",
+  "cost": 40,
+  "cooldown": 300,
+  "element": "IMAGINARY",
+  "effects": [
+    "DEMON_SUMMON",
+    "CONTRACT_REQUIRED",
+    "SPECIALIZED_ABILITY"
+  ],
+  "demon_list": [
+    "BAEL", "AGARES", "VASSAGO", "GAMYGEN", "MARBAS", "VALEFOR", "AMON", "BARBATOS",
+    "PAIMON", "BUER", "GUSION", "SITRI", "BELETH", "LERAIE", "ELIGOS", "ZEPAR",
+    "BOTIS", "BATHIN", "SALLOS", "PHORLACE", "MARAX", "IPOS", "AIM", "NABERIUS",
+    "GLASYA-LABOLAS", "BUNE", "RONOVE", "BERITH", "ASTAROTH", "FORNEUS", "FORAS",
+    "ASMODAY", "GAAP", "FURFUR", "MARCHOSIAS", "STOLAS", "PHOENIX", "HALPAS",
+    "MALPHAS", "RAUM", "FOCALOR", "VEPAR", "SABNOCK", "SHAX", "VINE", "BIFRONS",
+    "UVALL", "HAAGENTI", "CROCELL", "FURCAS", "BALAM", "ALLOCES", "CAIM", "MURMUR",
+    "OROBAS", "GREMORY", "OSE", "AMY", "ORIAS", "VAPULA", "ZAGAN", "VALAC",
+    "ANDREALPHUS", "CIMERIES", "AMDUSIAS", "BELIAL", "DECARABIA", "SEERE", "DANTALION",
+    "ANDROMALIUS"
+  ]
+}

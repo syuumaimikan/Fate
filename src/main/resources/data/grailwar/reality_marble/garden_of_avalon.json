@@ -1,0 +1,24 @@
+{
+  "type": "grailwar:garden_of_avalon",
+  "name": "Garden of Avalon",
+  "description": "Artoria's Reality Marble - the eternal paradise where the King rests, healing all wounds and granting peace.",
+  "owner": "artoria",
+  "marble_type": "BOUNDED_FIELD",
+  "deployment_cost": 90,
+  "duration": 1500,
+  "cooldown": 5400,
+  "radius": 40,
+  "color_primary": 0xFFF4D36B,
+  "color_secondary": 0xFF3F6FD8,
+  "effects": [
+    "FULL_HEAL",
+    "CONTINUOUS_REGEN",
+    "DEBUFF_CLEANSE",
+    "ALLY_DAMAGE_REDUCTION",
+    "ENEMY_WEAKENING"
+  ],
+  "requirements": [
+    "ORIGIN_HEALING",
+    "AVALON_POSSESSION"
+  ]
+}

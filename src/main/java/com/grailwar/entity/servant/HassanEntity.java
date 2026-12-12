@@ -25,7 +25,6 @@ public class HassanEntity extends ServantEntity {
 
     private int combo;
     private int comboTimer;
-    private int facesActive = 0;
 
     private final ServantAction atk1 = act("attack1", 8).rooted().cooldown(1).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING, 1.2f, 1.3f);
@@ -46,51 +45,26 @@ public class HassanEntity extends ServantEntity {
     });
 
     /** Hundred Faces: Splits into multiple bodies. */
-    private final ServantAction hundredFaces = act("skill1", 22).rooted().cooldown(150).onTick((t, tg) -> {
-        if (t == 0) {
-            speak("grailwar.speech.hassan.hundred_faces");
-            sound(GWSounds.SUMMON_BURST, 1.4f, 1f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(8f).b(2).d(12).colors(SHADOW_BLUE, ZABANIYA_PURPLE).life(20).variant(Vfx.TEX_SUMMON).send(level());
-        }
-        if (t == 11 && facesActive < 4) {
-            for (int i = 0; i < 2; i++) {
-                double ang = random.nextDouble() * Math.PI * 2;
-                double r = 2 + random.nextDouble() * 3;
-                Vec3 spawnPos = position().add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
-                com.grailwar.entity.misc.PhantomEntity face = com.grailwar.entity.misc.PhantomEntity.summon(this,
-                        com.grailwar.entity.misc.PhantomEntity.KNIGHT, spawnPos, forward(), 0.9, 400, attackDamage() * 0.8f, SHADOW_BLUE);
-                face.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.hassan_face"));
-                level().addFreshEntity(face);
-                facesActive++;
-                Vfx.of(VfxKind.PILLAR, spawnPos).a(1f).b(4).colors(SHADOW_BLUE, ZABANIYA_PURPLE).life(18).send(level());
-            }
-            sound(GWSounds.SUMMON, 1.3f, 1.1f);
+    private final ServantAction throwing = act("skill1", 22).rooted().cooldown(185).onTick((t, target) -> {
+        if (t != 8 && t != 11 && t != 14) return;
+        Vec3 from = local(0.38, 1.47, 0.58);
+        Vec3 direction = aimDir();
+        Vec3 end = from.add(direction.scale(13));
+        Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(0.06f).b(3)
+                .colors(SHADOW_WHITE, SHADOW_BLUE).life(5).variant(2).send(level());
+        sound(GWSounds.SWING, 0.85f, 1.41f);
+        for (LivingEntity hit : enemiesInCapsule(from, end, 0.32)) {
+            if (hasLineOfSight(hit) && strike(hit, attackDamage() * 0.75f, meleeSource(), 0.18, false)) hitSpark(hit, SHADOW_WHITE);
         }
     });
 
-    /** Zabaniya: Delusional Heartbeat - Crushes the heart from within. */
-    private final ServantAction zabaniyaHeart = act("skill2", 25).rooted().cooldown(120).onTick((t, tg) -> {
-        if (t == 0) {
-            speak("grailwar.speech.hassan.zabaniya_heart");
-            sound(GWSounds.MAGIC_CAST, 1.8f, 1f);
-            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(6f).b(4).color(HEART_RED).life(20).variant(Vfx.P_GLOW).send(level());
-        }
-        if (t == 12 && tg != null) {
-            sound(GWSounds.RUPTURE, 2f, 1.3f);
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-            for (int i = 0; i < 10; i++) {
-                Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 1.2));
-                Vfx.of(VfxKind.BEAM, p).dir(d.scale(3)).a(0.15f).b(2).colors(HEART_RED, SHADOW_BLUE).life(8).variant(2).send(level());
-            }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 1.5)) {
-                if (strike(e, magicPower() * 3.5f, magicSource(null), 1.5, true)) {
-                    // Direct heart damage - bypasses armor
-                    e.hurt(level().damageSources().magic(), e.getHealth() * 0.4f);
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 300, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 300, 2));
-                }
-            }
-        }
+    /** Self-Modification: a temporary increase in physical attack power. */
+    private final ServantAction selfModification = act("skill2", 25).rooted().cooldown(120).onTick((t, target) -> {
+        if (t != 12) return;
+        addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 115, 1));
+        sound(GWSounds.CURSE, 0.9f, 0.85f);
+        Vfx.of(VfxKind.GATHER, local(0.36, 1.41, 0.23)).a(1.28f).b(2)
+                .colors(HEART_RED, ZABANIYA_PURPLE).variant(Vfx.P_EMBER).life(13).send(level());
     });
 
     /** Presence Concealment: Perfect stealth. */
@@ -110,7 +84,9 @@ public class HassanEntity extends ServantEntity {
     });
 
     /** Zabaniya: Delusion Illusion - The ultimate assassination technique. */
-    private final ServantAction np = act("np", 100).rooted().cinematic().onTick(this::npTick);
+    private Vec3 heartFocus;
+    private final ServantAction np = act("np", 63).rooted().cinematic().onTick(this::npTick)
+            .onEnd(() -> heartFocus = null);
 
     public HassanEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -139,8 +115,8 @@ public class HassanEntity extends ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
-        if (facesActive < 3 && ready(hundredFaces) && random.nextInt(120) == 0) return hundredFaces;
-        if (dist < 14 && ready(zabaniyaHeart) && random.nextInt(80) == 0) return zabaniyaHeart;
+        if (ready(throwing) && random.nextInt(120) == 0) return throwing;
+        if (dist < 14 && ready(selfModification) && random.nextInt(80) == 0) return selfModification;
         if (dist < 10 && ready(presenceConcealment) && (getHealth() < getMaxHealth() * 0.6f || random.nextInt(100) == 0)) return presenceConcealment;
         if (dist <= 3.0 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 20;
@@ -160,44 +136,37 @@ public class HassanEntity extends ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
+    @Override
+    protected boolean npNeedsTarget() {
+        return true;
+    }
+
+    private void npTick(int t, @Nullable LivingEntity target) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.hassan", ZABANIYA_PURPLE, HEART_RED, 100);
+            Vfx.npTitle(level(), position(), "grailwar.np.hassan", ZABANIYA_PURPLE, HEART_RED, 70);
             speak("grailwar.speech.hassan.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(12f).b(3).d(15).colors(ZABANIYA_PURPLE, SHADOW_BLUE).life(90).variant(Vfx.TEX_SUMMON).send(level());
+            sound(GWSounds.CURSE, 1.5f, 0.68f);
         }
-        if (t == 18) speak("grailwar.speech.hassan.np2");
-        if (t == 20) {
-            sound(GWSounds.RUPTURE, 3f, 1f);
-            sound(GWSounds.LASER, 2f, 1.2f);
-            Vfx.of(VfxKind.PILLAR, position()).a(2f).b(40).colors(ZABANIYA_PURPLE, HEART_RED).life(50).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(18).b(1).color(ZABANIYA_PURPLE).life(30).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.2, 0), 1.3f, 128, ZABANIYA_PURPLE, 40);
-            Vfx.shake(level(), position(), 2.0f, 128, 40);
-            // Zabaniya: Delusion Illusion - creates false reality
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.2, 0)).normalize();
-                for (int i = 0; i < 15; i++) {
-                    Vec3 p = position().add(0, 1.2, 0).add(d.scale(i * 1.5));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(4)).a(0.2f).b(3).colors(ZABANIYA_PURPLE, HEART_RED).life(8).variant(2).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.2, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 2.0)) {
-                    if (strike(e, magicPower() * 5.0f, npSource(), 3.0, true)) {
-                        // Delusion - target attacks allies
-                        e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 600, 2));
-                        e.addEffect(new MobEffectInstance(MobEffects.WITHER, 600, 2));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 3));
-                    }
-                }
-            }
+        if (t == 9 && canReachHeart(target)) {
+            Vec3 hand = local(0.32, 1.49, 0.35);
+            heartFocus = target.getBoundingBox().getCenter().add(0, 0.17, 0);
+            Vfx.of(VfxKind.ZABANIYA_HAND, hand).dir(heartFocus.subtract(hand)).colors(ZABANIYA_PURPLE, HEART_RED)
+                    .life(42).send(level());
         }
-        if (t >= 30 && t <= 90 && t % 4 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 20)) {
-                if (strike(e, magicPower() * 2.5f, npSource(), 1.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 1));
-                }
-            }
+        if (t == 29 && heartFocus != null) speak("grailwar.speech.hassan.np2");
+        if (t != 40 || heartFocus == null) return;
+        Vec3 at = local(0.38, 1.78, 0.75);
+        sound(GWSounds.RUPTURE, 1.55f, 0.74f);
+        Vfx.burst(level(), at, Vfx.P_SHARD, 20, 0.31f, 0.16f, HEART_RED, 18);
+        Vfx.flare(level(), at, 0.6f, HEART_RED, 7);
+        if (canReachHeart(target) && strike(target, target.getMaxHealth() * 0.62f + magicPower() * 2.5f, npSource(), 0.18, true)) {
+            Vfx.flare(level(), target.getBoundingBox().getCenter(), 0.9f, HEART_RED, 8);
         }
+        heartFocus = null;
+    }
+
+    private boolean canReachHeart(@Nullable LivingEntity target) {
+        return target != null && target.isAlive() && isHostileTo(target) && distanceToSqr(target) < 13 * 13
+                && hasLineOfSight(target);
     }
 }

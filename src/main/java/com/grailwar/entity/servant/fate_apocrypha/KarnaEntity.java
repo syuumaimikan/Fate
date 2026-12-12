@@ -56,7 +56,6 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
         if (t == 10) {
             armorActive = true;
             addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3));
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 2));
             addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
             Vfx.of(VfxKind.BURST, position().add(0, 1.6, 0)).a(0.3f).b(18).colors(KAVACHA_GOLD, SUN_GOLD).life(18).send(level());
             sound(GWSounds.BUFF, 1.4f, 1f);
@@ -111,7 +110,7 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Vasavi Shakti: The spear of Indra, anti-divine one-shot. */
-    private final ServantAction np = act("np", 130).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 96).rooted().cinematic().clash(35, 60, 0xFFFF7238).onTick(this::npTick);
 
     public KarnaEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -164,51 +163,47 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.karna", SUN_GOLD, DIVINE_RED, 130);
-            speak("grailwar.speech.karna.np1");
-            sound(GWSounds.NP_CHARGE, 3f, 0.5f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(18f).b(4).d(22).colors(SUN_GOLD, SUN_ORANGE).life(120).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(22f).color(0x30FFD700).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.karna", SUN_GOLD, DIVINE_RED, 94);
+            Vfx.of(VfxKind.SOLAR_SPEAR, local(0.22, 1.15, 0.52)).dir(new Vec3(0, 1, 0)).a(1.2f).b(4.2f)
+                    .colors(SUN_GOLD, DIVINE_RED).life(34).variant(0).follow(this).send(level());
+            sound(GWSounds.NP_CHARGE, 1.85f, 0.73f);
         }
-        if (t == 30) speak("grailwar.speech.karna.np2");
-        if (t == 35) {
-            sound(GWSounds.LASER, 3f, 0.6f);
-            sound(GWSounds.EXPLOSION, 2.5f, 0.7f);
-            Vfx.of(VfxKind.PILLAR, position()).a(5f).b(80).colors(SUN_GOLD, DIVINE_RED).life(100).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(30).b(1).color(SUN_GOLD).life(50).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.8, 0), 2.0f, 256, SUN_GOLD, 80);
-            Vfx.shake(level(), position(), 3.0f, 256, 80);
-            // Vasavi Shakti - one shot spear
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.8, 0)).normalize();
-                for (int i = 0; i < 50; i++) {
-                    Vec3 p = position().add(0, 1.8, 0).add(d.scale(i * 2.5));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(8)).a(0.4f).b(5).colors(SUN_GOLD, DIVINE_RED).life(10).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.8, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(125)), 4.0)) {
-                    if (strike(e, magicPower() * 8.0f, npSource(), 4.0, true)) {
-                        e.setDeltaMovement(e.getDeltaMovement().add(0, 2.5, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 3));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 4));
-                    }
-                }
-            }
-            // Explosion
-            for (LivingEntity e : enemiesNear(position(), 30)) {
-                if (strike(e, magicPower() * 4.0f, npSource(), 2.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 300, 0));
-                }
-            }
+        if (tick == 12) {
+            armorActive = false;
+            cooldowns.put("skill1", Math.max(cooldowns.getInt("skill1"), 210));
+            removeEffect(MobEffects.DAMAGE_RESISTANCE);
+            removeEffect(MobEffects.FIRE_RESISTANCE);
+            sound(GWSounds.SHATTER, 1.6f, 1.34f);
+            Vfx.burst(level(), position().add(0, 1.2, 0), Vfx.P_SHARD, 46, 0.45f, 0.45f, SUN_GOLD, 24);
         }
-        if (t >= 50 && t <= 120 && t % 7 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 35)) {
-                if (strike(e, magicPower() * 2.5f, npSource(), 1.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 100, 0));
-                }
-            }
+        if (tick == 35) {
+            Vec3 from = local(0.21, 1.55, 0.65);
+            Vec3 d = aimDir();
+            double reach = target == null ? 52 : Math.min(59, Math.max(6, from.distanceTo(target.getBoundingBox().getCenter()) + 2.2));
+            Vec3 end = from.add(d.scale(reach));
+            var block = level().clip(new net.minecraft.world.level.ClipContext(from, end,
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            if (block.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) end = block.getLocation();
+            actionOrigin = from;
+            solarImpact = end;
+            solarImpactTick = tick + Math.max(4, (int) Math.ceil(from.distanceTo(end) / 4.0));
+            Vfx.of(VfxKind.SOLAR_SPEAR, from).dir(end.subtract(from)).a(1.65f).b(5.8f)
+                    .colors(SUN_GOLD, DIVINE_RED).life(solarImpactTick - tick + 4).variant(1).send(level());
+            sound(GWSounds.NP_RELEASE, 2.4f, 0.83f);
+        }
+        if (tick != solarImpactTick) return;
+        Vfx.of(VfxKind.RUPTURE, solarImpact).dir(solarImpact.subtract(actionOrigin)).a(6.4f).b(7)
+                .colors(0xFFFFDFC0, DIVINE_RED).life(32).send(level());
+        Vfx.shockwave(level(), solarImpact, 12, SUN_ORANGE, 32, true);
+        Vfx.burst(level(), solarImpact, Vfx.P_EMBER, 54, 0.56f, 0.7f, SUN_GOLD, 35);
+        sound(GWSounds.EXPLOSION, 2.6f, 0.67f);
+        for (LivingEntity enemy : enemiesInCapsule(actionOrigin, solarImpact, 2.05)) {
+            if (strike(enemy, magicPower() * 5.3f, npSource(), 1.6, true)) enemy.igniteForSeconds(6);
         }
     }
+
+    private Vec3 solarImpact = Vec3.ZERO;
+    private int solarImpactTick = -1;
 }

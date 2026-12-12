@@ -1,0 +1,18 @@
+{
+  "type": "grailwar:blue_magic_blast",
+  "name": "Blue Magic Blast",
+  "description": "Aoko Aozaki's signature spell - compresses magical energy and releases it as a destructive blue beam.",
+  "magecraft": "grailwar:blue_magecraft",
+  "cost": 50,
+  "cooldown": 100,
+  "element": "VOID",
+  "effects": [
+    "BEAM",
+    "OUTPUT_MULTIPLIER",
+    "SPACE_DISTORTION",
+    "CONCEPTUAL_DAMAGE"
+  ],
+  "damage": 100,
+  "range": 50,
+  "piercing": true
+}

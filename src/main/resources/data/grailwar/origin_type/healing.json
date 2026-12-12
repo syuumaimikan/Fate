@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:healing",
+  "name": "Healing",
+  "description": "The origin of 'Healing' - restoration and purification. Artoria's origin connects to Avalon.",
+  "rarity": "EPIC",
+  "element": "WATER",
+  "effects": [
+    "AUTO_REGEN",
+    "STATUS_CLEANSE",
+    "ALLY_BUFF",
+    "AVALON_COMPATIBLE"
+  ],
+  "unique_magecraft_chance": 0.1,
+  "unique_magecraft": "grailwar:garden_of_avalon"
+}

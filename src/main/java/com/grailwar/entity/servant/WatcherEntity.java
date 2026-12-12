@@ -118,7 +118,7 @@ public class WatcherEntity extends ServantEntity {
         }
     });
 
-    private final ServantAction np = act("np", 120).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 65).rooted().cinematic().onTick(this::npTick);
 
     public WatcherEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -176,36 +176,26 @@ public class WatcherEntity extends ServantEntity {
         return amount;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.watcher", GOLD, GRAY, 100);
-            speak("grailwar.speech.watcher.np");
-            sound(GWSounds.NP_CHARGE, 2f, 1f);
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(50f).color(0x66808080).life(120).follow(this).send(level());
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(55f).b(1).d(15).colors(GOLD, WHITE).life(120).variant(Vfx.TEX_SUMMON).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.watcher", GOLD, GRAY, 62);
+            sound(GWSounds.CHIME_ECHO, 1.2f, 1.22f);
         }
-        if (t >= 10 && t <= 50 && t % 10 == 0) {
-            // Cycle through all shadow forms rapidly
-            for (LivingEntity e : enemiesNear(position(), 30)) {
-                ServantAction[] forms = {shadowSword, shadowSpear, shadowArrow, shadowMagic};
-                for (ServantAction form : forms) {
-                    form.tick.run(t, e);
-                }
-            }
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(30).b(1).color(GOLD).life(16).send(level());
+        if (tick % 8 != 0 || tick > 32) return;
+        float reach = 5 + tick * 0.64f;
+        Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.09, 0)).a(reach).b(1)
+                .color(GOLD).life(15).variant(1).send(level());
+        for (LivingEntity observed : enemiesNear(position(), reach)) {
+            if (observed.hasEffect(MobEffects.GLOWING)) continue;
+            observed.addEffect(new MobEffectInstance(MobEffects.GLOWING, 270, 0, false, false));
+            Vfx.of(VfxKind.CIRCLE, observed.getEyePosition().add(0, 0.32, 0)).dir(new Vec3(0, 1, 0))
+                    .a(0.59f).b(3).d(4).colors(GOLD, WHITE).life(24).variant(Vfx.TEX_RUNE).send(level());
         }
-        if (t == 60) {
-            speak("grailwar.speech.watcher.np2");
-            sound(GWSounds.BIG_IMPACT, 1.8f, 1.2f);
-            // Final judgment - massive damage to all observed
-            for (LivingEntity e : enemiesNear(position(), 50)) {
-                if (strike(e, attackDamage() * 3.0f, npSource(), 2.0, true)) {
-                    hitSpark(e, GOLD);
-                }
-                e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 400, 0, false, false));
+        if (tick == 24) {
+            var owner = getOwnerPlayer();
+            if (owner != null && owner.distanceToSqr(this) <= reach * reach) {
+                owner.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 340, 0, false, false));
             }
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(55).b(1).color(GOLD).life(24).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1, 0), 1.2f, 120, 0xFFFFD86A, 30);
         }
     }
 }

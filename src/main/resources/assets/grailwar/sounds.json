@@ -343,6 +343,18 @@
    "grailwar:combat/throw"
   ]
  },
+ "snowfield.echo": {
+  "subtitle": "subtitles.grailwar.snowfield_echo",
+  "sounds": ["grailwar:snowfield/echo"]
+ },
+ "snowfield.pressure": {
+  "subtitle": "subtitles.grailwar.snowfield_pressure",
+  "sounds": ["grailwar:snowfield/pressure"]
+ },
+ "snowfield.collision": {
+  "subtitle": "subtitles.grailwar.snowfield_collision",
+  "sounds": ["grailwar:snowfield/collision"]
+ },
  "magic": {
   "subtitle": "subtitles.grailwar.magic",
   "sounds": [

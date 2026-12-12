@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:flame",
+  "name": "Flame",
+  "description": "The origin of 'Flame' - passion, destruction, and purification through fire.",
+  "rarity": "COMMON",
+  "element": "FIRE",
+  "effects": [
+    "FIRE_AFFINITY",
+    "BURN_IMMUNITY",
+    "PASSION_BOOST",
+    "DESTRUCTION_AURA"
+  ],
+  "unique_magecraft_chance": 0.2,
+  "unique_magecraft": "grailwar:fire_magecraft"
+}

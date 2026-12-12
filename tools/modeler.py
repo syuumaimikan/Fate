@@ -329,12 +329,12 @@ def pixel_art(rows, palette, glow_keys="", flip=False):
             for i, ch in enumerate(r):
                 if ch == "." or ch == " ":
                     continue
-                col = hexc(palette[ch])
                 ya, yb = y0 + int(round(j * sy)), y0 + int(round((j + 1) * sy))
                 xa, xb = x0 + int(round(i * sx)), x0 + int(round((i + 1) * sx))
                 if ch == "_":  # transparent hole
                     alpha[ya:yb, xa:xb] = 0
                     continue
+                col = hexc(palette[ch])
                 rgb[ya:yb, xa:xb] = col
                 alpha[ya:yb, xa:xb] = 255
                 if ch in glow_keys:

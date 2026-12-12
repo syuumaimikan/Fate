@@ -1,0 +1,20 @@
+{
+  "type": "grailwar:alchemy",
+  "name": "Alchemy",
+  "description": "The art of transmutation and material manipulation. The basis of homunculus creation and philosopher's stone research.",
+  "family": "einzbern",
+  "tier": "HIGH",
+  "elements": ["EARTH", "WATER", "FIRE"],
+  "base_cost": 10,
+  "spells": [
+    "grailwar:transmute_material",
+    "grailwar:create_homunculus",
+    "grailwar:philosophers_stone",
+    "grailwar:alchemy_heal",
+    "grailwar:material_analysis"
+  ],
+  "passive_effects": [
+    "TRANSMUTATION",
+    "HOMUNCULUS_AFFINITY"
+  ]
+}

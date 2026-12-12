@@ -1,0 +1,18 @@
+{
+  "type": "grailwar:rune_sowilo",
+  "name": "Rune Sowilo (Sun)",
+  "description": "Rune of the sun. Grants victory, healing, and light-based offense.",
+  "magecraft": "grailwar:rune_magecraft",
+  "cost": 15,
+  "cooldown": 100,
+  "element": "FIRE",
+  "effects": [
+    "SUN_LIGHT",
+    "HEALING",
+    "UNDEAD_BANE",
+    "VICTORY_AURA"
+  ],
+  "damage": 30,
+  "heal": 20,
+  "range": 15
+}

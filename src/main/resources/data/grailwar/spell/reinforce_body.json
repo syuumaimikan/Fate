@@ -1,0 +1,19 @@
+{
+  "type": "grailwar:reinforce_body",
+  "name": "Reinforce Body",
+  "description": "Enhances the user's physical capabilities by filling flaws with magical energy.",
+  "magecraft": "grailwar:reinforcement",
+  "cost": 5,
+  "cooldown": 10,
+  "element": "EARTH",
+  "effects": [
+    "STRENGTH_BOOST",
+    "SPEED_BOOST",
+    "DURABILITY_BOOST",
+    "REGENERATION"
+  ],
+  "damage_boost": 2,
+  "speed_boost": 1,
+  "resistance_boost": 1,
+  "duration": 200
+}

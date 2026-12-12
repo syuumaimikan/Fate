@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:conquest",
+  "name": "Conquest",
+  "description": "The origin of 'Conquest' - the drive to rule and dominate. Grants charisma and army manifestation abilities.",
+  "rarity": "MYTHIC",
+  "element": "FIRE",
+  "effects": [
+    "CHARISMA_AURA",
+    "ARMY_MANIFESTATION",
+    "TERRITORY_CREATION",
+    "KINGLY_DISPOSITION"
+  ],
+  "unique_magecraft_chance": 0.03,
+  "unique_magecraft": "grailwar:ionioi_hetairei"
+}

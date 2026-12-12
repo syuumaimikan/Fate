@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:gae_bolg",
+  "name": "Gae Bolg",
+  "description": "Cu Chulainn's Noble Phantasm - the barbed spear that pierces the heart with reversed causality.",
+  "rank": "B",
+  "type": "ANTI_UNIT",
+  "owner": "cu_chulainn",
+  "stealable": true,
+  "steal_difficulty": "HARD",
+  "effects": [
+    "CAUSALITY_REVERSAL",
+    "HEART_PIERCE",
+    "UNCANCELLABLE",
+    "THROWN_VARIANT"
+  ]
+}

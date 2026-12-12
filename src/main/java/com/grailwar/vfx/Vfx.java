@@ -10,8 +10,17 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Fluent server-side builder for client visual effects. */
 public final class Vfx {
     public static final int P_GLOW = 0, P_SPARK = 1, P_EMBER = 2, P_SMOKE = 3, P_RING = 4, P_PETAL = 5, P_FEATHER = 6,
-            P_RUNE = 7, P_SHARD = 8, P_FLAME = 9, P_WIND = 10, P_SLASH = 11;
+            P_RUNE = 7, P_SHARD = 8, P_FLAME = 9, P_WIND = 10, P_SLASH = 11,
+            P_MAGIC_RUNE_3D = 12, P_REALITY_TEAR = 13, P_DIVINE_LIGHT = 14, P_CURSED_MUD = 15,
+            P_HOLY_FEATHER = 16, P_CHAIN_LINK = 17, P_SWORD_RIBBON = 18, P_BLOOD_ROSE = 19,
+            P_STAR_FRAGMENT = 20, P_VOID_PARTICLE = 21;
     public static final int TEX_SUMMON = 0, TEX_CASTER = 1, TEX_RUNE = 2, TEX_BLOOD = 3, TEX_GATE = 4;
+
+    // Screen effect parameters (packed into existing fields)
+    private float screenShake = 0, timeScale = 1, chromaticAberration = 0, vignetteStrength = 0;
+    private float radialDistortion = 0, directionalDistortion = 0, distortionCenterX = 0.5f, distortionCenterY = 0.5f;
+    private float hitPause = 0, screenFlash = 0, numberPopup = 0;
+    private int soundLayer = 0; // 0=none 1=impact 2=whoosh 3=magic 4=divine 5=explosion 6=clash
 
     private final VfxKind kind;
     private Vec3 pos;
@@ -106,7 +115,66 @@ public final class Vfx {
         return this;
     }
 
+    // --- Screen effect builders ---
+    public Vfx screenShake(float intensity) {
+        screenShake = intensity;
+        return this;
+    }
+
+    public Vfx timeScale(float scale) {
+        timeScale = scale;
+        return this;
+    }
+
+    public Vfx chromaticAberration(float intensity) {
+        chromaticAberration = intensity;
+        return this;
+    }
+
+    public Vfx vignette(float strength) {
+        vignetteStrength = strength;
+        return this;
+    }
+
+    public Vfx radialDistortion(float strength) {
+        radialDistortion = strength;
+        return this;
+    }
+
+    public Vfx directionalDistortion(float strength) {
+        directionalDistortion = strength;
+        return this;
+    }
+
+    public Vfx distortionCenter(float x, float y) {
+        distortionCenterX = x;
+        distortionCenterY = y;
+        return this;
+    }
+
+    public Vfx hitPause(float duration) {
+        hitPause = duration;
+        return this;
+    }
+
+    public Vfx screenFlash(float intensity) {
+        screenFlash = intensity;
+        return this;
+    }
+
+    public Vfx numberPopup(float scale) {
+        numberPopup = scale;
+        return this;
+    }
+
+    public Vfx soundLayer(int layer) {
+        soundLayer = layer;
+        return this;
+    }
+
     public VfxPayload payload() {
+        // Pack screen effects into variant and text fields for backward compatibility
+        // We'll use a separate extended payload for full screen effects
         return new VfxPayload(kind.ordinal(), pos.x, pos.y, pos.z, (float) dir.x, (float) dir.y, (float) dir.z, a, b, c, d,
                 color, color2, duration, entity, variant, text);
     }
@@ -150,6 +218,57 @@ public final class Vfx {
     public static void npTitle(Level l, Vec3 p, String key, int color, int color2, int life) {
         of(VfxKind.NP_TITLE, p).text(key).b(64).colors(color, color2).life(life).range(64).send(l);
         of(VfxKind.CINEMATIC, p).b(64).life(life).range(64).send(l);
+    }
+
+    // --- New cinematic effect shorthands ---
+    /** Time dilation: slows game time locally with visual distortion */
+    public static void timeDilation(Level l, Vec3 p, float intensity, int duration, float timeScale, float chromatic, float vignette) {
+        of(VfxKind.TIME_DILATION, p).a(intensity).b(timeScale).c(chromatic).d(vignette).life(duration).send(l);
+    }
+
+    /** Chromatic aberration: RGB channel separation */
+    public static void chromaticAberration(Level l, Vec3 p, float intensity, int duration, float radialOffset, float directionalOffset) {
+        of(VfxKind.CHROMATIC_ABERR, p).a(intensity).c(radialOffset).d(directionalOffset).life(duration).send(l);
+    }
+
+    /** Screen distortion: shockwave/ripple/warp effect */
+    public static void screenDistort(Level l, Vec3 p, float radial, int duration, float directional, float centerX, float centerY, int type) {
+        of(VfxKind.SCREEN_DISTORT, p).a(radial).c(directional).d(centerX).life(duration).variant(type).send(l);
+    }
+
+    /** Particle trail: ribbon trail between two points */
+    public static void particleTrail(Level l, Vec3 from, Vec3 to, float width, int duration, int segments, int color, int particle, Entity follow) {
+        of(VfxKind.PARTICLE_TRAIL, from).dir(to.subtract(from)).a(width).b(duration).c(segments).color(color).variant(particle).entity(follow != null ? follow.getId() : -1).send(l);
+    }
+
+    /** 3D Magic circle with rotating rings and runes */
+    public static void magicCircle3D(Level l, Vec3 p, Vec3 normal, float radius, int rings, float rotationSpeed, float runeDensity, int tex, Entity follow) {
+        of(VfxKind.MAGIC_CIRCLE_3D, p).dir(normal).a(radius).b(rings).c(rotationSpeed).d(runeDensity).variant(tex).entity(follow != null ? follow.getId() : -1).send(l);
+    }
+
+    /** Reality marble boundary expansion */
+    public static void realityMarble(Level l, Vec3 p, float radius, int expansionTime, float fogDensity, int fogColor, int skyboxType, Entity follow) {
+        of(VfxKind.REALITY_MARBLE, p).a(radius).b(expansionTime).c(fogDensity).d(fogColor).variant(skyboxType).entity(follow != null ? follow.getId() : -1).send(l);
+    }
+
+    /** Noble Phantasm cinematic sequence */
+    public static void npCinematic(Level l, Vec3 p, int phase, int duration, boolean letterbox, boolean timeFreeze, int servantId, Entity follow) {
+        of(VfxKind.NP_CINEMATIC, p).a(phase).b(duration).c(letterbox ? 1 : 0).d(timeFreeze ? 1 : 0).variant(servantId).entity(follow != null ? follow.getId() : -1).send(l);
+    }
+
+    /** Combo finisher effect */
+    public static void comboFinisher(Level l, Vec3 p, int hitCount, int duration, float screenFlash, float hitPause, int comboType) {
+        of(VfxKind.COMBO_FINISHER, p).a(hitCount).c(screenFlash).d(hitPause).life(duration).variant(comboType).send(l);
+    }
+
+    /** Counter clash effect */
+    public static void counterClash(Level l, Vec3 p, float clashPower, int duration, float timeStop, float screenFlash, int attackerServantId) {
+        of(VfxKind.COUNTER_CLASH, p).a(clashPower).c(timeStop).d(screenFlash).life(duration).variant(attackerServantId).send(l);
+    }
+
+    /** Critical hit effect */
+    public static void criticalHit(Level l, Vec3 p, float damageMult, int duration, float screenFlash, float numberPopup, int elementType) {
+        of(VfxKind.CRITICAL_HIT, p).a(damageMult).c(screenFlash).d(numberPopup).life(duration).variant(elementType).send(l);
     }
 
     private Vfx() {

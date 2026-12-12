@@ -1,0 +1,19 @@
+{
+  "type": "grailwar:reinforcement",
+  "name": "Reinforcement",
+  "description": "Basic magecraft that enhances the existence of objects or bodies by filling in their flaws with magical energy.",
+  "family": "common",
+  "tier": "COMMON",
+  "elements": ["EARTH"],
+  "base_cost": 5,
+  "spells": [
+    "grailwar:reinforce_body",
+    "grailwar:reinforce_weapon",
+    "grailwar:reinforce_armor",
+    "grailwar:reinforce_object"
+  ],
+  "passive_effects": [
+    "DURABILITY_BOOST",
+    "EFFICIENCY_UP"
+  ]
+}

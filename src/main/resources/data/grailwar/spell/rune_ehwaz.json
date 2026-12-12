@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:rune_ehwaz",
+  "name": "Rune Ehwaz (Horse)",
+  "description": "Rune of the horse and partnership. Enhances movement and mount capabilities.",
+  "magecraft": "grailwar:rune_magecraft",
+  "cost": 10,
+  "cooldown": 40,
+  "element": "WIND",
+  "effects": [
+    "SPEED_BOOST",
+    "MOUNT_BOND",
+    "CHARGE_ATTACK",
+    "PARTNERSHIP"
+  ],
+  "duration": 300
+}

@@ -1,0 +1,21 @@
+{
+  "type": "grailwar:projection_magecraft",
+  "name": "Projection (Gradation Air)",
+  "description": "Shirou Emiya's unique magecraft - materializing objects from imagination using magical energy.",
+  "family": "emiya",
+  "tier": "EX",
+  "elements": ["EARTH", "FIRE"],
+  "base_cost": 30,
+  "spells": [
+    "grailwar:project_weapon",
+    "grailwar:project_shield",
+    "grailwar:trace_on",
+    "grailwar:broken_phantasm",
+    "grailwar:unlimited_blade_works"
+  ],
+  "passive_effects": [
+    "WEAPON_ANALYSIS",
+    "STRUCTURAL_GRASP",
+    "LOW_MANA_COST"
+  ]
+}

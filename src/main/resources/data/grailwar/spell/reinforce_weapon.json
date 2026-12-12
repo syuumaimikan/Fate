@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:reinforce_weapon",
+  "name": "Reinforce Weapon",
+  "description": "Enhances a weapon's sharpness, durability, and conceptual existence.",
+  "magecraft": "grailwar:reinforcement",
+  "cost": 3,
+  "cooldown": 5,
+  "element": "EARTH",
+  "effects": [
+    "SHARPNESS_BOOST",
+    "DURABILITY_BOOST",
+    "CONCEPTUAL_ENHANCEMENT"
+  ],
+  "damage_boost": 3,
+  "duration": 300
+}

@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:project_weapon",
+  "name": "Project Weapon",
+  "description": "Projects a weapon from the user's mental image using magical energy.",
+  "magecraft": "grailwar:projection_magecraft",
+  "cost": 10,
+  "cooldown": 5,
+  "element": "EARTH",
+  "effects": [
+    "WEAPON_CREATION",
+    "TEMPORARY_EXISTENCE",
+    "COPY_STATS"
+  ],
+  "damage": 20,
+  "duration": 300
+}

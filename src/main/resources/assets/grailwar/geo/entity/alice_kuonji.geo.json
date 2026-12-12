@@ -1,0 +1,401 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.grailwar.alice_kuonji",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 4,
+    "visible_bounds_height": 4,
+    "visible_bounds_offset": [
+     0,
+     1.5,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "hips",
+     "pivot": [
+      0,
+      12,
+      0
+     ],
+     "parent": "root"
+    },
+    {
+     "name": "torso",
+     "pivot": [
+      0,
+      12,
+      0
+     ],
+     "parent": "hips",
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        12,
+        -2
+       ],
+       "size": [
+        8,
+        12,
+        4
+       ],
+       "uv": [
+        16,
+        16
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        12,
+        -2
+       ],
+       "size": [
+        8,
+        12,
+        4
+       ],
+       "uv": [
+        16,
+        32
+       ],
+       "inflate": 0.25
+      }
+     ]
+    },
+    {
+     "name": "head_tracking",
+     "pivot": [
+      0,
+      24,
+      0
+     ],
+     "parent": "torso"
+    },
+    {
+     "name": "head",
+     "pivot": [
+      0,
+      24,
+      0
+     ],
+     "parent": "head_tracking",
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        24,
+        -4
+       ],
+       "size": [
+        8,
+        8,
+        8
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        24,
+        -4
+       ],
+       "size": [
+        8,
+        8,
+        8
+       ],
+       "uv": [
+        32,
+        0
+       ],
+       "inflate": 0.5
+      }
+     ]
+    },
+    {
+     "name": "arm_r",
+     "pivot": [
+      -5,
+      22,
+      0
+     ],
+     "parent": "torso",
+     "cubes": [
+      {
+       "origin": [
+        -8,
+        12,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        40,
+        16
+       ]
+      },
+      {
+       "origin": [
+        -8,
+        12,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        40,
+        32
+       ],
+       "inflate": 0.25
+      }
+     ]
+    },
+    {
+     "name": "forearm_r",
+     "pivot": [
+      -4.5,
+      16,
+      0
+     ],
+     "parent": "arm_r"
+    },
+    {
+     "name": "hand_r",
+     "pivot": [
+      -4.5,
+      11,
+      0
+     ],
+     "parent": "forearm_r"
+    },
+    {
+     "name": "weapon_r",
+     "pivot": [
+      -6.0,
+      13,
+      0
+     ],
+     "parent": "arm_r"
+    },
+    {
+     "name": "leg_r",
+     "pivot": [
+      -2,
+      12,
+      0
+     ],
+     "parent": "hips",
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        0,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        0,
+        16
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        0,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        0,
+        32
+       ],
+       "inflate": 0.25
+      }
+     ]
+    },
+    {
+     "name": "shin_r",
+     "pivot": [
+      -2,
+      6,
+      0
+     ],
+     "parent": "leg_r"
+    },
+    {
+     "name": "arm_l",
+     "pivot": [
+      5,
+      22,
+      0
+     ],
+     "parent": "torso",
+     "cubes": [
+      {
+       "origin": [
+        4,
+        12,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        32,
+        48
+       ]
+      },
+      {
+       "origin": [
+        4,
+        12,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        48,
+        48
+       ],
+       "inflate": 0.25
+      }
+     ]
+    },
+    {
+     "name": "forearm_l",
+     "pivot": [
+      4.5,
+      16,
+      0
+     ],
+     "parent": "arm_l"
+    },
+    {
+     "name": "hand_l",
+     "pivot": [
+      4.5,
+      11,
+      0
+     ],
+     "parent": "forearm_l"
+    },
+    {
+     "name": "weapon_l",
+     "pivot": [
+      6.0,
+      13,
+      0
+     ],
+     "parent": "arm_l"
+    },
+    {
+     "name": "leg_l",
+     "pivot": [
+      2,
+      12,
+      0
+     ],
+     "parent": "hips",
+     "cubes": [
+      {
+       "origin": [
+        0,
+        0,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        16,
+        48
+       ]
+      },
+      {
+       "origin": [
+        0,
+        0,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        0,
+        48
+       ],
+       "inflate": 0.25
+      }
+     ]
+    },
+    {
+     "name": "shin_l",
+     "pivot": [
+      2,
+      6,
+      0
+     ],
+     "parent": "leg_l"
+    },
+    {
+     "name": "skirt_r",
+     "pivot": [
+      -2.15,
+      12,
+      0
+     ],
+     "parent": "hips"
+    },
+    {
+     "name": "skirt_l",
+     "pivot": [
+      2.15,
+      12,
+      0
+     ],
+     "parent": "hips"
+    }
+   ]
+  }
+ ]
+}

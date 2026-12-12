@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:wind",
+  "name": "Wind",
+  "description": "The origin of 'Wind' - freedom, speed, and unseen movement.",
+  "rarity": "COMMON",
+  "element": "WIND",
+  "effects": [
+    "WIND_AFFINITY",
+    "SPEED_BOOST",
+    "FLIGHT_AFFINITY",
+    "EVASION"
+  ],
+  "unique_magecraft_chance": 0.2,
+  "unique_magecraft": "grailwar:wind_magecraft"
+}

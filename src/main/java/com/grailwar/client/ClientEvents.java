@@ -19,6 +19,12 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 public final class ClientEvents {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
+        // Handle hit pause - freeze game logic but continue rendering
+        if (ScreenFx.getHitPauseTimer() > 0) {
+            ScreenFx.setHitPauseTimer(ScreenFx.getHitPauseTimer() - 1);
+            return; // Skip game logic tick during hit pause
+        }
+
         VfxManager.tick();
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {

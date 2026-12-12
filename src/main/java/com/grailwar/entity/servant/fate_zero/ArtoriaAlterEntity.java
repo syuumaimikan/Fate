@@ -111,7 +111,8 @@ public class ArtoriaAlterEntity extends com.grailwar.entity.servant.ServantEntit
     });
 
     /** Excalibur Morgan: the sword of promised victory, dyed black by the mud. */
-    private final ServantAction excaliburMorgan = act("np", 110).rooted().cinematic().onTick(this::excaliburMorganTick);
+    private final ServantAction excaliburMorgan = act("np", 110).rooted().cinematic().clash(64, 48, 0xFFB81B68)
+            .onTick(this::excaliburMorganTick).onEnd(() -> setFlag(F_REVEALED, false));
 
     private final ServantAction instinct = act("skill3", 20).cooldown(180).onTick((t, tg) -> {
         if (t == 0) {

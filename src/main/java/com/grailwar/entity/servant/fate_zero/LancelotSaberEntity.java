@@ -110,7 +110,8 @@ public class LancelotSaberEntity extends com.grailwar.entity.servant.ServantEnti
     });
 
     /** Arondight Overload: the full power of the Lake's light. */
-    private final ServantAction np = act("np", 100).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 100).rooted().cinematic().clash(52, 42, 0xFF6A9DFF)
+            .onTick(this::npTick).onEnd(() -> setFlag(F_REVEALED, false));
 
     public LancelotSaberEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);

@@ -121,7 +121,7 @@ public class AstolfoEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** La Black Luna - Full Release: The moon that destroys all magic. */
-    private final ServantAction np = act("np", 100).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 62).rooted().cinematic().onTick(this::npTick);
 
     public AstolfoEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -171,54 +171,27 @@ public class AstolfoEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.astolfo", PINK, LUNA_BLACK, 100);
-            speak("grailwar.speech.astolfo.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(12f).b(3).d(15).colors(PINK, WHITE).life(90).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(15f).color(0x30FFB6C1).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.astolfo", PINK, WHITE, 59);
+            Vfx.of(VfxKind.GATHER, local(0.22, 1.55, 0.71)).a(1.1f).b(2)
+                    .color(WHITE).life(18).variant(Vfx.P_GLOW).send(level());
         }
-        if (t == 18) speak("grailwar.speech.astolfo.np2");
-        if (t == 20) {
-            sound(GWSounds.LASER, 2.5f, 1f);
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(2f).b(40).colors(PINK, LUNA_BLACK).life(50).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(18).b(1).color(PINK).life(30).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.2, 0), 1.3f, 128, PINK, 40);
-            Vfx.shake(level(), position(), 1.8f, 128, 40);
-            // La Black Luna - anti-magic moon
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.2, 0)).normalize();
-                for (int i = 0; i < 25; i++) {
-                    Vec3 p = position().add(0, 1.2, 0).add(d.scale(i * 1.5));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(5)).a(0.2f).b(3).colors(LUNA_BLACK, PINK).life(8).variant(2).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.2, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(37)), 2.5)) {
-                    if (strike(e, magicPower() * 4.0f, npSource(), 2.0, true)) {
-                        // Destroys ALL magical effects
-                        e.removeAllEffects();
-                        e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 3));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 3));
-                    }
-                }
-            }
-            // AoE magic destruction
-            for (LivingEntity e : enemiesNear(position(), 18)) {
-                e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                e.removeEffect(MobEffects.REGENERATION);
-                e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                if (strike(e, magicPower() * 2.5f, npSource(), 1.2, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
-                }
-            }
+        if (tick != 20) return;
+        Vec3 mouth = local(0.23, 1.54, 0.76);
+        sound(GWSounds.WAR_HORN, 2.35f, 1.19f);
+        for (int i = 1; i <= 5; i++) {
+            Vfx.of(VfxKind.CIRCLE, mouth.add(forward().scale(i * 2)))
+                    .dir(forward()).a(0.85f + i * 0.51f).b(4).d(1.9f)
+                    .colors(0xFFB3E7FF, PINK).life(10 + i * 3).variant(Vfx.TEX_RUNE).send(level());
         }
-        if (t >= 30 && t <= 90 && t % 4 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 20)) {
-                if (strike(e, magicPower() * 1.8f, npSource(), 0.7, true)) {
-                    e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                }
-            }
+        for (LivingEntity enemy : enemiesInArc(13, 95, 4)) {
+            if (!hasLineOfSight(enemy)) continue;
+            enemy.getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                    .filter(effect -> effect.value().isBeneficial()).toList().forEach(enemy::removeEffect);
+            if (enemy instanceof ServantEntity caster && caster.isCinematic()
+                    && (caster.servantType().servantClass == com.grailwar.core.ServantClass.CASTER)) caster.endAction();
+            strike(enemy, attackDamage() * 1.7f, npSource(), 1.5, true);
         }
     }
 }

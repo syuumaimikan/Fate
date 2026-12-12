@@ -112,7 +112,7 @@ public class SiegfriedEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Balmung - Full Release: The sword that twilight of the gods. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 78).rooted().cinematic().clash(25, 40, 0xFF4BD6B9).onTick(this::npTick);
 
     public SiegfriedEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -164,44 +164,34 @@ public class SiegfriedEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.siegfried", DRAGON_BLUE, DRAGON_GOLD, 110);
-            speak("grailwar.speech.siegfried.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(DRAGON_BLUE, DRAGON_GOLD).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x301E4A8A).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.siegfried", DRAGON_BLUE, DRAGON_GOLD, 75);
+            sound(GWSounds.NP_CHARGE, 1.6f, 0.9f);
         }
-        if (t == 22) speak("grailwar.speech.siegfried.np2");
-        if (t == 25) {
-            sound(GWSounds.LASER, 2.5f, 0.9f);
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(DRAGON_BLUE, DRAGON_GOLD).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(22).b(1).color(DRAGON_GOLD).life(35).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.6, 0), 1.5f, 128, DRAGON_BLUE, 50);
-            Vfx.shake(level(), position(), 2.2f, 128, 50);
-            // Balmung - anti-dragon/anti-army
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.6, 0)).normalize();
-                for (int i = 0; i < 35; i++) {
-                    Vec3 p = position().add(0, 1.6, 0).add(d.scale(i * 2.0));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(6)).a(0.3f).b(4).colors(DRAGON_BLUE, DRAGON_GOLD).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.6, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(70)), 3.5)) {
-                    if (strike(e, magicPower() * 4.5f, npSource(), 2.5, true)) {
-                        e.setDeltaMovement(e.getDeltaMovement().add(0, 1.5, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2));
-                        e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 1));
-                    }
-                }
-            }
+        if (tick == 10) {
+            Vfx.of(VfxKind.GATHER, local(0.36, 1.55, 0.45)).a(2.0f).b(3)
+                    .colors(DRAGON_BLUE, DRAGON_GOLD).life(17).variant(Vfx.P_GLOW).send(level());
         }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 2.5f, npSource(), 1.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
-                }
-            }
+        if (tick != 25) return;
+        Vec3 from = local(0, 1.2, 0.7);
+        Vec3 direction = aimDir();
+        Vec3 end = from.add(direction.scale(40));
+        var block = level().clip(new net.minecraft.world.level.ClipContext(from, end,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        if (block.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) end = block.getLocation();
+        Vfx.slash(level(), from.add(direction.scale(2.0)), dirLocal(0, 0.5, 1), 4.6f, 190, -35,
+                0xFF7DDEDF, 0xFFFFD4A0, 16);
+        Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(2.3f).b(7).c(4)
+                .colors(0xFF74CFE0, 0xFFFFD8AE).life(21).range(100).send(level());
+        for (int i = 0; i < 3; i++) {
+            Vfx.of(VfxKind.SPIRAL, from).dir(end.subtract(from)).a(0.4f + i * 0.32f).b(5)
+                    .colors(DRAGON_BLUE, DRAGON_GOLD).life(20).variant(Vfx.P_GLOW).send(level());
+        }
+        Vfx.burst(level(), end, Vfx.P_SHARD, 28, 0.5f, 0.33f, DRAGON_GOLD, 23);
+        sound(GWSounds.NP_RELEASE, 2.0f, 0.95f);
+        for (LivingEntity enemy : enemiesInCapsule(from, end, 2.0)) {
+            if (strike(enemy, magicPower() * 4.3f, npSource(), 1.2, true)) hitSpark(enemy, DRAGON_BLUE);
         }
     }
 }

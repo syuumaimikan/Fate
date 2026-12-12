@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:consumption",
+  "name": "Consumption",
+  "description": "The origin of 'Consumption' - devouring and incorporating. Pale Rider's origin, also related to Avenger's NP theft.",
+  "rarity": "MYTHIC",
+  "element": "VOID",
+  "effects": [
+    "NP_THEFT",
+    "POWER_ABSORPTION",
+    "SKILL_COPY",
+    "EXISTENCE_DEVOUR"
+  ],
+  "unique_magecraft_chance": 0.02,
+  "unique_magecraft": "grailwar:noble_phantasm_theft"
+}

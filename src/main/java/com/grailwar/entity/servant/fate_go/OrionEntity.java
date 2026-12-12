@@ -30,16 +30,16 @@ public class OrionEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private final ServantAction atk1 = act("attack1", 10).rooted().cooldown(2).cooldownKey("ranged").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SHOOT, 1.1f, 1.2f);
-        if (t == 3 && tg != null) {
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.6, 0)).normalize();
+        if (t == 3) {
+            Vec3 d = aim().subtract(position().add(0, 1.6, 0)).normalize();
             shootArrow(d, 2.5f, STAR_GOLD, STAR_WHITE, 1.0f);
             Vfx.of(VfxKind.SLASH, position().add(0, 1.6, 0).add(d.scale(1.5))).dir(d).a(0.1f).b(1).colors(STAR_GOLD, STAR_WHITE).life(6).send(level());
         }
     });
     private final ServantAction atk2 = act("attack2", 12).rooted().cooldown(2).cooldownKey("ranged").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SHOOT, 1.1f, 1.3f);
-        if (t == 4 && tg != null) {
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.6, 0)).normalize();
+        if (t == 4) {
+            Vec3 d = aim().subtract(position().add(0, 1.6, 0)).normalize();
             for (double offset : new double[]{-0.2, 0, 0.2}) {
                 Vec3 d2 = new Vec3(d.x + offset * d.z, d.y, d.z - offset * d.x).normalize();
                 shootArrow(d2, 2.3f, STAR_GOLD, ARTEMIS_BLUE, 0.8f);
@@ -48,8 +48,8 @@ public class OrionEntity extends com.grailwar.entity.servant.ServantEntity {
     });
     private final ServantAction atk3 = act("attack3", 16).rooted().cooldown(8).cooldownKey("ranged").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SHOOT, 1.2f, 1.1f);
-        if (t == 6 && tg != null) {
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.6, 0)).normalize();
+        if (t == 6) {
+            Vec3 d = aim().subtract(position().add(0, 1.6, 0)).normalize();
             shootArrow(d, 3.5f, ARTEMIS_BLUE, STAR_GOLD, 2.0f);
             Vfx.of(VfxKind.BEAM, position().add(0, 1.6, 0)).dir(d.scale(4)).a(0.2f).b(3).colors(ARTEMIS_BLUE, STAR_WHITE).life(8).variant(2).send(level());
             sound(GWSounds.LASER, 1.5f, 1.2f);

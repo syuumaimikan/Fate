@@ -72,7 +72,6 @@ public class GillesEntity extends com.grailwar.entity.servant.ServantEntity {
                 int variant = random.nextInt(5); // LION=0, KNIGHT=1, AMAZON=2, SWORDSMAN=3, WRAITH=4
                 PhantomEntity ph = PhantomEntity.summon(this, variant, spawnPos, forward(), 0.7, 300, attackDamage() * 0.7f, ELDERITCH);
                 ph.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.eldritch." + PhantomEntity.MODELS[variant].toLowerCase()));
-                level().addFreshEntity(ph);
                 summoned.add(ph);
                 Vfx.of(VfxKind.PILLAR, spawnPos).a(1f).b(4).colors(ELDERITCH, CRIMSON).life(18).send(level());
             }
@@ -93,7 +92,6 @@ public class GillesEntity extends com.grailwar.entity.servant.ServantEntity {
             Vec3 spawnPos = position().add(forward().scale(5));
             PhantomEntity ph = PhantomEntity.summon(this, PhantomEntity.WRAITH, spawnPos, forward(), 1.2, 600, attackDamage() * 1.5f, ELDERITCH);
             ph.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.eldritch.greater_wraith"));
-            level().addFreshEntity(ph);
             summoned.add(ph);
             sound(GWSounds.SUMMON_BURST, 1.5f, 1.3f);
             Vfx.of(VfxKind.SHOCKWAVE, spawnPos).a(6).b(1).color(ELDERITCH).life(16).send(level());
@@ -101,31 +99,25 @@ public class GillesEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** Grimoire of the Sun God: solar flare magic. */
-    private final ServantAction solarFlare = act("skill3", 28).rooted().cooldown(240).onTick((t, tg) -> {
+    private final ServantAction tentacles = act("skill3", 28).rooted().cooldown(240).onTick((t, target) -> {
         if (t == 0) {
-            speak("grailwar.speech.gilles.solar");
-            sound(GWSounds.NP_CHARGE, 1.8f, 1f);
-            Vfx.of(VfxKind.GATHER, position().add(0, 2, 0)).a(5f).b(4).color(GOLD).life(20).variant(Vfx.P_GLOW).send(level());
+            Vec3 at = target != null && distanceToSqr(target) < 14 * 14 ? target.position() : position().add(forward().scale(4));
+            actionAim = groundAt(at.x, at.z, at.y);
+            Vfx.of(VfxKind.CIRCLE, actionAim.add(0, 0.06, 0)).a(2.5f).b(3).d(5).colors(ELDERITCH, CRIMSON)
+                    .life(28).variant(Vfx.TEX_RUNE).send(level());
         }
-        if (t == 14) {
-            sound(GWSounds.LASER, 2f, 1f);
-            Vec3 o = position().add(0, 2, 0);
-            Vec3 d = aimDir();
-            if (Math.abs(d.y) > 0.5) d = new Vec3(d.x, Math.signum(d.y) * 0.5, d.z).normalize();
-            Vec3 end = o.add(d.scale(30));
-            Vfx.of(VfxKind.BEAM, o).dir(end.subtract(o)).a(2.5f).b(3).c(3f).colors(0xFFF0C040, 0xFFFFFFFF).life(22).variant(0).range(160).send(level());
-            Vfx.flash(level(), o, 0.8f, 56, 0xFFFFF0C0, 18);
-            Vfx.shake(level(), o, 1.0f, 56, 20);
-            for (LivingEntity e : enemiesInCapsule(o, end, 2.5)) {
-                strike(e, magicPower() * 2.5f, magicSource(null), 0.5, true);
-                e.igniteForSeconds(8);
-                e.addEffect(new MobEffectInstance(GWEffects.THORN_CURSE, 400, 1));
+        if (t != 14) return;
+        Vfx.of(VfxKind.SEA_FIEND, actionAim).dir(forward()).a(2.85f).b(3.4f)
+                .colors(0xFF41203B, 0xFFCA6582).life(39).variant(1).send(level());
+        for (LivingEntity enemy : enemiesNear(actionAim, 2.5)) {
+            if (strike(enemy, magicPower() * 1.4f, magicSource(null), 0.28, true)) {
+                enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
             }
         }
+        sound(GWSounds.EARTH, 1.45f, 0.74f);
     });
 
-    /** Prelati's Spellbook (NP): The Dream of Prelati. Reality rewrites itself. */
+    /** The grimoire summons a giant sea fiend. */
     private final ServantAction np = act("np", 120).rooted().cinematic().onTick(this::npTick);
 
     public static final int GOLD = 0xFFF0C040;
@@ -171,7 +163,7 @@ public class GillesEntity extends com.grailwar.entity.servant.ServantEntity {
     protected ServantAction chooseAction(LivingEntity target, double dist) {
         if (dist > 8 && ready(summon) && summoned.size() < 5 && random.nextInt(40) == 0) return summon;
         if (dist < 16 && ready(prelati) && random.nextInt(80) == 0) return prelati;
-        if (dist < 22 && ready(solarFlare) && random.nextInt(100) == 0) return solarFlare;
+        if (dist < 22 && ready(tentacles) && random.nextInt(100) == 0) return tentacles;
         if (dist < 24 && ready(bolt)) return bolt;
         return null;
     }
@@ -186,45 +178,37 @@ public class GillesEntity extends com.grailwar.entity.servant.ServantEntity {
         return 90;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.gilles", ELDERITCH, CRIMSON, 120);
-            speak("grailwar.speech.gilles.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.6f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(15f).b(3).d(15).colors(ELDERITCH, CRIMSON).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(12f).color(0x304A0A4A).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.gilles", ELDERITCH, CRIMSON, 108);
+            sound(GWSounds.NP_CHARGE, 1.65f, 0.56f);
+            Vec3 at = target != null && distanceToSqr(target) <= 16 * 16
+                    ? target.position() : position().add(forward().scale(7));
+            actionAim = groundAt(at.x, at.z, at.y);
+            Vfx.of(VfxKind.CIRCLE, actionAim.add(0, 0.05, 0)).a(6f).b(4).d(9)
+                    .colors(ELDERITCH, CRIMSON).life(109).variant(Vfx.TEX_SUMMON).send(level());
         }
-        if (t == 20) speak("grailwar.speech.gilles.np2");
-        if (t == 30) {
-            // The spellbook opens - reality rewrites
-            sound(GWSounds.RUPTURE, 2.5f, 1f);
-            sound(GWSounds.HOLY_CHOIR, 1.5f, 0.8f);
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(18).b(1).color(ELDERITCH).life(28).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.0f, 80, 0xFF4A0A4A, 28);
-            // Mass summon: 30 phantoms
-            for (int i = 0; i < 30; i++) {
-                double ang = random.nextDouble() * Math.PI * 2;
-                double r = 5 + random.nextDouble() * 15;
-                Vec3 spawnPos = position().add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
-                int variant = random.nextInt(5); // LION=0, KNIGHT=1, AMAZON=2, SWORDSMAN=3, WRAITH=4
-                PhantomEntity ph = PhantomEntity.summon(this, variant, spawnPos, forward(), 0.8 + random.nextFloat() * 0.5, 400, attackDamage() * (0.8f + random.nextFloat() * 0.5f), ELDERITCH);
-                level().addFreshEntity(ph);
-                summoned.add(ph);
-                Vfx.of(VfxKind.PILLAR, spawnPos).a(1.2f).b(4).colors(ELDERITCH, CRIMSON).life(22).send(level());
+        if (tick == 22) {
+            sound(GWSounds.SUMMON_BURST, 2.1f, 0.65f);
+            Vfx.of(VfxKind.CLOUD, actionAim.add(0, 0.4, 0)).a(5.5f).colors(VOID, 0xFF622845).life(89).send(level());
+            Vfx.of(VfxKind.SEA_FIEND, actionAim).dir(forward()).a(7.7f).b(6.2f)
+                    .colors(0xFF452036, 0xFFA64C77).life(88).send(level());
+        }
+        if (tick == 39 || tick == 62 || tick == 85) {
+            double angle = (tick - 39) * 0.091;
+            for (int i = 0; i < 5; i++) {
+                Vec3 direction = new Vec3(Math.cos(angle), 0, Math.sin(angle)).yRot(i * 1.257f);
+                Vec3 tip = actionAim.add(direction.scale(6.5)).add(0, 0.9, 0);
+                Vfx.slash(level(), tip, direction.yRot(1.57f), 1.7f, 142, 24, 0xFFB65C7C, 0xFF3C2241, 13);
+                Vfx.burst(level(), tip, Vfx.P_SMOKE, 12, 0.35f, 0.3f, ELDERITCH, 18);
             }
-            sound(GWSounds.SUMMON_BURST, 2f, 1.2f);
-        }
-        if (t >= 40 && t <= 100 && t % 10 == 0) {
-            // Reality distortion damage
-            for (LivingEntity e : enemiesNear(position(), 20)) {
-                if (strike(e, magicPower() * 1.5f, magicSource(null), 0.2, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add((random.nextDouble() - 0.5) * 0.5, 0.3, (random.nextDouble() - 0.5) * 0.5));
-                    Vfx.burst(level(), e.position().add(0, 1, 0), Vfx.P_SMOKE, 10, 0.1f, 0.3f, VOID, 20);
+            for (LivingEntity enemy : enemiesNear(actionAim, 6.9)) {
+                if (strike(enemy, magicPower() * 1.25f, npSource(), 0.55, true)) {
+                    enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+                    hitSpark(enemy, ELDERITCH);
                 }
             }
-            // Visual distortion
-            Vfx.of(VfxKind.SPIRAL, position().add((random.nextDouble() - 0.5) * 30, 2, (random.nextDouble() - 0.5) * 30))
-                    .a(0.1f).b(1f).color(ELDERITCH).life(6).variant(3).send(level());
+            sound(GWSounds.RUPTURE, 1.65f, 0.62f);
         }
     }
 }

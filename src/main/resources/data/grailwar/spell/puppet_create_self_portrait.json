@@ -1,0 +1,18 @@
+{
+  "type": "grailwar:puppet_create_self_portrait",
+  "name": "Create Self Portrait",
+  "description": "Creates a perfect copy of the caster capable of consciousness transfer.",
+  "magecraft": "grailwar:puppet_magecraft",
+  "cost": 50,
+  "cooldown": 600,
+  "element": "VOID",
+  "effects": [
+    "SUMMON_PUPPET",
+    "CONSCIOUSNESS_TRANSFER",
+    "PERFECT_COPY",
+    "MEMORY_SHARE",
+    "DEATH_REPLACEMENT"
+  ],
+  "puppet_type": "grailwar:self_portrait",
+  "max_count": 1
+}

@@ -111,7 +111,7 @@ public class FranEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Blasted Tree - Full Release: The tree of lightning that burns the world. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 81).rooted().cinematic().onTick(this::npTick);
 
     public FranEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -161,50 +161,40 @@ public class FranEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.fran", ELECTRIC_BLUE, FRANKENSTEIN_RED, 110);
-            speak("grailwar.speech.fran.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(ELECTRIC_BLUE, GALVANISM_YELLOW).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x3000FFFF).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        int bolt = 0xFF99F852;
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.fran", bolt, 0xFFF6FFCC, 78);
+            sound(GWSounds.NP_CHARGE, 1.65f, 0.76f);
         }
-        if (t == 22) speak("grailwar.speech.fran.np2");
-        if (t == 25) {
-            int stacks = galvanismStacks;
-            galvanismStacks = 0;
-            sound(GWSounds.LASER, 3f, 0.8f);
-            sound(GWSounds.EXPLOSION, 2.5f, 0.7f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(60).colors(ELECTRIC_BLUE, GALVANISM_YELLOW).life(80).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(25).b(1).color(ELECTRIC_BLUE).life(40).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.6f, 128, ELECTRIC_BLUE, 60);
-            Vfx.shake(level(), position(), 2.2f, 128, 60);
-            // Blasted Tree - massive lightning
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                float mult = 3.0f + stacks * 0.2f;
-                if (strike(e, magicPower() * mult, npSource(), 1.8f + stacks * 0.1f, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 1.5, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 3));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
-                }
-            }
-            // Lightning bolts everywhere
-            for (int i = 0; i < 30; i++) {
-                double ang = random.nextDouble() * Math.PI * 2;
-                double r = 5 + random.nextDouble() * 20;
-                Vec3 p = position().add(Math.cos(ang) * r, 1 + random.nextDouble() * 3, Math.sin(ang) * r);
-                Vfx.of(VfxKind.BEAM, p).dir(new Vec3(0, -1, 0)).a(0.3f).b(4).colors(ELECTRIC_BLUE, GALVANISM_YELLOW).life(12).variant(1).send(level());
-            }
-            // Self damage
-            hurt(level().damageSources().magic(), getMaxHealth() * 0.2f);
+        if (tick == 8 || tick == 16) {
+            Vec3 staff = local(0.46, 1.24, 0.34);
+            Vfx.of(VfxKind.GATHER, staff).a(2f).b(3).colors(bolt, 0xFFF6FFCC).life(16).variant(Vfx.P_SPARK).send(level());
+            Vfx.of(VfxKind.LIGHTNING, staff).dir(new Vec3(0.7, 1.8, 0.14)).a(0.062f).b(0.6f)
+                    .colors(bolt, 0xFFECFFAE).life(10).variant(2).send(level());
         }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 28)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 100, 1));
-                }
+        if (tick != 25) return;
+        int charge = galvanismStacks;
+        galvanismStacks = 0;
+        Vec3 root = local(0.34, 0.43, 0.65);
+        Vec3 fork = root.add(0, 5.5, 0);
+        Vfx.of(VfxKind.LIGHTNING, root).dir(new Vec3(0, 8, 0)).a(0.2f).b(0.8f)
+                .colors(bolt, 0xFFF7FFCA).life(24).variant(2).send(level());
+        for (int i = 0; i < 9; i++) {
+            double angle = i * Math.PI * 2 / 9 + random.nextDouble() * 0.2;
+            Vec3 tip = root.add(Math.cos(angle) * 8, 0.1 + i % 2 * 2.7, Math.sin(angle) * 8);
+            Vfx.of(VfxKind.LIGHTNING, fork).dir(tip.subtract(fork)).a(0.095f).b(1.1f)
+                    .colors(bolt, 0xFFDBFF8B).life(17 + i % 5).variant(2).send(level());
+        }
+        Vfx.shockwave(level(), root, 9, bolt, 23, true);
+        Vfx.burst(level(), root, Vfx.P_SPARK, 46, 0.47f, 0.77f, bolt, 25);
+        sound(GWSounds.THUNDER, 2.15f, 0.93f);
+        for (LivingEntity enemy : enemiesNear(root, 8.8)) {
+            if (strike(enemy, magicPower() * (3.1f + charge * 0.23f), npSource(), 0.6, true)) {
+                enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 76, 2));
             }
         }
+        setHealth(Math.max(1, getHealth() - getMaxHealth() * 0.17f));
+        addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 110, 2));
     }
 }

@@ -2,6 +2,7 @@ package com.grailwar.entity.servant;
 
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.core.ServantType;
+import com.grailwar.entity.misc.PegasusEntity;
 import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
@@ -113,7 +114,7 @@ public class MedusaEntity extends ServantEntity {
     });
 
     /** Bellerophon - Full Release: Pegasus's divine charge. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 110).rooted().cinematic().clash(25, 48, 0xFFDCC7FF).onTick(this::npTick).onEnd(this::dismountBellerophon);
 
     public MedusaEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -163,43 +164,90 @@ public class MedusaEntity extends ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
+    private static final int CHARGE_BLUE = 0xFF82DFFF;
+    private PegasusEntity bellerophonMount;
+    private Vec3 ridingOrigin;
+    private Vec3 chargeFrom;
+    private Vec3 chargeTo;
+
+    private void npTick(int t, @Nullable LivingEntity target) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.medusa", PURPLE, VIOLET, 110);
+            ridingOrigin = position();
+            Vfx.npTitle(level(), position(), "grailwar.np.medusa", CHARGE_BLUE, PEGASUS_WHITE, 74);
             speak("grailwar.speech.medusa.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(PEGASUS_WHITE, PURPLE).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x302A1838).life(200).follow(this).send(level());
+            sound(GWSounds.NP_CHARGE, 1.65f, 0.74f);
         }
-        if (t == 22) speak("grailwar.speech.medusa.np2");
+        if (t == 11) {
+            Vec3 at = position().add(forward().scale(0.65));
+            bellerophonMount = new PegasusEntity(level(), this);
+            bellerophonMount.moveTo(at.x, at.y, at.z, getYRot(), 0);
+            if (!level().addFreshEntity(bellerophonMount) || !startRiding(bellerophonMount, true)) {
+                dismountBellerophon();
+                endAction();
+                return;
+            }
+            sound(GWSounds.SUMMON_BURST, 1.5f, 1.16f);
+            Vfx.burst(level(), at.add(0, 1.25, 0), Vfx.P_FEATHER, 26, 0.16f, 0.25f, PEGASUS_WHITE, 29);
+        }
+        if (bellerophonMount == null || bellerophonMount.isRemoved()) return;
+        if (t >= 12 && t < 25) {
+            float lift = (t - 12) / 13f;
+            Vec3 rising = ridingOrigin.add(forward().scale(0.65 - lift * 3)).add(0, 4.2 * lift, 0);
+            bellerophonMount.flyTo(rising);
+            bellerophonMount.faceToward(target == null ? aim() : target.position());
+        }
+        if (t == 23) speak("grailwar.speech.medusa.np2");
         if (t == 25) {
-            sound(GWSounds.SUMMON_BURST, 2f, 1f);
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(PEGASUS_WHITE, PURPLE).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(22).b(1).color(PEGASUS_WHITE).life(35).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.4, 0), 1.5f, 128, PEGASUS_WHITE, 50);
-            Vfx.shake(level(), position(), 2.2f, 128, 50);
-            // Bellerophon - Pegasus charge
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.4, 0)).normalize();
-                for (int i = 0; i < 30; i++) {
-                    Vec3 p = position().add(0, 1.4, 0).add(d.scale(i * 2.5));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(6)).a(0.3f).b(4).colors(PEGASUS_WHITE, PURPLE).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.4, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(75)), 3.5)) {
-                    if (strike(e, magicPower() * 4.5f, npSource(), 2.5, true)) {
-                        e.setDeltaMovement(e.getDeltaMovement().add(0, 1.5, 0).add(d.scale(-1.0)));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 3));
-                    }
-                }
+            chargeFrom = bellerophonMount.position();
+            Vec3 desired = target == null ? aim() : target.position();
+            Vec3 offset = desired.subtract(chargeFrom);
+            if (offset.lengthSqr() > 40 * 40) desired = chargeFrom.add(offset.normalize().scale(40));
+            var terrain = level().clip(new net.minecraft.world.level.ClipContext(chargeFrom, desired.add(0, 0.2, 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, bellerophonMount));
+            chargeTo = terrain.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? desired : terrain.getLocation();
+            bellerophonMount.setDiving(true);
+            Vfx.of(VfxKind.SPIRAL, chargeFrom).dir(chargeTo.subtract(chargeFrom)).a(2.25f).b(3)
+                    .colors(CHARGE_BLUE, PEGASUS_WHITE).variant(Vfx.P_FEATHER).life(23).send(level());
+            sound(GWSounds.WIND_BURST, 2.1f, 1.19f);
+        }
+        if (t >= 26 && t <= 43) {
+            Vec3 ahead = chargeFrom.lerp(chargeTo, Math.pow((t - 25) / 18.0, 1.8));
+            bellerophonMount.flyTo(ahead);
+            bellerophonMount.faceToward(chargeTo);
+            if (t % 3 == 0) {
+                Vec3 wing = bellerophonMount.position().add(0, 0.9, 0);
+                Vfx.of(VfxKind.BEAM, wing).dir(chargeTo.subtract(wing)).a(0.65f).b(1)
+                        .colors(CHARGE_BLUE, PEGASUS_WHITE).life(4).variant(2).send(level());
             }
         }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+        if (t == 44) {
+            for (LivingEntity foe : enemiesInCapsule(chargeFrom.add(0, 0.7, 0), chargeTo.add(0, 0.7, 0), 2.6)) {
+                if (strike(foe, magicPower() * 4.5f, npSource(), 1.65, true)) {
+                    foe.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 2));
                 }
             }
+            sound(GWSounds.BIG_IMPACT, 2.2f, 0.83f);
+            Vfx.shockwave(level(), chargeTo.add(0, 0.13, 0), 13.2f, CHARGE_BLUE, 23, true);
+            Vfx.of(VfxKind.RUPTURE, chargeTo).a(10).b(7).colors(CHARGE_BLUE, PEGASUS_WHITE).life(27).send(level());
+            Vfx.burst(level(), chargeTo.add(0, 0.7, 0), Vfx.P_SHARD, 32, 0.74f, 0.38f, 0xFF5B6C86, 27);
+            Vfx.burst(level(), chargeTo.add(0, 1.1, 0), Vfx.P_FEATHER, 29, 0.42f, 0.44f, PEGASUS_WHITE, 26);
+            Vfx.shake(level(), chargeTo, 1.2f, 51, 17);
         }
+        if (t == 48) dismountBellerophon();
+    }
+
+    private void dismountBellerophon() {
+        if (bellerophonMount != null) {
+            if (getVehicle() == bellerophonMount) {
+                stopRiding();
+                if (ridingOrigin != null && isAlive()) setPos(ridingOrigin);
+                setDeltaMovement(Vec3.ZERO);
+            }
+            bellerophonMount.discard();
+            bellerophonMount = null;
+        }
+        ridingOrigin = null;
+        chargeFrom = null;
+        chargeTo = null;
     }
 }

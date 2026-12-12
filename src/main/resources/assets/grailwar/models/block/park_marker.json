@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "grailwar:block/park_marker_top",
+    "side": "grailwar:block/park_marker_side",
+    "bottom": "grailwar:block/park_marker_side"
+  }
+}

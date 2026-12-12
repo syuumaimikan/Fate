@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "grailwar:block/park_marker"
+    },
+    "facing=east": {
+      "model": "grailwar:block/park_marker"
+    },
+    "facing=south": {
+      "model": "grailwar:block/park_marker"
+    },
+    "facing=west": {
+      "model": "grailwar:block/park_marker"
+    }
+  }
+}

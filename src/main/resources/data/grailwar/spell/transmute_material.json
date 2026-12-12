@@ -1,0 +1,14 @@
+{
+  "type": "grailwar:transmute_material",
+  "name": "Transmute Material",
+  "description": "Alchemically transforms one material into another of equal value.",
+  "magecraft": "grailwar:alchemy",
+  "cost": 10,
+  "cooldown": 20,
+  "element": "EARTH",
+  "effects": [
+    "MATERIAL_CHANGE",
+    "EQUIVALENT_EXCHANGE",
+    "TRANSMUTATION"
+  ]
+}

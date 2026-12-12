@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:consciousness_transfer",
+  "name": "Consciousness Transfer",
+  "description": "Transfers the caster's consciousness to a prepared puppet body, cheating death.",
+  "magecraft": "grailwar:puppet_magecraft",
+  "cost": 100,
+  "cooldown": 3600,
+  "element": "VOID",
+  "effects": [
+    "CONSCIOUSNESS_MOVE",
+    "DEATH_AVOIDANCE",
+    "MEMORY_TRANSFER",
+    "BODY_SWITCH"
+  ],
+  "requires": "grailwar:self_portrait"
+}

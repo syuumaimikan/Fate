@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:boundary_sever",
+  "name": "Sever Boundary",
+  "description": "Cuts the boundary between two spaces, allowing teleportation or dimensional severance.",
+  "magecraft": "grailwar:boundary_field",
+  "cost": 30,
+  "cooldown": 120,
+  "element": "VOID",
+  "effects": [
+    "BOUNDARY_SEVER",
+    "TELEPORT",
+    "DIMENSIONAL_CUT",
+    "SPACE_WARP"
+  ],
+  "range": 30
+}

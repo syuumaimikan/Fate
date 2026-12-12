@@ -1,0 +1,24 @@
+{
+  "type": "grailwar:unlimited_blade_works",
+  "name": "Unlimited Blade Works",
+  "description": "EMIYA/Shirou's Reality Marble - infinite sword creation and projection within a bounded field of blades.",
+  "owner": "emiya",
+  "marble_type": "INNER_WORLD",
+  "deployment_cost": 80,
+  "duration": 1200,
+  "cooldown": 3600,
+  "radius": 30,
+  "color_primary": 0xFFE0B030,
+  "color_secondary": 0xFFC0392B,
+  "effects": [
+    "SWORD_RAIN",
+    "BLADE_FIELD",
+    "INSTANT_PROJECTION",
+    "WEAPON_ANALYSIS",
+    "BROKEN_PHANTASM"
+  ],
+  "requirements": [
+    "ORIGIN_SWORD",
+    "PROJECTION_MAGECRAFT"
+  ]
+}

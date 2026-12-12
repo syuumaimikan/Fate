@@ -1,224 +1,474 @@
 {
-	"format_version": "1.12.0",
-	"minecraft:geometry": [
-		{
-			"description": {
-				"identifier": "geometry.jeanne",
-				"texture_width": 64,
-				"texture_height": 64,
-				"visible_bounds_width": 4,
-				"visible_bounds_height": 7,
-				"visible_bounds_offset": [0, 2.5, 0]
-			},
-			"bones": [
-				{
-					"name": "root",
-					"pivot": [0, 0, 0]
-				},
-				{
-					"name": "hips",
-					"pivot": [0, 12, 0]
-				},
-				{
-					"name": "spine",
-					"parent": "hips",
-					"pivot": [0, 14, 0]
-				},
-				{
-					"name": "chest",
-					"parent": "spine",
-					"pivot": [0, 16, 0]
-				},
-				{
-					"name": "neck",
-					"parent": "chest",
-					"pivot": [0, 18, 0]
-				},
-				{
-					"name": "head",
-					"parent": "neck",
-					"pivot": [0, 20, 0],
-					"cubes": [
-						{"origin": [-4, 20, -4], "size": [8, 8, 8], "uv": [0, 0]},
-						{"origin": [-5, 20, -5], "size": [10, 10, 10], "uv": [0, 0]}
-					]
-				},
-				{
-					"name": "hair",
-					"parent": "head",
-					"pivot": [0, 22, 0]
-				},
-				{
-					"name": "flag",
-					"parent": "head",
-					"pivot": [0, 22, 3]
-				},
-				{
-					"name": "shoulder_L",
-					"parent": "chest",
-					"pivot": [-4, 17, 0]
-				},
-				{
-					"name": "arm_L",
-					"parent": "shoulder_L",
-					"pivot": [-6, 14, 0]
-				},
-				{
-					"name": "forearm_L",
-					"parent": "arm_L",
-					"pivot": [-6, 10, 0]
-				},
-				{
-					"name": "hand_L",
-					"parent": "forearm_L",
-					"pivot": [-6, 6, 0]
-				},
-				{
-					"name": "shoulder_R",
-					"parent": "chest",
-					"pivot": [4, 17, 0]
-				},
-				{
-					"name": "arm_R",
-					"parent": "shoulder_R",
-					"pivot": [6, 14, 0]
-				},
-				{
-					"name": "forearm_R",
-					"parent": "arm_R",
-					"pivot": [6, 10, 0]
-				},
-				{
-					"name": "hand_R",
-					"parent": "forearm_R",
-					"pivot": [6, 6, 0]
-				},
-				{
-					"name": "standard",
-					"parent": "hand_R",
-					"pivot": [0, 16, 3]
-				},
-				{
-					"name": "thigh_L",
-					"parent": "hips",
-					"pivot": [-2, 10, 0]
-				},
-				{
-					"name": "leg_L",
-					"parent": "thigh_L",
-					"pivot": [-2, 6, 0]
-				},
-				{
-					"name": "foot_L",
-					"parent": "leg_L",
-					"pivot": [-2, 2, 0]
-				},
-				{
-					"name": "thigh_R",
-					"parent": "hips",
-					"pivot": [2, 10, 0]
-				},
-				{
-					"name": "leg_R",
-					"parent": "thigh_R",
-					"pivot": [2, 6, 0]
-				},
-				{
-					"name": "foot_R",
-					"parent": "leg_R",
-					"pivot": [2, 2, 0]
-				},
-				{
-					"name": "skirt_front",
-					"parent": "hips",
-					"pivot": [0, 10, 3]
-				},
-				{
-					"name": "skirt_back",
-					"parent": "hips",
-					"pivot": [0, 10, -3]
-				},
-				{
-					"name": "cape_back",
-					"parent": "chest",
-					"pivot": [0, 16, -4]
-				},
-				{
-					"name": "torso",
-					"pivot": [0, 14, 0],
-					"cubes": [
-						{"origin": [-2, 18, -2], "size": [4, 2, 4], "uv": [0, 0]},
-						{"origin": [-5, 14, -3], "size": [10, 4, 6], "uv": [0, 0]},
-						{"origin": [-4, 12, -3], "size": [8, 2, 6], "uv": [0, 0]}
-					]
-				},
-				{
-					"name": "arm_L2",
-					"pivot": [-4, 14, 0],
-					"cubes": [
-						{"origin": [-6, 14, -2], "size": [2, 3, 4], "uv": [0, 0]},
-						{"origin": [-6, 10, -2], "size": [2, 4, 4], "uv": [0, 0]},
-						{"origin": [-6, 6, -2], "size": [2, 4, 4], "uv": [0, 0]},
-						{"origin": [-6, 4, -2], "size": [2, 2, 4], "uv": [0, 0]}
-					]
-				},
-				{
-					"name": "arm_R2",
-					"pivot": [4, 14, 0],
-					"cubes": [
-						{"origin": [4, 14, -2], "size": [2, 3, 4], "uv": [0, 0]},
-						{"origin": [4, 10, -2], "size": [2, 4, 4], "uv": [0, 0]},
-						{"origin": [4, 6, -2], "size": [2, 4, 4], "uv": [0, 0]},
-						{"origin": [4, 4, -2], "size": [2, 2, 4], "uv": [0, 0]}
-					]
-				},
-				{
-					"name": "leg_L2",
-					"pivot": [-2, 10, 0],
-					"cubes": [
-						{"origin": [-4, 6, -3], "size": [4, 4, 6], "uv": [0, 0]},
-						{"origin": [-4, 2, -3], "size": [4, 4, 6], "uv": [0, 0]},
-						{"origin": [-4, 0, -4], "size": [4, 2, 5], "uv": [0, 0]}
-					]
-				},
-				{
-					"name": "leg_R2",
-					"pivot": [2, 10, 0],
-					"cubes": [
-						{"origin": [0, 6, -3], "size": [4, 4, 6], "uv": [0, 0]},
-						{"origin": [0, 2, -3], "size": [4, 4, 6], "uv": [0, 0]},
-						{"origin": [0, 0, -4], "size": [4, 2, 5], "uv": [0, 0]}
-					]
-				},
-				{
-					"name": "weapon2",
-					"pivot": [0, 16, 3],
-					"cubes": [
-						{"origin": [-1, 0, 3], "size": [2, 30, 1], "uv": [0, 0]},
-						{"origin": [-2, -2, 2], "size": [4, 2, 3], "uv": [0, 0]},
-						{"origin": [-5, -1, 2], "size": [10, 2, 2], "uv": [0, 0]}
-					]
-				},
-				{
-					"name": "skirt",
-					"pivot": [0, 10, 0],
-					"cubes": [
-						{"origin": [-5, 6, 3], "size": [10, 4, 1], "uv": [0, 0]},
-						{"origin": [-5, 6, -4], "size": [10, 4, 1], "uv": [0, 0]},
-						{"origin": [5, 6, -3], "size": [1, 4, 6], "uv": [0, 0]},
-						{"origin": [-6, 6, -3], "size": [1, 4, 6], "uv": [0, 0]}
-					]
-				},
-				{
-					"name": "cape",
-					"pivot": [0, 16, 0],
-					"cubes": [
-						{"origin": [-8, 6, -5], "size": [16, 18, 1], "uv": [0, 0]},
-						{"origin": [-10, 6, -2], "size": [6, 18, 4], "uv": [0, 0]},
-						{"origin": [4, 6, -2], "size": [6, 18, 4], "uv": [0, 0]}
-					]
-				}
-			]
-		}
-	]
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.grailwar.jeanne",
+    "texture_width": 128,
+    "texture_height": 87,
+    "visible_bounds_width": 4,
+    "visible_bounds_height": 4,
+    "visible_bounds_offset": [
+     0,
+     1.5,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "hips",
+     "pivot": [
+      0,
+      12,
+      0
+     ],
+     "parent": "root"
+    },
+    {
+     "name": "torso",
+     "pivot": [
+      0,
+      12,
+      0
+     ],
+     "parent": "hips",
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        12,
+        -2
+       ],
+       "size": [
+        8,
+        12,
+        4
+       ],
+       "uv": [
+        16,
+        16
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        12,
+        -2
+       ],
+       "size": [
+        8,
+        12,
+        4
+       ],
+       "uv": [
+        16,
+        32
+       ],
+       "inflate": 0.25
+      }
+     ]
+    },
+    {
+     "name": "head_tracking",
+     "pivot": [
+      0,
+      24,
+      0
+     ],
+     "parent": "torso"
+    },
+    {
+     "name": "head",
+     "pivot": [
+      0,
+      24,
+      0
+     ],
+     "parent": "head_tracking",
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        24,
+        -4
+       ],
+       "size": [
+        8,
+        8,
+        8
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        24,
+        -4
+       ],
+       "size": [
+        8,
+        8,
+        8
+       ],
+       "uv": [
+        32,
+        0
+       ],
+       "inflate": 0.5
+      }
+     ]
+    },
+    {
+     "name": "arm_r",
+     "pivot": [
+      -5,
+      22,
+      0
+     ],
+     "parent": "torso",
+     "cubes": [
+      {
+       "origin": [
+        -8,
+        12,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        40,
+        16
+       ]
+      },
+      {
+       "origin": [
+        -8,
+        12,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        40,
+        32
+       ],
+       "inflate": 0.25
+      }
+     ]
+    },
+    {
+     "name": "forearm_r",
+     "pivot": [
+      -4.5,
+      16,
+      0
+     ],
+     "parent": "arm_r"
+    },
+    {
+     "name": "hand_r",
+     "pivot": [
+      -4.5,
+      11,
+      0
+     ],
+     "parent": "forearm_r"
+    },
+    {
+     "name": "weapon_r",
+     "pivot": [
+      -6.0,
+      13,
+      0
+     ],
+     "parent": "arm_r",
+     "cubes": [
+      {
+       "origin": [
+        -6.5,
+        12.5,
+        -19
+       ],
+       "size": [
+        1,
+        1,
+        22
+       ],
+       "uv": [
+        0,
+        64
+       ],
+       "inflate": -0.06
+      }
+     ]
+    },
+    {
+     "name": "leg_r",
+     "pivot": [
+      -2,
+      12,
+      0
+     ],
+     "parent": "hips",
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        0,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        0,
+        16
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        0,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        0,
+        32
+       ],
+       "inflate": 0.25
+      }
+     ]
+    },
+    {
+     "name": "shin_r",
+     "pivot": [
+      -2,
+      6,
+      0
+     ],
+     "parent": "leg_r"
+    },
+    {
+     "name": "arm_l",
+     "pivot": [
+      5,
+      22,
+      0
+     ],
+     "parent": "torso",
+     "cubes": [
+      {
+       "origin": [
+        4,
+        12,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        32,
+        48
+       ]
+      },
+      {
+       "origin": [
+        4,
+        12,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        48,
+        48
+       ],
+       "inflate": 0.25
+      }
+     ]
+    },
+    {
+     "name": "forearm_l",
+     "pivot": [
+      4.5,
+      16,
+      0
+     ],
+     "parent": "arm_l"
+    },
+    {
+     "name": "hand_l",
+     "pivot": [
+      4.5,
+      11,
+      0
+     ],
+     "parent": "forearm_l"
+    },
+    {
+     "name": "weapon_l",
+     "pivot": [
+      6.0,
+      13,
+      0
+     ],
+     "parent": "arm_l"
+    },
+    {
+     "name": "leg_l",
+     "pivot": [
+      2,
+      12,
+      0
+     ],
+     "parent": "hips",
+     "cubes": [
+      {
+       "origin": [
+        0,
+        0,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        16,
+        48
+       ]
+      },
+      {
+       "origin": [
+        0,
+        0,
+        -2
+       ],
+       "size": [
+        4,
+        12,
+        4
+       ],
+       "uv": [
+        0,
+        48
+       ],
+       "inflate": 0.25
+      }
+     ]
+    },
+    {
+     "name": "shin_l",
+     "pivot": [
+      2,
+      6,
+      0
+     ],
+     "parent": "leg_l"
+    },
+    {
+     "name": "hair_long",
+     "pivot": [
+      0,
+      28.5,
+      3.3
+     ],
+     "parent": "head"
+    },
+    {
+     "name": "skirt_r",
+     "pivot": [
+      -2.15,
+      12,
+      0
+     ],
+     "parent": "hips"
+    },
+    {
+     "name": "skirt_l",
+     "pivot": [
+      2.15,
+      12,
+      0
+     ],
+     "parent": "hips"
+    },
+    {
+     "name": "banner",
+     "pivot": [
+      -6.0,
+      13,
+      -19
+     ],
+     "parent": "weapon_r",
+     "cubes": [
+      {
+       "origin": [
+        -6.0,
+        12.5,
+        -19
+       ],
+       "size": [
+        7,
+        1,
+        10
+       ],
+       "uv": [
+        94,
+        64
+       ]
+      }
+     ]
+    },
+    {
+     "name": "trail_base",
+     "pivot": [
+      -6.0,
+      13,
+      -4
+     ],
+     "parent": "weapon_r"
+    },
+    {
+     "name": "trail_tip",
+     "pivot": [
+      -6.0,
+      13,
+      -19
+     ],
+     "parent": "weapon_r"
+    }
+   ]
+  }
+ ]
 }

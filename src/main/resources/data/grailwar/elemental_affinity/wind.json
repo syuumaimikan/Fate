@@ -1,0 +1,9 @@
+{
+  "type": "grailwar:wind",
+  "name": "Wind",
+  "description": "Affinity for wind and gas-based magecraft. Enhances speed, movement, and boundary spells.",
+  "opposing": "EARTH",
+  "synergy": ["FIRE", "WATER"],
+  "spell_power_bonus": 1.2,
+  "mana_cost_reduction": 0.9
+}

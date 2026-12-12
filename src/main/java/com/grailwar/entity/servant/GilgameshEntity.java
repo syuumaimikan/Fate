@@ -2,10 +2,13 @@ package com.grailwar.entity.servant;
 
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.core.ServantType;
+import com.grailwar.entity.proj.GateWeaponEntity;
+import com.grailwar.vfx.SpellVisuals;
 import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -22,6 +25,7 @@ import javax.annotation.Nullable;
  */
 public class GilgameshEntity extends ServantEntity {
     public static final int GOLD = 0xFFE8B92E, RED = 0xFFB01E1E, TREASURE_GOLD = 0xFFFFD700, ENUMA_GOLD = 0xFFFFA500;
+    private static final Vec3 UP = new Vec3(0, 1, 0);
 
     private int combo;
     private int comboTimer;
@@ -29,33 +33,40 @@ public class GilgameshEntity extends ServantEntity {
 
     private final ServantAction atk1 = act("attack1", 10).rooted().cooldown(2).cooldownKey("ranged").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SHOOT, 1.1f, 1.2f);
-        if (t == 3 && tg != null) {
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.6, 0)).normalize();
-            shootGateWeapon(d, GOLD, TREASURE_GOLD, 1.0f);
-        }
+        if (t == 3) fireVolley(5, 1, 0.45f);
     });
     private final ServantAction atk2 = act("attack2", 12).rooted().cooldown(2).cooldownKey("ranged").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SHOOT, 1.1f, 1.3f);
-        if (t == 4 && tg != null) {
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.6, 0)).normalize();
-            for (double offset : new double[]{-0.4, 0, 0.4}) {
-                Vec3 d2 = new Vec3(d.x + offset * d.z, d.y, d.z - offset * d.x).normalize();
-                shootGateWeapon(d2, GOLD, RED, 0.8f);
-            }
-        }
+        if (t == 4) fireVolley(7, 1, 0.42f);
     });
     private final ServantAction atk3 = act("attack3", 16).rooted().cooldown(8).cooldownKey("ranged").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SHOOT, 1.2f, 1.1f);
-        if (t == 6 && tg != null) {
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.6, 0)).normalize();
-            shootGateWeapon(d, ENUMA_GOLD, GOLD, 2.0f);
-            Vfx.of(VfxKind.BEAM, position().add(0, 1.6, 0)).dir(d.scale(4)).a(0.2f).b(3).colors(ENUMA_GOLD, GOLD).life(8).variant(2).send(level());
-            sound(GWSounds.LASER, 1.5f, 1.2f);
-        }
+        if (t == 6) fireVolley(7, 2, 0.40f);
     });
 
-    private void shootGateWeapon(Vec3 dir, int color1, int color2, float damageMult) {
-        // Gate of Babylon weapon firing
+    private void fireVolley(int columns, int rows, float damageMultiplier) {
+        Vec3 targetCenter = aim();
+        Vec3 flatAim = targetCenter.subtract(position()).multiply(1, 0, 1);
+        Vec3 direction = flatAim.lengthSqr() > 1.0E-4 ? flatAim.normalize() : forward();
+        Vec3 side = new Vec3(direction.z, 0, -direction.x).normalize();
+        for (int row = 0; row < rows; row++) {
+            for (int i = 0; i < columns; i++) {
+                double slot = i - (columns - 1) * 0.5 + (row % 2) * 0.5;
+                Vec3 origin = position().add(0, 1.95 + row * 1.18 + Math.abs(slot) * 0.11, 0)
+                        .subtract(direction.scale(0.62 + row * 0.28)).add(side.scale(slot * 1.03));
+                BlockPos gate = BlockPos.containing(origin);
+                if (!level().getBlockState(gate).getCollisionShape(level(), gate).isEmpty()) {
+                    continue;
+                }
+                Vec3 impact = targetCenter.add(side.scale(slot * 0.31)).add(0, (row - (rows - 1) * 0.5) * 0.40, 0);
+                GateWeaponEntity weapon = new GateWeaponEntity(level(), this, random.nextInt(GateWeaponEntity.WEAPON_TYPES),
+                        attackDamage() * damageMultiplier, null, 6 + (int) (Math.abs(slot) * 1.25) + row * 2);
+                weapon.setPos(origin);
+                weapon.setAimPoint(impact);
+                weapon.aimAt(impact);
+                level().addFreshEntity(weapon);
+            }
+        }
     }
 
     /** Gate of Babylon: Infinite treasury, rains noble phantasms. */
@@ -65,18 +76,8 @@ public class GilgameshEntity extends ServantEntity {
             sound(GWSounds.NP_CHARGE, 1.5f, 0.9f);
             Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(8f).b(4).color(GOLD).life(20).variant(Vfx.P_GLOW).send(level());
         }
-        if (t == 11 && tg != null) {
-            sound(GWSounds.SHOOT, 2f, 1.3f);
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.8, 0)).normalize();
-            for (int i = 0; i < 20; i++) {
-                Vec3 p = position().add(0, 1.8, 0).add(d.scale(i * 1.0 + random.nextDouble() * 0.5));
-                Vfx.of(VfxKind.BEAM, p).dir(d.scale(3)).a(0.15f).b(2).colors(GOLD, TREASURE_GOLD).life(8).variant(1).send(level());
-            }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.8, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 1.8)) {
-                if (strike(e, magicPower() * 1.8f, magicSource(null), 0.6, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
-                }
-            }
+        if (t == 11) {
+            fireVolley(8, 3, 0.42f);
         }
     });
 
@@ -122,7 +123,12 @@ public class GilgameshEntity extends ServantEntity {
     });
 
     /** Enuma Elish: The sword that splits heaven and earth. */
-    private final ServantAction np = act("np", 130).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 130).rooted().cinematic().clash(35, 100, 0xFFFF3A52).onTick(this::npTick);
+    private final ServantAction snowfieldClash = act("snowfield_clash", 80).rooted().freeFacing();
+
+    public void poseForSnowfieldClash() {
+        startAction(snowfieldClash, null);
+    }
 
     public GilgameshEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -175,48 +181,99 @@ public class GilgameshEntity extends ServantEntity {
 
     private void npTick(int t, @Nullable LivingEntity tg) {
         if (t == 0) {
+            // Phase 0: Charge - Time dilation, vignette, chromatic aberration
             Vfx.npTitle(level(), position(), "grailwar.np.gilgamesh", ENUMA_GOLD, GOLD, 130);
             speak("grailwar.speech.gilgamesh.np1");
             sound(GWSounds.NP_CHARGE, 3f, 0.5f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(18f).b(4).d(22).colors(GOLD, RED).life(120).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(22f).color(0x30E8B92E).life(200).follow(this).send(level());
+
+            // Cinematic charge sequence
+            Vfx.timeDilation(level(), position(), 1f, 40, 0.3f, 0.8f, 0.5f);
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(6f).b(2).d(12).colors(GOLD, RED).life(44).variant(Vfx.TEX_SUMMON).send(level());
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(10f).color(0x24FF364A).life(48).follow(this).send(level());
+
+            // Gate of Babylon opening particles
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(12f).b(6).color(GOLD).life(30).variant(Vfx.P_GLOW).send(level());
+            Vfx.burst(level(), position().add(0, 2, 0), Vfx.P_GLOW, 30, 0.5f, 0.3f, GOLD, 25);
         }
-        if (t == 30) speak("grailwar.speech.gilgamesh.np2");
+        if (t == 8) {
+            sound(GWSounds.MAGIC_CAST, 2f, 0.8f);
+            SpellVisuals.drawEa(this, 12);
+        }
+        if (t == 15) {
+            // Magic circles forming
+            Vfx.magicCircle3D(level(), position().add(0, 0.05, 0), UP, 8f, 3, 2f, 0.5f, Vfx.TEX_SUMMON, this);
+        }
+        if (t == 30) {
+            speak("grailwar.speech.gilgamesh.np2");
+            // Phase 1: Name card
+            Vfx.npCinematic(level(), position(), 1, 20, true, true, ServantType.GILGAMESH.ordinal(), this);
+        }
         if (t == 35) {
+            // Phase 2: Release - Enuma Elish!
             sound(GWSounds.LASER, 3f, 0.6f);
             sound(GWSounds.EXPLOSION, 2.5f, 0.7f);
-            Vfx.of(VfxKind.PILLAR, position()).a(5f).b(80).colors(ENUMA_GOLD, GOLD).life(100).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(30).b(1).color(ENUMA_GOLD).life(50).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.6, 0), 2.0f, 256, ENUMA_GOLD, 80);
-            Vfx.shake(level(), position(), 3.0f, 256, 80);
-            // Enuma Elish - anti-world
+            sound(GWSounds.NP_RELEASE, 3f, 0.9f);
+
+            Vec3 origin = position().add(0, 1.6, 0);
+            Vec3 heading = aimDir();
+            Vec3 end = origin.add(heading.scale(128));
+
+            // Main beam with spiral
+            Vfx.of(VfxKind.BEAM, origin).dir(heading.scale(128)).a(2.5f).b(5).c(6f)
+                    .colors(0xFFFF304D, 0xFFFFC0C9).life(30).variant(1).range(192).send(level());
+
+            // Secondary beam
+            Vfx.of(VfxKind.BEAM, origin).dir(heading.scale(100)).a(3.5f).b(3)
+                    .colors(0xFFAC183E, 0xFFFF654E).life(20).variant(2).range(192).send(level());
+
+            // Reality tear effect
+            Vfx.of(VfxKind.SCREEN_DISTORT, origin).a(2f).c(1.5f).d(0.5f).life(25).variant(0).send(level());
+
+            // Massive shockwave
+            Vfx.shockwave(level(), position().add(0, 0.2, 0), 30, 0xFFFF5256, 35, true);
+            Vfx.flash(level(), origin, 2f, 128, 0xFFFF4058, 15);
+            Vfx.shake(level(), origin, 2f, 100, 30);
+
+            // Time stop moment at release
+            Vfx.counterClash(level(), origin, 3f, 15, 0.1f, 1.5f, ServantType.GILGAMESH.ordinal());
+
+            // Enuma Elish - anti-world beam damage
             if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.6, 0)).normalize();
-                for (int i = 0; i < 50; i++) {
-                    Vec3 p = position().add(0, 1.6, 0).add(d.scale(i * 2.5));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(8)).a(0.4f).b(5).colors(ENUMA_GOLD, GOLD).life(10).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.6, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(125)), 4.0)) {
-                    if (strike(e, magicPower() * 6.0f, npSource(), 3.5, true)) {
-                        e.setDeltaMovement(e.getDeltaMovement().add(0, 2.0, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200, 2));
+                for (LivingEntity e : enemiesInCapsule(origin, end, 5.0)) {
+                    if (strike(e, magicPower() * 8.0f, npSource(), 4.0, true)) {
+                        e.setDeltaMovement(e.getDeltaMovement().add(0, 3.0, 0));
+                        e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 300, 3));
                     }
                 }
             }
             // World-splitting explosion
-            for (LivingEntity e : enemiesNear(position(), 30)) {
-                if (strike(e, magicPower() * 4.0f, npSource(), 2.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 3));
+            for (LivingEntity e : enemiesNear(position(), 40)) {
+                if (strike(e, magicPower() * 5.0f, npSource(), 3.0, true)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 500, 3));
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 500, 4));
                 }
             }
+
+            // Aftermath particles
+            Vfx.burst(level(), origin, Vfx.P_GLOW, 50, 1f, 0.5f, GOLD, 30);
+            Vfx.burst(level(), origin, Vfx.P_SHARD, 40, 1.5f, 0.4f, RED, 25);
+        }
+        if (t == 50) {
+            // Phase 3: Impact - screen effects
+            Vfx.npCinematic(level(), position(), 3, 10, true, false, ServantType.GILGAMESH.ordinal(), this);
         }
         if (t >= 50 && t <= 120 && t % 6 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 35)) {
-                if (strike(e, magicPower() * 2.5f, npSource(), 1.2, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
+            for (LivingEntity e : enemiesNear(position(), 40)) {
+                if (strike(e, magicPower() * 3.0f, npSource(), 1.5, true)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 150, 2));
                 }
             }
+            // Ongoing reality distortion
+            Vfx.of(VfxKind.SCREEN_DISTORT, position().add(0, 0.2, 0)).a(0.5f).c(0.3f).d(0.5f).life(8).variant(1).send(level());
+        }
+        if (t == 90) {
+            // Phase 4: Aftermath
+            Vfx.npCinematic(level(), position(), 4, 30, false, false, ServantType.GILGAMESH.ordinal(), this);
         }
     }
 }

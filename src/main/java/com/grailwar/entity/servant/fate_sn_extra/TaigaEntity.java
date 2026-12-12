@@ -104,7 +104,7 @@ public class TaigaEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Tiger Dojo Special Lesson: Ultimate teaching technique. */
-    private final ServantAction np = act("np", 90).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 45).rooted().onTick(this::npTick);
 
     public TaigaEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -144,41 +144,21 @@ public class TaigaEntity extends com.grailwar.entity.servant.ServantEntity {
         return 80; // Lower cost for joke servant
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.taiga", TIGER_ORANGE, TIGER_BLACK, 90);
-            speak("grailwar.speech.taiga.np1");
-            sound(GWSounds.NP_CHARGE, 2f, 1.2f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(8f).b(2).d(12).colors(TIGER_ORANGE, TIGER_BLACK).life(80).variant(Vfx.TEX_SUMMON).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.taiga", BAMBOO, TIGER_WHITE, 42);
+            sound(GWSounds.SWING, 0.8f, 1.3f);
         }
-        if (t == 15) speak("grailwar.speech.taiga.np2");
-        if (t == 20) {
-            sound(GWSounds.ROAR, 3f, 0.7f);
-            sound(GWSounds.SWING_HEAVY, 2f, 1.5f);
-            Vfx.of(VfxKind.PILLAR, position()).a(2f).b(30).colors(TIGER_ORANGE, TIGER_WHITE).life(40).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(15).b(1).color(TIGER_ORANGE).life(25).send(level());
-            Vfx.flash(level(), position().add(0, 1.2, 0), 1.0f, 128, TIGER_ORANGE, 30);
-            Vfx.shake(level(), position(), 1.5f, 128, 40);
-            // Summon tiger illusions
-            for (int i = 0; i < 5; i++) {
-                double ang = random.nextDouble() * Math.PI * 2;
-                double r = 5 + random.nextDouble() * 5;
-                Vec3 spawnPos = position().add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
-                com.grailwar.entity.misc.PhantomEntity ph = com.grailwar.entity.misc.PhantomEntity.summon(this,
-                        com.grailwar.entity.misc.PhantomEntity.LION, spawnPos, forward(), 1.2, 400, attackDamage() * 1.5f, TIGER_ORANGE);
-                level().addFreshEntity(ph);
-                Vfx.of(VfxKind.PILLAR, spawnPos).a(1.5f).b(5).colors(TIGER_ORANGE, TIGER_BLACK).life(20).send(level());
-            }
+        if (tick == 10 && target != null && distanceToSqr(target) < 7 * 7 && hasLineOfSight(target)) {
+            Vec3 step = target.position().subtract(forward().scale(2.2));
+            if (level().noCollision(this, getBoundingBox().move(step.subtract(position())))) blinkTo(step);
         }
-        if (t >= 30 && t <= 80 && t % 4 == 0 && tg != null) {
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.2, 0)).normalize();
-            for (int i = 0; i < 5; i++) {
-                Vec3 p = position().add(0, 1.2, 0).add(d.scale(i * 1.5));
-                Vfx.of(VfxKind.SLASH, p).dir(d).a(0.12f).b(2).colors(TIGER_ORANGE, BAMBOO).life(8).send(level());
-            }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.2, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 1.5)) {
-                strike(e, attackDamage() * 2.0f, physicalSource(), 0.5, true);
-            }
+        if (tick == 14 || tick == 23 || tick == 31) {
+            float tilt = tick == 23 ? -30 : 27;
+            swing(3.6, 83, 1.07f, tick == 31 ? 1.35 : 0.21,
+                    new Vec3(0, -0.1, 1), new Vec3(0, 1, 0.5), 156, 1.5f, BAMBOO, TIGER_WHITE);
+            Vfx.slash(level(), local(0, 1.33, 1.42), dirLocal(0, 0.39, 1), 1.54f, 110, tilt, BAMBOO, TIGER_WHITE, 8);
+            sound(GWSounds.SWING, 1.25f, 1.23f);
         }
     }
 }

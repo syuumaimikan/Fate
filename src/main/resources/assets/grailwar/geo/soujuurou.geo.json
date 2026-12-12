@@ -1,0 +1,101 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.grailwar.soujuurou",
+				"texture_width": 512,
+				"texture_height": 512,
+				"visible_bounds_width": 4,
+				"visible_bounds_height": 4.5,
+				"visible_bounds_offset": [0, 1.75, 0]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [0, 0, 0]
+				},
+				{
+					"name": "hips",
+					"pivot": [0, 12, 0],
+					"parent": "root"
+				},
+				{
+					"name": "torso",
+					"pivot": [0, 13, 0],
+					"parent": "hips"
+				},
+				{
+					"name": "head",
+					"pivot": [0, 24, 0],
+					"parent": "torso",
+					"cubes": [
+						{
+							"origin": [-4, 24, -4],
+							"size": [8, 8, 8],
+							"uv": [0, 0]
+						}
+					]
+				},
+				{
+					"name": "arm_l",
+					"pivot": [-5, 22, 0],
+					"parent": "torso",
+					"cubes": [
+						{
+							"origin": [-5, 12, -2],
+							"size": [4, 10, 4],
+							"uv": [32, 0]
+						}
+					]
+				},
+				{
+					"name": "arm_r",
+					"pivot": [5, 22, 0],
+					"parent": "torso",
+					"cubes": [
+						{
+							"origin": [1, 12, -2],
+							"size": [4, 10, 4],
+							"uv": [48, 0]
+						}
+					]
+				},
+				{
+					"name": "leg_l",
+					"pivot": [-2, 12, 0],
+					"parent": "hips",
+					"cubes": [
+						{
+							"origin": [-2, 0, -2],
+							"size": [4, 12, 4],
+							"uv": [0, 32]
+						}
+					]
+				},
+				{
+					"name": "leg_r",
+					"pivot": [2, 12, 0],
+					"parent": "hips",
+					"cubes": [
+						{
+							"origin": [-2, 0, -2],
+							"size": [4, 12, 4],
+							"uv": [16, 32]
+						}
+					]
+				},
+				{
+					"name": "heat_haze_trail",
+					"pivot": [0, 12, 0],
+					"parent": "hips"
+				},
+				{
+					"name": "retrograde_canal_lines",
+					"pivot": [0, 18, 0],
+					"parent": "torso"
+				}
+			]
+		}
+	]
+}

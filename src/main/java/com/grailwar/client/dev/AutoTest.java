@@ -5,23 +5,37 @@ import com.grailwar.block.SummoningCircleBlockEntity;
 import com.grailwar.client.screen.GrailScreen;
 import com.grailwar.client.screen.GrimoireScreen;
 import com.grailwar.client.screen.SealScreen;
+import com.grailwar.client.renderer.ServantRenderer;
 import com.grailwar.core.ServantType;
+import com.grailwar.entity.misc.MahoyoConstruct;
+import com.grailwar.entity.misc.MahoyoConstruct.Form;
+import com.grailwar.entity.misc.PegasusEntity;
+import com.grailwar.entity.misc.PhantomEntity;
+import com.grailwar.entity.proj.GateWeaponEntity;
+import com.grailwar.entity.proj.ThrownSpearEntity;
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.entity.servant.ServantEntity;
+import com.grailwar.magecraft.LeylineSites;
+import com.grailwar.master.MasterManager;
+import com.grailwar.net.GWNetwork.ServantCommand;
 import com.grailwar.registry.GWBlocks;
+import com.grailwar.registry.GWEntities;
 import com.grailwar.registry.GWItems;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,10 +43,16 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -42,7 +62,10 @@ import org.slf4j.Logger;
 
 import java.io.File;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -64,8 +87,10 @@ public final class AutoTest {
 
     // server-thread state
     private static ServantEntity servant;
-    private static Husk dummy;
+    private static net.minecraft.world.entity.Mob dummy;
     private static double groundY = -60;
+    private static BlockPos snowfieldMarker;
+    private static final List<ServantEntity> rosterPreview = new ArrayList<>();
 
     private AutoTest() {}
 
@@ -129,8 +154,16 @@ public final class AutoTest {
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         String name = "gw_autotest_" + System.currentTimeMillis();
         LevelSettings ls = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel(name, ls, new WorldOptions(20240607L, false, false),
-                ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+        mc.createWorldOpenFlows().createFreshLevel(name, ls, new WorldOptions(20240607L, false, false), ra -> {
+            var dimensions = ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions();
+            if (!ONLY.equals("snowfield")) return dimensions;
+            var desert = ra.registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.DESERT);
+            var settings = new FlatLevelGeneratorSettings(Optional.empty(), desert, List.of());
+            settings.getLayersInfo().addAll(List.of(new FlatLayerInfo(1, Blocks.BEDROCK),
+                    new FlatLayerInfo(126, Blocks.SANDSTONE), new FlatLayerInfo(1, Blocks.SAND)));
+            settings.updateLayers();
+            return dimensions.replaceOverworldGenerator(ra, new FlatLevelSource(settings));
+        }, mc.screen);
     }
 
     private static void buildScript() {
@@ -143,6 +176,57 @@ public final class AutoTest {
             run(sl, "gamerule sendCommandFeedback false");
         });
         ServantType[] types = ServantType.values();
+        if (ONLY.equals("snowfield")) {
+            snowfieldSuite();
+            return;
+        }
+        if (ONLY.equals("roster")) {
+            rosterSuite(types);
+            return;
+        }
+        if (ONLY.equals("audit")) {
+            auditSuite(types);
+            rosterMechanicsReview();
+            combatStyleReview();
+            return;
+        }
+        if (ONLY.equals("locations")) {
+            locationsSuite();
+            return;
+        }
+        if (ONLY.equals("prelati-review")) {
+            servantSuite(ServantType.PRELATI, 0);
+            return;
+        }
+        if (ONLY.equals("summons")) {
+            summonReview();
+            return;
+        }
+        if (ONLY.equals("castle-review")) {
+            castleReview();
+            return;
+        }
+        if (ONLY.equals("roster-style")) {
+            combatStyleReview();
+            return;
+        }
+        if (ONLY.equals("roster-mechanics")) {
+            rosterMechanicsReview();
+            return;
+        }
+        if (ONLY.equals("canonical")) {
+            canonicalCombatReview();
+            return;
+        }
+        if (ONLY.equals("reference")) {
+            referenceSuite();
+            return;
+        }
+        if (ONLY.equals("duel") || ONLY.equals("duel-before")) {
+            duelSuite();
+            if (ONLY.equals("duel")) emiyaShowcase();
+            return;
+        }
         if (ONLY.contains("possess")) {
             boolean any = false;
             for (int i = 0; i < types.length; i++) {
@@ -159,6 +243,987 @@ public final class AutoTest {
         }
         if (ONLY.isEmpty() || ONLY.contains("ritual")) ritualSuite(types.length);
         else if (ONLY.contains("false")) falseWarSuite(types.length + 1);
+    }
+
+    private static void snowfieldSuite() {
+        BlockPos origin = new BlockPos(32, 64, 32);
+        step(0, () -> groundY = origin.getY());
+        camera(1, origin.getX(), origin.getZ(), 0, 11, 0, 0, 1, 1);
+        step(80, () -> server(sl -> {
+            run(sl, "place structure grailwar:snowfield_outpost " + origin.getX() + " " + origin.getY() + " " + origin.getZ());
+            snowfieldMarker = BlockPos.findClosestMatch(origin, 47, 7, pos -> sl.getBlockState(pos).is(GWBlocks.SNOWFIELD_MARKER.get()))
+                    .orElseThrow(() -> new IllegalStateException("Snowfield structure placement failed"));
+            Direction facing = sl.getBlockState(snowfieldMarker).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+            Vec3 across = Vec3.atLowerCornerOf(facing.getClockWise().getNormal());
+            Vec3 front = Vec3.atLowerCornerOf(facing.getNormal());
+            Vec3 center = Vec3.atCenterOf(snowfieldMarker).add(front.scale(10));
+            Vec3 eye = center.subtract(front.scale(20)).add(across.scale(-13)).add(0, 11, 0);
+            Vec3 look = center.add(0, 1.5, 0).subtract(eye);
+            float yaw = (float) (Mth.atan2(look.z, look.x) * Mth.RAD_TO_DEG) - 90f;
+            float pitch = (float) -(Mth.atan2(look.y, look.horizontalDistance()) * Mth.RAD_TO_DEG);
+            ServerPlayer sp = player(sl);
+            sp.teleportTo(sl, eye.x, eye.y - sp.getEyeHeight(), eye.z, yaw, pitch);
+            LOG.info("[AutoTest] Snowfield worldgen structure placed with marker facing {}", facing);
+        }));
+        shot(30, "snowfield_outpost");
+        step(5, () -> server(sl -> {
+            BlockPos marker = snowfieldMarker;
+            AABB scene = new AABB(marker).inflate(25);
+            var hit = new BlockHitResult(Vec3.atCenterOf(marker), Direction.UP, marker, false);
+            sl.getBlockState(marker).useWithoutItem(sl, player(sl), hit);
+            sl.getBlockState(marker).useWithoutItem(sl, player(sl), hit);
+            var actors = sl.getEntitiesOfClass(ServantEntity.class, scene);
+            if (actors.size() != 2 || actors.stream().anyMatch(actor -> actor.shouldBeSaved() || !actor.isInvulnerable())) {
+                throw new IllegalStateException("Snowfield echo must spawn exactly two temporary actors");
+            }
+            LOG.info("[AutoTest] Snowfield echo started with two temporary actors");
+        }));
+        shot(37, "snowfield_gate");
+        shot(39, "snowfield_charge");
+        shot(31, "snowfield_enuma");
+        shot(20, "snowfield_collision");
+        step(85, () -> server(sl -> {
+            BlockPos marker = snowfieldMarker;
+            AABB scene = new AABB(marker).inflate(25);
+            if (!sl.getEntitiesOfClass(ServantEntity.class, scene).isEmpty()) throw new IllegalStateException("Snowfield echo leaked actors");
+            var hit = new BlockHitResult(Vec3.atCenterOf(marker), Direction.UP, marker, false);
+            sl.getBlockState(marker).useWithoutItem(sl, player(sl), hit);
+            if (sl.getEntitiesOfClass(ServantEntity.class, scene).size() != 2) throw new IllegalStateException("Snowfield echo could not be replayed");
+            LOG.info("[AutoTest] Snowfield actors cleaned up and echo replayed");
+        }));
+        shot(2, "snowfield_replay");
+    }
+
+    /** Runs every registered action in a real level and captures its buildup and release. */
+    private static void auditSuite(ServantType[] types) {
+        final int groupSize = 7;
+        final double stageZ = 31.5;
+        var actors = new ArrayList<ServantEntity>();
+        var targets = new ArrayList<Husk>();
+        List<List<ServantAction>> profiles = new ArrayList<>();
+        for (ServantType type : types) {
+            ServantEntity probe = type.entityType().create(Minecraft.getInstance().level);
+            if (probe == null) throw new IllegalStateException("Cannot inspect " + type.id);
+            profiles.add(List.copyOf(probe.actionList()));
+            probe.discard();
+        }
+        camera(0, 32, stageZ, 0, 4.2, 20.5, 0, 2.1, 0);
+        step(55, () -> server(sl -> {
+            run(sl, "clear @a");
+            run(sl, "time set 13000");
+        }));
+        for (int first = 0; first < types.length; first += groupSize) {
+            int start = first;
+            int end = Math.min(start + groupSize, types.length);
+            int slots = profiles.subList(start, end).stream().mapToInt(List::size).max().orElseThrow();
+            for (int index = 0; index < slots; index++) {
+                int slot = index;
+                int duration = profiles.subList(start, end).stream().filter(list -> list.size() > slot)
+                        .mapToInt(list -> list.get(slot).duration).max().orElseThrow();
+                int impact = profiles.subList(start, end).stream().filter(list -> list.size() > slot)
+                        .map(list -> list.get(slot)).mapToInt(action -> action.clash() == null
+                                ? Math.max(4, action.duration / 2) : action.clash().releaseTick() + 3)
+                        .sorted().skip((end - start - 1L) / 2).findFirst().orElse(Math.max(4, duration / 2));
+                step(2, () -> server(sl -> {
+                    actors.forEach(ServantEntity::discard);
+                    targets.forEach(Husk::discard);
+                    actors.clear();
+                    targets.clear();
+                    for (int i = start; i < end; i++) {
+                        if (profiles.get(i).size() <= slot) continue;
+                        var actor = types[i].entityType().create(sl);
+                        var target = EntityType.HUSK.create(sl);
+                        if (actor == null || target == null) throw new IllegalStateException("Audit spawn failed for " + types[i].id);
+                        double x = 32 + (i - start - (groupSize - 1) / 2.0) * 4.1;
+                        actor.moveTo(x, groundY, stageZ, 0, 0);
+                        actor.setYBodyRot(0);
+                        actor.setYHeadRot(0);
+                        actor.devStripAi();
+                        actor.setInvulnerable(true);
+                        target.moveTo(x, groundY, stageZ + 3.4, 180, 0);
+                        target.setNoAi(true);
+                        target.setInvulnerable(true);
+                        target.setInvisible(true);
+                        target.setSilent(true);
+                        if (!sl.addFreshEntity(actor) || !sl.addFreshEntity(target)) throw new IllegalStateException("Audit actors rejected");
+                        actors.add(actor);
+                        targets.add(target);
+                        actor.setTarget(target);
+                        actor.setNp(100);
+                        var action = actor.actionList().get(slot);
+                        if (!actor.startAction(action, target)) throw new IllegalStateException("Audit action refused: " + action.name);
+                        LOG.info("[ActionAudit] {} {} {}", types[i].id, slot, action.name);
+                    }
+                }));
+                String frame = String.format("audit_%02d_%02d", first, index);
+                int early = Math.min(8, impact);
+                shot(early, frame + "_start");
+                shot(Math.max(0, impact - early), frame + "_impact");
+                shot(Math.max(0, duration - impact + 6), frame + "_end");
+            }
+        }
+        step(3, () -> server(sl -> {
+            actors.forEach(ServantEntity::discard);
+            targets.forEach(Husk::discard);
+            LOG.info("[ActionAudit] Completed all {} roster entries", types.length);
+        }));
+    }
+
+    private static void locationsSuite() {
+        step(5, () -> server(sl -> {
+            BlockPos observatory = new BlockPos(220, -63, 10);
+            BlockPos church = new BlockPos(270, -63, 10);
+            for (int chunkX = 13; chunkX <= 19; chunkX++) {
+                for (int chunkZ = 0; chunkZ <= 4; chunkZ++) sl.getChunk(chunkX, chunkZ);
+            }
+            placeTemplate(sl, "fuyuki_observatory", observatory);
+            placeTemplate(sl, "snowfield_church", church);
+            if (!sl.getBlockState(observatory.offset(17, 4, 17)).is(GWBlocks.LEYLINE_ANCHOR.get())) {
+                throw new IllegalStateException("Leyline observatory anchor was not placed");
+            }
+            if (!sl.getBlockState(church.offset(18, 5, 10)).is(Blocks.LECTERN)) {
+                throw new IllegalStateException("Snowfield church altar was not placed");
+            }
+            LOG.info("[AutoTest] Observatory and church templates placed successfully");
+        }));
+        Minecraft.getInstance().options.hideGui = false;
+        BlockPos park = new BlockPos(4, -63, 4);
+        BlockPos parkMarker = park.offset(33, 3, 42);
+        camera(0, park.getX(), park.getZ(), 57, 53, 112, 58, 4, 48);
+        step(70, () -> server(sl -> {
+            placeTemplate(sl, "misaki_amusement_park", park);
+            if (!sl.getBlockState(park.offset(94, 7, 45)).is(Blocks.RED_CONCRETE)
+                    || !sl.getBlockState(park.offset(99, 24, 8)).is(Blocks.WAXED_COPPER_BLOCK)) {
+                throw new IllegalStateException("Expanded park rides did not place");
+            }
+            run(sl, "time set midnight");
+        }));
+        shot(20, "misaki_park_overview");
+        camera(0, parkMarker.getX(), parkMarker.getZ(), 9, 6, 13, 0, 8, -13);
+        step(15, () -> server(sl -> {
+            useMarker(sl, parkMarker, GWBlocks.PARK_MARKER.get());
+            var actors = sl.getEntitiesOfClass(ServantEntity.class, new AABB(parkMarker).inflate(20));
+            if (actors.size() != 1 || actors.getFirst().servantType() != ServantType.AOKO || actors.getFirst().shouldBeSaved()) {
+                throw new IllegalStateException("The park did not spawn its temporary Aoko actor");
+            }
+        }));
+        shot(34, "misaki_park_ice");
+        shot(52, "misaki_park_circulation");
+        shot(57, "misaki_park_moonbreak");
+        shot(9, "misaki_park_moon_fragments");
+        shot(26, "misaki_park_last_oil");
+        shot(40, "misaki_park_cleared");
+        step(2, () -> server(sl -> {
+            if (!sl.getEntitiesOfClass(ServantEntity.class, new AABB(parkMarker).inflate(20)).isEmpty()) {
+                throw new IllegalStateException("The park did not finish after the Moon Oil counterattack");
+            }
+            LOG.info("[AutoTest] Park scene started and completed through the Moon Oil counterattack");
+        }));
+        camera(0, parkMarker.getX(), parkMarker.getZ(), 7, 7, 12, -1.7, 6.2, -11);
+        step(6, () -> Minecraft.getInstance().options.hideGui = true);
+        step(8, () -> server(sl -> {
+            servant = GWEntities.ALICE_KUONJI.get().create(sl);
+            dummy = EntityType.HUSK.create(sl);
+            if (servant == null || dummy == null) throw new IllegalStateException("Moon Oil actors unavailable");
+            servant.moveTo(parkMarker.getX() + 3.5, parkMarker.getY(), parkMarker.getZ() - 2.5, 180, 0);
+            dummy.moveTo(parkMarker.getX() + 0.5, parkMarker.getY(), parkMarker.getZ() - 15.5, 0, 0);
+            servant.devStripAi();
+            dummy.setNoAi(true);
+            if (!sl.addFreshEntity(servant) || !sl.addFreshEntity(dummy)) throw new IllegalStateException("Moon Oil actors could not spawn");
+            servant.setTarget(dummy);
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Moon Oil could not start");
+        }));
+        shot(21, "alice_moon_oil_carnival");
+        shot(21, "alice_moon_oil_crescent");
+        shot(21, "alice_moon_oil_volley");
+        step(4, () -> server(sl -> {
+            if (dummy.getHealth() >= dummy.getMaxHealth()) throw new IllegalStateException("Moon Oil volley did not hit its target");
+            servant.endAction();
+            dummy.setHealth(dummy.getMaxHealth());
+            dummy.moveTo(servant.getX(), servant.getY(), servant.getZ() - 7, 90, 0);
+            dummy.setYHeadRot(90);
+            LOG.info("[AutoTest] Alice completed Moon Oil through the carnival, crescent and damaging volley");
+            ServerPlayer owner = player(sl);
+            servant.setOwnerUUID(owner.getUUID());
+            MasterManager.data(owner).bind(ServantType.ALICE_KUONJI);
+            MasterManager.data(owner).setServantUuid(servant.getUUID());
+            owner.setShiftKeyDown(true);
+            MasterManager.handleCommand(owner, ServantCommand.SKILL_1, dummy.getId());
+            owner.setShiftKeyDown(false);
+            if (servant.currentAction() == null || !servant.currentAction().name.equals("skill4")) {
+                throw new IllegalStateException("Crouching skill 1 did not select Starlings");
+            }
+        }));
+        camera(0, parkMarker.getX(), parkMarker.getZ(), 8, 5, 4, 1, 2, -7);
+        shot(22, "alice_starlings");
+        step(14, () -> server(sl -> {
+            if (!dummy.hasEffect(MobEffects.GLOWING)) throw new IllegalStateException("Starlings did not mark the target");
+            dummy.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            ServerPlayer owner = player(sl);
+            owner.setShiftKeyDown(true);
+            MasterManager.handleCommand(owner, ServantCommand.SKILL_2, dummy.getId());
+            owner.setShiftKeyDown(false);
+            if (servant.currentAction() == null || !servant.currentAction().name.equals("skill5")) {
+                throw new IllegalStateException("Crouching skill 2 did not select Scratch Dumpty");
+            }
+        }));
+        shot(19, "alice_scratch_dumpty");
+        step(25, () -> server(sl -> {
+            if (!dummy.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) || dummy.getHealth() >= dummy.getMaxHealth()) {
+                throw new IllegalStateException("Scratch Dumpty did not hit when its target looked away");
+            }
+            LOG.info("[AutoTest] Crouching skill commands dispatched Starlings and Scratch Dumpty");
+            dummy.setHealth(dummy.getMaxHealth());
+            dummy.moveTo(parkMarker.getX() + 0.5, parkMarker.getY(), parkMarker.getZ() - 15.5, 0, 0);
+            dummy.setYHeadRot(0);
+            ServerPlayer owner = player(sl);
+            servant.setNp(100);
+            owner.setShiftKeyDown(true);
+            MasterManager.handleCommand(owner, ServantCommand.NOBLE_PHANTASM, dummy.getId());
+            owner.setShiftKeyDown(false);
+            if (servant.currentAction() == null || !servant.currentAction().name.equals("np_wandersnatch")) {
+                throw new IllegalStateException("Crouching NP command did not select Wandersnatch");
+            }
+        }));
+        camera(0, parkMarker.getX(), parkMarker.getZ(), 7, 7, 12, -1.7, 6.2, -11);
+        shot(49, "alice_wandersnatch");
+        step(3, () -> server(sl -> {
+            if (dummy.getHealth() >= dummy.getMaxHealth()) throw new IllegalStateException("Wandersnatch did not hit the target");
+            MasterManager.data(player(sl)).releaseContract();
+            servant.discard();
+            dummy.discard();
+            LOG.info("[AutoTest] Wandersnatch hit the target inside the fog");
+        }));
+        step(0, () -> Minecraft.getInstance().options.hideGui = false);
+        BlockPos mirror = park.offset(46, 3, 77);
+        camera(0, mirror.getX(), mirror.getZ(), 1.5, 2.3, 3.3, 0, 1.1, -6.5);
+        step(18, () -> server(sl -> useMarker(sl, mirror, GWBlocks.MIRROR_MARKER.get())));
+        shot(12, "misaki_mirror_house");
+        step(4, () -> server(sl -> {
+            defeat(sl, mirror, Form.DOLL, 1);
+            LOG.info("[AutoTest] The park's mirror house started a separate Aoko automaton fight");
+        }));
+
+        BlockPos workshop = new BlockPos(132, -63, 4);
+        BlockPos workshopMarker = workshop.offset(22, 3, 23);
+        camera(0, workshopMarker.getX(), workshopMarker.getZ(), 2, 2.5, 2.6, 0, 1.2, -8);
+        step(45, () -> server(sl -> {
+            placeTemplate(sl, "misaki_puppet_workshop", workshop);
+            useMarker(sl, workshopMarker, GWBlocks.WORKSHOP_MARKER.get());
+        }));
+        shot(20, "misaki_automatons");
+        step(10, () -> server(sl -> defeat(sl, workshopMarker, Form.DOLL, 2)));
+        shot(34, "misaki_runes");
+        step(6, () -> server(sl -> defeat(sl, workshopMarker, Form.RUNE, 3)));
+        shot(14, "misaki_beowulf");
+        step(5, () -> server(sl -> {
+            defeat(sl, workshopMarker, Form.BEOWULF, 1);
+            LOG.info("[AutoTest] Workshop advanced from automatons through runestones to Beowulf");
+        }));
+
+        BlockPos fuyuki = new BlockPos(4, -64, 133);
+        camera(0, fuyuki.getX(), fuyuki.getZ(), 79, 71, 147, 99, 4, 65);
+        step(65, () -> server(sl -> {
+            run(sl, "time set noon");
+            placeTemplate(sl, "fuyuki_city", fuyuki);
+            if (!sl.getBlockState(fuyuki.offset(61, 3, 50)).is(Blocks.WATER)
+                    || !sl.getBlockState(fuyuki.offset(61, 5, 49)).is(Blocks.GRAY_CONCRETE)
+                    || !sl.getBlockState(fuyuki.offset(192, 3, 120)).is(Blocks.WATER)
+                    || !sl.getBlockState(fuyuki.offset(7, 5, 155)).is(Blocks.WHITE_TERRACOTTA)) {
+                throw new IllegalStateException("Fuyuki bridge, eastern docks or southern neighborhood did not place");
+            }
+            LOG.info("[AutoTest] Fuyuki bridge, river and both banks placed");
+        }));
+        step(0, () -> Minecraft.getInstance().options.hideGui = true);
+        shot(34, "fuyuki_expanded_overview");
+        camera(0, fuyuki.getX(), fuyuki.getZ(), 153, 39, 149, 181, 3, 94);
+        shot(16, "fuyuki_waterfront");
+        camera(0, fuyuki.getX(), fuyuki.getZ(), 60, 25, 73, 64, 5, 47);
+        shot(12, "fuyuki_bridge");
+        step(0, () -> Minecraft.getInstance().options.hideGui = false);
+        BlockPos leyline = fuyuki.offset(22, 5, 85);
+        camera(1, leyline.getX(), leyline.getZ(), 1, 2, 3, 0, 0.5, 0);
+        step(12, () -> server(sl -> useMarker(sl, leyline, GWBlocks.LEYLINE_ANCHOR.get())));
+        step(112, () -> server(sl -> {
+            LeylineSites sites = LeylineSites.get(sl);
+            ServerPlayer participant = player(sl);
+            if (!sites.buildWard(sl, leyline, participant) || sites.buildWard(sl, leyline, participant)) {
+                throw new IllegalStateException("Leyline claim or ward creation failed");
+            }
+        }));
+        shot(12, "fuyuki_ward");
+        step(3, () -> server(sl -> {
+            LeylineSites sites = LeylineSites.get(sl);
+            ServerPlayer participant = player(sl);
+            if (!sites.severWard(sl, leyline, participant) || sites.severWard(sl, leyline, participant)) {
+                throw new IllegalStateException("Leyline ward severance failed");
+            }
+            LOG.info("[AutoTest] Leyline claimed, bounded field built and severed");
+        }));
+
+        BlockPos snowfield = new BlockPos(225, -64, 133);
+        camera(0, snowfield.getX(), snowfield.getZ(), 60, 47, 110, 70, 8, 57);
+        step(70, () -> server(sl -> {
+            placeTemplate(sl, "snowfield_city", snowfield);
+            run(sl, "time set 13100");
+            if (!sl.getBlockState(snowfield.offset(39, 3, 115)).is(GWBlocks.SNOWFIELD_MARKER.get())
+                    || !sl.getBlockState(snowfield.offset(118, 5, 69)).is(GWBlocks.LEYLINE_ANCHOR.get())
+                    || !sl.getBlockState(snowfield.offset(133, 3, 24)).is(Blocks.WATER)) {
+                throw new IllegalStateException("Snowfield landmarks were missing");
+            }
+            LOG.info("[AutoTest] Snowfield urban district, wetlands and desert echo placed");
+        }));
+        shot(28, "snowfield_city");
+        BlockPos scar = snowfield.offset(39, 3, 115);
+        camera(0, scar.getX(), scar.getZ(), -1, 5.5, 16, 0, 2.4, -10);
+        step(18, () -> server(sl -> {
+            useMarker(sl, scar, GWBlocks.SNOWFIELD_MARKER.get());
+            var actors = sl.getEntitiesOfClass(ServantEntity.class, new AABB(scar).inflate(25));
+            if (actors.size() != 2 || actors.stream().anyMatch(ServantEntity::shouldBeSaved)) {
+                throw new IllegalStateException("The city scar did not start the Snowfield duel");
+            }
+            LOG.info("[AutoTest] Snowfield city marker started the scene with two temporary actors");
+        }));
+        shot(42, "snowfield_city_barrage");
+        shot(25, "snowfield_ea_draw");
+        shot(11, "snowfield_city_charge");
+        camera(20, scar.getX(), scar.getZ(), -2, 9.5, 25, 0, 6.5, -10);
+        shot(13, "snowfield_enkidu_lance");
+        shot(23, "snowfield_city_enuma");
+    }
+
+    private static void summonReview() {
+        record Move(ServantType type, String name, int release) {}
+        var moves = List.of(new Move(ServantType.MEDEA, "skill2", 14),
+                new Move(ServantType.ROBIN_HOOD, "skill3", 10),
+                new Move(ServantType.SAKURA_ALTER, "skill1", 12), new Move(ServantType.SAKURA_ALTER, "np", 30),
+                new Move(ServantType.SHINJI, "skill1", 12), new Move(ServantType.SHINJI, "skill3", 9),
+                new Move(ServantType.SHINJI, "np", 22),
+                new Move(ServantType.ZOUKEN, "skill1", 12), new Move(ServantType.ZOUKEN, "np", 25),
+                new Move(ServantType.GILLES, "skill1", 12), new Move(ServantType.GILLES, "skill2", 20));
+        int x = 32, z = 31;
+        camera(0, x, z, -9, 7, 13, 0, 1.5, 3);
+        step(55, () -> server(sl -> run(sl, "time set noon")));
+        for (Move move : moves) {
+            step(2, () -> server(sl -> {
+                if (servant != null) servant.discard();
+                if (dummy != null) dummy.discard();
+                sl.getEntitiesOfClass(PhantomEntity.class, new AABB(BlockPos.containing(x, groundY, z)).inflate(48))
+                        .forEach(PhantomEntity::discard);
+                servant = move.type().entityType().create(sl);
+                dummy = EntityType.HUSK.create(sl);
+                if (servant == null || dummy == null) throw new IllegalStateException("Summon review actors unavailable");
+                servant.moveTo(x, groundY, z, 0, 0);
+                servant.devStripAi();
+                servant.setInvulnerable(true);
+                dummy.moveTo(x, groundY, z + 7, 180, 0);
+                dummy.setNoAi(true);
+                dummy.setInvulnerable(true);
+                if (!sl.addFreshEntity(servant) || !sl.addFreshEntity(dummy)) throw new IllegalStateException("Summon actors rejected");
+                servant.setTarget(dummy);
+                var action = servant.actionList().stream().filter(candidate -> candidate.name.equals(move.name())).findFirst().orElseThrow();
+                if (!servant.startAction(action, dummy)) throw new IllegalStateException("Cannot start summon " + move);
+            }));
+            shot(move.release() + 4, "summon_" + move.type().id + "_" + move.name());
+            step(2, () -> server(sl -> {
+                var phantoms = sl.getEntitiesOfClass(PhantomEntity.class, servant.getBoundingBox().inflate(42));
+                if (phantoms.isEmpty()) throw new IllegalStateException("No phantom spawned for " + move);
+                LOG.info("[AutoTest] {} {} spawned {} phantoms", move.type().id, move.name(), phantoms.size());
+            }));
+        }
+    }
+
+    private static void canonicalCombatReview() {
+        int x = 32, z = 32;
+        Minecraft.getInstance().options.hideGui = true;
+        camera(0, x, z, 6.5, 5.4, 15, 0, 2.9, 0.5);
+        step(54, () -> server(sl -> run(sl, "time set 13100")));
+        canonCast(ServantType.GILGAMESH, "skill1", x, z, 18);
+        shot(15, "gilgamesh_24_gates");
+        step(1, () -> server(sl -> {
+            int projectiles = sl.getEntitiesOfClass(GateWeaponEntity.class, servant.getBoundingBox().inflate(22)).size();
+            if (projectiles != 24) throw new IllegalStateException("Gate of Babylon spawned " + projectiles + " weapons");
+            LOG.info("[AutoTest] Gate of Babylon spawned 24 weapons");
+        }));
+        camera(0, x, z, 11, 5.1, -1, 0, 2.8, 7);
+        shot(14, "gilgamesh_weapons_in_flight");
+        step(16, () -> server(sl -> assertCanonDamage("Gate of Babylon")));
+
+        camera(0, x, z, 15, 7, 4, 0, 3, 7);
+        canonCast(ServantType.ENKIDU, "np", x, z, 16);
+        shot(21, "enkidu_garden_charge");
+        shot(16, "enkidu_golden_lance");
+        shot(11, "enkidu_binding_impact");
+        step(3, () -> server(sl -> {
+            assertCanonDamage("Enkidu's Enuma Elish");
+            if (!dummy.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) throw new IllegalStateException("Enkidu did not bind the target");
+        }));
+
+        camera(0, x, z, 13, 6.5, 3, 0, 3.1, 7);
+        canonCast(ServantType.MEDUSA, "np", x, z, 15);
+        shot(21, "medusa_pegasus_rise");
+        step(1, () -> server(sl -> {
+            if (!(servant.getVehicle() instanceof PegasusEntity)) throw new IllegalStateException("Medusa did not mount Pegasus");
+        }));
+        shot(16, "medusa_bellerophon_dive");
+        shot(8, "medusa_bellerophon_impact");
+        step(7, () -> server(sl -> {
+            assertCanonDamage("Bellerophon");
+            if (servant.isPassenger()) throw new IllegalStateException("Bellerophon did not dismount");
+        }));
+
+        camera(0, x, z, 9.5, 4.8, 4, 0, 2.6, 7);
+        canonCast(ServantType.CU_CHULAINN, "np", x, z, 18);
+        shot(13, "cu_throw_windup");
+        shot(10, "cu_gae_bolg_in_flight");
+        step(1, () -> server(sl -> {
+            if (sl.getEntitiesOfClass(ThrownSpearEntity.class, servant.getBoundingBox().inflate(22)).size() != 1) {
+                throw new IllegalStateException("Gae Bolg was not an actual thrown spear");
+            }
+        }));
+        shot(10, "cu_gae_bolg_impact");
+        step(3, () -> server(sl -> assertCanonDamage("Gae Bolg")));
+
+        camera(0, x, z, 6.5, 2.7, 2.9, 0, 1.3, 3.6);
+        canonCast(ServantType.HASSAN, "np", x, z, 7);
+        shot(22, "hassan_zabaniya_reach");
+        shot(12, "hassan_pseudo_heart");
+        shot(8, "hassan_zabaniya_crush");
+        step(3, () -> server(sl -> assertCanonDamage("Zabaniya")));
+        canonCast(ServantType.HASSAN, "skill2", x, z, 7);
+        step(16, () -> server(sl -> {
+            if (!servant.hasEffect(MobEffects.DAMAGE_BOOST)) throw new IllegalStateException("Self-Modification did not strengthen Hassan");
+        }));
+
+        camera(0, x, z, 8.5, 3.8, 3, 0, 1.8, 5.5);
+        canonCast(ServantType.EMIYA, "skill2", x, z, 18);
+        shot(13, "emiya_caladbolg_draw");
+        step(6, () -> server(sl -> {
+            var arrow = sl.getEntitiesOfClass(GateWeaponEntity.class, servant.getBoundingBox().inflate(24),
+                    weapon -> weapon.weapon() == GateWeaponEntity.CALADBOLG);
+            if (arrow.size() != 1) throw new IllegalStateException("Caladbolg II arrow was not launched");
+        }));
+        shot(3, "emiya_caladbolg_arrow");
+        shot(11, "emiya_caladbolg_impact");
+        step(3, () -> server(sl -> assertCanonDamage("Caladbolg II")));
+    }
+
+    private static void rosterMechanicsReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 6.5, 3, 4.5, 0, 1.5, 2.4);
+        canonCast(ServantType.MEDEA, "np", x, z, 3);
+        step(2, () -> server(sl -> dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 2))));
+        shot(25, "medea_rule_breaker");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Rule Breaker");
+            if (dummy.hasEffect(MobEffects.DAMAGE_RESISTANCE)) throw new IllegalStateException("Rule Breaker did not dispel");
+        }));
+
+        camera(0, x, z, 6.5, 3, 3.5, 0, 1.5, 2.4);
+        canonCast(ServantType.DIARMUID, "np", x, z, 3);
+        step(2, () -> server(sl -> {
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SPEED, 120));
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 120));
+        }));
+        shot(16, "diarmuid_red_spear");
+        shot(12, "diarmuid_yellow_spear");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Gáe Dearg and Gáe Buidhe");
+            if (dummy.hasEffect(MobEffects.MOVEMENT_SPEED) || !dummy.hasEffect(MobEffects.WEAKNESS)
+                    || !dummy.hasEffect(com.grailwar.registry.GWEffects.THORN_CURSE)) throw new IllegalStateException("Dual spear effects incorrect");
+        }));
+
+        camera(0, x, z, 8.5, 4, 6.5, 0, 1.8, 3);
+        canonCast(ServantType.ROBIN_HOOD, "np", x, z, 7, EntityType.PIG);
+        step(2, () -> server(sl -> {
+            servant.setRogue(true);
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 180));
+        }));
+        shot(25, "robin_yew_bow_poison");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Yew Bow");
+            if (dummy.hasEffect(MobEffects.POISON) || dummy.getHealth() > 125) throw new IllegalStateException("Yew Bow did not detonate poison");
+        }));
+
+        camera(0, x, z, 8, 4.8, 5, 0, 1.9, 2.4);
+        canonCast(ServantType.JACK, "np", x, z, 4);
+        shot(27, "jack_from_hell_form");
+        step(1, () -> server(sl -> {
+            if (!servant.hasFlag(ServantEntity.F_EMPOWERED)) throw new IllegalStateException("Jack did not transform");
+        }));
+        shot(14, "jack_from_hell_claws");
+        step(45, () -> server(sl -> {
+            assertCanonDamage("From Hell");
+            if (servant.hasFlag(ServantEntity.F_EMPOWERED)) throw new IllegalStateException("Jack did not return to normal");
+        }));
+
+        camera(0, x, z, 7.5, 3.5, 8, 0, 1.6, 2);
+        canonCast(ServantType.ANGRA_MAINYU, "np", x, z, 4);
+        step(18, () -> server(sl -> {
+            if (!servant.hurt(sl.damageSources().mobAttack(dummy), 28)) throw new IllegalStateException("Angra did not take the marked enemy’s hit");
+        }));
+        shot(32, "angra_verg_avesta_return");
+        step(2, () -> server(sl -> assertCanonDamage("Verg Avesta")));
+
+        camera(0, x, z, 5, 2.8, 8, 0, 1.4, 0.6);
+        step(2, () -> server(sl -> {
+            servant.discard();
+            dummy.discard();
+            servant = ServantType.DUMAS.entityType().create(sl);
+            if (servant == null) throw new IllegalStateException("Dumas could not spawn");
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.devStripAi();
+            if (!sl.addFreshEntity(servant)) throw new IllegalStateException("Dumas spawn refused");
+            servant.setNp(100);
+            if (servant.releaseNoblePhantasmNow(null) || servant.getNp() != 100) {
+                throw new IllegalStateException("Dumas spent charge without a Master");
+            }
+            var owner = player(sl);
+            servant.setOwnerUUID(owner.getUUID());
+            MasterManager.data(owner).bind(ServantType.DUMAS);
+            MasterManager.data(owner).setServantUuid(servant.getUUID());
+            if (!servant.releaseNoblePhantasmNow(null)) throw new IllegalStateException("Dumas refused to write for the nearby Master");
+        }));
+        shot(27, "dumas_writes_hero");
+        step(2, () -> server(sl -> {
+            var owner = player(sl);
+            if (!owner.hasEffect(MobEffects.DAMAGE_BOOST) || !owner.hasEffect(MobEffects.DAMAGE_RESISTANCE)
+                    || !owner.hasEffect(MobEffects.MOVEMENT_SPEED)) throw new IllegalStateException("Dumas did not empower his Master");
+            LOG.info("[RosterMechanics] Dispel, unhealing wound, poison detonation, demonic form, damage reflection and Master support passed");
+        }));
+    }
+
+    private static void combatStyleReview() {
+        int x = 32, z = 32;
+        step(4, () -> server(sl -> run(sl, "time set 12600")));
+        camera(0, x, z, 7, 4, 6, 0, 1.4, 3);
+        canonCast(ServantType.ARTHUR, "attack1", x, z, 5, EntityType.HUSK);
+        step(2, () -> server(sl -> {
+            var owner = player(sl);
+            servant.endAction();
+            servant.setOwnerUUID(owner.getUUID());
+            MasterManager.data(owner).bind(ServantType.ARTHUR);
+            MasterManager.data(owner).setServantUuid(servant.getUUID());
+            MasterManager.togglePossession(owner, servant);
+        }));
+        step(5, () -> server(sl -> {
+            var owner = player(sl);
+            MasterManager.handleCommand(owner, ServantCommand.BASIC_ADVANCE, dummy.getId());
+            if (servant.currentAction() == null || !servant.currentAction().name.equals("attack_advance")) {
+                throw new IllegalStateException("Forward attack input did not start footwork");
+            }
+            owner.stopRiding();
+        }));
+        shot(5, "arthur_advance_step");
+        shot(10, "arthur_advance_strike");
+        step(2, () -> server(sl -> {
+            if (servant.getZ() < z + 1.25) throw new IllegalStateException("Advancing attack did not close the gap");
+            assertCanonDamage("Advancing attack");
+        }));
+
+        canonCast(ServantType.ARTHUR, "attack_flank", x, z, 3);
+        shot(6, "arthur_flanking_step");
+        shot(10, "arthur_flanking_strike");
+        step(2, () -> server(sl -> {
+            if (Math.abs(servant.getX() - x) < 1.2) throw new IllegalStateException("Flanking attack did not move sideways");
+            assertCanonDamage("Flanking attack");
+        }));
+
+        camera(0, x, z, 8, 4, 5.8, 0, 1.6, 4);
+        canonCast(ServantType.ROBIN_HOOD, "attack3", x, z, 22, EntityType.PIG);
+        shot(8, "robin_arrow_in_flight");
+        step(1, () -> server(sl -> {
+            var arrows = sl.getEntitiesOfClass(com.grailwar.entity.proj.MagicBoltEntity.class,
+                    servant.getBoundingBox().inflate(30), bolt -> bolt.isArrow() && bolt.getOwner() == servant);
+            if (arrows.size() != 1) throw new IllegalStateException("Robin did not fire a physical projectile");
+        }));
+        shot(7, "robin_poisoned_power_shot");
+        step(3, () -> server(sl -> {
+            assertCanonDamage("Robin’s power shot");
+            if (!dummy.hasEffect(MobEffects.POISON)) throw new IllegalStateException("Robin's power shot did not poison");
+        }));
+
+        canonCast(ServantType.ORION, "attack2", x, z, 13);
+        shot(5, "orion_spread_shot");
+        step(1, () -> server(sl -> {
+            var arrows = sl.getEntitiesOfClass(com.grailwar.entity.proj.MagicBoltEntity.class,
+                    servant.getBoundingBox().inflate(30), bolt -> bolt.isArrow() && bolt.getOwner() == servant);
+            if (arrows.size() != 3) throw new IllegalStateException("Orion spread shot did not launch three arrows");
+        }));
+        step(8, () -> server(sl -> assertCanonDamage("Orion’s spread shot")));
+
+        camera(0, x, z, 12, 5.1, 4, 0, 2, 7);
+        canonCast(ServantType.ALTERA, "np", x, z, 12);
+        shot(15, "altera_three_color_blade");
+        shot(16, "altera_photon_ray");
+        step(7, () -> server(sl -> {
+            assertCanonDamage("Photon Ray");
+            if (servant.getZ() < z + 14) throw new IllegalStateException("Altera did not rush through the target");
+        }));
+
+        camera(0, x, z, 14, 6.1, 4, 0, 2.1, 8);
+        canonCast(ServantType.KARNA, "np", x, z, 17);
+        shot(17, "karna_armor_releases");
+        shot(16, "karna_divine_spear");
+        shot(6, "karna_spear_in_flight");
+        shot(9, "karna_vasavi_shakti_impact");
+        step(4, () -> server(sl -> assertCanonDamage("Vasavi Shakti")));
+
+        camera(0, x, z, 14, 5.1, 4, 0, 2, 8);
+        canonCast(ServantType.MORDRED, "np", x, z, 15);
+        shot(16, "mordred_red_lightning");
+        shot(13, "mordred_clarent_release");
+        step(3, () -> server(sl -> assertCanonDamage("Clarent Blood Arthur")));
+
+        camera(0, x, z, 13, 7.1, 9, 0, 2.8, 2.5);
+        canonCast(ServantType.FRAN, "np", x, z, 4);
+        shot(30, "frankenstein_blasted_tree");
+        step(2, () -> server(sl -> assertCanonDamage("Blasted Tree")));
+
+        camera(0, x, z, 18, 10, 18, 0, 7.5, 1);
+        canonCast(ServantType.SEMIRAMIS, "np", x, z, 5);
+        shot(40, "semiramis_hanging_gardens");
+        shot(19, "semiramis_garden_bombardment");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Hanging Gardens");
+            LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void castleReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 14, 7, 12, 0, 2.8, 2);
+        canonCast(ServantType.MASH, "np", x, z, 5);
+        shot(36, "mash_camelot_gate");
+        step(2, () -> server(sl -> {
+            if (!servant.hasEffect(MobEffects.DAMAGE_RESISTANCE)) {
+                throw new IllegalStateException("Lord Camelot did not protect Mash");
+            }
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Lord Camelot damaged the target");
+        }));
+        camera(0, x, z, 13, 5, 4, 0, 1.8, 7);
+        canonCast(ServantType.SIEGFRIED, "np", x, z, 14);
+        shot(29, "siegfried_balmung");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Balmung");
+            LOG.info("[CastleReview] Camelot protection and Balmung release passed");
+        }));
+    }
+
+    private static void canonCast(ServantType type, String move, int x, int z, int distance) {
+        canonCast(type, move, x, z, distance, EntityType.HUSK);
+    }
+
+    private static void canonCast(ServantType type, String move, int x, int z, int distance,
+                                  EntityType<? extends net.minecraft.world.entity.Mob> targetType) {
+        step(15, () -> server(sl -> {
+            if (servant != null) {
+                servant.endAction();
+                servant.discard();
+            }
+            if (dummy != null) dummy.discard();
+            var area = new AABB(BlockPos.containing(x, groundY, z)).inflate(52);
+            sl.getEntitiesOfClass(GateWeaponEntity.class, area).forEach(Entity::discard);
+            sl.getEntitiesOfClass(ThrownSpearEntity.class, area).forEach(Entity::discard);
+            servant = type.entityType().create(sl);
+            dummy = targetType.create(sl);
+            if (servant == null || dummy == null) throw new IllegalStateException("Missing canonical review actors for " + type);
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.devStripAi();
+            dummy.moveTo(x, groundY, z + distance, 180, 0);
+            dummy.setNoAi(true);
+            dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            dummy.setHealth(160);
+            if (!sl.addFreshEntity(servant) || !sl.addFreshEntity(dummy)) throw new IllegalStateException("Actors failed to spawn for " + type);
+            servant.setTarget(dummy);
+            var action = servant.actionList().stream().filter(candidate -> candidate.name.equals(move)).findFirst().orElseThrow();
+            if (!servant.startAction(action, dummy)) throw new IllegalStateException("Could not start " + type + " " + move);
+        }));
+    }
+
+    private static void assertCanonDamage(String move) {
+        if (dummy.getHealth() >= 160) throw new IllegalStateException(move + " did not hit its target");
+        LOG.info("[AutoTest] {} damaged its target", move);
+    }
+
+    private static void placeTemplate(ServerLevel level, String name, BlockPos origin) {
+        run(level, "place template grailwar:" + name + " " + origin.getX() + " " + origin.getY() + " " + origin.getZ());
+    }
+
+    private static void useMarker(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.Block block) {
+        var state = level.getBlockState(pos);
+        if (!state.is(block)) throw new IllegalStateException("Template marker not placed at " + pos);
+        state.useWithoutItem(level, player(level), new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+    }
+
+    private static List<MahoyoConstruct> constructs(ServerLevel level, BlockPos pos, Form form) {
+        return level.getEntitiesOfClass(MahoyoConstruct.class, new AABB(pos).inflate(30),
+                entity -> entity.form() == form && entity.isAlive());
+    }
+
+    private static void defeat(ServerLevel level, BlockPos pos, Form form, int count) {
+        var actors = constructs(level, pos, form);
+        if (actors.size() != count) throw new IllegalStateException("Missing encounter targets of form " + form + ": " + actors.size());
+        for (MahoyoConstruct actor : actors) {
+            if (!actor.hurt(level.damageSources().playerAttack(player(level)), actor.getMaxHealth() + 5)) {
+                throw new IllegalStateException("Target rejected player damage: " + form);
+            }
+        }
+    }
+
+    private static void rosterSuite(ServantType[] types) {
+        camera(0, 24, 24, 0, 2, 12, 0, 1, 0);
+        for (int start = 0; start < types.length; start += 5) {
+            int first = start;
+            step(start == 0 ? 65 : 8, () -> server(sl -> {
+                rosterPreview.forEach(ServantEntity::discard);
+                rosterPreview.clear();
+                for (int index = first; index < Math.min(first + 5, types.length); index++) {
+                    ServantType type = types[index];
+                    ServantEntity actor = type.entityType().create(sl);
+                    if (actor == null) throw new IllegalStateException("Preview entity creation failed for " + type.id);
+                    actor.prepareSceneActor();
+                    actor.moveTo(17.6 + (index - first) * 3.2, groundY, 24, 0, 0);
+                    if (!sl.addFreshEntity(actor)) throw new IllegalStateException("Preview spawn failed for " + type.id);
+                    rosterPreview.add(actor);
+                }
+                LOG.info("[AutoTest] Roster preview {}: {}", first, rosterPreview.stream().map(actor -> actor.servantType().id).toList());
+            }));
+            shot(40, String.format("roster_%02d", start));
+        }
+        step(8, () -> server(sl -> {
+            rosterPreview.forEach(ServantEntity::discard);
+            rosterPreview.clear();
+        }));
+    }
+
+    private static void referenceSuite() {
+        double x = 24, z = 24;
+        camera(0, x, z, -0.45, 1.45, 4.35, 0, 1, 0);
+        step(65, () -> server(sl -> {
+            var gilgamesh = GWEntities.GILGAMESH.get().create(sl);
+            var enkidu = GWEntities.ENKIDU.get().create(sl);
+            if (gilgamesh == null || enkidu == null) throw new IllegalStateException("Reference actors unavailable");
+            gilgamesh.prepareSceneActor();
+            enkidu.prepareSceneActor();
+            gilgamesh.moveTo(x - 1.15, groundY, z, -10, 0);
+            enkidu.moveTo(x + 1.15, groundY, z, 10, 0);
+            if (!sl.addFreshEntity(gilgamesh) || !sl.addFreshEntity(enkidu)) throw new IllegalStateException("Reference spawn failed");
+            servant = gilgamesh;
+        }));
+        shot(25, "gilgamesh_enkidu_front");
+        camera(0, x, z, 0, 1.85, -4.3, 0, 1, 0);
+        shot(15, "gilgamesh_enkidu_back");
+        step(4, () -> server(sl -> {
+            var action = servant.actionList().stream().filter(candidate -> candidate.name.equals("attack1")).findFirst().orElseThrow();
+            servant.startAction(action, null);
+        }));
+        step(7, () -> server(sl -> {
+            var bolts = sl.getEntities(GWEntities.GATE_WEAPON.get(), new AABB(servant.blockPosition()).inflate(10), bolt -> true);
+            if (bolts.isEmpty()) throw new IllegalStateException("Aimed Gate of Babylon attack failed to spawn a weapon");
+            long falseCount = Arrays.stream(ServantType.values()).filter(ServantType::answersCounterfeitGrail).count();
+            if (falseCount != 6 || ServantType.RICHARD.answersCounterfeitGrail() || !ServantType.GILGAMESH.answersCounterfeitGrail()) {
+                throw new IllegalStateException("Snowfield counterfeit roster is incorrect");
+            }
+            LOG.info("[AutoTest] Aimed Gate of Babylon shot and six-class false roster verified");
+        }));
+        shot(1, "gilgamesh_gate_weapon");
+    }
+
+    private static void duelSuite() {
+        Minecraft.getInstance().options.hideGui = false;
+        double x = 44.5, z = 44.5;
+        camera(0, x, z, -1, 3.4, 11, 0, 1.5, 0);
+        step(65, () -> server(sl -> {
+            placeDuelActors(sl, ServantType.GILGAMESH, ServantType.ENKIDU, x, z, 100);
+            if (ONLY.equals("duel")) run(sl, "clear @a");
+        }));
+        if (ONLY.equals("duel")) {
+            step(9, () -> server(sl -> {
+                var actor = rosterPreview.getLast();
+                if (!actor.getNavigation().moveTo(x + 2, groundY, z + 4, 1)) {
+                    throw new IllegalStateException("Could not create the walk-turn path");
+                }
+                actor.getLookControl().setLookAt(x + 12, groundY + 2, z, 120, 60);
+            }));
+            shot(14, "duel_walk");
+            step(2, () -> {
+                var level = Minecraft.getInstance().level;
+                var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+                boolean tested = false;
+                for (var entity : level.entitiesForRendering()) {
+                    if (!(entity instanceof ServantEntity actor) || actor.servantType() != ServantType.ENKIDU) continue;
+                    if (!(dispatcher.getRenderer(actor) instanceof ServantRenderer<?> renderer)) continue;
+                    var neck = renderer.getGeoModel().getAnimationProcessor().getBone("head_tracking");
+                    if (neck == null) throw new IllegalStateException("Head tracking bone was not loaded");
+                    if (Math.abs(neck.getRotY()) > 42 * Mth.DEG_TO_RAD + 0.01f || Math.abs(neck.getRotX()) > 24 * Mth.DEG_TO_RAD + 0.01f) {
+                        throw new IllegalStateException("Walking head pose is unbounded");
+                    }
+                    if (actor.getX() >= x + 7.9) throw new IllegalStateException("Walking actor did not move: " + actor.position());
+                    tested = true;
+                }
+                if (!tested) throw new IllegalStateException("Walking actor was not rendered");
+                LOG.info("[AutoTest] Moving Enkidu rendered with bounded independent head tracking");
+            });
+            step(1, () -> server(sl -> {
+                var actor = rosterPreview.getLast();
+                actor.getNavigation().stop();
+                actor.moveTo(x + 8, groundY, z, 90, 0);
+                actor.setDeltaMovement(Vec3.ZERO);
+            }));
+        }
+        shot(15, "duel_ready");
+        step(3, () -> server(sl -> startDuel()));
+        if (ONLY.equals("duel")) {
+            step(9, () -> server(sl -> {
+                var defender = rosterPreview.getLast();
+                if (defender.getNp() != 0 || defender.currentAction() == null) {
+                    throw new IllegalStateException("Enkidu did not spend charge on the counter NP");
+                }
+            }));
+            shot(14, "duel_charge");
+        }
+        shot(ONLY.equals("duel") ? 10 : 38, "duel_impact");
+        if (ONLY.equals("duel")) camera(1, x, z, -3, 6.4, 28, 0, 6.4, 0);
+        shot(ONLY.equals("duel") ? 12 : 13, "duel_after");
+        if (!ONLY.equals("duel")) return;
+        step(1, () -> Minecraft.getInstance().gui.getChat().clearMessages(false));
+        step(1, () -> server(sl -> {
+            var attacker = rosterPreview.getFirst();
+            var defender = rosterPreview.getLast();
+            if (attacker.currentAction() != null || defender.currentAction() != null
+                    || attacker.getHealth() != attacker.getMaxHealth() || defender.getHealth() != defender.getMaxHealth()) {
+                throw new IllegalStateException("Enuma clash did not stop both damage routines");
+            }
+            LOG.info("[AutoTest] Both Enuma Elish casts canceled without damage");
+            placeDuelActors(sl, ServantType.CU_CHULAINN, ServantType.EMIYA, x, z, 100);
+            startDuel();
+        }));
+        camera(1, x, z, 1.8, 2.5, 6.8, 6.3, 1.2, 0);
+        shot(12, "duel_rho_aias_cast");
+        shot(10, "duel_rho_aias");
+        step(1, () -> Minecraft.getInstance().gui.getChat().clearMessages(false));
+        step(1, () -> server(sl -> {
+            var attacker = rosterPreview.getFirst();
+            var defender = rosterPreview.getLast();
+            if (attacker.currentAction() != null || defender.currentAction() == null
+                    || !defender.currentAction().name.equals("counter_aias") || defender.getHealth() != defender.getMaxHealth()) {
+                throw new IllegalStateException("Rho Aias did not intercept Gae Bolg");
+            }
+            LOG.info("[AutoTest] EMIYA blocked Gae Bolg with Rho Aias");
+            placeDuelActors(sl, ServantType.GILGAMESH, ServantType.ENKIDU, x, z, 0);
+            startDuel();
+        }));
+        camera(0, x, z, -1, 3.4, 11, 0, 1.5, 0);
+        shot(38, "duel_unanswered");
+        step(2, () -> server(sl -> {
+            var defender = rosterPreview.getLast();
+            if (defender.getHealth() >= defender.getMaxHealth()) {
+                throw new IllegalStateException("Unanswered Enuma Elish did not hit");
+            }
+            LOG.info("[AutoTest] Unanswered Enuma Elish still damages its target");
+        }));
+        step(10, () -> server(sl -> {
+            rosterPreview.forEach(ServantEntity::discard);
+            rosterPreview.clear();
+            for (ServantType type : List.of(ServantType.ENKIDU, ServantType.RICHARD)) {
+                var actor = type.entityType().create(sl);
+                if (actor == null) throw new IllegalStateException("Rogue rival unavailable");
+                actor.moveTo(x + (rosterPreview.isEmpty() ? -5 : 5), groundY, z, 0, 0);
+                actor.setRogue(true);
+                if (!sl.addFreshEntity(actor)) throw new IllegalStateException("Rogue rival spawn failed");
+                rosterPreview.add(actor);
+            }
+        }));
+        step(45, () -> server(sl -> {
+            var first = rosterPreview.getFirst();
+            var second = rosterPreview.getLast();
+            if (first.getTarget() != second || second.getTarget() != first) {
+                throw new IllegalStateException("Unexpected rogue targets: " + first.getTarget() + " / " + second.getTarget());
+            }
+            LOG.info("[AutoTest] Enkidu and Richard entered combat through their normal rogue AI");
+        }));
+        shot(7, "duel_rogue_rivals");
+    }
+
+    private static void placeDuelActors(ServerLevel level, ServantType type, ServantType opponent, double x, double z, int counterCharge) {
+        rosterPreview.forEach(ServantEntity::discard);
+        rosterPreview.clear();
+        var attacker = type.entityType().create(level);
+        var defender = opponent.entityType().create(level);
+        if (attacker == null || defender == null) throw new IllegalStateException("Duel actors unavailable");
+        attacker.moveTo(x - 8, groundY, z, -90, 0);
+        defender.moveTo(x + 8, groundY, z, 90, 0);
+        attacker.setNp(100);
+        defender.setNp(counterCharge);
+        attacker.devStripAi();
+        defender.devStripAi();
+        if (!level.addFreshEntity(attacker) || !level.addFreshEntity(defender)) throw new IllegalStateException("Duel spawn failed");
+        rosterPreview.add(attacker);
+        rosterPreview.add(defender);
+    }
+
+    private static void emiyaShowcase() {
+        int x = 13;
+        int z = 49;
+        step(0, () -> Minecraft.getInstance().gui.getChat().clearMessages(false));
+        camera(0, x, z, -3.4, 2.5, 3.9, 0, 1.3, 1.2);
+        step(20, () -> server(sl -> {
+            rosterPreview.forEach(ServantEntity::discard);
+            rosterPreview.clear();
+            run(sl, "time set noon");
+            servant = GWEntities.EMIYA.get().create(sl);
+            dummy = EntityType.HUSK.create(sl);
+            if (servant == null || dummy == null) throw new IllegalStateException("Projection actors unavailable");
+            servant.moveTo(x, groundY, z, 0, 0);
+            dummy.moveTo(x, groundY, z + 7, 180, 0);
+            servant.devStripAi();
+            dummy.setNoAi(true);
+            dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            dummy.setHealth(100);
+            if (!sl.addFreshEntity(servant) || !sl.addFreshEntity(dummy)) throw new IllegalStateException("Projection actors could not spawn");
+            servant.setTarget(dummy);
+            if (servant.orderSkill(0, dummy, null) != ServantEntity.Order.STARTED) {
+                throw new IllegalStateException("Projection skill could not start");
+            }
+        }));
+        shot(8, "emiya_projection_wires");
+        step(5, () -> server(sl -> {
+            var swords = sl.getEntitiesOfClass(GateWeaponEntity.class, new AABB(servant.blockPosition()).inflate(14));
+            if (swords.size() != 3 || swords.stream().anyMatch(sword -> !sword.projected())) {
+                throw new IllegalStateException("Projection did not launch three swords: " + swords.size());
+            }
+        }));
+        camera(17, x, z, -10, 4, 4, 2, 3, 7);
+        step(0, () -> Minecraft.getInstance().gui.getChat().clearMessages(false));
+        step(6, () -> server(sl -> {
+            dummy.setHealth(100);
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Unlimited Blade Works could not start");
+        }));
+        shot(46, "emiya_ubw_field");
+        shot(28, "emiya_ubw_volley");
+        step(20, () -> server(sl -> {
+            if (dummy.getHealth() >= 100) throw new IllegalStateException("Unlimited Blade Works volley did not hit");
+            LOG.info("[AutoTest] Projection launched three swords and Unlimited Blade Works damaged its target");
+        }));
+        shot(67, "emiya_ubw_closed");
+        camera(0, x, z, 2.5, 2.6, 6, 0, 1.4, 1.1);
+        step(10, () -> server(sl -> {
+            var shield = servant.actionList().stream().filter(action -> action.name.equals("counter_aias")).findFirst().orElseThrow();
+            if (!servant.startAction(shield, dummy.isAlive() ? dummy : null)) throw new IllegalStateException("Rho Aias could not start");
+        }));
+        shot(6, "emiya_aias_opening");
+        shot(12, "emiya_aias_bloom");
+    }
+
+    private static void startDuel() {
+        var attacker = rosterPreview.getFirst();
+        var defender = rosterPreview.getLast();
+        attacker.setTarget(defender);
+        defender.setTarget(attacker);
+        if (!attacker.releaseNoblePhantasmNow(defender)) throw new IllegalStateException("Duel NP could not start");
     }
 
     // =================================================================== per-servant suite
@@ -234,6 +1299,7 @@ public final class AutoTest {
         else if (type == ServantType.MEDEA && action.equals("np")) camera(0, bx, bz, -24, 7, -10, 0, 11, 6);
         else if (type == ServantType.CU_CHULAINN && action.equals("np2")) camera(0, bx, bz, -16, 7, -4, 0, 5, 8);
         else if (type == ServantType.ENKIDU && action.equals("np")) camera(0, bx, bz, -10, 5.5, -5, 0, 2.5, 6);
+        else if (type == ServantType.AOKO && action.equals("np")) camera(0, bx, bz, -5.8, 2.7, 3.4, 0, 1.4, 0.6);
         else if (type == ServantType.RICHARD && action.equals("np")) camera(0, bx, bz, -6, 2.4, -2, 0, 1.3, 5);
         else if (type == ServantType.ALCIDES && action.equals("np")) camera(0, bx, bz, -12, 4, -4, 0, 5.5, 5);
         else if (type == ServantType.DUMAS && action.equals("np")) camera(0, bx, bz, -6, 2.6, -1, 0, 1.3, 3.5);

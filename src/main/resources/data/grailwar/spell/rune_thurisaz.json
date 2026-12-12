@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:rune_thurisaz",
+  "name": "Rune Thurisaz (Thorn/Giant)",
+  "description": "Rune of thorns and giants. Offensive rune that deals heavy damage to enemies.",
+  "magecraft": "grailwar:rune_magecraft",
+  "cost": 20,
+  "cooldown": 60,
+  "element": "FIRE",
+  "effects": [
+    "THORN_PROJECTILE",
+    "GIANT_STRENGTH",
+    "DEFENSE_PIERCE"
+  ],
+  "damage": 40,
+  "range": 20
+}

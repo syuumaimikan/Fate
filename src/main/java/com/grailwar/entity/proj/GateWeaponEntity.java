@@ -30,10 +30,12 @@ import javax.annotation.Nullable;
  */
 public class GateWeaponEntity extends Projectile {
     public static final int WEAPON_TYPES = 5;
+    public static final int CALADBOLG = WEAPON_TYPES;
     public static final int GOLD = 0xFFFFD34D;
     private static final EntityDataAccessor<Integer> DATA_WEAPON = SynchedEntityData.defineId(GateWeaponEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(GateWeaponEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_DELAY = SynchedEntityData.defineId(GateWeaponEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_PROJECTED = SynchedEntityData.defineId(GateWeaponEntity.class, EntityDataSerializers.BOOLEAN);
     public static final int EMERGING = 0, FLYING = 1, STUCK = 2;
 
     private float damage = 8;
@@ -63,6 +65,20 @@ public class GateWeaponEntity extends Projectile {
         b.define(DATA_WEAPON, 0);
         b.define(DATA_STATE, EMERGING);
         b.define(DATA_DELAY, 10);
+        b.define(DATA_PROJECTED, false);
+    }
+
+    public void setProjected() {
+        entityData.set(DATA_PROJECTED, true);
+    }
+
+    public boolean projected() {
+        return entityData.get(DATA_PROJECTED);
+    }
+
+    public int lightColor() {
+        if (weapon() == CALADBOLG) return 0xFFFF675E;
+        return projected() ? 0xFF70DED1 : GOLD;
     }
 
     public int weapon() {
@@ -106,7 +122,7 @@ public class GateWeaponEntity extends Projectile {
             if (st == FLYING) {
                 if (clientFireTick < 0) clientFireTick = tickCount;
                 Vec3 p = position();
-                level().addParticle(GWParticles.GLOW.get().opt(GOLD, 0.35f, 6), p.x, p.y, p.z, 0, 0, 0);
+                level().addParticle(GWParticles.GLOW.get().opt(lightColor(), 0.35f, 6), p.x, p.y, p.z, 0, 0, 0);
                 level().addParticle(GWParticles.SPARK.get().opt(0xFFFFF0B0, 0.12f, 10, 0f, 0.9f, FxOptions.GLOWY), p.x, p.y, p.z,
                         (random.nextDouble() - 0.5) * 0.05, (random.nextDouble() - 0.5) * 0.05, (random.nextDouble() - 0.5) * 0.05);
             }
@@ -114,13 +130,14 @@ public class GateWeaponEntity extends Projectile {
         }
         if (st == EMERGING) {
             aimAt(targetPoint());
-            if (stateTicks == 1) level().playSound(null, getX(), getY(), getZ(), GWSounds.GATE_OPEN.get(), SoundSource.HOSTILE, 0.4f, 1.3f + random.nextFloat() * 0.3f);
+            if (stateTicks == 1 && !projected()) level().playSound(null, getX(), getY(), getZ(), GWSounds.GATE_OPEN.get(), SoundSource.HOSTILE, 0.4f, 1.3f + random.nextFloat() * 0.3f);
             if (stateTicks >= delay()) {
                 entityData.set(DATA_STATE, FLYING);
                 stateTicks = 0;
                 Vec3 d = targetPoint().subtract(position()).normalize();
-                setDeltaMovement(d.scale(2.1));
-                level().playSound(null, getX(), getY(), getZ(), GWSounds.GATE_FIRE.get(), SoundSource.HOSTILE, 0.7f, 0.9f + random.nextFloat() * 0.3f);
+                setDeltaMovement(d.scale(weapon() == CALADBOLG ? 2.9 : 2.1));
+                level().playSound(null, getX(), getY(), getZ(), projected() ? GWSounds.SWING.get() : GWSounds.GATE_FIRE.get(),
+                        SoundSource.HOSTILE, 0.7f, 0.9f + random.nextFloat() * 0.3f);
                 return;
             }
             setDeltaMovement(Vec3.ZERO);
@@ -139,6 +156,7 @@ public class GateWeaponEntity extends Projectile {
             if (hit.getType() != HitResult.Type.MISS) to = hit.getLocation();
             EntityHitResult eh = ProjectileUtil.getEntityHitResult(level(), this, from, to, getBoundingBox().expandTowards(v).inflate(1.0), this::canHitEntity);
             if (eh != null) {
+                setPos(eh.getLocation());
                 hitEntity(eh.getEntity());
                 return;
             }
@@ -146,6 +164,10 @@ public class GateWeaponEntity extends Projectile {
             aimAt(to.add(v));
             if (hit.getType() == HitResult.Type.BLOCK) {
                 impact(to);
+                if (weapon() == CALADBOLG) {
+                    discard();
+                    return;
+                }
                 entityData.set(DATA_STATE, STUCK);
                 stateTicks = 0;
                 setDeltaMovement(Vec3.ZERO);
@@ -169,7 +191,7 @@ public class GateWeaponEntity extends Projectile {
 
     private void hitEntity(Entity e) {
         Entity o = getOwner();
-        if (o instanceof ServantEntity s && e instanceof LivingEntity le) {
+        if (weapon() != CALADBOLG && o instanceof ServantEntity s && e instanceof LivingEntity le) {
             le.invulnerableTime = 0;
             s.strike(le, damage, s.magicSource(this), 0.35, true);
         }
@@ -179,9 +201,22 @@ public class GateWeaponEntity extends Projectile {
     }
 
     private void impact(Vec3 p) {
-        Vfx.burst(level(), p, Vfx.P_SPARK, 12, 0.35f, 0.16f, GOLD, 12);
-        Vfx.of(VfxKind.SHOCKWAVE, p.add(0, 0.1, 0)).a(2.2f).b(1).color(GOLD).life(10).send(level());
-        Vfx.flare(level(), p, 1.6f, GOLD, 5);
+        if (weapon() == CALADBOLG) {
+            if (getOwner() instanceof ServantEntity archer) {
+                for (LivingEntity foe : archer.enemiesNear(p, 5)) {
+                    archer.strike(foe, damage, archer.magicSource(this), 0.86, true);
+                }
+            }
+            Vfx.of(VfxKind.RUPTURE, p).a(6).b(6).colors(0xFFE9403B, 0xFFFFCB79).life(27).send(level());
+            Vfx.shockwave(level(), p, 8.4f, 0xC4FF753B, 24, true);
+            Vfx.burst(level(), p, Vfx.P_EMBER, 36, 0.56f, 0.35f, 0xFFFF8A46, 24);
+            Vfx.shake(level(), p, 0.74f, 38, 13);
+            level().playSound(null, p.x, p.y, p.z, GWSounds.EXPLOSION.get(), SoundSource.HOSTILE, 1.85f, 0.86f);
+            return;
+        }
+        Vfx.burst(level(), p, Vfx.P_SPARK, 12, 0.35f, 0.16f, lightColor(), 12);
+        Vfx.of(VfxKind.SHOCKWAVE, p.add(0, 0.1, 0)).a(2.2f).b(1).color(lightColor()).life(10).send(level());
+        Vfx.flare(level(), p, 1.6f, lightColor(), 5);
         level().playSound(null, p.x, p.y, p.z, GWSounds.IMPACT.get(), SoundSource.HOSTILE, 0.6f, 1.1f + random.nextFloat() * 0.3f);
         FxUtil.particle(level(), GWParticles.SMOKE.get().opt(0xFF8A8070, 0.8f, 24, -0.01f, 0.9f, FxOptions.SHRINK | FxOptions.NO_COLLIDE), p.x, p.y, p.z, 3, 0.3, 0.2, 0.3, 0.02);
     }

@@ -1,0 +1,135 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.grailwar.araya_souren",
+				"texture_width": 512,
+				"texture_height": 512,
+				"visible_bounds_width": 5,
+				"visible_bounds_height": 5.5,
+				"visible_bounds_offset": [0, 2.0, 0]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [0, 0, 0]
+				},
+				{
+					"name": "hips",
+					"pivot": [0, 14, 0],
+					"parent": "root"
+				},
+				{
+					"name": "torso",
+					"pivot": [0, 15, 0],
+					"parent": "hips"
+				},
+				{
+					"name": "head",
+					"pivot": [0, 28, 0],
+					"parent": "torso",
+					"cubes": [
+						{
+							"origin": [-4, 28, -4],
+							"size": [8, 8, 8],
+							"uv": [0, 0]
+						}
+					]
+				},
+				{
+					"name": "arm_l",
+					"pivot": [-6, 26, 0],
+					"parent": "torso",
+					"cubes": [
+						{
+							"origin": [-6, 14, -2],
+							"size": [4, 12, 4],
+							"uv": [32, 0]
+						}
+					]
+				},
+				{
+					"name": "arm_r",
+					"pivot": [6, 26, 0],
+					"parent": "torso",
+					"cubes": [
+						{
+							"origin": [2, 14, -2],
+							"size": [4, 12, 4],
+							"uv": [48, 0]
+						}
+					]
+				},
+				{
+					"name": "leg_l",
+					"pivot": [-2, 14, 0],
+					"parent": "hips",
+					"cubes": [
+						{
+							"origin": [-2, 0, -2],
+							"size": [4, 14, 4],
+							"uv": [0, 32]
+						}
+					]
+				},
+				{
+					"name": "leg_r",
+					"pivot": [2, 14, 0],
+					"parent": "hips",
+					"cubes": [
+						{
+							"origin": [-2, 0, -2],
+							"size": [4, 14, 4],
+							"uv": [16, 32]
+						}
+					]
+				},
+				{
+					"name": "robe_tail_l",
+					"pivot": [-4, 14, 0],
+					"parent": "hips",
+					"cubes": [
+						{
+							"origin": [-4, 14, -1],
+							"size": [4, 16, 2],
+							"uv": [64, 32]
+						}
+					]
+				},
+				{
+					"name": "robe_tail_r",
+					"pivot": [4, 14, 0],
+					"parent": "hips",
+					"cubes": [
+						{
+							"origin": [0, 14, -1],
+							"size": [4, 16, 2],
+							"uv": [72, 32]
+						}
+					]
+				},
+				{
+					"name": "stigmata_lines",
+					"pivot": [0, 14, 0],
+					"parent": "torso"
+				},
+				{
+					"name": "boundary_field",
+					"pivot": [0, 20, 0],
+					"parent": "torso"
+				},
+				{
+					"name": "origin_sight",
+					"pivot": [0, 30, 6],
+					"parent": "head"
+				},
+				{
+					"name": "sutras",
+					"pivot": [0, 26, 6],
+					"parent": "torso"
+				}
+			]
+		}
+	]
+}

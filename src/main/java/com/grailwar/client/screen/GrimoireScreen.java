@@ -120,10 +120,10 @@ public class GrimoireScreen extends Screen {
     /** Lays out (and, when {@code draw}, renders) the NP and skill page; returns the height used. */
     private int rightPage(GuiGraphics g, ServantType type, int rx, int y, int pw, boolean draw) {
         int y0 = y;
-        if (draw) g.drawString(font, Component.translatable("grailwar.grimoire.np").withStyle(ChatFormatting.BOLD), rx, y, 0xFF6A4A10, false);
+        String category = type.usesChargedTechnique() ? "grailwar.grimoire.charge_art" : "grailwar.grimoire.np";
+        if (draw) g.drawString(font, Component.translatable(category).withStyle(ChatFormatting.BOLD), rx, y, 0xFF6A4A10, false);
         y += 12;
-        if (draw) g.drawString(font, type.npName(), rx, y, 0xFF8A5A00, false);
-        y += 10;
+        y = para(g, type.npName(), rx, y, pw, 3, 0xFF8A5A00, draw) + 1;
         String sub = "grailwar.np." + type.id + ".sub";
         if (I18n.exists(sub)) {
             y = para(g, Component.translatable(sub).withStyle(ChatFormatting.ITALIC), rx, y, pw, 2, 0xFF7A6A50, draw) + 2;
@@ -132,11 +132,11 @@ public class GrimoireScreen extends Screen {
         y += 6;
         if (draw) g.drawString(font, Component.translatable("grailwar.grimoire.skills").withStyle(ChatFormatting.BOLD), rx, y, 0xFF6A4A10, false);
         y += 12;
-        for (int i = 1; i <= 3; i++) {
+        int slots = type == ServantType.ALICE_KUONJI ? 5 : 3;
+        for (int i = 1; i <= slots; i++) {
             String key = "grailwar.skill." + type.id + "." + i;
             if (!I18n.exists(key)) continue;
-            if (draw) g.drawString(font, Component.literal("◆ ").append(Component.translatable(key)), rx, y, 0xFF2A1A10, false);
-            y += 10;
+            y = para(g, Component.literal("◆ ").append(Component.translatable(key)), rx, y, pw, 3, 0xFF2A1A10, draw) + 1;
             y = para(g, Component.translatable(key + ".desc"), rx + 8, y, pw - 8, 4, 0xFF4A3A2A, draw);
             y += 3;
         }

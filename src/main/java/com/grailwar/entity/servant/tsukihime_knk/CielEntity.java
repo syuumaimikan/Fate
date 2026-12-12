@@ -118,7 +118,7 @@ public class CielEntity extends com.grailwar.entity.servant.tsukihime_knk.Arcuei
     });
 
     /** Seventh Holy Scripture - Full Release: The gun that kills the dead. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 110).rooted().cinematic().clash(25, 42, 0xFFD9D1FF).onTick(this::npTick);
 
     public CielEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);

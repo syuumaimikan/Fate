@@ -143,7 +143,7 @@ public class HippolytaEntity extends ServantEntity {
     });
 
     /** Girdle of the War God: the riders circle and loose, then the queen falls on the foe like her father's spear. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().noGravity().onTick(this::girdleOfTheWarGod);
+    private final ServantAction np = act("np", 76).rooted().cinematic().onTick(this::erinyes);
 
     public HippolytaEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -154,77 +154,31 @@ public class HippolytaEntity extends ServantEntity {
         return ServantType.HIPPOLYTA;
     }
 
-    private void girdleOfTheWarGod(int t, @Nullable LivingEntity tg) {
-        if (t < 64 && tg != null) faceToward(tg.position());
-        if (t < 64) setDeltaMovement(0, 0, 0);
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.hippolyta", RED, GOLD, 100);
-            speak("grailwar.speech.hippolyta.np1");
-            sound(GWSounds.WAR_HORN, 1.6f, 1.35f);
-            sound(GWSounds.NP_CHARGE, 1.6f, 1.2f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(4f).b(5).d(6).colors(RED, GOLD).life(40).variant(Vfx.TEX_SUMMON).send(level());
+    private void erinyes(int tick, @Nullable LivingEntity target) {
+        final int moon = 0xFFEAE8FF;
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.hippolyta", moon, GOLD, 74);
+            Vfx.of(VfxKind.FLARE, local(0, 0.93, 0.36)).a(1.2f).color(GOLD).life(27).follow(this).send(level());
+            sound(GWSounds.NP_CHARGE, 1.65f, 1.17f);
         }
-        if (t == 4) {
-            Vfx.of(VfxKind.FLARE, position().add(0, 0.85, 0)).a(3f).color(GOLD).life(60).follow(this).send(level());
-            Vfx.of(VfxKind.PILLAR, position()).a(1.0f).b(10).colors(RED, GOLD).life(22).send(level());
-            Vfx.of(VfxKind.AURA, position()).a(1.2f).color(RED).life(100).follow(this).variant(Vfx.P_EMBER).send(level());
-            sound(GWSounds.ROAR, 1.4f, 1.3f);
+        if (tick == 10) {
+            Vec3 c = position().add(forward().scale(9)).add(0, 8.4, 0);
+            Vfx.of(VfxKind.MOON_OIL, c).dir(forward().scale(-1)).a(4.0f).colors(moon, 0xFFC7AEFF).life(46).variant(1).send(level());
         }
-        if (t == 10) {
-            LivingEntity q = tg != null ? tg : null;
-            if (q != null) {
-                double base = Math.atan2(getZ() - q.getZ(), getX() - q.getX());
-                for (int i = 0; i < 8; i++) {
-                    PhantomEntity.orbit(this, PhantomEntity.AMAZON, q, 7.5, base + i * Math.PI / 4, 0.085, 66, attackDamage() * 0.55f, GOLD).knock(1.2);
-                }
-            }
-            sound(GWSounds.GALLOP, 2.4f, 1.05f);
+        if (tick == 28 && target != null && hasLineOfSight(target) && distanceToSqr(target) < 17 * 17) {
+            Vec3 near = target.position().subtract(forward().scale(2.25));
+            if (level().noCollision(this, getBoundingBox().move(near.subtract(position())))) blinkTo(near);
         }
-        if (t == 30 || t == 50) sound(GWSounds.GALLOP, 2.2f, 1f);
-        if (t > 10 && t < 62 && t % 4 == 0) {
-            FxUtil.particle(level(), GWParticles.EMBER.get().opt(EMBER, 0.22f, 20), getX(), getY() + 1, getZ(), 3, 0.5, 0.7, 0.5, 0.04);
+        if (tick != 34) return;
+        Vec3 cut = local(0, 1.15, 1.8);
+        Vfx.slash(level(), cut, dirLocal(0.35, 0.25, 1), 4.1f, 200, -30, moon, GOLD, 14);
+        Vfx.slash(level(), cut, dirLocal(-0.25, 0.19, 1), 3.9f, 190, 38, 0xFFC4AFF4, moon, 14);
+        Vfx.burst(level(), cut, Vfx.P_SHARD, 27, 0.40f, 0.28f, moon, 20);
+        for (LivingEntity enemy : enemiesInArc(5.4, 105, 3.0)) {
+            if (hasLineOfSight(enemy) && strike(enemy, attackDamage() * 3.5f, npSource(), 0.85, true)) hitSpark(enemy, moon);
         }
-        if (t == 60) speak("grailwar.speech.hippolyta.np2");
-        if (t == 64) {
-            leapFrom = position();
-            Vec3 goal = tg != null && tg.isAlive() ? tg.position() : position().add(forward().scale(10));
-            Vec3 back = goal.subtract(leapFrom).multiply(1, 0, 1);
-            back = back.lengthSqr() < 1e-4 ? forward() : back.normalize();
-            leapTo = groundAt(goal.x - back.x * 1.2, goal.z - back.z * 1.2, goal.y);
-            sound(GWSounds.WHOOSH, 1.6f, 0.7f);
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(4).b(1).color(GOLD).life(10).variant(1).send(level());
-            Vfx.burst(level(), position().add(0, 0.2, 0), Vfx.P_SMOKE, 12, 0.2f, 0.6f, 0xFF9A8A70, 20);
-        }
-        if (t > 64 && t <= 80) {
-            double s = (t - 64) / 16.0;
-            double e = s * s * (3 - 2 * s);
-            Vec3 p = leapFrom.lerp(leapTo, e).add(0, 7.5 * 4 * s * (1 - s), 0);
-            setPos(p.x, p.y, p.z);
-            setDeltaMovement(0, 0, 0);
-            if (t % 2 == 0) Vfx.flare(level(), position().add(0, 1, 0), 1.2f, EMBER, 5);
-        }
-        if (t == 80) {
-            Vec3 c = position();
-            sound(GWSounds.NP_RELEASE, 2.4f, 1.1f);
-            sound(GWSounds.BIG_IMPACT, 2.4f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, c).a(2.4f).b(20).colors(RED, GOLD).life(26).range(140).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, c.add(0, 0.2, 0)).a(11).b(1).color(RED).life(20).variant(1).range(140).send(level());
-            Vfx.of(VfxKind.GROUND_CRACK, c.add(0, 0.04, 0)).a(5.5f).color(RED).life(80).send(level());
-            Vfx.of(VfxKind.FLARE, c.add(0, 1.2, 0)).a(5f).color(GOLD).life(14).range(140).send(level());
-            Vfx.burst(level(), c.add(0, 0.5, 0), Vfx.P_EMBER, 50, 0.7f, 0.3f, EMBER, 24);
-            Vfx.burst(level(), c.add(0, 0.3, 0), Vfx.P_SMOKE, 24, 0.3f, 0.9f, 0xFF8A7A60, 34);
-            Vfx.flash(level(), c, 0.5f, 48, 0xFFFFB080, 12);
-            Vfx.shake(level(), c, 1.2f, 48, 20);
-            for (LivingEntity e : enemiesNear(c, 5.5)) {
-                e.invulnerableTime = 0;
-                if (strike(e, attackDamage() * 4.5f, npSource(), 1.6, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 0.6, 0));
-                    e.hurtMarked = true;
-                    hitSpark(e, RED);
-                }
-            }
-            carve(c, 2.4, 30);
-        }
+        sound(GWSounds.NP_RELEASE, 1.8f, 1.24f);
+        sound(GWSounds.SHING, 1.8f, 1.13f);
     }
 
     @Override

@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:ea",
+  "name": "Ea (Sword of Rupture)",
+  "description": "Gilgamesh's true Noble Phantasm - the sword that separates heaven and earth, the primordial truth.",
+  "rank": "EX",
+  "type": "ANTI_WORLD",
+  "owner": "gilgamesh",
+  "stealable": false,
+  "steal_difficulty": "IMPOSSIBLE",
+  "effects": [
+    "SPACE_TIME_RIP",
+    "TRUTH_OF_WORLD",
+    "CONCEPTUAL_ERASURE",
+    "ENKI_ROTATION"
+  ]
+}

@@ -1,7 +1,7 @@
 package com.grailwar.entity.servant;
 
-import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.core.ServantType;
+import com.grailwar.entity.misc.PhantomEntity;
 import com.grailwar.particle.FxOptions;
 import com.grailwar.registry.GWParticles;
 import com.grailwar.registry.GWSounds;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 /**
- * True Caster (François Prelati / Francesca Prelati) — Grand Illusion, Prelati's Spellbook.
+ * True Caster (François Prelati) — an illusionist who can deceive the world's texture.
  */
 public class PrelatiEntity extends ServantEntity {
     public static final int PURPLE = 0xFF8E44AD, PINK = 0xFFE0A0FF, GOLD = 0xFFFFD86A, DARK = 0xFF2A0A2A;
@@ -61,7 +61,7 @@ public class PrelatiEntity extends ServantEntity {
         }
     });
 
-    /** Grand Illusion: large-scale hallucination field. */
+    /** Perception spell: disorient foes inside the affected area. */
     private final ServantAction grandIllusion = act("skill1", 40).rooted().cooldown(240).onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.prelati.illusion");
@@ -105,20 +105,23 @@ public class PrelatiEntity extends ServantEntity {
         }
     });
 
-    /** Prelati's Spellbook: summon eldritch horrors. */
-    private final ServantAction spellbook = act("skill3", 50).rooted().cooldown(300).onTick((t, tg) -> {
+    /** Conjure short-lived attackers as part of the illusion. */
+    private final ServantAction phantasms = act("skill3", 50).rooted().cooldown(300).onTick((t, tg) -> {
         if (t == 0) {
-            speak("grailwar.speech.prelati.spellbook");
+            speak("grailwar.speech.prelati.phantasms");
             sound(GWSounds.NP_CHARGE, 2f, 0.8f);
             Vfx.of(VfxKind.GATHER, position().add(0, 2, 0)).a(5f).b(5).color(PURPLE).life(24).variant(Vfx.P_GLOW).send(level());
         }
         if (t == 20) {
             sound(GWSounds.BIG_IMPACT, 1.2f, 1.4f);
             Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(22).b(1).color(PURPLE).life(20).send(level());
-            // Summon phantom entities (placeholder - would spawn actual mobs)
-            for (int i = 0; i < 4; i++) {
-                Vec3 p = local((random.nextBoolean() ? 1 : -1) * (3 + random.nextDouble() * 4), 0, (3 + random.nextDouble() * 4));
+            Vec3 focus = tg == null ? local(0, 0, 7) : tg.position();
+            Vec3 side = dirLocal(1, 0, 0);
+            for (int i = -3; i <= 3; i += 2) {
+                Vec3 p = groundAt(focus.x + side.x * i, focus.z + side.z * i, focus.y);
                 Vfx.of(VfxKind.SPIRAL, p).dir(new Vec3(0, 2, 0)).a(2f).b(3).color(PURPLE).life(16).variant(Vfx.P_GLOW).send(level());
+                PhantomEntity.summon(this, PhantomEntity.WRAITH, p, focus.subtract(p), 0.28, 23, attackDamage() * 0.47f, PURPLE)
+                        .knock(0.2);
             }
         }
     });
@@ -149,7 +152,7 @@ public class PrelatiEntity extends ServantEntity {
     protected ServantAction chooseAction(LivingEntity target, double dist) {
         if (dist < 25 && ready(grandIllusion) && random.nextInt(150) == 0) return grandIllusion;
         if (dist < 22 && ready(horos) && (getHealth() < getMaxHealth() * 0.6f || random.nextInt(120) == 0)) return horos;
-        if (dist < 20 && ready(spellbook) && random.nextInt(200) == 0) return spellbook;
+        if (dist < 20 && ready(phantasms) && random.nextInt(200) == 0) return phantasms;
         if (dist <= 4.0 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 45;
             int c = combo++ % 3;
@@ -171,23 +174,21 @@ public class PrelatiEntity extends ServantEntity {
     private void npTick(int t, @Nullable LivingEntity tg) {
         if (t == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.prelati", PURPLE, PINK, 90);
-            speak("grailwar.speech.prelati.np");
+            speak("grailwar.speech.prelati.np1");
             sound(GWSounds.NP_CHARGE, 2.5f, 0.9f);
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(30f).color(0x888E44AD).life(100).follow(this).send(level());
+            Vfx.of(VfxKind.GRAND_ILLUSION, position()).a(28).colors(DARK, PINK).life(80).range(56).send(level());
         }
         if (t == 30) {
             speak("grailwar.speech.prelati.np2");
             sound(GWSounds.BIG_IMPACT, 1.8f, 1.2f);
-            // Massive illusion field - confuse and damage all in range
             for (LivingEntity e : enemiesNear(position(), 28)) {
-                if (strike(e, attackDamage() * 1.8f, npSource(), 1.5, true)) {
-                    hitSpark(e, PURPLE);
-                }
-                e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 300, 2, false, false));
-                e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200, 1, false, false));
+                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 140, 1));
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 110, 1));
+                e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100));
+                Vfx.burst(level(), e.getEyePosition(), Vfx.P_PETAL, 12, 0.32f, 0.12f, GOLD, 26);
             }
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(32).b(1).color(PURPLE).life(24).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1, 0), 1.0f, 96, 0xFFE0A0FF, 24);
+            Vfx.shockwave(level(), position().add(0, 0.07, 0), 28, 0xAAE0A0DF, 25, false);
+            sound(GWSounds.CHIME_ECHO, 1.6f, 1.40f);
         }
     }
 }

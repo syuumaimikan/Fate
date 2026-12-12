@@ -40,7 +40,7 @@ public final class SkillHud {
         long elapsed = Math.max(0, Util.getMillis() / 50 - md.clientSyncTick);
         ServantEntity s = PossessionClient.possessed();
         if (s != null) possessed(g, mc, md, type, s, elapsed, time);
-        else if (md.clientServantEntity >= 0 && md.clientSkillCd.length > 0 && !md.isSpirit()) masterList(g, mc, md, type, elapsed, time);
+        else if (md.clientServantEntity >= 0 && md.clientSkillCd.length > 0 && !md.isSpirit()) masterList(g, mc, md, type, elapsed, time, pt);
     }
 
     private static int left(MasterData md, int i, long elapsed) {
@@ -52,10 +52,10 @@ public final class SkillHud {
     }
 
     // =================================================================== Master: order list under the panel
-    private static void masterList(GuiGraphics g, Minecraft mc, MasterData md, ServantType type, long elapsed, float time) {
+    private static void masterList(GuiGraphics g, Minecraft mc, MasterData md, ServantType type, long elapsed, float time, float pt) {
         Font font = mc.font;
-        int x = 3, y = 60, w = 181;
-        int n = Math.min(3, md.clientSkillCd.length);
+        int x = 3, y = 60 + ScreenFx.topInset(g.guiHeight(), pt), w = 181;
+        int n = Math.min(type == ServantType.ALICE_KUONJI ? 5 : 3, md.clientSkillCd.length);
         g.fill(x, y, x + w, y + 3 + n * 11, 0x60000000);
         g.fill(x, y, x + 1, y + 3 + n * 11, 0xFF000000 | type.color);
         for (int i = 0; i < n; i++) {
@@ -63,7 +63,8 @@ public final class SkillHud {
             int cd = left(md, i, elapsed);
             float frac = cd / (float) Math.max(1, md.clientSkillMax[i]);
             boolean ready = cd <= 0;
-            Component key = Keys.SKILLS[i].getTranslatedKeyMessage();
+            Component key = i < 3 ? Keys.SKILLS[i].getTranslatedKeyMessage()
+                    : mc.options.keyShift.getTranslatedKeyMessage().copy().append("+").append(Keys.SKILLS[i - 3].getTranslatedKeyMessage());
             int kw = font.width(key);
             g.fill(x + 4, ry, x + 8 + kw, ry + 9, ready ? 0xD0000000 | (type.color & 0xFFFFFF) : 0xC0303038);
             g.drawString(font, key, x + 6, ry + 1, ready ? 0xFF101010 : 0xFF9A9AA0, false);
@@ -95,6 +96,7 @@ public final class SkillHud {
         lockFrame(g, mc, font, w / 2, h / 2 + 14);
 
         int n = Math.min(3, md.clientSkillCd.length);
+        boolean alternatePloys = type == ServantType.ALICE_KUONJI && md.clientSkillCd.length >= 5 && mc.options.keyShift.isDown();
         int cardW = 78, cardH = 30, gap = 3, basicW = 64, npW = 74;
         int total = basicW + gap + n * (cardW + gap) + npW;
         int x0 = (w - total) / 2, y0 = h - cardH - 6;
@@ -118,6 +120,9 @@ public final class SkillHud {
         card(g, x, y0, basicW, cardH, accent, false);
         keyBadge(g, font, mc.options.keyAttack.getTranslatedKeyMessage(), x + 3, y0 + 3, accent, true);
         drawFit(g, font, Component.translatable("grailwar.hud.attack"), x + 4, y0 + 14, basicW - 8, 0xFFFFFFFF);
+        if (s.dashCooldown() == 0) {
+            drawFit(g, font, Component.translatable("grailwar.hud.attack_footwork"), x + 4, y0 + 23, basicW - 8, 0xFFBEDBF1);
+        }
         int len = Math.max(1, md.clientComboLen);
         for (int i = 0; i < len; i++) {
             int px = x + basicW - 6 - (len - i) * 6;
@@ -133,15 +138,16 @@ public final class SkillHud {
 
         // skills
         for (int i = 0; i < n; i++) {
-            int cd = left(md, i, elapsed);
-            float frac = cd / (float) Math.max(1, md.clientSkillMax[i]);
+            int slot = alternatePloys && i < 2 ? i + 3 : i;
+            int cd = left(md, slot, elapsed);
+            float frac = cd / (float) Math.max(1, md.clientSkillMax[slot]);
             boolean ready = cd <= 0;
             if (wasCooling[i] && ready) readyFlash[i] = 1;
             wasCooling[i] = !ready;
             readyFlash[i] = Math.max(0, readyFlash[i] - 0.04f);
             card(g, x, y0, cardW, cardH, accent, ready);
             keyBadge(g, font, mc.options.keyHotbarSlots[i].getTranslatedKeyMessage(), x + 3, y0 + 3, accent, ready);
-            drawFit(g, font, skillName(type, md, i), x + 4, y0 + 15, cardW - 8, ready ? 0xFFFFFFFF : 0xFF7A7A82);
+            drawFit(g, font, skillName(type, md, slot), x + 4, y0 + 15, cardW - 8, ready ? 0xFFFFFFFF : 0xFF7A7A82);
             if (!ready) {
                 int sh = (int) ((cardH - 2) * frac);
                 g.fill(x + 1, y0 + cardH - 1 - sh, x + cardW - 1, y0 + cardH - 1, 0x90000000);
@@ -165,12 +171,17 @@ public final class SkillHud {
         keyBadge(g, font, Keys.NP.getTranslatedKeyMessage(), x + 3, y0 + 3, gold, npReady);
         String pct = (int) (np * 100) + "%";
         g.drawString(font, pct, x + npW - 4 - font.width(pct), y0 + 4, npReady ? gold : 0xFFE0C080, true);
-        drawFit(g, font, Component.translatable("grailwar.hud.np"), x + 4, y0 + 15, npW - 8, npReady ? 0xFFFFF0C0 : 0xFFB09060);
+        String npName = alternatePloys ? "grailwar.np.alice_kuonji.wandersnatch"
+                : type.usesChargedTechnique() ? "grailwar.grimoire.charge_art" : "grailwar.hud.np";
+        drawFit(g, font, Component.translatable(npName), x + 4, y0 + 15, npW - 8, npReady ? 0xFFFFF0C0 : 0xFFB09060);
         g.fill(x + 1, y0 + cardH - 3, x + npW - 1, y0 + cardH - 1, 0xFF2A2008);
         g.fill(x + 1, y0 + cardH - 3, x + 1 + (int) ((npW - 2) * np), y0 + cardH - 1, gold);
 
         Component release = Component.translatable("grailwar.hud.release", mc.options.keyShift.getTranslatedKeyMessage(), Keys.POSSESS.getTranslatedKeyMessage());
         drawScaled(g, font, release, x0 + total - (int) (font.width(release) * 0.6f), y0 + cardH + 1, 0.6f, 0xFFB0B0B8);
+        Component footwork = Component.translatable("grailwar.hud.attack_footwork");
+        drawScaled(g, font, footwork, x0 + (total - (int) (font.width(footwork) * 0.6f)) / 2, y0 + cardH + 1,
+                0.6f, 0xFFBEDBF1);
     }
 
     private static void card(GuiGraphics g, int x, int y, int w, int h, int accent, boolean lit) {

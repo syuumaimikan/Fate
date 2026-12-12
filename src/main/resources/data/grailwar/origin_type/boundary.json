@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:boundary",
+  "name": "Boundary",
+  "description": "The origin of 'Boundary' - perception and manipulation of boundaries between things. Touko Aozaki's origin.",
+  "rarity": "LEGENDARY",
+  "element": "WIND",
+  "effects": [
+    "BOUNDARY_PERCEPTION",
+    "SPACE_MANIPULATION",
+    "PUPPET_MASTERY",
+    "TRUTH_SEEING"
+  ],
+  "unique_magecraft_chance": 0.1,
+  "unique_magecraft": "grailwar:puppet_magecraft"
+}

@@ -109,7 +109,7 @@ public class MashEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Lord Camelot - Full Release: The shield that protects all. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 110).rooted().cinematic().clashGuard(25, 0xFFAFC6FF).onTick(this::npTick);
 
     public MashEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -159,45 +159,24 @@ public class MashEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.mash", SHIELD_BLUE, CAMELOT_GOLD, 110);
-            speak("grailwar.speech.mash.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(SHIELD_BLUE, CAMELOT_GOLD).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x304682B4).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.mash", SHIELD_BLUE, CAMELOT_GOLD, 90);
+            sound(GWSounds.NP_CHARGE, 1.65f, 0.9f);
         }
-        if (t == 22) speak("grailwar.speech.mash.np2");
-        if (t == 25) {
-            sound(GWSounds.SHIELD, 2f, 0.9f);
-            sound(GWSounds.HOLY_CHOIR, 2f, 1f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(SHIELD_BLUE, CAMELOT_GOLD).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(20).b(1).color(SHIELD_BLUE).life(35).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.4, 0), 1.4f, 128, SHIELD_BLUE, 45);
-            Vfx.shake(level(), position(), 2.2f, 128, 45);
-            // Lord Camelot dome
-            for (LivingEntity e : enemiesNear(position(), 20)) {
-                if (strike(e, magicPower() * 3.0f, npSource(), 1.5, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 1.0, 0).add(forward().scale(-1.5)));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 1));
-                }
-            }
-            // Ally absolute protection
-            for (LivingEntity e : alliesNear(position(), 20)) {
-                e.heal(e.getMaxHealth() * 0.5f);
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1200, 3));
-                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 1200, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1200, 2));
-                e.removeAllEffects();
-            }
+        if (tick == 25) {
+            Vec3 wall = local(0, 0, 3.2);
+            Vfx.of(VfxKind.CAMELOT_GATE, wall).dir(forward()).a(8).b(7)
+                    .colors(SHIELD_BLUE, CAMELOT_GOLD).life(80).range(100).send(level());
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.06, 0)).a(7).b(3).d(9)
+                    .colors(SHIELD_BLUE, CAMELOT_GOLD).life(80).variant(Vfx.TEX_RUNE).send(level());
+            Vfx.shockwave(level(), wall, 7.5f, SHIELD_BLUE, 19, true);
+            sound(GWSounds.SHIELD, 1.8f, 0.8f);
         }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                if (strike(e, magicPower() * 1.8f, npSource(), 0.7, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
-                }
-            }
+        if (tick < 25 || tick > 100 || (tick - 25) % 10 != 0) return;
+        addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 22, 4, false, false));
+        for (LivingEntity ally : alliesNear(position(), 7)) {
+            ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 22, 4, false, false));
         }
     }
 }

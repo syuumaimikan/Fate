@@ -1,0 +1,24 @@
+{
+  "type": "grailwar:hanging_gardens",
+  "name": "Hanging Gardens of Babylon",
+  "description": "Semiramis' Reality Marble - the legendary floating gardens, a fortress of poison and beauty.",
+  "owner": "semiramis",
+  "marble_type": "CONCEPTUAL",
+  "deployment_cost": 100,
+  "duration": 1800,
+  "cooldown": 7200,
+  "radius": 45,
+  "color_primary": 0xFF800080,
+  "color_secondary": 0xFFFFD700,
+  "effects": [
+    "POISON_MIST",
+    "VINE_ENTANGLE",
+    "FLOWER_BOMBS",
+    "ALLY_POISON_IMMUNITY",
+    "ALLY_REGENERATION"
+  ],
+  "requirements": [
+    "POISON_MAGECRAFT",
+    "BABYLON_ORIGIN"
+  ]
+}

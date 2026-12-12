@@ -1,0 +1,17 @@
+{
+  "type": "grailwar:puppet_create_homunculus",
+  "name": "Create Homunculus",
+  "description": "Creates an artificial human puppet with free will and magecraft ability.",
+  "magecraft": "grailwar:puppet_magecraft",
+  "cost": 30,
+  "cooldown": 300,
+  "element": "WATER",
+  "effects": [
+    "SUMMON_PUPPET",
+    "INDEPENDENT_ACTION",
+    "MAGECRAFT_CAPABLE",
+    "ALCHEMY_AFFINITY"
+  ],
+  "puppet_type": "grailwar:homunculus",
+  "max_count": 3
+}

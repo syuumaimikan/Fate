@@ -659,6 +659,28 @@ def s_earth():
     return reverb(drive(x, 1.3), 1.4, 0.25)
 
 
+def s_snowfield_echo():
+    sec = 1.45
+    glass = partials(sec, [523.25, 784, 1110, 1715], [0.62, 0.24, 0.12, 0.06], [0.62, 0.5, 0.4, 0.3])
+    return reverb(glass * fade(np.ones(N(sec)), 0.015, 0.28), 1.15, 0.34)
+
+
+def s_enuma_pressure():
+    sec = 1.90
+    rise = curve(sec, [(0, 38), (0.8, 87), (1.65, 248), (sec, 295)])
+    tone = osc(rise) * 0.58 + osc(rise * 1.019) * 0.24
+    wind = swoosh(sec, 280, 1300, 2200, bw=950, peak=0.32)
+    return (tone + wind) * env_ad(sec, 1.6, 0.18)
+
+
+def s_enuma_collision():
+    sec = 2.80
+    strike = explosion(sec, low=57, bright=2400, decay=0.66)
+    ring = partials(sec, [244, 405, 732, 1190], [0.35, 0.25, 0.1, 0.05], [0.7, 0.46, 0.35, 0.26])
+    sand = lowpass(colored(sec, 0.8), 540) * env_ad(sec, 0.55, 1.8) * 0.23
+    return reverb(drive(strike + ring + sand, 1.22), 1.8, 0.26)
+
+
 # name -> (subtitle id, [generators])
 SOUNDS = {
     "summon.chant": ("summon_chant", [s_chant]),
@@ -705,6 +727,9 @@ SOUNDS = {
     "war.horn": ("war_horn", [s_horn]),
     "gallop": ("gallop", [s_gallop]),
     "earth.rise": ("earth_rise", [s_earth, s_earth]),
+    "snowfield.echo": ("snowfield_echo", [s_snowfield_echo]),
+    "snowfield.pressure": ("snowfield_pressure", [s_enuma_pressure]),
+    "snowfield.collision": ("snowfield_collision", [s_enuma_collision]),
 }
 
 

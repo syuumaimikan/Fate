@@ -1,0 +1,22 @@
+{
+  "type": "grailwar:self_portrait",
+  "name": "Self Portrait",
+  "description": "Perfect copies of the creator, capable of consciousness transfer. Touko Aozaki's masterpiece.",
+  "base_health": 80,
+  "base_damage": 15,
+  "base_speed": 1.1,
+  "max_count": 1,
+  "cost": 50,
+  "abilities": [
+    "CONSCIOUSNESS_TRANSFER",
+    "PERFECT_COPY",
+    "MEMORY_SHARE",
+    "DEATH_REPLACEMENT",
+    "FULL_MAGECRAFT_ACCESS"
+  ],
+  "variants": [
+    "PRIMARY_BODY",
+    "BACKUP_BODY",
+    "DECOY_BODY"
+  ]
+}

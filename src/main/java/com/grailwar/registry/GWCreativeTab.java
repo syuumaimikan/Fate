@@ -37,6 +37,11 @@ public final class GWCreativeTab {
                 out.accept(GWItems.GRAIL_FRAGMENT.get());
                 out.accept(GWItems.COUNTERFEIT_SHARD.get());
                 out.accept(GWItems.HOLY_GRAIL.get());
+                out.accept(GWItems.LEYLINE_ANCHOR.get());
+                out.accept(GWItems.PARK_MARKER.get());
+                out.accept(GWItems.MIRROR_MARKER.get());
+                out.accept(GWItems.WORKSHOP_MARKER.get());
+                out.accept(GWItems.SNOWFIELD_MARKER.get());
                 GWItems.SPAWN_EGGS.values().forEach(e -> out.accept(e.get()));
             })
             .build());

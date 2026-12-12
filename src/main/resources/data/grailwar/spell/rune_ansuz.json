@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:rune_ansuz",
+  "name": "Rune Ansuz (God/Odin)",
+  "description": "Rune of divine wisdom and communication. Enhances spell power and magical insight.",
+  "magecraft": "grailwar:rune_magecraft",
+  "cost": 15,
+  "cooldown": 80,
+  "element": "WIND",
+  "effects": [
+    "SPELL_POWER_BOOST",
+    "MAGICAL_INSIGHT",
+    "DIVINE_PROTECTION"
+  ],
+  "duration": 400
+}

@@ -1,5 +1,7 @@
 package com.grailwar.entity.servant;
 
+import com.grailwar.core.ServantType;
+
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -14,6 +16,10 @@ public final class ServantAction {
 
     public final String name;
     public final int duration;
+    public record Clash(int releaseTick, float reach, int color, boolean guard) {}
+
+    private Clash clash;
+    private ServantType counterOpponent;
     int cooldown;
     String cooldownKey;
     boolean rooted;
@@ -50,6 +56,30 @@ public final class ServantAction {
     public ServantAction cinematic() {
         cinematic = true;
         return this;
+    }
+
+    public ServantAction clash(int releaseTick, float reach, int color) {
+        clash = new Clash(releaseTick, reach, color, false);
+        return this;
+    }
+
+    public ServantAction clashGuard(int releaseTick, int color) {
+        clash = new Clash(releaseTick, 0, color, true);
+        return this;
+    }
+
+    @Nullable
+    public Clash clash() {
+        return clash;
+    }
+
+    public ServantAction counterAgainst(ServantType opponent) {
+        counterOpponent = opponent;
+        return this;
+    }
+
+    public boolean canCounter(ServantType opponent) {
+        return counterOpponent == null || counterOpponent == opponent;
     }
 
     public ServantAction freeFacing() {

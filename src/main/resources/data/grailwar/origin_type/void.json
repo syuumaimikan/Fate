@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:void",
+  "name": "Void (Ether)",
+  "description": "The origin of 'Void' - the fifth element, connection to the Root and True Magic.",
+  "rarity": "LEGENDARY",
+  "element": "VOID",
+  "effects": [
+    "VOID_AFFINITY",
+    "ROOT_CONNECTION",
+    "MAGIC_RESISTANCE",
+    "CONCEPTUAL_EXISTENCE"
+  ],
+  "unique_magecraft_chance": 0.15,
+  "unique_magecraft": "grailwar:void_magecraft"
+}

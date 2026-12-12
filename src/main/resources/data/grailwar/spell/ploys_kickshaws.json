@@ -1,0 +1,18 @@
+{
+  "type": "grailwar:ploys_kickshaws",
+  "name": "Ploy Kickshaws",
+  "description": "Alice Kuonji's ultimate technique - manifests the world of nursery rhymes as reality.",
+  "magecraft": "grailwar:puppet_magecraft",
+  "cost": 150,
+  "cooldown": 1800,
+  "element": "IMAGINARY",
+  "effects": [
+    "STORY_MANIFESTATION",
+    "NURSERY_RHYME_REALITY",
+    "MASS_KICKSHAW_SUMMON",
+    "FLAT_SNARK",
+    "REALITY_MARBLE_DEPLOY"
+  ],
+  "reality_marble": "grailwar:nameless_forest",
+  "duration": 1200
+}

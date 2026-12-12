@@ -1,0 +1,22 @@
+{
+  "type": "grailwar:puppet_magecraft",
+  "name": "Puppet Magecraft",
+  "description": "The art of creating and controlling autonomous doll familiars, perfected by the Aozaki sisters and Alice Kuonji.",
+  "family": "aozaki",
+  "tier": "EX",
+  "elements": ["EARTH", "WIND", "IMAGINARY"],
+  "base_cost": 25,
+  "spells": [
+    "grailwar:puppet_create_kickshaw",
+    "grailwar:puppet_create_automaton",
+    "grailwar:puppet_create_homunculus",
+    "grailwar:puppet_create_self_portrait",
+    "grailwar:puppet_command",
+    "grailwar:consciousness_transfer",
+    "grailwar:ploys_kickshaws"
+  ],
+  "passive_effects": [
+    "PUPPET_MASTER",
+    "CONSCIOUSNESS_BACKUP"
+  ]
+}

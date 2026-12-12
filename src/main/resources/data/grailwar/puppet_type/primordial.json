@@ -1,0 +1,21 @@
+{
+  "type": "grailwar:primordial",
+  "name": "Primordial Doll",
+  "description": "Ancient mystery dolls from the Age of Gods. Possess conceptual defenses and True Magic fragments.",
+  "base_health": 100,
+  "base_damage": 20,
+  "base_speed": 1.0,
+  "max_count": 1,
+  "cost": 100,
+  "abilities": [
+    "CONCEPTUAL_DEFENSE",
+    "MYSTERY_PROTECTION",
+    "TRUE_MAGIC_FRAGMENT",
+    "AGE_OF_GODS_AUTHORITY",
+    "SOUL_ANCHOR"
+  ],
+  "variants": [
+    "FIRST_DOLL",
+    "ORIGINAL_PUPPET"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "type": "grailwar:homunculus",
+  "name": "Homunculus",
+  "description": "Artificial humans created through alchemy. Possess free will and can use magecraft.",
+  "base_health": 60,
+  "base_damage": 12,
+  "base_speed": 1.0,
+  "max_count": 3,
+  "cost": 30,
+  "abilities": [
+    "MAGECRAFT_USE",
+    "INDEPENDENT_ACTION",
+    "ALCHEMY_AFFINITY",
+    "SHAPESHIFT"
+  ],
+  "variants": [
+    "EINZBERN_MODEL",
+    "AOZAKI_MODEL",
+    "CUSTOM_MODEL"
+  ]
+}

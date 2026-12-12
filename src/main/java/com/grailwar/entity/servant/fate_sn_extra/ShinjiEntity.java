@@ -75,7 +75,6 @@ public class ShinjiEntity extends com.grailwar.entity.servant.ServantEntity {
                 com.grailwar.entity.misc.PhantomEntity ph = com.grailwar.entity.misc.PhantomEntity.summon(this,
                         com.grailwar.entity.misc.PhantomEntity.KNIGHT, spawnPos, forward(), 0.9, 400, attackDamage() * 0.7f, MATOU_PURPLE);
                 ph.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.false_servant"));
-                level().addFreshEntity(ph);
                 minionCount++;
                 Vfx.of(VfxKind.PILLAR, spawnPos).a(1.2f).b(4).colors(MATOU_PURPLE, GOLD).life(18).send(level());
             }
@@ -136,7 +135,6 @@ public class ShinjiEntity extends com.grailwar.entity.servant.ServantEntity {
             com.grailwar.entity.misc.PhantomEntity decoy = com.grailwar.entity.misc.PhantomEntity.summon(this,
                     com.grailwar.entity.misc.PhantomEntity.KNIGHT, position(), forward(), 1.0, 200, 0, MATOU_PURPLE);
             decoy.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.shinji_decoy"));
-            level().addFreshEntity(decoy);
             Vfx.of(VfxKind.BURST, position()).a(0.2f).b(10).colors(MATOU_PURPLE, GOLD).life(12).send(level());
             // Teleport away
             if (tg != null) {
@@ -229,7 +227,6 @@ public class ShinjiEntity extends com.grailwar.entity.servant.ServantEntity {
                 com.grailwar.entity.misc.PhantomEntity ph = com.grailwar.entity.misc.PhantomEntity.summon(this,
                         com.grailwar.entity.misc.PhantomEntity.KNIGHT, spawnPos, forward(), 1.0, 500, attackDamage() * 0.9f, MATOU_PURPLE);
                 ph.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.false_servant"));
-                level().addFreshEntity(ph);
                 minionCount++;
                 Vfx.of(VfxKind.PILLAR, spawnPos).a(1.5f).b(5).colors(MATOU_PURPLE, GOLD).life(24).send(level());
             }

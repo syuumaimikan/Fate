@@ -1,0 +1,18 @@
+{
+  "type": "grailwar:broken_phantasm",
+  "name": "Broken Phantasm",
+  "description": "Overloads a projected Noble Phantasm with magical energy and throws it as an explosive arrow.",
+  "magecraft": "grailwar:projection_magecraft",
+  "cost": 40,
+  "cooldown": 120,
+  "element": "FIRE",
+  "effects": [
+    "NP_OVERLOAD",
+    "EXPLOSIVE_ARROW",
+    "ANTI_FORTRESS",
+    "ONE_TIME_USE"
+  ],
+  "damage": 200,
+  "range": 50,
+  "radius": 10
+}

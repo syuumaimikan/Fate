@@ -1,0 +1,9 @@
+{
+  "type": "grailwar:water",
+  "name": "Water",
+  "description": "Affinity for water and liquid-based magecraft. Enhances healing, flow, and adaptability spells.",
+  "opposing": "FIRE",
+  "synergy": ["WIND", "EARTH"],
+  "spell_power_bonus": 1.2,
+  "mana_cost_reduction": 0.9
+}

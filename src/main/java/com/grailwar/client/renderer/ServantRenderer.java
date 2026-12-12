@@ -6,6 +6,7 @@ import com.grailwar.core.ServantType;
 import com.grailwar.entity.servant.ServantEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -16,9 +17,11 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import software.bernie.geckolib.resource.GeoGlowingTextureMeta;
 import software.bernie.geckolib.util.Color;
 
 import javax.annotation.Nullable;
+import java.io.IOException;
 
 /**
  * Renders every servant: GeckoLib model + emissive glowmask, flag-driven bone visibility
@@ -31,7 +34,24 @@ public class ServantRenderer<T extends ServantEntity> extends GeoEntityRenderer<
     public ServantRenderer(EntityRendererProvider.Context ctx, ServantType type) {
         super(ctx, new ServantGeoModel<>(GrailWar.id(type.id)));
         this.type = type;
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new AutoGlowingGeoLayer<>(this) {
+            @Override
+            protected @Nullable RenderType getRenderType(T entity, @Nullable MultiBufferSource buffers) {
+                ResourceLocation texture = getTextureResource(entity);
+                var resources = Minecraft.getInstance().getResourceManager();
+                ResourceLocation mask = texture.withPath(path -> path.replace(".png", "_glowmask.png"));
+                if (resources.getResource(mask).isPresent()) return super.getRenderType(entity, buffers);
+                var base = resources.getResource(texture).orElse(null);
+                try {
+                    if (base != null && base.metadata().getSection(GeoGlowingTextureMeta.DESERIALIZER).isPresent()) {
+                        return super.getRenderType(entity, buffers);
+                    }
+                } catch (IOException ignored) {
+                    // The base model can still be drawn if a resource pack's glow metadata cannot be read.
+                }
+                return null;
+            }
+        });
         float k = type.modelScale();   // models are built at human scale; giants are scaled up
         shadowRadius = type == ServantType.PALE_RIDER ? 1.2f : 0.5f * (k > 1 ? k * 1.4f : 1f);
         if (k != 1f) withScale(k);
@@ -40,9 +60,20 @@ public class ServantRenderer<T extends ServantEntity> extends GeoEntityRenderer<
     /** Bones whose visibility depends on the servant's state. */
     protected boolean hidden(T e, String bone) {
         String action = e.clientActionName();
+        if (type == ServantType.EMIYA && action.equals("skill2") && (bone.equals("weapon_l") || bone.equals("weapon_r"))) {
+            return true;
+        }
+        if (type == ServantType.HASSAN && action.equals("np") && bone.equals("weapon_r")) return true;
+        if (type == ServantType.JACK && e.hasFlag(ServantEntity.F_EMPOWERED) && bone.startsWith("weapon_")) return true;
+        if (bone.equals("weapon_r") && type == ServantType.ENKIDU) {
+            return !action.startsWith("attack") && !"skill1".equals(action);
+        }
+        if (bone.equals("weapon_r") && type == ServantType.KARNA && action.equals("np")) {
+            return e.clientActionTicks() >= 12 && e.clientActionTicks() < 68;
+        }
         if (bone.equals("weapon_r") && type == ServantType.CU_CHULAINN) {
             // the spear has left the hand: it is in flight until it returns to its master
-            return "np2".equals(action) && e.clientActionTicks() >= 48 && e.clientActionTicks() < 62;
+            return "np".equals(action) && e.clientActionTicks() >= 20 && e.clientActionTicks() < 37;
         }
         if (bone.equals("weapon_r") && type == ServantType.RICHARD) {
             // the gifted sword is in flight, then on its way home
@@ -65,7 +96,8 @@ public class ServantRenderer<T extends ServantEntity> extends GeoEntityRenderer<
             case "air" -> e.hasFlag(ServantEntity.F_REVEALED);
             case "blindfold" -> e.hasFlag(ServantEntity.F_UNVEILED);
             case "eyes_open" -> !e.hasFlag(ServantEntity.F_UNVEILED);
-            case "ea" -> !"np".equals(action);
+            case "ea" -> (!"np".equals(action) && !"snowfield_clash".equals(action))
+                    || e.clientActionTicks() < ("np".equals(action) ? 18 : 13);
             case "dagger" -> !e.hasFlag(ServantEntity.F_REVEALED);
             case "sheath_blade" -> !action.isEmpty() && !"summon".equals(action);
             default -> false;
@@ -77,7 +109,14 @@ public class ServantRenderer<T extends ServantEntity> extends GeoEntityRenderer<
                           boolean isReRender, float pt, int light, int overlay, int colour) {
         super.preRender(pose, e, model, buffers, buffer, isReRender, pt, light, overlay, colour);
         if (isReRender) return;
-        for (String b : new String[]{"sword_blade", "air", "blindfold", "eyes_open", "ea", "sheath_blade", "dagger", "weapon_r", "arrow"}) {
+        if (type == ServantType.JACK) {
+            boolean devil = e.hasFlag(ServantEntity.F_EMPOWERED);
+            if (devil) pose.scale(1.42f, 1.42f, 1.42f);
+            for (String bone : new String[]{"devil_horns", "devil_shoulders", "devil_claws_r", "devil_claws_l"}) {
+                model.getBone(bone).ifPresent(part -> part.setHidden(!devil));
+            }
+        }
+        for (String b : new String[]{"sword_blade", "air", "blindfold", "eyes_open", "ea", "sheath_blade", "dagger", "weapon_r", "weapon_l", "arrow"}) {
             model.getBone(b).ifPresent(bone -> bone.setHidden(hidden(e, b)));
         }
         model.getBone("trail_base").ifPresent(bone -> bone.setTrackingMatrices(true));
@@ -101,6 +140,12 @@ public class ServantRenderer<T extends ServantEntity> extends GeoEntityRenderer<
 
     @Override
     public void render(T e, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (type == ServantType.ENKIDU) {
+            int tick = e.clientActionTicks();
+            String action = e.clientActionName();
+            if ((action.equals("np") && tick >= 28 && tick < 44)
+                    || (action.equals("snowfield_clash") && tick >= 38 && tick < 61)) return;
+        }
         // possessing in first person: the camera sits inside the servant's head
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player != null && mc.player.getVehicle() == e && mc.options.getCameraType().isFirstPerson()) return;
@@ -119,6 +164,7 @@ public class ServantRenderer<T extends ServantEntity> extends GeoEntityRenderer<
 
     @Override
     public Color getRenderColor(T e, float pt, int light) {
+        if (type == ServantType.JACK && e.hasFlag(ServantEntity.F_EMPOWERED)) return Color.ofARGB(255, 87, 44, 53);
         if (e.hasFlag(ServantEntity.F_STEALTH)) return Color.ofARGB(80, 255, 255, 255);
         return super.getRenderColor(e, pt, light);
     }

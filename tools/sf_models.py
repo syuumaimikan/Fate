@@ -76,75 +76,54 @@ def lions(n=3, w=None, h=None, bg="#b01820", fg="#ffcc3a"):
 
 # ============================================================================ ENKIDU (Lancer)
 def enkidu():
-    """The wild man shaped from clay: kiln-cracked skin glowing gold, a mane of steppe grass, horned crown of the gods."""
-    m = humanoid("enkidu", (160, 160), skin="#c4946a", slim=True, seed=31)
-    GOLD = "#ffc848"
-    clay = Mat("#c4946a", "skin", outline=0.12, noise=0.04, dark="#8a5a3a", light="#e8b88a")
-    hair = Mat("#55602e", "hair", light="#8a9a4a", dark="#262e10")
-    fur = Mat("#6a4a2c", "fur", light="#9a7448", dark="#3a2410")
-    pale = Mat("#d8c8a0", "fur", light="#f4e8c4", dark="#9a8a62")
-    reed = Mat("#b8a05a", "leather", light="#e0c880", dark="#6a5a2a", outline=0.15)
-    gold = Mat("#e0b040", "gold", light="#fff0a0", dark="#7a5214")
-    jade = Mat("#40d8a0", "gem", glow=True, light="#c0ffe8")
-    fringe = ["hhhhhhhhhhhhhh", "hhhhhhhhhhhhhh", "hhh.hhhhhh.hhh", "hh...h..h...hh", "h............h", "h............h"]
-    f = face("#c4946a", "#f0b830", white="#fff4d8", brow="#2e3414", fringe=fringe, hair="#55602e",
-             marks=[(1, 10, "g"), (2, 11, "g"), (12, 9, "g"), (12, 10, "g")], eye_glow=True, mouth="#8a4a38")
-    body_parts(m, clay, clay, fur, clay, clay, clay, clay, clay, face_fn=f)
-    t = m["torso"]
-    # living clay: glowing kiln cracks over chest, arms and legs
-    t.cube([-3.5, 13, -2], [7, 9, 4], clay, inflate=0.02,
-           faces={"front": cracks(GOLD, 1, 3), "back": cracks(GOLD, 2, 3), "right": cracks(GOLD, 3, 1), "left": cracks(GOLD, 4, 1)})
-    # fur mantle slung over the left shoulder, knotted across the chest
-    t.cube([-3.6, 15.5, -2.5], [8, 2, 5], fur, inflate=-0.05, rotation=[0, 0, -32], pivot=[0, 18, 0])
-    t.cube([0.5, 19.5, -2.6], [4, 3, 5], fur, inflate=0.12)
-    t.cube([-1, 17, -2.9], [2, 2, 1], gold, inflate=0.05)   # gold clasp
-    for side, sgn in (("r", -1), ("l", 1)):
-        ax = sgn * m.arm_x
-        aw = m.aw
-        m[f"arm_{side}"].cube([ax - aw / 2, 16, -aw / 2], [aw, 6, aw], clay, inflate=0.02,
-                              faces={k: cracks(GOLD, 10 + sgn, 1) for k in ("front", "right", "left", "back")})
-        fa = m[f"forearm_{side}"]
-        fa.cube([ax - aw / 2, 11, -aw / 2], [aw, 4, aw], reed, inflate=0.16,
-                faces={k: bands("#7a6430", 2) for k in ("front", "right", "left", "back")})
-        fa.cube([ax - aw / 2, 14.6, -aw / 2], [aw, 1, aw], gold, inflate=0.2)
-        lx = sgn * 2 - 1.5
-        m[f"leg_{side}"].cube([lx, 6, -1.5], [3, 6, 3], clay, inflate=0.02,
-                              faces={k: cracks(GOLD, 20 + sgn, 1) for k in ("front", "right", "left", "back")})
-        sh = m[f"shin_{side}"]
-        sh.cube([lx, 2, -1.5], [3, 4, 3], reed, inflate=0.14, faces={k: bands("#7a6430", 2) for k in ("front", "right", "left", "back")})
-        sh.cube([lx, 0, -2], [3, 1, 1], clay, inflate=0.05)   # bare toes
-    m["arm_l"].cube([m.arm_x - 2, 19, -2], [4, 3, 4], fur, inflate=0.1)   # mantle over the shoulder
-    # loin wrap of fur with a pale pelt tail
-    m["hips"].cube([-3.5, 10.5, -2], [7, 2, 4], fur, inflate=0.22)
-    m["hips"].cube([-3.5, 11.6, -2], [7, 1, 4], gold, inflate=0.3)
-    sf = m.bone("skirt_f", "hips", pivot=(0, 11, -2))
-    sf.cube([-3, 6, -2.5], [3, 5, 1], fur, inflate=-0.1, rotation=[0, 0, 4])
-    sf.cube([0, 7, -2.5], [3, 4, 1], pale, inflate=-0.1, rotation=[0, 0, -5])
-    sb = m.bone("skirt_b", "hips", pivot=(0, 11, 2))
-    sb.cube([-3.5, 5, 1.5], [7, 6, 1], fur, inflate=-0.1)
-    # mane: wild grass-green hair falling past the waist
+    """A white-robed figure whose clay weapon materializes for combat."""
+    m = humanoid("enkidu", (224, 224), skin="#f0d8c6", slim=True, seed=31)
+    hair = Mat("#879739", "hair", light="#c9d776", dark="#344d28")
+    mantle = Mat("#f1f0e9", "cloth", light="#fffff8", dark="#c0c0cc", noise=0.03)
+    fold = Mat("#e2e5ef", "cloth", light="#f8fbf7", dark="#888ea7")
+    seam = Mat("#aeb9ca", "cloth", light="#dce0e3", dark="#58667e")
+    inner = Mat("#313445", "cloth", light="#666d80", dark="#191c2a")
+    gold = Mat("#d6a24e", "gold", light="#fff2b2", dark="#6c4b25")
+    jade = Mat("#88ac53", "gem", glow=True, light="#d4ff83")
+    f = face("#f0d8c6", "#ab9d48", brow="#667340", hair="#879739",
+             fringe=["hhhhhhhhhhhhhh", "hhhhhhhhhhhhhh", "hhh..hhhhh..hh", "hh....hh.....h", "h............h"])
+    body_parts(m, mantle, mantle, fold, mantle, mantle, m.skin, inner, inner, boot=seam, face_fn=f)
+    torso = m["torso"]
+    torso.cube([-3.9, 18, -2.25], [8, 4, 2], mantle, inflate=-0.06)
+    torso.cube([-1.3, 18, -2.6], [1, 4, 1], fold, inflate=-0.24, rotation=[0, 0, 13], pivot=[-0.7, 21, -2.6])
+    torso.cube([0.45, 15, -2.65], [1, 7, 1], mantle, inflate=-0.25, rotation=[0, 0, -12], pivot=[0.7, 21, -2.65])
+    for side, sign in (("r", -1), ("l", 1)):
+        ax = sign * m.arm_x
+        arm = m[f"forearm_{side}"]
+        arm.cube([ax - 1.8, 10.5, -1.9], [4, 6, 4], mantle, inflate=0.01, rotation=[0, 0, sign * 6], pivot=[ax, 16, 0])
+        arm.cube([ax - 1.75, 10.1, -1.8], [4, 1, 4], fold, inflate=-0.1)
+        arm.cube([ax - 1.65, 10.1, -1.7], [3, 1, 3], inner, inflate=-0.25)
+        front = m.bone(f"skirt_{side}", "hips", pivot=(sign * 1.8, 12, -2.2))
+        front.cube([sign * 1.85 - 2, 2.3, -2.35], [4, 10, 1], fold,
+                   rotation=[-6, sign * 4, sign * 4], pivot=[sign * 1.8, 12, -2.2])
+        front.cube([sign * 1.85 - 2, 8.8, -2.45], [4, 4, 1], mantle, inflate=-0.02)
+        hem = m.bone(f"robe_flank_{side}", "hips", pivot=(sign * 3.35, 12, 0))
+        hem.cube([sign * 3.1 - 0.5, 2.7, -1.65], [1, 10, 4], fold, rotation=[0, 0, sign * 13], pivot=[sign * 3.35, 12, 0])
+        m[f"shin_{side}"].cube([sign * 2 - 1.4, 0, -2.25], [3, 1, 4], m.skin, inflate=-0.11)
+    back = m.bone("skirt_b", "hips", pivot=(0, 12, 2.2))
+    back.cube([-3.7, 2.5, 1.55], [8, 10, 1], fold, rotation=[10, 0, 0], pivot=[0, 12, 2])
     h = m["head"]
-    h.cube([-4, 28, -4], [8, 3, 8], hair)
-    h.cube([-4.2, 23, -1], [8, 6, 5], hair, inflate=0.05)
-    h.cube([-4.4, 20, -3.5], [1, 9, 3], hair)
-    h.cube([3.4, 20, -3.5], [1, 9, 3], hair)
+    h.cube([-3.85, 28.5, -3.55], [8, 2, 8], hair, inflate=-0.09)
+    h.cube([-3.9, 23, 0.2], [8, 7, 4], hair, inflate=-0.12)
+    h.cube([-2.4, 26.9, -3.66], [2, 3, 1], hair, inflate=-0.13, rotation=[0, 0, -16], pivot=[-1.8, 29.8, -3.6])
+    h.cube([0.4, 27.5, -3.69], [2, 3, 1], hair, inflate=-0.15, rotation=[0, 0, 19], pivot=[1.15, 29.8, -3.65])
+    h.cube([-3.6, 22, -3.2], [1, 8, 2], hair, rotation=[0, 0, 8], pivot=[-3.5, 29, -3.2])
+    h.cube([2.6, 21, -3.0], [1, 9, 2], hair, rotation=[0, 0, -7], pivot=[3.1, 29, -3])
     hl = m.bone("hair_long", "head", pivot=(0, 27, 3.6))
-    hl.cube([-4, 11, 3.2], [8, 16, 1], hair, inflate=0.1)
-    hl.cube([-3, 8, 3.4], [2, 4, 1], hair, inflate=-0.05, rotation=[0, 0, 8])
-    hl.cube([1, 9, 3.4], [2, 3, 1], hair, inflate=-0.05, rotation=[0, 0, -8])
-    # horned crown of divinity: a gold band with three tiers of horns sweeping forward
-    h.cube([-4, 28.5, -4], [8, 1, 8], gold, inflate=0.28)
-    for tier, y in enumerate((29.5, 30.6, 31.7)):
-        for sgn in (-1, 1):
-            x = sgn * (3.6 - tier * 0.5)
-            h.cube([x - 0.5, y, -3], [1, 1, 3], gold, inflate=-0.1, rotation=[-28, sgn * 12, 0], pivot=[x, y, 0])
-    h.cube([-0.5, 29.2, -4.6], [1, 1, 1], jade, inflate=0.05)
+    for i, (x, low) in enumerate(((-3.8, 7), (-2.1, 4), (-0.1, 3), (1.8, 5), (3.4, 8))):
+        hl.cube([x, low, 3.2 - (i % 2) * 0.25], [2, 27 - low, 1], hair,
+                rotation=[7 + (i % 3) * 4, 0, (i - 2) * 4], pivot=[x, 27, 3.2], inflate=-0.08)
     # ---- the clay spear: hardened earth with a leaf blade of fired gold, held in the right hand
     w = m["weapon_r"]
     ax = -m.arm_x
     shaft = Mat("#7a5a3a", "stone", light="#a8845a", dark="#3a2814", noise=0.08)
     w.cube([ax - 0.5, 9.5, -20], [1, 1, 32], shaft, inflate=-0.02,
-           faces={k: cracks(GOLD, 40, 2) for k in ("right", "left", "up", "down")})
+           faces={k: cracks("#ffc848", 40, 2) for k in ("right", "left", "up", "down")})
     blade = Mat("#f0c050", "gold", glow=True, glow_alpha=170, light="#fff6c0", dark="#8a5a14")
     w.cube([ax - 0.5, 9.5, -27], [1, 1, 7], blade, inflate=0.04)
     w.cube([ax - 1.5, 9.5, -25], [3, 1, 3], blade, inflate=-0.12)

@@ -1,0 +1,512 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.grailwar.iskandar",
+        "texture_width": 256,
+        "texture_height": 256,
+        "visible_bounds_width": 5,
+        "visible_bounds_height": 6,
+        "visible_bounds_offset": [0, 1.8, 0]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [0, 0, 0]
+        },
+        {
+          "name": "hips",
+          "pivot": [0, 12, 0],
+          "parent": "root",
+          "cubes": [
+            {
+              "origin": [-4.5, 11, -2.5],
+              "size": [9, 2, 5],
+              "uv": [0, 48],
+              "inflate": 0.15
+            },
+            {
+              "origin": [-5.0, 9, -2],
+              "size": [1, 3, 4],
+              "uv": [60, 38],
+              "inflate": 0.05
+            },
+            {
+              "origin": [4.0, 9, -2],
+              "size": [1, 3, 4],
+              "uv": [70, 38],
+              "inflate": 0.05
+            }
+          ]
+        },
+        {
+          "name": "torso",
+          "pivot": [0, 13, 0],
+          "parent": "hips",
+          "cubes": [
+            {
+              "origin": [-5.5, 16, -3.0],
+              "size": [11, 8, 6],
+              "uv": [0, 0]
+            },
+            {
+              "origin": [-5.0, 13, -3.0],
+              "size": [10, 3, 6],
+              "uv": [40, 30],
+              "inflate": 0.1
+            }
+          ]
+        },
+        {
+          "name": "armor_macedonian",
+          "pivot": [0, 13, 0],
+          "parent": "torso",
+          "cubes": [
+            {
+              "origin": [-6, 15, -3.5],
+              "size": [12, 9, 1],
+              "uv": [0, 56],
+              "inflate": 0.25
+            },
+            {
+              "origin": [-6, 15, 2.5],
+              "size": [12, 9, 1],
+              "uv": [40, 56],
+              "inflate": 0.25
+            },
+            {
+              "origin": [-6.5, 15, -3],
+              "size": [1, 9, 6],
+              "uv": [20, 56],
+              "inflate": 0.25
+            },
+            {
+              "origin": [5.5, 15, -3],
+              "size": [1, 9, 6],
+              "uv": [20, 56],
+              "inflate": 0.25
+            },
+            {
+              "origin": [-5, 21, -4],
+              "size": [10, 3, 1],
+              "uv": [0, 72],
+              "inflate": 0.3
+            },
+            {
+              "origin": [-5, 21, 3],
+              "size": [10, 3, 1],
+              "uv": [20, 72],
+              "inflate": 0.3
+            }
+          ]
+        },
+        {
+          "name": "neck",
+          "pivot": [0, 24, 0],
+          "parent": "torso",
+          "cubes": [
+            {
+              "origin": [-2, 24, -2],
+              "size": [4, 3, 4],
+              "uv": [28, 0],
+              "inflate": 0.15
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "pivot": [0, 27, 0],
+          "parent": "neck",
+          "cubes": [
+            {
+              "origin": [-4.5, 27, -4.5],
+              "size": [9, 9, 9],
+              "uv": [20, 0]
+            },
+            {
+              "origin": [-5, 27, -5],
+              "size": [10, 10, 10],
+              "uv": [72, 0],
+              "inflate": 0.25
+            }
+          ]
+        },
+        {
+          "name": "hair_red_wild",
+          "pivot": [0, 27, 0],
+          "parent": "head",
+          "cubes": [
+            {
+              "origin": [-6, 27, -6],
+              "size": [12, 6, 12],
+              "uv": [80, 24],
+              "inflate": 0.4
+            },
+            {
+              "origin": [-6.5, 21, -6.5],
+              "size": [13, 6, 13],
+              "uv": [80, 42],
+              "inflate": 0.5
+            }
+          ]
+        },
+        {
+          "name": "hair_beard",
+          "pivot": [0, 27, 0],
+          "parent": "head",
+          "cubes": [
+            {
+              "origin": [-3.5, 34, -5.5],
+              "size": [7, 10, 1],
+              "uv": [100, 40],
+              "inflate": 0.2
+            }
+          ]
+        },
+        {
+          "name": "arm_r",
+          "pivot": [-6.5, 25, 0],
+          "parent": "torso",
+          "cubes": [
+            {
+              "origin": [-8.5, 19, -2.5],
+              "size": [4, 8, 5],
+              "uv": [38, 24],
+              "inflate": 0.3
+            },
+            {
+              "origin": [-9, 19, -3],
+              "size": [5, 6, 6],
+              "uv": [108, 38],
+              "inflate": 0.4
+            }
+          ]
+        },
+        {
+          "name": "forearm_r",
+          "pivot": [-6.5, 19, 0],
+          "parent": "arm_r",
+          "cubes": [
+            {
+              "origin": [-8.5, 11, -2.5],
+              "size": [4, 8, 5],
+              "uv": [16, 40],
+              "inflate": 0.25
+            },
+            {
+              "origin": [-9, 11, -3],
+              "size": [5, 4, 6],
+              "uv": [60, 46],
+              "inflate": 0.35
+            }
+          ]
+        },
+        {
+          "name": "hand_r",
+          "pivot": [-6.5, 11, 0],
+          "parent": "forearm_r",
+          "cubes": [
+            {
+              "origin": [-8.5, 9, -2.5],
+              "size": [4, 3, 5],
+              "uv": [72, 46],
+              "inflate": 0.1
+            }
+          ]
+        },
+        {
+          "name": "gordius_wheel",
+          "pivot": [-6.5, 10, 0],
+          "parent": "hand_r",
+          "cubes": [
+            {
+              "origin": [-7.5, 9.5, -1.5],
+              "size": [2, 1, 28],
+              "uv": [48, 0]
+            },
+            {
+              "origin": [-8.5, 9.5, -2],
+              "size": [4, 1, 2],
+              "uv": [138, 60],
+              "inflate": -0.1
+            },
+            {
+              "origin": [-7.5, 9.0, 3],
+              "size": [2, 2, 22],
+              "uv": [92, 0],
+              "inflate": -0.25
+            }
+          ]
+        },
+        {
+          "name": "arm_l",
+          "pivot": [6.5, 25, 0],
+          "parent": "torso",
+          "cubes": [
+            {
+              "origin": [4.5, 19, -2.5],
+              "size": [4, 8, 5],
+              "uv": [48, 54],
+              "inflate": 0.3
+            },
+            {
+              "origin": [4, 19, -3],
+              "size": [5, 6, 6],
+              "uv": [132, 38],
+              "inflate": 0.4
+            }
+          ]
+        },
+        {
+          "name": "forearm_l",
+          "pivot": [6.5, 19, 0],
+          "parent": "arm_l",
+          "cubes": [
+            {
+              "origin": [4.5, 11, -2.5],
+              "size": [4, 8, 5],
+              "uv": [28, 40],
+              "inflate": 0.25
+            },
+            {
+              "origin": [4, 11, -3],
+              "size": [5, 4, 6],
+              "uv": [84, 46],
+              "inflate": 0.35
+            }
+          ]
+        },
+        {
+          "name": "hand_l",
+          "pivot": [6.5, 11, 0],
+          "parent": "forearm_l",
+          "cubes": [
+            {
+              "origin": [4.5, 9, -2.5],
+              "size": [4, 3, 5],
+              "uv": [96, 46],
+              "inflate": 0.1
+            }
+          ]
+        },
+        {
+          "name": "leg_r",
+          "pivot": [-3, 12, 0],
+          "parent": "hips",
+          "cubes": [
+            {
+              "origin": [-5.0, 8, -2.5],
+              "size": [4, 8, 5],
+              "uv": [50, 30],
+              "inflate": 0.2
+            },
+            {
+              "origin": [-5.5, 8, -3],
+              "size": [5, 4, 6],
+              "uv": [148, 70],
+              "inflate": 0.25
+            }
+          ]
+        },
+        {
+          "name": "shin_r",
+          "pivot": [-3, 8, 0],
+          "parent": "leg_r",
+          "cubes": [
+            {
+              "origin": [-5.0, 0, -2.5],
+              "size": [4, 8, 5],
+              "uv": [62, 30],
+              "inflate": 0.15
+            },
+            {
+              "origin": [-5.5, 2, -3],
+              "size": [5, 4, 6],
+              "uv": [168, 48],
+              "inflate": 0.2
+            }
+          ]
+        },
+        {
+          "name": "foot_r",
+          "pivot": [-3, 0, 0],
+          "parent": "shin_r",
+          "cubes": [
+            {
+              "origin": [-5, -2, -4],
+              "size": [5, 2, 7],
+              "uv": [50, 48],
+              "inflate": 0.2
+            }
+          ]
+        },
+        {
+          "name": "leg_l",
+          "pivot": [3, 12, 0],
+          "parent": "hips",
+          "cubes": [
+            {
+              "origin": [1.0, 8, -2.5],
+              "size": [4, 8, 5],
+              "uv": [86, 30],
+              "inflate": 0.2
+            },
+            {
+              "origin": [0.5, 8, -3],
+              "size": [5, 4, 6],
+              "uv": [8, 76],
+              "inflate": 0.25
+            }
+          ]
+        },
+        {
+          "name": "shin_l",
+          "pivot": [3, 8, 0],
+          "parent": "leg_l",
+          "cubes": [
+            {
+              "origin": [1.0, 0, -2.5],
+              "size": [4, 8, 5],
+              "uv": [98, 30],
+              "inflate": 0.15
+            },
+            {
+              "origin": [0.5, 2, -3],
+              "size": [5, 4, 6],
+              "uv": [0, 54],
+              "inflate": 0.2
+            }
+          ]
+        },
+        {
+          "name": "foot_l",
+          "pivot": [3, 0, 0],
+          "parent": "shin_l",
+          "cubes": [
+            {
+              "origin": [0, -2, -4],
+              "size": [5, 2, 7],
+              "uv": [86, 56],
+              "inflate": 0.2
+            }
+          ]
+        },
+        {
+          "name": "cape_conqueror",
+          "pivot": [0, 24, 3],
+          "parent": "torso",
+          "cubes": [
+            {
+              "origin": [-6, 4, 3],
+              "size": [12, 24, 1],
+              "uv": [40, 30],
+              "inflate": -0.2
+            },
+            {
+              "origin": [-7, 27, 2.5],
+              "size": [14, 1, 1],
+              "uv": [36, 72],
+              "inflate": 0.1
+            }
+          ]
+        },
+        {
+          "name": "waist_cloth",
+          "pivot": [0, 12, 0],
+          "parent": "hips",
+          "cubes": [
+            {
+              "origin": [-5.5, 10, -3.5],
+              "size": [11, 3, 7],
+              "uv": [0, 84],
+              "inflate": 0.2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "Armature",
+      "origin": [0, 0, 0],
+      "children": [
+        {"name": "Root", "color": 4286545544},
+        {"name": "Hips", "color": 4286545544},
+        {"name": "Spine", "color": 4286545544},
+        {"name": "Neck", "color": 4286545544},
+        {"name": "Head", "color": 4286545544},
+        {"name": "ShoulderR", "color": 4286618367},
+        {"name": "ElbowR", "color": 4286618367},
+        {"name": "HandR", "color": 4286618367},
+        {"name": "WeaponR", "color": 4294934528},
+        {"name": "ShoulderL", "color": 4288485375},
+        {"name": "ElbowL", "color": 4288485375},
+        {"name": "HandL", "color": 4288485375},
+        {"name": "WeaponL", "color": 4294934528},
+        {"name": "ThighR", "color": 4286545554},
+        {"name": "KneeR", "color": 4286545554},
+        {"name": "ThighL", "color": 4294933896},
+        {"name": "KneeL", "color": 4294933896},
+        {"name": "SkirtFront", "color": 4294934528},
+        {"name": "SkirtBack", "color": 4294934528},
+        {"name": "Cape", "color": 4286545663}
+      ]
+    }
+  ],
+  "animations": {
+    "animation.grailwar.idle": {"loop": true, "length": 2.0, "bones": {}},
+    "animation.grailwar.walk": {"loop": true, "length": 1.0, "bones": {}},
+    "animation.grailwar.run": {"loop": true, "length": 0.6, "bones": {}},
+    "animation.grailwar.attack_1": {"loop": false, "length": 0.8, "bones": {}},
+    "animation.grailwar.attack_2": {"loop": false, "length": 0.8, "bones": {}},
+    "animation.grailwar.attack_3": {"loop": false, "length": 1.0, "bones": {}},
+    "animation.grailwar.skill_1": {"loop": false, "length": 1.5, "bones": {}},
+    "animation.grailwar.skill_2": {"loop": false, "length": 1.5, "bones": {}},
+    "animation.grailwar.np_charge": {"loop": true, "length": 2.0, "bones": {}},
+    "animation.grailwar.np_release": {"loop": false, "length": 3.0, "bones": {}},
+    "animation.grailwar.damage": {"loop": false, "length": 0.5, "bones": {}},
+    "animation.grailwar.death": {"loop": false, "length": 2.0, "bones": {}},
+    "animation.grailwar.summon": {"loop": false, "length": 3.0, "bones": {}},
+    "animation.grailwar.victory": {"loop": false, "length": 2.0, "bones": {}},
+    "animation.grailwar.emote_salute": {"loop": false, "length": 1.5, "bones": {}},
+    "animation.grailwar.emote_ready": {"loop": false, "length": 1.0, "bones": {}}
+  },
+  "textures": [
+    {"name": "main", "path": "textures/entity/iskandar.png"},
+    {"name": "glow", "path": "textures/entity/iskandar_glowmask.png"}
+  ],
+  "display": {
+    "head": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+    "gui": {"rotation": [30, 45, 0], "translation": [0, -2, 0], "scale": [0.625, 0.625, 0.625]},
+    "firstperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+    "firstperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+    "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+    "thirdperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}
+  },
+  "metadata": {
+    "uv_layout_regions": {
+      "head": {"u": 0, "v": 0, "w": 32, "h": 32, "description": "Face, wild hair, beard"},
+      "head_overlay": {"u": 32, "v": 0, "w": 32, "h": 32, "description": "Hair layer 2, beard"},
+      "torso": {"u": 64, "v": 0, "w": 64, "h": 32, "description": "Chest, abdomen, back (muscular)"},
+      "torso_overlay": {"u": 128, "v": 0, "w": 64, "h": 32, "description": "Macedonian armor, shoulder guards"},
+      "right_arm": {"u": 0, "v": 32, "w": 32, "h": 64, "description": "Right arm (massive)"},
+      "right_arm_overlay": {"u": 32, "v": 32, "w": 32, "h": 64, "description": "Right arm armor"},
+      "left_arm": {"u": 64, "v": 32, "w": 32, "h": 64, "description": "Left arm (massive)"},
+      "left_arm_overlay": {"u": 96, "v": 32, "w": 32, "h": 64, "description": "Left arm armor"},
+      "right_leg": {"u": 128, "v": 32, "w": 32, "h": 64, "description": "Right leg (massive)"},
+      "right_leg_overlay": {"u": 160, "v": 32, "w": 32, "h": 64, "description": "Right leg armor"},
+      "left_leg": {"u": 0, "v": 96, "w": 32, "h": 64, "description": "Left leg (massive)"},
+      "left_leg_overlay": {"u": 32, "v": 96, "w": 32, "h": 64, "description": "Left leg armor"},
+      "cape": {"u": 64, "v": 96, "w": 32, "h": 64, "description": "Conqueror cape (red)"},
+      "skirt": {"u": 96, "v": 96, "w": 32, "h": 32, "description": "Waist cloth, tassets"},
+      "weapon_main": {"u": 128, "v": 96, "w": 32, "h": 64, "description": "Gordius Wheel / sword"},
+      "weapon_alt": {"u": 160, "v": 96, "w": 32, "h": 64, "description": "Secondary weapon"},
+      "effects_glow": {"u": 0, "v": 160, "w": 64, "h": 64, "description": "Glowing parts, lightning, eyes"},
+      "effects_particles": {"u": 64, "v": 160, "w": 64, "h": 64, "description": "Particle emitters, lightning, magic circles"}
+    }
+  }
+}

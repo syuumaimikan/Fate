@@ -2,11 +2,13 @@ package com.grailwar.entity.servant;
 
 import com.grailwar.GWConfig;
 import com.grailwar.combat.NPClashSystem;
+import com.grailwar.dialogue.RivalEncounters;
 import com.grailwar.core.ServantType;
 import com.grailwar.core.Stance;
 import com.grailwar.dialogue.ServantDialogueSystem;
 import com.grailwar.entity.ai.*;
 import com.grailwar.entity.misc.SpartoiEntity;
+import com.grailwar.entity.proj.MagicBoltEntity;
 import com.grailwar.master.MasterData;
 import com.grailwar.master.MasterManager;
 import com.grailwar.registry.GWAttachments;
@@ -103,7 +105,15 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     @Nullable private ServerBossEvent bossEvent;
     private int empoweredTicks;
     protected final ServantAction summonAction;
-    @Nullable private UUID npClashId;
+    private final ServantAction advanceAttack;
+    private final ServantAction flankAttack;
+    @Nullable private ServantAction followUp;
+    private Footwork footwork = Footwork.STAND;
+    private int lastImpactTick = -1;
+    private long nextRivalGreeting;
+    private long rivalReplyAt;
+    @Nullable private ServantEntity rivalToAnswer;
+    @Nullable private String rivalReply;
 
     protected ServantEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -116,6 +126,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         setHealth(getMaxHealth());
         setPersistenceRequired();
         summonAction = act("summon", 50).rooted().freeFacing().cinematic();
+        advanceAttack = act("attack_advance", 10).rooted().cooldown(32).cooldownKey("footwork")
+                .onTick((tick, target) -> tickFootwork(tick, target, Footwork.ADVANCE)).onEnd(this::clearFootwork);
+        flankAttack = act("attack_flank", 10).rooted().cooldown(32).cooldownKey("footwork")
+                .onTick((tick, target) -> tickFootwork(tick, target, Footwork.RIGHT)).onEnd(this::clearFootwork);
     }
 
     /** Called right after a summoning ritual binds this servant. */
@@ -210,6 +224,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (level().isClientSide) return false;
         current = a;
         actionTick = 0;
+        lastImpactTick = -1;
         actionTarget = target;
         actionOrigin = position();
         actionAim = target != null ? target.position().add(0, target.getBbHeight() * 0.5, 0)
@@ -221,24 +236,15 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         setFlag(F_CINEMATIC, a.cinematic);
         if (a.noGravity) setNoGravity(true);
 
-        // Register NP with clash system if this is a cinematic NP action
-        if (a.cinematic && level() instanceof ServerLevel serverLevel) {
-            int npRank = NPClashSystem.getNPRank(servantType());
-            npClashId = NPClashSystem.registerNP(
-                    this, servantType(), npRank,
-                    position(), getLookAngle().normalize(), attackDamage(),
-                    a.duration, NPClashSystem.NPClashType.BEAM
-            );
-        }
-
-        // Trigger dialogue for NP activation
-        if (a.cinematic) {
-            ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.NP_ACTIVATE, target, Map.of());
-        } else if (a.name.startsWith("skill")) {
-            ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.SKILL_1_USE, target, Map.of());
-        } else if (a.name.startsWith("attack")) {
-            ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.ATTACK_COMBO_START, target, Map.of());
-        }
+        var trigger = switch (a.name) {
+            case "skill1" -> ServantDialogueSystem.DialogueTrigger.SKILL_1_USE;
+            case "skill2" -> ServantDialogueSystem.DialogueTrigger.SKILL_2_USE;
+            case "skill3" -> ServantDialogueSystem.DialogueTrigger.SKILL_3_USE;
+            default -> a.name.startsWith("np") && !servantType().usesChargedTechnique()
+                    ? ServantDialogueSystem.DialogueTrigger.NP_ACTIVATE
+                    : a.name.startsWith("attack") ? ServantDialogueSystem.DialogueTrigger.ATTACK_COMBO_START : null;
+        };
+        if (trigger != null) ServantDialogueSystem.speak(this, trigger, target, Map.of());
 
         return true;
     }
@@ -249,14 +255,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         entityData.set(DATA_ACTION, -1);
         setFlag(F_CINEMATIC, false);
         if (a != null) {
+            if (actionTick < a.duration) stopTriggeredAnim("action", a.name);
             if (a.noGravity) setNoGravity(hoversNaturally());
             if (a.cinematic) {
                 setFlag(F_UNLEASHED, false);
-                // Cancel NP from clash system
-                if (npClashId != null) {
-                    NPClashSystem.cancelNP(npClashId);
-                    npClashId = null;
-                }
             }
             a.onEnd.run();
         }
@@ -302,6 +304,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         }
         if (a.rooted) getNavigation().stop();
         if (a.faceTarget) faceToward(actionAim);
+        if (a.clash() != null && !NPClashSystem.beforeActionTick(this, a.clash(), actionTick)) return;
+        CombatSurges.windup(this, a, actionTick);
         try {
             a.tick.run(actionTick, actionTarget);
         } catch (NullPointerException ex) {
@@ -323,7 +327,23 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             ServantAction np = prepareNoblePhantasm(target);
             if (np != null) return np;
         }
-        return chooseAction(target, dist);
+        ServantAction next = chooseAction(target, dist);
+        if (!ready(advanceAttack) || !hasLineOfSight(target)) return next;
+        boolean ranged = isRanged() || switch (servantType().servantClass) {
+            case ARCHER, CASTER -> true;
+            default -> false;
+        };
+        if (next != null && isBasic(next) && dist > 2.2 && dist <= 13
+                && (ranged || target.getDeltaMovement().horizontalDistanceSqr() > 0.0225)
+                && random.nextInt(4) == 0) {
+            return prepareFootwork(next, random.nextBoolean() ? Footwork.LEFT : Footwork.RIGHT);
+        }
+        if (!ranged && next == null && dist > preferredRange() + 0.6 && dist <= preferredRange() + 2.55
+                && random.nextInt(5) == 0) {
+            ServantAction attack = firstBasic();
+            if (attack != null && ready(attack)) return prepareFootwork(attack, Footwork.ADVANCE);
+        }
+        return next;
     }
 
     protected boolean wantsNoblePhantasm(@Nullable LivingEntity target) {
@@ -341,21 +361,54 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             npOrdered = false;
             return null;
         }
+        ServantAction action = noblePhantasm(target);
+        if (action == null) {
+            npOrdered = false;
+            tellOwner(Component.translatable("grailwar.msg.charge_unavailable"));
+            return null;
+        }
+        return spendNoblePhantasm(true) ? action : null;
+    }
+
+    private boolean spendNoblePhantasm(boolean notifyOwner) {
         if (isContracted()) {
             ServerPlayer owner = getOwnerPlayer();
-            if (owner == null) return null;
+            if (owner == null) return false;
             MasterData md = owner.getData(GWAttachments.MASTER);
             boolean free = hasFlag(F_UNLEASHED);
             if (!free && !owner.isCreative() && !md.consumeMana(npManaCost())) {
-                tellOwner(Component.translatable("grailwar.msg.np_no_mana", (int) npManaCost()));
+                if (notifyOwner) tellOwner(Component.translatable("grailwar.msg.np_no_mana", (int) npManaCost()));
                 npOrdered = false;
-                return null;
+                return false;
             }
         }
         npOrdered = false;
         setNp(0);
         cooldowns.put("np", 60);
-        return noblePhantasm(target);
+        return true;
+    }
+
+    @Nullable
+    public LivingEntity actionTarget() {
+        return actionTarget;
+    }
+
+    public boolean tryCounterNoblePhantasm(ServantEntity attacker) {
+        if (sceneActor || isNoAi() || isPossessed() || !isAlive() || getNp() < 100
+                || cooldowns.getInt("np") > 0 || (current != null && current.cinematic)
+                || (isContracted() && stance() == Stance.PASSIVE) || !isHostileTo(attacker)) return false;
+        double distance = distanceTo(attacker);
+        ServantAction counter = null;
+        for (ServantAction action : actions) {
+            ServantAction.Clash profile = action.clash();
+            if (profile != null && action.canCounter(attacker.servantType()) && (profile.guard() || distance <= profile.reach())
+                    && (counter == null || profile.releaseTick() < counter.clash().releaseTick())) {
+                counter = action;
+            }
+        }
+        if (counter == null || !spendNoblePhantasm(false)) return false;
+        if (current != null) endAction();
+        return startAction(counter, attacker);
     }
 
     /** Immediately starts the NP (used by master order with no current target). */
@@ -375,12 +428,15 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     /** What became of an order. */
     public enum Order { STARTED, QUEUED, COOLDOWN, NO_TARGET, NONE, BUSY }
 
+    public enum Footwork { STAND, ADVANCE, LEFT, RIGHT }
+
     private static final int BUFFER_BASIC = -2;
     @Nullable private List<SkillSlot> skillSlots;
     private int playerCombo = -1, playerComboTimer;
     private int bufferedSlot = -1, bufferedTicks;
     @Nullable private LivingEntity bufferedTarget;
     @Nullable private Vec3 bufferedAim;
+    private Footwork bufferedFootwork = Footwork.STAND;
     private int dashCooldown, dashIFrames;
 
     /** Active skills in grimoire order. Servants whose moves don't line up with skill1..3 override this. */
@@ -411,7 +467,57 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             ServantAction a = action("attack" + i);
             if (a != null) out.add(a);
         }
+        if (out.isEmpty()) {
+            for (ServantAction a : actions) if (a.name.startsWith("shadow_")) out.add(a);
+        }
         return out;
+    }
+
+    private static boolean isBasic(ServantAction action) {
+        return action.name.equals("attack1") || action.name.equals("attack2") || action.name.equals("attack3")
+                || action.name.startsWith("shadow_");
+    }
+
+    @Nullable
+    private ServantAction firstBasic() {
+        for (ServantAction a : actions) if (isBasic(a)) return a;
+        return null;
+    }
+
+    private ServantAction prepareFootwork(ServantAction attack, Footwork direction) {
+        followUp = attack;
+        footwork = direction;
+        return direction == Footwork.ADVANCE ? advanceAttack : flankAttack;
+    }
+
+    private void clearFootwork() {
+        followUp = null;
+        footwork = Footwork.STAND;
+    }
+
+    private void tickFootwork(int tick, @Nullable LivingEntity target, Footwork fallback) {
+        Footwork direction = footwork == Footwork.STAND ? fallback : footwork;
+        Vec3 travel = switch (direction) {
+            case LEFT -> dirLocal(-1, 0, 0.14);
+            case RIGHT -> dirLocal(1, 0, 0.14);
+            default -> forward();
+        };
+        if (tick == 1) {
+            int color = servantType().color;
+            Vfx.of(VfxKind.SPIRAL, position().add(0, 0.28, 0)).dir(travel.scale(1.75))
+                    .a(0.33f).b(2).color(color).life(10).variant(Vfx.P_GLOW).send(level());
+            sound(GWSounds.WHOOSH, 0.68f, direction == Footwork.ADVANCE ? 1.12f : 1.47f);
+        }
+        if (tick >= 2 && tick <= 6 && (direction != Footwork.ADVANCE || target == null || distanceToSqr(target) > 2.35 * 2.35)) {
+            move(net.minecraft.world.entity.MoverType.SELF, travel.scale(direction == Footwork.ADVANCE ? 0.44 : 0.37));
+            hurtMarked = true;
+        }
+        if (tick == 8) {
+            ServantAction attack = followUp != null ? followUp : firstBasic();
+            Vec3 point = actionAim;
+            endAction();
+            if (attack != null && ready(attack) && (target == null || target.isAlive())) beginOrdered(attack, target, point);
+        }
     }
 
     public int cooldownLeft(ServantAction a) {
@@ -435,18 +541,26 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     /** The possessing Master's basic attack: each press inside the combo window strikes with the next move of the chain. */
-    public void possessedAttack(@Nullable LivingEntity target, @Nullable Vec3 aim) {
+    public void possessedAttack(@Nullable LivingEntity target, @Nullable Vec3 aim, Footwork direction) {
         List<ServantAction> chain = basicAttacks();
         if (chain.isEmpty()) return;
         int idx = playerComboTimer > 0 ? (playerCombo + 1) % chain.size() : 0;
         ServantAction a = chain.get(idx);
         if (current != null || cooldownLeft(a) > 0) {
-            if (current == null || !current.cinematic) buffer(BUFFER_BASIC, target, aim, 8);
+            if (current == null || !current.cinematic) {
+                buffer(BUFFER_BASIC, target, aim, 8);
+                bufferedFootwork = direction;
+            }
             return;
         }
         playerCombo = idx;
-        playerComboTimer = a.duration + 14;
-        beginOrdered(a, target, aim);
+        if (direction != Footwork.STAND && ready(advanceAttack)) {
+            playerComboTimer = a.duration + advanceAttack.duration + 14;
+            beginOrdered(prepareFootwork(a, direction), target, aim);
+        } else {
+            playerComboTimer = a.duration + 14;
+            beginOrdered(a, target, aim);
+        }
     }
 
     private void beginOrdered(ServantAction a, @Nullable LivingEntity target, @Nullable Vec3 aim) {
@@ -504,7 +618,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
                 LivingEntity t = bufferedTarget != null && bufferedTarget.isAlive() ? bufferedTarget : null;
                 Vec3 aim = bufferedAim;
                 bufferedTicks = 0;
-                if (slot == BUFFER_BASIC) possessedAttack(t, aim);
+                if (slot == BUFFER_BASIC) possessedAttack(t, aim, bufferedFootwork);
                 else orderSkill(slot, t, aim);
             }
         }
@@ -767,6 +881,16 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         targetSelector.addGoal(5, new ServantTargetGoals.RogueHunt(this));
     }
 
+    private boolean sceneActor;
+
+    public void prepareSceneActor() {
+        sceneActor = true;
+        setNoAi(true);
+        setNoGravity(true);
+        setInvulnerable(true);
+        noPhysics = true;
+    }
+
     // =================================================================== ticking
     @Override
     public void tick() {
@@ -782,12 +906,17 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             clientTick();
             return;
         }
+        if (sceneActor) {
+            tickAction();
+            return;
+        }
         if (isContracted() && !validateContract()) return;
         cooldowns.object2IntEntrySet().forEach(e -> {
             if (e.getIntValue() > 0) e.setValue(e.getIntValue() - 1);
         });
         tickAction();
         tickDirectControl();
+        tickRivalConversation();
         combatTicks++;
         if (getTarget() != null && combatTicks < 100 && tickCount % 20 == 0) addNp(0.6f);
         if (combatTicks > 200 && tickCount % 40 == 0 && getHealth() < getMaxHealth() && !hasEffect(com.grailwar.registry.GWEffects.THORN_CURSE)) {
@@ -856,9 +985,35 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     protected void serverTick() {
-        // Tick NP clash system
-        if (level() instanceof ServerLevel serverLevel) {
-            NPClashSystem.tick(serverLevel);
+    }
+
+    private void tickRivalConversation() {
+        if (!(level() instanceof ServerLevel server)) return;
+        long now = server.getGameTime();
+        if (rivalToAnswer != null && now >= rivalReplyAt) {
+            if (rivalToAnswer.isAlive() && rivalToAnswer.level() == server && distanceToSqr(rivalToAnswer) < 24 * 24) {
+                speakRival(server, rivalReply);
+            }
+            rivalToAnswer = null;
+            rivalReply = null;
+        }
+        if (now < nextRivalGreeting || !(getTarget() instanceof ServantEntity opponent)
+                || now < opponent.nextRivalGreeting || distanceToSqr(opponent) > 20 * 20
+                || !isHostileTo(opponent) || !hasLineOfSight(opponent)) return;
+        RivalEncounters exchange = RivalEncounters.between(servantType(), opponent.servantType());
+        if (exchange == null) return;
+        nextRivalGreeting = opponent.nextRivalGreeting = now + 20 * 45;
+        speakRival(server, exchange.line(servantType()));
+        opponent.rivalToAnswer = this;
+        opponent.rivalReply = exchange.line(opponent.servantType());
+        opponent.rivalReplyAt = now + 19;
+    }
+
+    private void speakRival(ServerLevel level, String key) {
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(this) < 40 * 40) {
+                player.sendSystemMessage(Component.translatable("grailwar.rival.speaker", getName(), Component.translatable(key)));
+            }
         }
     }
 
@@ -922,8 +1077,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
                 if (random.nextFloat() < 0.1f + bondLevel() * 0.02f) {
                     triggerCriticalHit(t, serverLevel);
                 }
-                // Hit flash
-                Vfx.flash(serverLevel, t.position().add(0, t.getBbHeight() * 0.5, 0), 0.8f, 64, 0xFFFFFFFF, 10);
+                if (current != null && lastImpactTick != tickCount) {
+                    lastImpactTick = tickCount;
+                    CombatSurges.impact(this, t, current);
+                }
             }
         }
         return ok;
@@ -960,10 +1117,13 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
 
     public boolean isHostileTo(Entity e) {
         if (!(e instanceof LivingEntity le) || e == this || !e.isAlive() || e.isSpectator()) return false;
+        if (e instanceof ServantEntity actor && actor.sceneActor) return false;
         if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
         if (e instanceof ArmorStand) return false;
         if (isRogue()) {
-            if (e instanceof ServantEntity s && s.isRogue()) return false;
+            if (e instanceof ServantEntity s && s.isRogue()) {
+                return RivalEncounters.duelAsRogues(servantType(), s.servantType());
+            }
             if (e instanceof SpartoiEntity sp && sp.getSummoner() == this) return false;
             if (e instanceof Player) return true;
             if (e instanceof ServantEntity) return true;
@@ -1158,10 +1318,17 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
 
     /** Shoots an arrow projectile with custom visual effects. */
     public void shootArrow(Vec3 dir, float speed, int color1, int color2, float damageMult) {
-        // Arrow shooting implementation would go here
-        // For now, just play sound and visual effect
-        sound(GWSounds.SHOOT, 1.0f, 1.2f);
-        Vfx.of(VfxKind.BEAM, position().add(0, 1.5, 0)).dir(dir.scale(speed)).a(0.1f).b(2).colors(color1, color2).life(8).variant(1).send(level());
+        shootArrow(dir, speed, color1, color2, damageMult, false);
+    }
+
+    public void shootArrow(Vec3 dir, float speed, int color1, int color2, float damageMult, boolean poison) {
+        if (level().isClientSide) return;
+        int kind = poison ? MagicBoltEntity.POISON_ARROW : MagicBoltEntity.ARROW;
+        MagicBoltEntity arrow = new MagicBoltEntity(level(), this, kind, attackDamage() * damageMult);
+        arrow.setArrowColors(color1, color2);
+        arrow.setPos(position().add(0, 1.6, 0).add(dir.scale(0.33)));
+        arrow.shoot(dir, speed);
+        if (level().addFreshEntity(arrow)) sound(GWSounds.SHOOT, 0.9f, 1.1f + speed * 0.07f);
     }
 
     public DamageSource physicalSource() {
@@ -1177,8 +1344,13 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (p != null) p.displayClientMessage(msg, true);
     }
 
-    /** Broadcast a servant line in chat to nearby players. */
+    /** Keep combat chants in the subtitle layer and ordinary lines in the chat log. */
     public void speak(String key) {
+        if (isCinematic()) {
+            Vfx.of(VfxKind.CHANT, position()).text(key).a(2).colors(0xFFF4F2E8, servantType().color)
+                    .life(30).range(48).send(level());
+            return;
+        }
         Component line = Component.translatable("grailwar.speech.format", getDisplayName(), Component.translatable(key));
         for (Player p : level().players()) {
             if (p.distanceToSqr(this) < 48 * 48) p.displayClientMessage(line, false);
@@ -1276,7 +1448,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     @Override
     public boolean shouldBeSaved() {
         // Contracted servants live in their master's data (snapshot); only rogues are saved with chunks.
-        return !isContracted() && super.shouldBeSaved();
+        return !sceneActor && !isContracted() && super.shouldBeSaved();
     }
 
     @Override

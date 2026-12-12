@@ -94,10 +94,10 @@ public final class PossessionClient {
         boolean attacked = false;
         while (mc.options.keyAttack.consumeClick()) attacked = true;
         if (attacked) {
-            send(GWNetwork.ServantCommand.BASIC, lockId);
+            send(basicCommand(mc), lockId);
             attackHeld = 0;
         } else if (mc.options.keyAttack.isDown() && ++attackHeld % 6 == 0) {
-            send(GWNetwork.ServantCommand.BASIC, lockId);
+            send(basicCommand(mc), lockId);
         }
         if (!mc.options.keyAttack.isDown()) attackHeld = 0;
         while (mc.options.keyUse.consumeClick()) send(GWNetwork.ServantCommand.DASH, -1);
@@ -113,6 +113,13 @@ public final class PossessionClient {
             // nothing to pick with a servant's hands
         }
         if (mc.options.keyJump.isDown()) send(GWNetwork.ServantCommand.JUMP, -1);
+    }
+
+    private static int basicCommand(Minecraft mc) {
+        if (mc.options.keyLeft.isDown() != mc.options.keyRight.isDown()) {
+            return mc.options.keyLeft.isDown() ? GWNetwork.ServantCommand.BASIC_LEFT : GWNetwork.ServantCommand.BASIC_RIGHT;
+        }
+        return mc.options.keyUp.isDown() ? GWNetwork.ServantCommand.BASIC_ADVANCE : GWNetwork.ServantCommand.BASIC;
     }
 
     private static void send(int action, int target) {

@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:time",
+  "name": "Time",
+  "description": "The origin of 'Time' - manipulation of temporal flow. Related to Second Magic and Zelretch.",
+  "rarity": "MYTHIC",
+  "element": "VOID",
+  "effects": [
+    "TIME_MANIPULATION",
+    "DIMENSIONAL_TRAVEL",
+    "PARALLEL_ACCESS",
+    "KALEIDOSCOPE_AFFINITY"
+  ],
+  "unique_magecraft_chance": 0.005,
+  "unique_magecraft": "grailwar:kaleidoscope"
+}

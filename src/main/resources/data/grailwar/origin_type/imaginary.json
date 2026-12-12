@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:imaginary",
+  "name": "Imaginary",
+  "description": "The origin of 'Imaginary Numbers' - connection to the void and imaginary space. Matou family trait.",
+  "rarity": "LEGENDARY",
+  "element": "IMAGINARY",
+  "effects": [
+    "SHADOW_MANIPULATION",
+    "VOID_AFFINITY",
+    "ENERGY_ABSORPTION",
+    "DIMENSIONAL_PHASE"
+  ],
+  "unique_magecraft_chance": 0.15,
+  "unique_magecraft": "grailwar:imaginary_numbers"
+}

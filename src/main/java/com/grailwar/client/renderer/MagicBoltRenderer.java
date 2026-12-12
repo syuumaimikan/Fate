@@ -18,6 +18,23 @@ public class MagicBoltRenderer extends EntityRenderer<MagicBoltEntity> {
 
     @Override
     public void render(MagicBoltEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (e.isArrow()) {
+            var direction = e.getDeltaMovement().normalize();
+            if (direction.lengthSqr() > 0.001) {
+                pose.pushPose();
+                pose.mulPose(new org.joml.Quaternionf().rotationTo(1, 0, 0,
+                        (float) direction.x, (float) direction.y, (float) direction.z));
+                var vertices = buffers.getBuffer(GWRenderTypes.additive(GWRenderTypes.BEAM));
+                for (int side = 0; side < 2; side++) {
+                    FxDraw.quadXY(vertices, pose, 1.1f, 0.15f, FxDraw.argb(e.color(), 0.95f));
+                    FxDraw.quadXY(vertices, pose, 0.85f, 0.055f, e.coreColor());
+                    pose.mulPose(Axis.XP.rotationDegrees(90));
+                }
+                pose.popPose();
+            }
+            super.render(e, yaw, pt, pose, buffers, light);
+            return;
+        }
         float age = e.tickCount + pt;
         int c = e.color(), core = e.coreColor();
         float big = e.kind() == MagicBoltEntity.FIRE_RUNE ? 1.3f : 1f;

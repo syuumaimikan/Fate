@@ -116,7 +116,7 @@ public class RichardEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Excalibur Galatine: The Resurrected Sword of Victory (Richard's version). */
-    private final ServantAction np = act("np", 110).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 65).rooted().cinematic().clash(25, 27, LION_GOLD).clash(25, 38, 0xFFFFC85C).onTick(this::npTick);
 
     public RichardEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -166,44 +166,23 @@ public class RichardEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.richard", LION_GOLD, ROYAL_BLUE, 110);
-            speak("grailwar.speech.richard.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(LION_GOLD, LION_YELLOW).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x30B01820).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.richard", LION_GOLD, ROYAL_BLUE, 72);
+            sound(GWSounds.NP_CHARGE, 1.8f, 0.87f);
+            Vfx.of(VfxKind.GATHER, local(0.43, 1.3, 0.43)).a(1.65f).b(3).colors(LION_GOLD, EXCALIBUR_SILVER)
+                    .variant(Vfx.P_EMBER).life(24).send(level());
         }
-        if (t == 22) speak("grailwar.speech.richard.np2");
-        if (t == 25) {
-            sound(GWSounds.LASER, 2.5f, 0.9f);
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(LION_GOLD, EXCALIBUR_SILVER).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(20).b(1).color(LION_GOLD).life(35).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.5f, 128, LION_GOLD, 50);
-            Vfx.shake(level(), position(), 2.2f, 128, 50);
-            // Excalibur Galatine
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-                for (int i = 0; i < 30; i++) {
-                    Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 2.0));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(6)).a(0.3f).b(4).colors(LION_GOLD, EXCALIBUR_SILVER).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(60)), 3.0)) {
-                    if (strike(e, magicPower() * 4.0f, npSource(), 2.2, true)) {
-                        e.setDeltaMovement(e.getDeltaMovement().add(0, 1.2, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2));
-                    }
-                }
-            }
-        }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
-                }
-            }
+        if (tick == 22) speak("grailwar.speech.richard.np2");
+        if (tick != 25) return;
+        Vec3 from = local(0.18, 0.94, 0.84);
+        Vec3 ray = aimDir().scale(27);
+        Vfx.of(VfxKind.BEAM, from).dir(ray).a(1.14f).b(3).colors(LION_GOLD, EXCALIBUR_SILVER)
+                .variant(2).life(12).send(level());
+        Vfx.slash(level(), from, dirLocal(0.2, 1, 0), 4.3f, 133, 18, LION_GOLD, EXCALIBUR_SILVER, 12);
+        sound(GWSounds.NP_RELEASE, 1.8f, 1.13f);
+        for (LivingEntity foe : enemiesInCapsule(from, from.add(ray), 1.85)) {
+            if (strike(foe, magicPower() * 4.2f, npSource(), 1.05, true)) hitSpark(foe, EXCALIBUR_SILVER);
         }
     }
 }

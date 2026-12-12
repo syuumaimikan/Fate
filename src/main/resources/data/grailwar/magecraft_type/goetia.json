@@ -1,0 +1,20 @@
+{
+  "type": "grailwar:goetia",
+  "name": "Goetia (Demon Summoning)",
+  "description": "The art of summoning and contracting 72 demons of Solomon. High-risk, high-reward magecraft.",
+  "family": "solomon",
+  "tier": "EX",
+  "elements": ["FIRE", "IMAGINARY", "VOID"],
+  "base_cost": 40,
+  "spells": [
+    "grailwar:summon_demon",
+    "grailwar:contract_demon",
+    "grailwar:ars_nova",
+    "grailwar:ars_almadel",
+    "grailwar:goetia_ritual"
+  ],
+  "passive_effects": [
+    "DEMON_AFFINITY",
+    "SOUL_MANIPULATION"
+  ]
+}

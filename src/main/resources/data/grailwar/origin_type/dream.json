@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:dream",
+  "name": "Dream",
+  "description": "The origin of 'Dream' - connection to the collective unconscious and dream worlds. Tsubaki Kuruoka's origin.",
+  "rarity": "LEGENDARY",
+  "element": "IMAGINARY",
+  "effects": [
+    "DREAM_WALKING",
+    "NIGHTMARE_MANIFESTATION",
+    "REALITY_MARBLE_DREAM",
+    "SUBCONSCIOUS_ACCESS"
+  ],
+  "unique_magecraft_chance": 0.08,
+  "unique_magecraft": "grailwar:nameless_forest"
+}

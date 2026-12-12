@@ -1,0 +1,9 @@
+{
+  "type": "grailwar:void",
+  "name": "Void (Ether)",
+  "description": "Affinity for void/ether - the fifth element. Enhances conceptual, spatial, and True Magic spells.",
+  "opposing": "NONE",
+  "synergy": ["FIRE", "WATER", "EARTH", "WIND", "IMAGINARY"],
+  "spell_power_bonus": 1.5,
+  "mana_cost_reduction": 0.8
+}

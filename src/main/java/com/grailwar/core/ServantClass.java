@@ -12,7 +12,8 @@ public enum ServantClass {
     BERSERKER("berserker", 0xFFC0392B, 0xFF2B0A0A),
     SHIELDER("shielder", 0xFF4682B4, 0xFFFFFFFF),
     RULER("ruler", 0xFFFFF8DC, 0xFFFFD700),
-    EXECUTOR("executor", 0xFF8B0000, 0xFFFFFFFF);
+    EXECUTOR("executor", 0xFF8B0000, 0xFFFFFFFF),
+    AVENGER("avenger", 0xFF8B008B, 0xFFD700FF);
 
     public final String id;
     public final int color;

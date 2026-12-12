@@ -3,11 +3,15 @@ package com.grailwar.registry;
 import com.grailwar.GrailWar;
 import com.grailwar.entity.misc.PegasusEntity;
 import com.grailwar.entity.misc.PhantomEntity;
+import com.grailwar.entity.misc.MahoyoConstruct;
 import com.grailwar.entity.misc.SpartoiEntity;
+import com.grailwar.magecraft.PuppetSystem.PuppetEntity;
+import com.grailwar.magecraft.PuppetSystem.PuppetType;
 import com.grailwar.entity.proj.GateWeaponEntity;
 import com.grailwar.entity.proj.MagicBoltEntity;
 import com.grailwar.entity.proj.ThrownSpearEntity;
 import com.grailwar.entity.servant.*;
+import com.grailwar.entity.servant.fake.*;
 import com.grailwar.entity.servant.fate_zero.*;
 import com.grailwar.entity.servant.fate_extra.*;
 import com.grailwar.entity.servant.fate_apocrypha.*;
@@ -15,11 +19,14 @@ import com.grailwar.entity.servant.fate_go.*;
 import com.grailwar.entity.servant.tsukihime_knk.*;
 import com.grailwar.entity.servant.fate_sn_extra.*;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.UUID;
 
 public final class GWEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, GrailWar.MODID);
@@ -36,8 +43,8 @@ public final class GWEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<HeraclesEntity>> HERACLES = servant("heracles", HeraclesEntity::new, 1.3f, 3.2f);
     public static final DeferredHolder<EntityType<?>, EntityType<AngraMainyuEntity>> ANGRA_MAINYU = servant("angra_mainyu", AngraMainyuEntity::new, 0.6f, 1.85f);
     // ---- Fate/strange Fake (False War)
-    public static final DeferredHolder<EntityType<?>, EntityType<EnkiduEntity>> ENKIDU = servant("enkidu", EnkiduEntity::new, 0.6f, 1.9f);
-    public static final DeferredHolder<EntityType<?>, EntityType<RichardEntity>> RICHARD = servant("richard", RichardEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<com.grailwar.entity.servant.fake.EnkiduEntity>> ENKIDU = servant("enkidu", com.grailwar.entity.servant.fake.EnkiduEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<com.grailwar.entity.servant.fake.RichardEntity>> RICHARD = servant("richard", com.grailwar.entity.servant.fake.RichardEntity::new, 0.6f, 1.9f);
     public static final DeferredHolder<EntityType<?>, EntityType<AlcidesEntity>> ALCIDES = servant("alcides", AlcidesEntity::new, 0.7f, 2.2f);
     public static final DeferredHolder<EntityType<?>, EntityType<HippolytaEntity>> HIPPOLYTA = servant("hippolyta", HippolytaEntity::new, 0.6f, 1.9f);
     public static final DeferredHolder<EntityType<?>, EntityType<DumasEntity>> DUMAS = servant("dumas", DumasEntity::new, 0.7f, 1.95f);
@@ -88,6 +95,14 @@ public final class GWEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<ShikiRyougiEntity>> SHIKI_RYOUGI = servant("shiki_ryougi", ShikiRyougiEntity::new, 0.6f, 1.85f);
     public static final DeferredHolder<EntityType<?>, EntityType<AokoEntity>> AOKO = servant("aoko", AokoEntity::new, 0.6f, 1.85f);
     public static final DeferredHolder<EntityType<?>, EntityType<CielEntity>> CIEL = servant("ciel", CielEntity::new, 0.6f, 1.85f);
+    // ---- Mahoyo / KnK (Additional)
+    public static final DeferredHolder<EntityType<?>, EntityType<AliceEntity>> ALICE_KUONJI = servant("alice_kuonji", AliceEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ToukoEntity>> TOUKO_AOZAKI = servant("touko_aozaki", ToukoEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<SoujuurouEntity>> SOUJUUROU = servant("soujuurou", SoujuurouEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ArayaSourenEntity>> ARAYA_SOUREN = servant("araya_souren", ArayaSourenEntity::new, 0.7f, 2.0f);
+    // ---- Fate/strange Fake (Additional)
+    public static final DeferredHolder<EntityType<?>, EntityType<TsubakiEntity>> TSUBAKI = servant("tsubaki", TsubakiEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ZelretchEntity>> ZELRETCH = servant("zelretch", ZelretchEntity::new, 0.7f, 1.9f);
 
     public static final DeferredHolder<EntityType<?>, EntityType<GateWeaponEntity>> GATE_WEAPON = ENTITIES.register("gate_weapon",
             () -> EntityType.Builder.<GateWeaponEntity>of(GateWeaponEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
@@ -108,6 +123,12 @@ public final class GWEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<PhantomEntity>> PHANTOM = ENTITIES.register("phantom",
             () -> EntityType.Builder.<PhantomEntity>of(PhantomEntity::new, MobCategory.MISC).sized(1.0f, 1.8f)
                     .clientTrackingRange(10).updateInterval(1).noSave().build("phantom"));
+    public static final DeferredHolder<EntityType<?>, EntityType<PuppetEntity>> PUPPET = ENTITIES.register("puppet",
+            () -> EntityType.Builder.<PuppetEntity>of((type, level) -> new PuppetEntity(type, level, PuppetType.KICKSHAW, new UUID(0, 0)), MobCategory.MISC).sized(0.6f, 1.8f)
+                    .clientTrackingRange(10).updateInterval(2).fireImmune().build("puppet"));
+    public static final DeferredHolder<EntityType<?>, EntityType<MahoyoConstruct>> MAHOYO_CONSTRUCT = ENTITIES.register("mahoyo_construct",
+            () -> EntityType.Builder.<MahoyoConstruct>of(MahoyoConstruct::new, MobCategory.MISC).sized(0.9f, 1.85f)
+                    .clientTrackingRange(12).updateInterval(2).noSave().build("mahoyo_construct"));
 
     private static <T extends ServantEntity> DeferredHolder<EntityType<?>, EntityType<T>> servant(String name, EntityType.EntityFactory<T> f, float w, float h) {
         return ENTITIES.register(name, () -> EntityType.Builder.of(f, MobCategory.MISC).sized(w, h)
@@ -179,9 +200,19 @@ public final class GWEntities {
         e.put(SHIKI_RYOUGI.get(), ServantEntity.createAttributes().build());
         e.put(AOKO.get(), ServantEntity.createAttributes().build());
         e.put(CIEL.get(), ServantEntity.createAttributes().build());
+        // Mahoyo / KnK (Additional)
+        e.put(ALICE_KUONJI.get(), ServantEntity.createAttributes().build());
+        e.put(TOUKO_AOZAKI.get(), ServantEntity.createAttributes().build());
+        e.put(SOUJUUROU.get(), ServantEntity.createAttributes().build());
+        e.put(ARAYA_SOUREN.get(), ServantEntity.createAttributes().build());
+        // Fate/strange Fake (Additional)
+        e.put(TSUBAKI.get(), ServantEntity.createAttributes().build());
+        e.put(ZELRETCH.get(), ServantEntity.createAttributes().build());
         // Misc
         e.put(PEGASUS.get(), PegasusEntity.createAttributes().build());
         e.put(SPARTOI.get(), SpartoiEntity.createAttributes().build());
+        e.put(PUPPET.get(), PuppetEntity.createAttributes(PuppetType.KICKSHAW).build());
+        e.put(MAHOYO_CONSTRUCT.get(), MahoyoConstruct.attributes().build());
     }
 
     private GWEntities() {}

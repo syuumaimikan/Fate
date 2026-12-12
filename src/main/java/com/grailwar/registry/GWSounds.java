@@ -66,6 +66,9 @@ public final class GWSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> DENY = reg("deny");
     public static final DeferredHolder<SoundEvent, SoundEvent> THROW = reg("throw");
     public static final DeferredHolder<SoundEvent, SoundEvent> MAGIC = reg("magic");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_ECHO = reg("snowfield.echo");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENUMA_PRESSURE = reg("snowfield.pressure");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENUMA_COLLISION = reg("snowfield.collision");
 
     private static DeferredHolder<SoundEvent, SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(GrailWar.id(name)));

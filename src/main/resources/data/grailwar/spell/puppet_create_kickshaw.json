@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:puppet_create_kickshaw",
+  "name": "Create Ploy Kickshaw",
+  "description": "Creates a fairy tale construct puppet from magical energy.",
+  "magecraft": "grailwar:puppet_magecraft",
+  "cost": 5,
+  "cooldown": 10,
+  "element": "EARTH",
+  "effects": [
+    "SUMMON_PUPPET",
+    "FAIRY_TALE_NATURE",
+    "SWARM_BEHAVIOR"
+  ],
+  "puppet_type": "grailwar:kickshaw",
+  "max_count": 20
+}

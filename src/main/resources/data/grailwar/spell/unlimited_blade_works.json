@@ -1,0 +1,18 @@
+{
+  "type": "grailwar:unlimited_blade_works",
+  "name": "Unlimited Blade Works",
+  "description": "Deploys the Reality Marble - infinite sword creation within a bounded field of blades.",
+  "magecraft": "grailwar:projection_magecraft",
+  "cost": 80,
+  "cooldown": 3600,
+  "element": "VOID",
+  "effects": [
+    "REALITY_MARBLE_DEPLOY",
+    "INSTANT_PROJECTION",
+    "SWORD_RAIN",
+    "BLADE_FIELD",
+    "ALL_WEAPONS_ACCESS"
+  ],
+  "reality_marble": "grailwar:unlimited_blade_works",
+  "duration": 1200
+}

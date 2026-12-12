@@ -32,6 +32,7 @@ public class ThrownSpearEntity extends Projectile {
     public static final int CRIMSON = 0xFFE0182D;
     private float damage = 40;
     @Nullable private LivingEntity homing;
+    @Nullable private Vec3 interceptedAt;
 
     public ThrownSpearEntity(EntityType<? extends ThrownSpearEntity> type, Level level) {
         super(type, level);
@@ -46,6 +47,10 @@ public class ThrownSpearEntity extends Projectile {
 
     public void setHoming(@Nullable LivingEntity t) {
         homing = t;
+    }
+
+    public void interceptAt(Vec3 position) {
+        interceptedAt = position;
     }
 
     public void shoot(Vec3 dir, float speed) {
@@ -73,6 +78,17 @@ public class ThrownSpearEntity extends Projectile {
             }
             level().addParticle(GWParticles.SPARK.get().opt(0xFFFF6070, 0.2f, 14, 0f, 0.9f, FxOptions.GLOWY), p.x, p.y, p.z,
                     (random.nextDouble() - 0.5) * 0.2, (random.nextDouble() - 0.5) * 0.2, (random.nextDouble() - 0.5) * 0.2);
+            return;
+        }
+        if (interceptedAt != null) {
+            Vec3 remaining = interceptedAt.subtract(position());
+            if (remaining.lengthSqr() <= v.lengthSqr()) {
+                setPos(interceptedAt);
+                Vfx.burst(level(), interceptedAt, Vfx.P_SPARK, 12, 0.32f, 0.12f, CRIMSON, 12);
+                discard();
+            } else {
+                setPos(position().add(v));
+            }
             return;
         }
         if (homing != null && homing.isAlive()) {

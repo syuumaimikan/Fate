@@ -1,8 +1,9 @@
 package com.grailwar.entity.servant;
 
-import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.core.ServantType;
+import com.grailwar.entity.proj.GateWeaponEntity;
 import com.grailwar.registry.GWSounds;
+import com.grailwar.vfx.SpellVisuals;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
@@ -50,51 +51,38 @@ public class EmiyaEntity extends ServantEntity {
         if (t == 0) {
             speak("grailwar.speech.emiya.projection");
             sound(GWSounds.MAGIC_CAST, 1.3f, 1.1f);
-            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(5f).b(4).color(PROJECTION_RED).life(20).variant(Vfx.P_GLOW).send(level());
+            projectionWires(3.3f, 17);
         }
-        if (t == 10 && tg != null) {
-            sound(GWSounds.LASER, 1.5f, 1.2f);
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-            for (int i = 0; i < 12; i++) {
-                Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 1.0 + random.nextDouble() * 0.5));
-                Vfx.of(VfxKind.BEAM, p).dir(d.scale(3)).a(0.15f).b(2).colors(PROJECTION_RED, PROJECTION_GOLD).life(8).variant(1).send(level());
-            }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 1.5)) {
-                if (strike(e, magicPower() * 2.0f, magicSource(null), 0.6, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
-                }
-            }
+        if (t == 10) {
+            for (int i = -1; i <= 1; i++) projectedBlade(local(i * 0.76, 1.42 + 0.21 * Math.abs(i), 0.55), tg, 0, 6 + Math.abs(i), 0.72f);
             swordsProjected = Math.min(20, swordsProjected + 6);
         }
     });
 
-    /** Broken Phantasm: Overcharges projected weapons. */
-    private final ServantAction brokenPhantasm = act("skill2", 25).rooted().cooldown(120).onTick((t, tg) -> {
+    /** Caladbolg II is projected as an arrow and detonates on impact. */
+    private final ServantAction brokenPhantasm = act("skill2", 32).rooted().cooldown(120).onTick((t, target) -> {
         if (t == 0) {
             speak("grailwar.speech.emiya.broken_phantasm");
-            sound(GWSounds.NP_CHARGE, 1.8f, 0.8f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(8f).b(2).d(12).colors(PROJECTION_RED, PROJECTION_GOLD).life(25).variant(Vfx.TEX_SUMMON).send(level());
+            sound(GWSounds.NP_CHARGE, 1.35f, 1.02f);
+            projectionWires(3.0f, 15);
         }
-        if (t == 12 && tg != null) {
-            sound(GWSounds.EXPLOSION, 2f, 1f);
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-            for (int i = 0; i < 8; i++) {
-                Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 1.5));
-                Vfx.of(VfxKind.BEAM, p).dir(d.scale(4)).a(0.25f).b(3).colors(PROJECTION_GOLD, PROJECTION_RED).life(8).variant(1).send(level());
-            }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 2.0)) {
-                if (strike(e, magicPower() * 3.0f, magicSource(null), 1.5, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 1.0, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200, 0));
-                }
-            }
-            Vfx.of(VfxKind.BURST, tg.position().add(0, tg.getBbHeight() * 0.5, 0)).a(0.3f).b(15).colors(PROJECTION_GOLD, PROJECTION_RED).life(15).send(level());
-            Vfx.shake(level(), position(), 1.2f, 80, 25);
+        if (t == 4) {
+            Vfx.of(VfxKind.CALADBOLG_DRAW, local(-0.28, 1.49, 0.67)).dir(aimDir()).life(15).send(level());
+        }
+        if (t == 17) {
+            Vec3 ready = local(-0.28, 1.49, 0.81);
+            Vec3 focus = target == null ? aim() : target.getBoundingBox().getCenter();
+            var bolt = new GateWeaponEntity(level(), this, GateWeaponEntity.CALADBOLG, magicPower() * 2.9f, null, 1);
+            bolt.setProjected();
+            bolt.setPos(ready);
+            bolt.setAimPoint(focus);
+            bolt.aimAt(focus);
+            level().addFreshEntity(bolt);
+            Vfx.flare(level(), ready, 0.83f, 0xFFA8F7E2, 7);
+            sound(GWSounds.SHOOT, 1.65f, 0.78f);
         }
     });
 
-    /** Mind's Eye (True): Perfect analysis, evasion and counter. */
     private final ServantAction mindsEye = act("skill3", 18).rooted().cooldown(150).onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.emiya.minds_eye");
@@ -112,7 +100,15 @@ public class EmiyaEntity extends ServantEntity {
     });
 
     /** Unlimited Blade Works: Infinite sword creation, reality marble. */
-    private final ServantAction np = act("np", 120).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 145).rooted().cinematic().clash(36, 25, 0xFFFF9264).onTick(this::npTick);
+    private final ServantAction rhoAias = act("counter_aias", 38).rooted().cinematic()
+            .clashGuard(10, 0xFFFF83C6).counterAgainst(ServantType.CU_CHULAINN).onTick((tick, target) -> {
+                if (tick == 0) {
+                    Vfx.npTitle(level(), position(), "grailwar.np.rho_aias", 0xFFFF83C6, 0xFFFFDBF3, 38);
+                    sound(GWSounds.SHIELD, 1.3f, 1.35f);
+                    SpellVisuals.rhoAias(this, false);
+                }
+            });
 
     public EmiyaEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -164,44 +160,39 @@ public class EmiyaEntity extends ServantEntity {
 
     private void npTick(int t, @Nullable LivingEntity tg) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.emiya", UBW_BLUE, PROJECTION_RED, 120);
+            Vfx.npTitle(level(), position(), "grailwar.np.emiya", 0xFFFFC48A, 0xFFC25C4F, 76);
             speak("grailwar.speech.emiya.np1");
             sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(UBW_BLUE, PROJECTION_RED).life(110).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x302E4D9E).life(200).follow(this).send(level());
+            projectionWires(4.8f, 30);
         }
-        if (t == 22) speak("grailwar.speech.emiya.np2");
-        if (t == 25) {
-            sound(GWSounds.LASER, 2.5f, 0.9f);
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(UBW_BLUE, PROJECTION_RED).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(20).b(1).color(UBW_BLUE).life(35).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.3, 0), 1.5f, 128, UBW_BLUE, 50);
-            Vfx.shake(level(), position(), 2.2f, 128, 50);
-            // UBW - infinite swords
-            for (LivingEntity e : enemiesNear(position(), 20)) {
-                if (strike(e, magicPower() * 3.5f, npSource(), 1.8, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 1.2, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 1));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2));
-                }
-            }
-            // Sword rain
-            for (int i = 0; i < 40; i++) {
-                double ang = random.nextDouble() * Math.PI * 2;
-                double r = 3 + random.nextDouble() * 17;
-                Vec3 p = position().add(Math.cos(ang) * r, 1 + random.nextDouble() * 3, Math.sin(ang) * r);
-                Vfx.of(VfxKind.SLASH, p).dir(new Vec3((random.nextDouble() - 0.5) * 0.5, -0.5, (random.nextDouble() - 0.5) * 0.5))
-                        .a(0.15f).b(1).colors(PROJECTION_RED, PROJECTION_GOLD).life(15).send(level());
-            }
+        if (t == 27) speak("grailwar.speech.emiya.np2");
+        if (t == 36) {
+            sound(GWSounds.WIND_BURST, 1.9f, 0.66f);
+            Vfx.of(VfxKind.UBW_FIELD, position()).a(24).life(109).range(64).send(level());
+            Vfx.shockwave(level(), position().add(0, 0.06, 0), 24, 0xBBFD9455, 18, false);
             swordsProjected = 20;
         }
-        if (t >= 35 && t <= 110 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
-                }
+        if (t >= 53 && t <= 125 && (t - 53) % 18 == 0) {
+            var targets = enemiesNear(position(), 24).stream().limit(4).toList();
+            for (int i = -2; i <= 2; i++) {
+                LivingEntity target = targets.isEmpty() ? tg : targets.get((i + 2) % targets.size());
+                int model = (i + 2) % 4 == 1 ? 3 : 0;
+                projectedBlade(local(i * 1.5, 2.4 + 0.55 * Math.abs(i), -0.8), target, model, 7 + (i + 2) * 2, 0.77f);
             }
         }
+    }
+
+    private void projectionWires(float radius, int life) {
+        Vfx.of(VfxKind.PROJECTION_WIRES, local(0.24, 1.4, 0.62)).dir(aimDir()).a(radius).life(life).follow(this).send(level());
+    }
+
+    private void projectedBlade(Vec3 start, @Nullable LivingEntity target, int model, int delay, float power) {
+        Vec3 focus = target == null ? aim() : target.getBoundingBox().getCenter();
+        var sword = new GateWeaponEntity(level(), this, model, magicPower() * power, target, delay);
+        sword.setProjected();
+        sword.setPos(start);
+        sword.setAimPoint(focus);
+        sword.aimAt(focus);
+        level().addFreshEntity(sword);
     }
 }

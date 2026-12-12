@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "grailwar:item/{name}"
+    "layer0": "grailwar:item/catalyst_gilles"
   }
 }

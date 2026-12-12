@@ -1,0 +1,19 @@
+{
+  "type": "grailwar:imaginary_numbers",
+  "name": "Imaginary Numbers",
+  "description": "The Matou family's magecraft, manipulating shadows and imaginary space to bind and consume.",
+  "family": "matou",
+  "tier": "HIGH",
+  "elements": ["IMAGINARY", "WATER"],
+  "base_cost": 15,
+  "spells": [
+    "grailwar:shadow_bind",
+    "grailwar:shadow_serve",
+    "grailwar:energy_drain",
+    "grailwar:familiar_create"
+  ],
+  "passive_effects": [
+    "LIFESTEAL",
+    "STEALTH"
+  ]
+}

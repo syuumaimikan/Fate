@@ -64,7 +64,6 @@ public class SakuraAlterEntity extends com.grailwar.entity.servant.ServantEntity
                 com.grailwar.entity.misc.PhantomEntity ph = com.grailwar.entity.misc.PhantomEntity.summon(this,
                         com.grailwar.entity.misc.PhantomEntity.WRAITH, spawnPos, forward(), 0.8, 400, attackDamage() * 0.8f, PURPLE_BLACK);
                 ph.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.shadow_giant"));
-                level().addFreshEntity(ph);
                 shadowMinions++;
                 Vfx.of(VfxKind.PILLAR, spawnPos).a(1f).b(4).colors(PURPLE_BLACK, RED).life(18).send(level());
             }
@@ -200,9 +199,8 @@ public class SakuraAlterEntity extends com.grailwar.entity.servant.ServantEntity
                 double ang = random.nextDouble() * Math.PI * 2;
                 double r = 8 + random.nextDouble() * 12;
                 Vec3 spawnPos = position().add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
-                com.grailwar.entity.misc.PhantomEntity ph = com.grailwar.entity.misc.PhantomEntity.summon(this,
+                com.grailwar.entity.misc.PhantomEntity.summon(this,
                         com.grailwar.entity.misc.PhantomEntity.WRAITH, spawnPos, forward(), 1.0, 600, attackDamage() * 1.2f, PURPLE_BLACK);
-                level().addFreshEntity(ph);
                 shadowMinions++;
                 Vfx.of(VfxKind.PILLAR, spawnPos).a(1.5f).b(5).colors(PURPLE_BLACK, RED).life(24).send(level());
             }

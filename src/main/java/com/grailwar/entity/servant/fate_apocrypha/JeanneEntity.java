@@ -119,7 +119,7 @@ public class JeanneEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** La Pucelle: The Holy Maiden's Burning Sword. */
-    private final ServantAction np = act("np", 120).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 92).rooted().cinematic().clashGuard(21, 0xFFFFE6A4).onTick(this::npTick);
 
     public JeanneEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -169,48 +169,28 @@ public class JeanneEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.jeanne", HOLY_WHITE, HOLY_GOLD, 120);
-            speak("grailwar.speech.jeanne.np1");
-            sound(GWSounds.NP_CHARGE, 3f, 0.6f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(16f).b(4).d(20).colors(HOLY_WHITE, HOLY_GOLD).life(110).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(20f).color(0x30FFFFFF).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.jeanne", HOLY_WHITE, HOLY_GOLD, 82);
+            sound(GWSounds.HOLY_CHOIR, 1.48f, 1.18f);
         }
-        if (t == 25) speak("grailwar.speech.jeanne.np2");
-        if (t == 28) {
-            sound(GWSounds.HOLY_CHOIR, 2.5f, 1f);
-            sound(GWSounds.EXPLOSION, 2f, 0.7f);
-            Vfx.of(VfxKind.PILLAR, position()).a(4f).b(60).colors(HOLY_WHITE, HOLY_GOLD).life(80).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(22).b(1).color(HOLY_GOLD).life(40).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.4, 0), 1.8f, 128, HOLY_WHITE, 60);
-            Vfx.shake(level(), position(), 2.5f, 128, 60);
-            // La Pucelle - self-sacrificial holy fire
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                if (strike(e, magicPower() * 4.5f, npSource(), 2.2, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 1.5, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 400, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400, 1));
-                }
-            }
-            // Ally full heal and massive buff
-            for (LivingEntity e : alliesNear(position(), 22)) {
-                e.heal(e.getMaxHealth());
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 1200, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1200, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 1200, 2));
-                e.removeAllEffects();
-            }
-            // Jeanne takes damage (self-sacrifice)
-            hurt(level().damageSources().magic(), getMaxHealth() * 0.3f);
+        if (tick == 21) {
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.07, 0)).a(7).b(2).d(9)
+                    .colors(HOLY_WHITE, HOLY_GOLD).life(68).variant(Vfx.TEX_RUNE).send(level());
+            Vfx.of(VfxKind.DOME, position().add(0, 0.04, 0)).a(7)
+                    .color(0x32F9DF99).life(68).send(level());
+            Vfx.of(VfxKind.PILLAR, local(0.26, 0, 0.31)).a(0.52f).b(6.4f)
+                    .colors(HOLY_GOLD, HOLY_WHITE).life(24).send(level());
+            sound(GWSounds.BARRIER, 1.42f, 1.2f);
         }
-        if (t >= 40 && t <= 110 && t % 6 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 100, 0));
-                }
-            }
+        if (tick < 21 || tick > 86 || tick % 8 != 5) return;
+        for (LivingEntity ally : alliesNear(position(), 7)) {
+            ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 18, 4, false, false));
+            if (tick != 21) continue;
+            ally.getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                    .filter(effect -> !effect.value().isBeneficial()).toList().forEach(ally::removeEffect);
+            ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 105, 1));
+            Vfx.burst(level(), ally.position().add(0, 1, 0), Vfx.P_GLOW, 11, 0.22f, 0.23f, HOLY_GOLD, 20);
         }
     }
 }

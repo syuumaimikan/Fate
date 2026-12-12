@@ -1,0 +1,22 @@
+{
+  "type": "grailwar:kickshaw",
+  "name": "Ploy Kickshaw",
+  "description": "Fairy tale constructs created by Alice Kuonji. Small, numerous, and disposable familiars based on nursery rhymes.",
+  "base_health": 20,
+  "base_damage": 5,
+  "base_speed": 1.2,
+  "max_count": 20,
+  "cost": 5,
+  "abilities": [
+    "SWARM_ATTACK",
+    "FAIRY_TALE_EFFECT",
+    "SELF_DESTRUCT"
+  ],
+  "variants": [
+    "RED_RIDING_HOOD",
+    "HANSEL_GRETEL",
+    "CINDERELLA",
+    "SNOW_WHITE",
+    "LITTLE_MERMAID"
+  ]
+}

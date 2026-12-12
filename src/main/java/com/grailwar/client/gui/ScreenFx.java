@@ -4,11 +4,14 @@ import com.grailwar.GWConfig;
 import com.grailwar.GrailWar;
 import com.grailwar.net.VfxPayload;
 import com.grailwar.vfx.VfxKind;
+import com.grailwar.client.vfx.VfxManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -54,6 +57,25 @@ public final class ScreenFx {
     private static int cinematicLeft;
     private static float bars, barsO;
 
+    // New screen effects
+    private static float timeDilationIntensity = 0f;
+    private static float timeDilationTimeScale = 1f;
+    private static float timeDilationChromatic = 0f;
+    private static float timeDilationVignette = 0f;
+    private static int timeDilationLife = 0;
+
+    private static float chromaticAberrationIntensity = 0f;
+    private static float chromaticRadialOffset = 0f;
+    private static float chromaticDirectionalOffset = 0f;
+    private static int chromaticLife = 0;
+
+    private static float screenDistortRadial = 0f;
+    private static float screenDistortDirectional = 0f;
+    private static float screenDistortCenterX = 0.5f;
+    private static float screenDistortCenterY = 0.5f;
+    private static int screenDistortType = 0;
+    private static int screenDistortLife = 0;
+
     public static void add(VfxKind kind, VfxPayload p) {
         Player pl = Minecraft.getInstance().player;
         if (pl == null) return;
@@ -63,7 +85,9 @@ public final class ScreenFx {
             case FLASH -> {
                 if (dist > range) return;
                 float k = (float) (1 - dist / range);
-                FLASHES.add(new Timed(p.color(), 0, p.a() * k * k * GWConfig.FLASH_INTENSITY.get().floatValue(), p.duration(), ""));
+                float peak = Mth.clamp(p.a() * 0.22f, 0, 0.48f) * k * k
+                        * GWConfig.FLASH_INTENSITY.get().floatValue();
+                FLASHES.add(new Timed(p.color(), 0, Math.min(peak, 0.48f), Math.min(p.duration(), 8), ""));
             }
             case SHAKE -> {
                 if (dist > range) return;
@@ -83,9 +107,40 @@ public final class ScreenFx {
                 crack = new Timed(p.color(), 0, 1, Math.max(20, p.duration()), "");
             }
             case CHANT -> {
+                if (p.text().startsWith("grailwar.") && !net.minecraft.client.resources.language.I18n.exists(p.text())) return;
                 if (dist > (p.duration() > 0 ? 48 : 32)) return;
-                CHANTS.add(new Timed(p.color(), p.color2(), 1, p.duration(), p.text()));
+                CHANTS.add(new Timed(p.color(), p.color2(), p.a(), p.duration(), p.text()));
                 while (CHANTS.size() > 3) CHANTS.remove(0);
+            }
+            case TIME_DILATION -> {
+                if (dist > range) return;
+                timeDilationIntensity = p.a();
+                timeDilationTimeScale = p.b();
+                timeDilationChromatic = p.c();
+                timeDilationVignette = p.d();
+                timeDilationLife = p.duration();
+                VfxManager.setGlobalTimeScale(timeDilationTimeScale);
+                VfxManager.setGlobalChromaticAberration(timeDilationChromatic);
+                VfxManager.setGlobalVignette(timeDilationVignette);
+            }
+            case CHROMATIC_ABERR -> {
+                if (dist > range) return;
+                chromaticAberrationIntensity = p.a();
+                chromaticRadialOffset = p.c();
+                chromaticDirectionalOffset = p.d();
+                chromaticLife = p.duration();
+                VfxManager.setGlobalChromaticAberration(chromaticAberrationIntensity);
+            }
+            case SCREEN_DISTORT -> {
+                if (dist > range) return;
+                screenDistortRadial = p.a();
+                screenDistortDirectional = p.c();
+                screenDistortCenterX = p.d();
+                screenDistortCenterY = 0.5f; // p.d() could encode both
+                screenDistortType = p.variant();
+                screenDistortLife = p.duration();
+                VfxManager.setGlobalRadialDistortion(screenDistortRadial);
+                VfxManager.setGlobalDirectionalDistortion(screenDistortDirectional);
             }
             default -> {}
         }
@@ -99,6 +154,13 @@ public final class ScreenFx {
         crack = null;
         cinematicLeft = 0;
         bars = barsO = 0;
+        timeDilationIntensity = timeDilationTimeScale = timeDilationChromatic = timeDilationVignette = 0;
+        timeDilationLife = 0;
+        chromaticAberrationIntensity = chromaticRadialOffset = chromaticDirectionalOffset = 0;
+        chromaticLife = 0;
+        screenDistortRadial = screenDistortDirectional = screenDistortCenterX = screenDistortCenterY = 0;
+        screenDistortType = 0;
+        screenDistortLife = 0;
     }
 
     public static void tick() {
@@ -114,7 +176,39 @@ public final class ScreenFx {
         } else {
             bars = Math.max(0, bars - 0.08f);
         }
+
+        // New screen effects tick
+        if (timeDilationLife > 0 && --timeDilationLife == 0) {
+            timeDilationIntensity = timeDilationChromatic = timeDilationVignette = 0;
+            timeDilationTimeScale = 1;
+            VfxManager.setGlobalTimeScale(1);
+            VfxManager.setGlobalChromaticAberration(0);
+            VfxManager.setGlobalVignette(0);
+        }
+
+        if (chromaticLife > 0 && --chromaticLife == 0) {
+            chromaticAberrationIntensity = chromaticRadialOffset = chromaticDirectionalOffset = 0;
+            VfxManager.setGlobalChromaticAberration(0);
+        }
+
+        if (screenDistortLife > 0 && --screenDistortLife == 0) {
+            screenDistortRadial = screenDistortDirectional = 0;
+            VfxManager.setGlobalRadialDistortion(0);
+            VfxManager.setGlobalDirectionalDistortion(0);
+        }
+
+        // Hit pause handling
+        if (hitPauseTimer > 0) {
+            hitPauseTimer--;
+        }
     }
+
+    // Hit pause system
+    private static int hitPauseTimer = 0;
+
+    public static int getHitPauseTimer() { return hitPauseTimer; }
+    public static void setHitPauseTimer(int ticks) { hitPauseTimer = Math.max(0, ticks); }
+    public static boolean isHitPaused() { return hitPauseTimer > 0; }
 
     private static void age(List<Timed> l) {
         Iterator<Timed> it = l.iterator();
@@ -154,12 +248,10 @@ public final class ScreenFx {
         Font font = mc.font;
 
         // letterbox
-        float b = letterbox(pt);
-        if (b > 0) {
-            float e = b * b * (3 - 2 * b);
-            int bh = (int) (h * 0.11f * e);
-            g.fill(0, 0, w, bh, 0xFF000000);
-            g.fill(0, h - bh, w, h, 0xFF000000);
+        int inset = topInset(h, pt);
+        if (inset > 0) {
+            g.fill(0, 0, w, inset, 0xFF000000);
+            g.fill(0, h - inset, w, h, 0xFF000000);
         }
 
         // screen crack
@@ -188,15 +280,62 @@ public final class ScreenFx {
                 fb = f.color & 0xFF;
             }
         }
-        if (fa > 0.01f) g.fill(0, 0, w, h, ((int) (fa * 255) << 24) | (fr << 16) | (fg << 8) | fb);
+        if (fa > 0.01f) {
+            int tint = (fr << 16) | (fg << 8) | fb;
+            int edge = ((int) (fa * 255) << 24) | tint;
+            int band = h / 5;
+            g.fillGradient(0, 0, w, band, edge, tint);
+            g.fillGradient(0, h - band, w, h, tint, edge);
+        }
+
+        // Screen flash from VfxManager (critical hits, combo finishers, etc.)
+        float screenFlash = VfxManager.getScreenFlashIntensity();
+        if (screenFlash > 0.01f) {
+            int flashColor = VfxManager.getScreenFlashColor();
+            int edge = ((int) (screenFlash * 255) << 24) | (flashColor & 0xFFFFFF);
+            int band = h / 3;
+            g.fillGradient(0, 0, w, band, edge, flashColor & 0xFFFFFF);
+            g.fillGradient(0, h - band, w, h, flashColor & 0xFFFFFF, edge);
+        }
+
+        // Vignette from time dilation
+        float vignette = VfxManager.getGlobalVignette();
+        if (vignette > 0.01f) {
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            // Draw vignette as four corner gradients
+            int vSize = Math.min(w, h) / 2;
+            for (int i = 0; i < vSize; i++) {
+                float a = vignette * (1 - (float) i / vSize) * 0.5f;
+                int alpha = (int) (a * 255) << 24;
+                g.fill(0, 0, w, i, alpha);
+                g.fill(0, h - i, w, h, alpha);
+                g.fill(0, i, i, h - i, alpha);
+                g.fill(w - i, i, w, h - i, alpha);
+            }
+            RenderSystem.disableBlend();
+        }
+
+        // Hit pause visual indicator (white frame flash)
+        if (isHitPaused()) {
+            float hp = hitPauseTimer / 10f; // Normalize
+            int alpha = (int) (Mth.clamp(hp, 0, 1) * 180) << 24 | 0xFFFFFF;
+            g.fill(0, 0, w, 4, alpha);
+            g.fill(0, h - 4, w, h, alpha);
+            g.fill(0, 4, 4, h - 4, alpha);
+            g.fill(w - 4, 4, w, h - 4, alpha);
+        }
 
         // Noble Phantasm title
         if (title != null) renderTitle(g, font, title, pt, w, h);
 
         // chant subtitles
         int y = h - 78;
+        boolean battleLineDrawn = false;
         for (int i = CHANTS.size() - 1; i >= 0; i--) {
             Timed c = CHANTS.get(i);
+            boolean battleLine = c.power == 2;
+            if (!I18n.exists(c.text) || (battleLine && battleLineDrawn)) continue;
             float time = c.age + pt;
             float a = Mth.clamp(time / 6f, 0, 1) * Mth.clamp((c.life - time) / 8f, 0, 1);
             if (a < 0.03f) continue;
@@ -204,12 +343,14 @@ public final class ScreenFx {
             int lw = font.width(line);
             int x = (w - lw) / 2;
             int bg = (int) (a * 150) << 24;
-            g.fillGradient(x - 24, y - 3, x + lw / 2, y + 11, 0, bg);
-            g.fillGradient(x + lw / 2, y - 3, x + lw + 24, y + 11, bg, 0);
+            int row = battleLine ? (int) (h * 0.37f) : y;
+            g.fillGradient(x - 24, row - 3, x + lw / 2, row + 11, 0, bg);
+            g.fillGradient(x + lw / 2, row - 3, x + lw + 24, row + 11, bg, 0);
             int glowA = Math.max(5, (int) (a * 90));
-            g.drawString(font, line, x, y + 1, (glowA << 24) | (c.color2 & 0xFFFFFF), false);
-            g.drawString(font, line, x, y, (Math.max(5, (int) (a * 255)) << 24) | (c.color & 0xFFFFFF), false);
-            y -= 15;
+            g.drawString(font, line, x, row + 1, (glowA << 24) | (c.color2 & 0xFFFFFF), false);
+            g.drawString(font, line, x, row, (Math.max(5, (int) (a * 255)) << 24) | (c.color & 0xFFFFFF), false);
+            if (battleLine) battleLineDrawn = true;
+            else y -= 15;
         }
     }
 
@@ -220,8 +361,9 @@ public final class ScreenFx {
         String full = I18n.get(t.text);
         int shown = Mth.clamp((int) (full.length() * Math.min(1, time / 14f)) + 1, 0, full.length());
         String s = full.substring(0, shown);
-        float scale = 2.1f + 0.25f * (1 - Math.min(1, time / 10f));
-        int cy = (int) (h * 0.79f) - 14;
+        float scale = Math.min(1.65f + 0.18f * (1 - Math.min(1, time / 10f)),
+                w * 0.75f / Math.max(1, font.width(full)));
+        int cy = (int) (h * 0.26f);
         var pose = g.pose();
         pose.pushPose();
         pose.translate(w / 2f, cy, 0);
@@ -270,5 +412,10 @@ public final class ScreenFx {
     /** 0..1 how far the Noble Phantasm letterbox has closed in. */
     public static float letterbox(float pt) {
         return Mth.lerp(pt, barsO, bars);
+    }
+
+    static int topInset(int height, float pt) {
+        float close = letterbox(pt);
+        return (int) (height * 0.11f * close * close * (3 - 2 * close));
     }
 }

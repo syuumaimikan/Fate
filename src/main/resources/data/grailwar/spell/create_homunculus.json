@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:create_homunculus",
+  "name": "Create Homunculus",
+  "description": "Alchemically creates an artificial human vessel.",
+  "magecraft": "grailwar:alchemy",
+  "cost": 50,
+  "cooldown": 1200,
+  "element": "WATER",
+  "effects": [
+    "HOMUNCULUS_CREATION",
+    "VESSEL_PREPARATION",
+    "SOUL_RECEPTACLE"
+  ],
+  "puppet_type": "grailwar:homunculus"
+}

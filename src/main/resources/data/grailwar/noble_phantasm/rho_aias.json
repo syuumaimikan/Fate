@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:rho_aias",
+  "name": "Rho Aias",
+  "description": "The seven-layered shield of Ajax, projected by EMIYA. Conceptual defense against projectile weapons.",
+  "rank": "A+",
+  "type": "ANTI_ARMY",
+  "owner": "emiya",
+  "stealable": true,
+  "steal_difficulty": "HARD",
+  "effects": [
+    "SEVEN_LAYERS",
+    "PROJECTILE_IMMUNITY",
+    "CONCEPTUAL_DEFENSE",
+    "MANA_BARRIER"
+  ]
+}

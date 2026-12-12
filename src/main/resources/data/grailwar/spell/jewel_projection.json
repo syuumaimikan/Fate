@@ -1,0 +1,16 @@
+{
+  "type": "grailwar:jewel_projection",
+  "name": "Jewel Projection",
+  "description": "Projects a jewel filled with stored magical energy as a projectile.",
+  "magecraft": "grailwar:jewel_magecraft",
+  "cost": 10,
+  "cooldown": 20,
+  "element": "EARTH",
+  "effects": [
+    "PROJECTILE",
+    "EXPLOSION",
+    "MANA_RELEASE"
+  ],
+  "damage": 15,
+  "range": 20
+}

@@ -117,7 +117,7 @@ public class HeraclesEntity extends ServantEntity {
     });
 
     /** Nine Lives Blade Works: The ultimate nine strikes. */
-    private final ServantAction np = act("np", 120).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 62).rooted().cinematic().clash(21, 5.5f, STRENGTH_RED).clash(28, 6, 0xFFE25941).onTick(this::npTick);
 
     public HeraclesEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -168,51 +168,27 @@ public class HeraclesEntity extends ServantEntity {
         return 100;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.heracles", STRENGTH_RED, GOD_HAND_GOLD, 120);
-            speak("grailwar.speech.heracles.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(16f).b(3).d(18).colors(STRENGTH_RED, BERSERKER_ORANGE).life(110).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(22f).color(0x308B0000).life(200).follow(this).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.heracles", STRENGTH_RED, GOD_HAND_GOLD, 63);
+            sound(GWSounds.ROAR, 1.9f, 0.61f);
         }
-        if (t == 25) speak("grailwar.speech.heracles.np2");
-        if (t == 28) {
-            sound(GWSounds.ROAR, 3f, 0.7f);
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(4f).b(60).colors(STRENGTH_RED, BERSERKER_ORANGE).life(80).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(25).b(1).color(STRENGTH_RED).life(40).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 2.0, 0), 1.7f, 128, STRENGTH_RED, 60);
-            Vfx.shake(level(), position(), 2.5f, 128, 60);
-            // Nine Lives Blade Works
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 2.0, 0)).normalize();
-                for (int i = 0; i < 45; i++) {
-                    Vec3 p = position().add(0, 2.0, 0).add(d.scale(i * 2.0));
-                    Vfx.of(VfxKind.SLASH, p).dir(d).a(0.3f).b(3).colors(STRENGTH_RED, BERSERKER_ORANGE).life(8).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 2.0, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(90)), 4.0)) {
-                    // Nine devastating strikes
-                    for (int strike = 0; strike < 9; strike++) {
-                        if (strike(e, attackDamage() * 2.0f, physicalSource(), 1.2, true)) {
-                            e.setDeltaMovement(e.getDeltaMovement().add(0, 0.8, 0));
-                        }
-                    }
-                }
-            }
-            // AoE shockwave
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, attackDamage() * 3.0f, npSource(), 1.5, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 3));
-                }
+        if (tick < 21 || tick > 45 || (tick - 21) % 3 != 0) return;
+        int hit = (tick - 21) / 3;
+        double tilt = Math.sin(hit * 2.39);
+        Vec3 center = local(0, 1.55, 2.4);
+        Vfx.slash(level(), center, dirLocal(tilt, 0.55, 0.2), 5.3f - hit * 0.095f, 152,
+                hit * 132, hit < 8 ? STRENGTH_RED : BERSERKER_ORANGE, GOD_HAND_GOLD, 7);
+        sound(GWSounds.SWING_HEAVY, 1.1f, 0.67f + hit * 0.042f);
+        for (LivingEntity foe : enemiesInArc(5.5, 78, 3.0)) {
+            foe.invulnerableTime = 0;
+            if (strike(foe, attackDamage() * (hit == 8 ? 1.6f : 0.64f), npSource(), hit == 8 ? 1.0 : 0, true)) {
+                hitSpark(foe, GOD_HAND_GOLD);
             }
         }
-        if (t >= 40 && t <= 110 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 28)) {
-                if (strike(e, attackDamage() * 2.5f, npSource(), 1.2, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
-                }
-            }
+        if (hit == 8) {
+            Vfx.shockwave(level(), center.add(0, -1.4, 0), 5.5f, BERSERKER_ORANGE, 17, true);
+            Vfx.shake(level(), center, 0.71f, 34, 11);
         }
     }
 }

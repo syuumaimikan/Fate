@@ -1,0 +1,15 @@
+{
+  "type": "grailwar:death",
+  "name": "Death",
+  "description": "The origin of 'Death' - perception of endings and mortality. Shiki Ryougi and Shiki Tohno's origin.",
+  "rarity": "MYTHIC",
+  "element": "VOID",
+  "effects": [
+    "DEATH_PERCEPTION",
+    "INSTANT_KILL",
+    "CONCEPT_DESTRUCTION",
+    "MEoDP_EYES"
+  ],
+  "unique_magecraft_chance": 0.01,
+  "unique_magecraft": "grailwar:mystic_eyes_death_perception"
+}

@@ -1,0 +1,24 @@
+{
+  "type": "grailwar:nameless_forest",
+  "name": "Nameless Forest",
+  "description": "Tsubaki Kuruoka's Reality Marble - a dream world where nightmares manifest and reality bends to the dreamer's will.",
+  "owner": "tsubaki",
+  "marble_type": "INNER_WORLD",
+  "deployment_cost": 90,
+  "duration": 1200,
+  "cooldown": 5400,
+  "radius": 35,
+  "color_primary": 0xFF4B0082,
+  "color_secondary": 0xFF8A2BE2,
+  "effects": [
+    "NIGHTMARE_MANIFESTATION",
+    "DREAM_LOGIC",
+    "MEMORY_ABSORPTION",
+    "REALITY_WARP",
+    "FEEDBACK_DAMAGE"
+  ],
+  "requirements": [
+    "ORIGIN_DREAM",
+    "DREAM_MAGECRAFT"
+  ]
+}

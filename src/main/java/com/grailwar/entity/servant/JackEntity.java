@@ -104,7 +104,8 @@ public class JackEntity extends ServantEntity {
         }
     });
     /** Fog of Whitechapel: a city of fog closes over the foe, and the knife comes from everywhere. */
-    private final ServantAction whitechapel = act("np", 110).rooted().cinematic().freeFacing().onTick(this::fogOfWhitechapel);
+    private final ServantAction fromHell = act("np", 86).rooted().cinematic().freeFacing()
+            .onTick(this::fromHell).onEnd(() -> setFlag(F_EMPOWERED, false));
 
     public JackEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -141,81 +142,35 @@ public class JackEntity extends ServantEntity {
         Vfx.burst(level(), c.add(0, 0.8, 0), Vfx.P_SMOKE, 18, 0.45f, 1.0f, 0xFF6A6A70, 44);
     }
 
-    private void fogOfWhitechapel(int t, @Nullable LivingEntity tg) {
-        Vec3 c = tg != null && tg.isAlive() ? tg.position() : position().add(forward().scale(5));
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.jack", CRIMSON, FOG, 110);
-            speak("grailwar.speech.jack.np1");
-            sound(GWSounds.NP_CHARGE, 1.4f, 0.6f);
-            sound(GWSounds.HEARTBEAT, 1.4f, 0.6f);
+    private void fromHell(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.jack", CRIMSON, FOG, 84);
+            sound(GWSounds.HEARTBEAT, 1.45f, 0.62f);
         }
-        if (t == 6) {
-            sound(GWSounds.WIND_BURST, 1.8f, 0.4f);
-            raiseFog(c, 11, 120);
-            Vfx.of(VfxKind.CIRCLE, c.add(0, 0.05, 0)).a(7f).b(2).d(5).colors(CRIMSON, SOOT).life(100).variant(Vfx.TEX_BLOOD).send(level());
-            Vfx.flash(level(), c, 0.25f, 40, 0xFF402028, 10);
-        }
-        if (t == 12) {
-            setFlag(F_STEALTH, true);
-            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SMOKE, 14, 0.2f, 0.5f, SOOT, 24);
-        }
-        // from the fog: one cut every few heartbeats, each from a new direction
-        if (t >= 16 && t <= 76 && (t - 16) % 6 == 0) {
-            int i = (t - 16) / 6;
-            double a = i * 2.2 + random.nextDouble() * 0.4;
-            Vec3 p = groundAt(c.x + Math.cos(a) * 1.5, c.z + Math.sin(a) * 1.5, c.y);
-            blinkTo(p);
-            faceToward(c);
+        if (tick == 12) {
+            setFlag(F_EMPOWERED, true);
+            raiseFog(position(), 8, 86);
             setFlag(F_STEALTH, false);
-            triggerSwing();
-            Vec3 m = c.add(0, 1.1, 0);
-            Vfx.slash(level(), m, new Vec3(Math.cos(a + 1.57), 0, Math.sin(a + 1.57)), 1.7f, 150, random.nextFloat() * 360, CRIMSON, STEEL, 6);
-            Vfx.burst(level(), m, Vfx.P_SPARK, 6, 0.3f, 0.12f, CRIMSON, 10);
-            sound(GWSounds.SHING, 0.9f, 1.4f + random.nextFloat() * 0.3f);
-            if (i % 3 == 0) sound(GWSounds.HEARTBEAT, 1.2f, 0.7f + i * 0.04f);
-            for (LivingEntity e : enemiesNear(m, 2.0)) {
-                e.invulnerableTime = 0;
-                if (strike(e, attackDamage() * 0.5f, npSource(), 0.05, true)) bleed(e);
-            }
+            Vfx.burst(level(), position().add(0, 1.9, 0), Vfx.P_SMOKE, 25, 0.41f, 0.29f, SOOT, 26);
+            sound(GWSounds.ROAR, 1.75f, 0.62f);
         }
-        if (t > 16 && t <= 78 && (t - 16) % 6 == 3) {
-            setFlag(F_STEALTH, true);
-            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SMOKE, 6, 0.15f, 0.4f, SOOT, 18);
+        if (target != null && target.isAlive()) faceToward(target.position());
+        if (tick == 32 && target != null && hasLineOfSight(target) && distanceToSqr(target) <= 14 * 14) {
+            Vec3 at = target.position().subtract(forward().scale(2.9));
+            if (level().noCollision(this, getBoundingBox().move(at.subtract(position())))) blinkTo(at);
         }
-        if (t == 82) {
-            speak("grailwar.speech.jack.np2");
-            setFlag(F_STEALTH, false);
-            Vec3 back = c.subtract(position()).multiply(1, 0, 1);
-            back = back.lengthSqr() < 1e-4 ? forward() : back.normalize();
-            blinkTo(groundAt(c.x - back.x * 1.4, c.z - back.z * 1.4, c.y));
-            faceToward(c);
-            Vfx.flare(level(), position().add(0, 1.65, 0).add(forward().scale(0.3)), 1.6f, EMBER, 14);
-            sound(GWSounds.CURSE, 1.6f, 0.8f);
+        if (tick != 42 && tick != 55) return;
+        int side = tick == 42 ? -1 : 1;
+        Vec3 cut = local(side * 0.55, 1.65, 1.9);
+        for (int claw = -1; claw <= 1; claw++) {
+            Vfx.slash(level(), cut.add(dirLocal(claw * 0.30, claw * -0.14, 0)),
+                    dirLocal(0.33 * side, 0.06, 1), 3.2f, 127, 37 * side, CRIMSON, STEEL, 12);
         }
-        if (t == 90) {
-            Vec3 m = c.add(0, 1.1, 0);
-            sound(GWSounds.NP_RELEASE, 2f, 0.8f);
-            sound(GWSounds.SWING_HEAVY, 1.6f, 1.2f);
-            sound(GWSounds.RUPTURE, 1.6f, 1.2f);
-            Vfx.slash(level(), m, forward(), 3.2f, 220, 45, CRIMSON, 0xFFFFE0E0, 16);
-            Vfx.slash(level(), m, forward(), 3.2f, 220, -45, CRIMSON, 0xFFFFE0E0, 16);
-            Vfx.of(VfxKind.FLARE, m).a(4f).color(CRIMSON).life(14).send(level());
-            Vfx.of(VfxKind.SCREEN_CRACK, m).b(8).color(CRIMSON).life(18).send(level());
-            Vfx.burst(level(), m, Vfx.P_SPARK, 40, 0.6f, 0.2f, CRIMSON, 20);
-            Vfx.flash(level(), m, 0.4f, 40, 0xFFFF4050, 10);
-            Vfx.shake(level(), m, 0.9f, 40, 14);
-            for (LivingEntity e : enemiesNear(m, 3.2)) {
-                e.invulnerableTime = 0;
-                if (strike(e, attackDamage() * 3.4f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 120, 1));
-                    hitSpark(e, CRIMSON);
-                }
-            }
+        Vfx.burst(level(), cut, Vfx.P_SMOKE, 18, 0.38f, 0.35f, SOOT, 24);
+        sound(GWSounds.SWING_HEAVY, 1.9f, 0.65f);
+        for (LivingEntity enemy : enemiesInArc(5.0, 115, 3.2)) {
+            if (hasLineOfSight(enemy) && strike(enemy, attackDamage() * 1.9f, npSource(), 0.55, true)) bleed(enemy);
         }
-    }
-
-    private void triggerSwing() {
-        Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SMOKE, 4, 0.1f, 0.3f, SOOT, 14);
     }
 
     @Override
@@ -264,7 +219,7 @@ public class JackEntity extends ServantEntity {
 
     @Override
     protected ServantAction noblePhantasm(@Nullable LivingEntity target) {
-        return whitechapel;
+        return fromHell;
     }
 
     @Override

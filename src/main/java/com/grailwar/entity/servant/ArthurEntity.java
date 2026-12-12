@@ -25,6 +25,7 @@ import javax.annotation.Nullable;
  */
 public class ArthurEntity extends ServantEntity {
     public static final int GOLD = 0xFFFFD86A, BLUE = 0xFF6FA8FF, WIND = 0xFFCFE8FF, WHITE = 0xFFFFFFFF;
+    private static final Vec3 UP = new Vec3(0, 1, 0);
 
     private int combo;
     private int comboTimer;
@@ -116,7 +117,8 @@ public class ArthurEntity extends ServantEntity {
     });
 
     /** Excalibur: the sword of promised victory, a torrent of light. */
-    private final ServantAction excalibur = act("np", 100).rooted().cinematic().onTick(this::excaliburTick);
+    private final ServantAction excalibur = act("np", 100).rooted().cinematic().clash(58, 48, 0xFFFFDB71)
+            .onTick(this::excaliburTick).onEnd(() -> setFlag(F_REVEALED, false));
 
     private final ServantAction avalon = act("skill3", 30).rooted().cooldown(2400).cinematic().onTick((t, tg) -> {
         if (t == 0) {
@@ -193,79 +195,148 @@ public class ArthurEntity extends ServantEntity {
     private void excaliburTick(int t, @Nullable LivingEntity tg) {
         Vec3 swordTip = local(0.15, 3.4, 0.35);
         if (t == 0) {
+            // Phase 0: Charge - Wind veil shatters, golden light gathers
             Vfx.npTitle(level(), position(), "grailwar.np.arthur", GOLD, 0xFF3F6FD8, 100);
             speak("grailwar.speech.arthur.np1");
             sound(GWSounds.WIND_BURST, 1.5f, 0.7f);
             sound(GWSounds.NP_CHARGE, 2f, 1f);
             setFlag(F_REVEALED, true);
-            // the wind veil is torn away
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 1, 0)).a(8).b(1).color(WIND).life(16).send(level());
-            Vfx.burst(level(), position().add(0, 1.2, 0), Vfx.P_WIND, 40, 0.6f, 0.9f, WIND, 14);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(4.2f).b(1.5f).d(10).colors(GOLD, WHITE).life(96).variant(Vfx.TEX_SUMMON).send(level());
+
+            // Cinematic charge: time dilation, vignette
+            Vfx.timeDilation(level(), position(), 1f, 50, 0.4f, 0.6f, 0.4f);
+            Vfx.chromaticAberration(level(), position(), 0.4f, 40, 0.2f, 0.1f);
+
+            // Wind veil shatters
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 1, 0)).a(10).b(1).color(WIND).life(20).send(level());
+            Vfx.burst(level(), position().add(0, 1.2, 0), Vfx.P_WIND, 60, 0.8f, 1.2f, WIND, 18);
+            Vfx.burst(level(), position().add(0, 2, 0), Vfx.P_FEATHER, 30, 0.5f, 0.3f, WHITE, 25);
+
+            // Golden magic circle forming
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(5f).b(2f).d(12).colors(GOLD, WHITE).life(96).variant(Vfx.TEX_SUMMON).send(level());
+            Vfx.magicCircle3D(level(), position().add(0, 0.05, 0), UP, 6f, 4, 1.5f, 0.6f, Vfx.TEX_SUMMON, this);
         }
-        if (t == 8) sound(GWSounds.HOLY_CHOIR, 2f, 1f);
+        if (t == 8) {
+            sound(GWSounds.HOLY_CHOIR, 2.5f, 1f);
+            Vfx.of(VfxKind.FLARE, position().add(0, 2, 0)).a(6f).color(GOLD).life(40).follow(this).send(level());
+        }
         if (t >= 4 && t < 56) {
-            if (t % 2 == 0) Vfx.of(VfxKind.GATHER, swordTip).a(6f + t * 0.05f).b(2).color(t % 4 == 0 ? GOLD : WHITE).life(10).variant(Vfx.P_GLOW).send(level());
+            if (t % 2 == 0) {
+                Vfx.of(VfxKind.GATHER, swordTip).a(6f + t * 0.05f).b(2).color(t % 4 == 0 ? GOLD : WHITE).life(10).variant(Vfx.P_GLOW).send(level());
+                // Divine light particles
+                FxUtil.particle(level(), GWParticles.FLAME.get().opt(GOLD, 0.3f, 20, -0.01f, 0.97f, FxOptions.GLOWY | FxOptions.ANIMATED | FxOptions.FADE_IN),
+                        swordTip.x, swordTip.y, swordTip.z, 1, 0, 0.1, 0, 0.02);
+            }
             if (t % 3 == 0) {
                 Vec3 p = position().add((random.nextDouble() - 0.5) * 14, 0.1, (random.nextDouble() - 0.5) * 14);
                 FxUtil.particleVel(level(), GWParticles.SPARK.get().opt(GOLD, 0.25f, 40, -0.03f, 0.98f, FxOptions.GLOWY), p, new Vec3(0, 0.12, 0));
+                FxUtil.particle(level(), GWParticles.GLOW.get().opt(GOLD, 0.2f, 15, 0, 0.99f, FxOptions.ADDITIVE | FxOptions.EMISSIVE | FxOptions.SPIN | FxOptions.FADE_IN),
+                        p.x, p.y, p.z, 1, 0, 0.08, 0, 0.01);
             }
-            if (t % 12 == 0) Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.12, 0)).a(7).b(1).color(GOLD).life(20).send(level());
+            if (t % 12 == 0) {
+                Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.12, 0)).a(8).b(1).color(GOLD).life(25).send(level());
+                Vfx.chromaticAberration(level(), position(), 0.2f, 10, 0.1f, 0.05f);
+            }
         }
-        if (t == 6) Vfx.of(VfxKind.PILLAR, swordTip.subtract(0, 0.5, 0)).a(0.7f).b(40).colors(GOLD, WHITE).life(52).range(192).send(level());
-        if (t == 10) Vfx.of(VfxKind.FLARE, swordTip).a(4f).color(GOLD).life(48).follow(this).send(level());
+        if (t == 6) {
+            Vfx.of(VfxKind.PILLAR, swordTip.subtract(0, 0.5, 0)).a(1f).b(50).colors(GOLD, WHITE).life(60).range(256).send(level());
+            Vfx.of(VfxKind.VOLUMETRIC_LIGHT, swordTip).a(2f).b(60).color(GOLD).life(50).send(level());
+        }
+        if (t == 10) {
+            Vfx.of(VfxKind.FLARE, swordTip).a(5f).color(GOLD).life(48).follow(this).send(level());
+            Vfx.of(VfxKind.FLARE, swordTip).a(3f).color(WHITE).life(40).follow(this).send(level());
+        }
         if (t == 20) {
-            Vfx.of(VfxKind.GROUND_CRACK, position().add(0, 0.05, 0)).a(5).color(GOLD).life(80).send(level());
-            Vfx.shake(level(), position(), 0.25f, 40, 36);
+            Vfx.of(VfxKind.GROUND_CRACK, position().add(0, 0.05, 0)).a(6).color(GOLD).life(100).send(level());
+            Vfx.shake(level(), position(), 0.3f, 50, 40);
+            Vfx.screenDistort(level(), position(), 0.8f, 20, 0.4f, 0.5f, 0.5f, 0);
         }
-        if (t == 40) Vfx.shake(level(), position(), 0.45f, 48, 18);
+        if (t == 30) {
+            sound(GWSounds.HOLY_CHOIR, 2f, 0.9f);
+            Vfx.timeDilation(level(), position(), 0.8f, 15, 0.5f, 0.7f, 0.5f);
+        }
+        if (t == 40) {
+            Vfx.shake(level(), position(), 0.6f, 60, 25);
+            Vfx.flash(level(), position().add(0, 2, 0), 1f, 80, 0xFFFFF3C8, 15);
+        }
         if (t == 56) {
             speak("grailwar.speech.arthur.np2");
+            // Phase 1: Name card
+            Vfx.npCinematic(level(), position(), 1, 20, true, true, ServantType.ARTHUR.ordinal(), this);
         }
         if (t == 58) {
+            // Phase 2: Release - Excalibur!
             Vec3 o = position().add(0, 1.3, 0).add(forward().scale(1.2));
             Vec3 d = aimDir();
             if (Math.abs(d.y) > 0.6) d = new Vec3(d.x, Math.signum(d.y) * 0.6, d.z).normalize();
-            Vec3 end = o.add(d.scale(72));
+            Vec3 end = o.add(d.scale(100));
             actionOrigin = o;
             actionAim = end;
-            sound(GWSounds.NP_RELEASE, 3f, 0.9f);
-            sound(GWSounds.BEAM_ROAR, 3f, 1f);
-            Vfx.of(VfxKind.BEAM, o).dir(end.subtract(o)).a(3.0f).b(5).c(4f).colors(GOLD, WHITE).life(34).variant(0).range(192).send(level());
-            Vfx.flash(level(), o, 0.85f, 64, 0xFFFFF3C8, 20);
-            Vfx.shake(level(), o, 1.2f, 64, 30);
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(14).b(1).color(GOLD).life(24).variant(1).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, o.add(d.scale(2))).dir(d).a(7).b(1).color(WHITE).life(14).send(level());
+
+            sound(GWSounds.NP_RELEASE, 3.5f, 0.9f);
+            sound(GWSounds.BEAM_ROAR, 3.5f, 1f);
+            sound(GWSounds.HOLY_CHOIR, 3f, 1.1f);
+
+            // Holy beam with divine light
+            Vfx.of(VfxKind.BEAM, o).dir(end.subtract(o)).a(4f).b(6).c(5f).colors(GOLD, WHITE).life(40).variant(0).range(256).send(level());
+            Vfx.of(VfxKind.BEAM, o).dir(end.subtract(o)).a(2f).b(4).c(3f).colors(0xFFFFF3C8, GOLD).life(30).variant(0).range(256).send(level());
+
+            // Volumetric light shaft
+            Vfx.of(VfxKind.VOLUMETRIC_LIGHT, o.add(d.scale(2))).dir(d).a(3f).b(80).color(GOLD).life(35).send(level());
+
+            // Screen effects
+            Vfx.flash(level(), o, 1.5f, 128, 0xFFFFF3C8, 30);
+            Vfx.shake(level(), o, 1.8f, 100, 40);
+            Vfx.screenDistort(level(), o, 1.5f, 25, 0.8f, 0.5f, 0.5f, 0);
+            Vfx.counterClash(level(), o, 2.5f, 20, 0.15f, 1f, ServantType.ARTHUR.ordinal());
+
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(18).b(1).color(GOLD).life(30).variant(1).send(level());
+            Vfx.of(VfxKind.SHOCKWAVE, o.add(d.scale(3))).dir(d).a(10).b(1).color(WHITE).life(20).send(level());
+
+            // Holy particle burst
+            Vfx.burst(level(), o, Vfx.P_FEATHER, 50, 0.8f, 0.5f, WHITE, 30);
+            Vfx.burst(level(), o, Vfx.P_FLAME, 30, 1f, 0.4f, GOLD, 25);
+            Vfx.burst(level(), o, Vfx.P_GLOW, 40, 1.2f, 0.5f, GOLD, 28);
         }
         if (t >= 58 && t <= 90) {
             Vec3 o = actionOrigin;
             Vec3 end = actionAim;
             Vec3 d = end.subtract(o).normalize();
             if (t % 3 == 1) {
-                for (LivingEntity e : enemiesInCapsule(o, end, 2.6)) {
-                    strike(e, attackDamage() * 1.3f, npSource(), 0.2, true);
-                    e.igniteForSeconds(4);
+                for (LivingEntity e : enemiesInCapsule(o, end, 3.5)) {
+                    if (strike(e, attackDamage() * 2.0f, npSource(), 0.5, true)) {
+                        e.igniteForSeconds(6);
+                        e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
+                    }
                 }
             }
             if (t % 4 == 2) {
-                double along = 6 + random.nextDouble() * 60;
+                double along = 8 + random.nextDouble() * 80;
                 Vec3 p = o.add(d.scale(along));
-                Vfx.of(VfxKind.SHOCKWAVE, p).dir(d).a(4 + random.nextFloat() * 3).b(1).color(GOLD).life(12).send(level());
-                Vfx.burst(level(), p, Vfx.P_SPARK, 16, 0.5f, 0.3f, GOLD, 18);
+                Vfx.of(VfxKind.SHOCKWAVE, p).dir(d).a(5 + random.nextFloat() * 4).b(1).color(GOLD).life(15).send(level());
+                Vfx.burst(level(), p, Vfx.P_SPARK, 20, 0.6f, 0.4f, GOLD, 20);
+                Vfx.burst(level(), p, Vfx.P_FEATHER, 10, 0.4f, 0.3f, WHITE, 15);
             }
             if (t % 2 == 0) {
-                for (int i = 0; i < 4; i++) carve(o.add(d.scale(3 + (t - 58) * 2.1 + i * 0.6)), 2.2, 40);
+                for (int i = 0; i < 4; i++) carve(o.add(d.scale(5 + (t - 58) * 2.5 + i * 0.8)), 3, 50);
             }
         }
+        if (t == 80) {
+            // Phase 3: Impact
+            Vfx.npCinematic(level(), position(), 3, 15, true, false, ServantType.ARTHUR.ordinal(), this);
+        }
         if (t == 92) {
+            // Phase 4: Aftermath - fading light
+            Vfx.npCinematic(level(), position(), 4, 30, false, false, ServantType.ARTHUR.ordinal(), this);
             Vec3 o = actionOrigin;
             Vec3 d = actionAim.subtract(o).normalize();
-            for (int i = 0; i < 12; i++) {
-                Vec3 p = o.add(d.scale(4 + i * 5));
-                FxUtil.particle(level(), GWParticles.SMOKE.get().opt(0xFF6A6050, 2.2f, 50, -0.01f, 0.92f, FxOptions.SHRINK | FxOptions.NO_COLLIDE),
-                        p.x, p.y, p.z, 4, 1.2, 0.6, 1.2, 0.03);
-                FxUtil.particle(level(), GWParticles.EMBER.get().opt(GOLD, 0.12f, 40, -0.01f, 0.97f, FxOptions.GLOWY),
+            for (int i = 0; i < 16; i++) {
+                Vec3 p = o.add(d.scale(6 + i * 6));
+                FxUtil.particle(level(), GWParticles.SMOKE.get().opt(0xFF6A6050, 2.5f, 60, -0.01f, 0.92f, FxOptions.SHRINK | FxOptions.NO_COLLIDE),
                         p.x, p.y, p.z, 6, 1.5, 0.8, 1.5, 0.04);
+                FxUtil.particle(level(), GWParticles.EMBER.get().opt(GOLD, 0.15f, 50, -0.01f, 0.97f, FxOptions.GLOWY),
+                        p.x, p.y, p.z, 8, 2, 1, 2, 0.05);
+                FxUtil.particle(level(), GWParticles.FEATHER.get().opt(WHITE, 0.3f, 25, 0.02f, 0.96f, FxOptions.SPIN | FxOptions.FADE_IN | FxOptions.NO_COLLIDE | FxOptions.GLOWY),
+                        p.x, p.y, p.z, 1, 0, 0.05, 0, 0.01);
             }
         }
         if (t == 99) setFlag(F_REVEALED, false);

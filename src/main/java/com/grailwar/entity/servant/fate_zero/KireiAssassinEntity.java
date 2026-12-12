@@ -155,36 +155,24 @@ public class KireiAssassinEntity extends com.grailwar.entity.servant.ServantEnti
         return 60;
     }
 
-    private void npTick(int t, @Nullable LivingEntity tg) {
-        if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.kirei_assassin", CRIMSON, BLACK, 60);
-            speak("grailwar.speech.kirei_assassin.np1");
-            sound(GWSounds.NP_CHARGE, 2f, 0.9f);
-            setFlag(F_REVEALED, true);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(3f).b(4).d(6).colors(CRIMSON, BLACK).life(50).variant(Vfx.TEX_RUNE).send(level());
+    private void npTick(int tick, @Nullable LivingEntity target) {
+        if (tick == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.kirei_assassin", 0xFFF6E6CD, GOLD, 58);
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.06, 0)).a(6f).b(3).d(5)
+                    .colors(0xFFF6E6CD, GOLD).life(48).variant(Vfx.TEX_RUNE).send(level());
+            sound(GWSounds.HOLY_CHOIR, 1.35f, 1.12f);
         }
-        if (t == 12) {
-            speak("grailwar.speech.kirei_assassin.np2");
-            sound(GWSounds.SEAL, 2f, 1.2f);
-            sound(GWSounds.BIG_IMPACT, 1.5f, 1.3f);
-            // Baptism Rite: massive damage to evil/undead, heal self
-            Vec3 o = position().add(0, 1.2, 0);
-            Vfx.of(VfxKind.PILLAR, o).a(2f).b(20).colors(CRIMSON, GOLD).life(30).range(96).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, o).a(12).b(1).color(CRIMSON).life(18).send(level());
-            Vfx.flash(level(), o, 0.7f, 48, 0xFF8B0000, 16);
-            Vfx.shake(level(), o, 0.8f, 48, 14);
-            for (LivingEntity e : enemiesNear(o, 12)) {
-                boolean evil = e instanceof com.grailwar.entity.servant.ServantEntity s && s.servantType().id.contains("alter") ||
-                        e instanceof net.minecraft.world.entity.monster.Monster;
-                float mult = evil ? 4.0f : 2.0f;
-                if (strike(e, attackDamage() * mult, npSource(), 1.0, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 0.8, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 200, 1));
-                }
-            }
-            heal(getMaxHealth() * 0.5f);
-            addEffect(new MobEffectInstance(MobEffects.REGENERATION, 400, 2, false, false));
+        if (tick != 21) return;
+        Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.18, 0)).a(6).b(1).color(0xFFF8E6BA).life(17).send(level());
+        for (LivingEntity enemy : enemiesNear(position(), 6)) {
+            boolean spirit = enemy.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+                    || enemy.getType() == EntityType.VEX;
+            if (!spirit || !hasLineOfSight(enemy)) continue;
+            strike(enemy, attackDamage() * 2.6f, magicSource(null), 0.25, true);
+            Vfx.burst(level(), enemy.getBoundingBox().getCenter(), Vfx.P_GLOW, 20, 0.31f, 0.3f, GOLD, 15);
         }
-        if (t == 50) setFlag(F_REVEALED, false);
+        removeEffect(MobEffects.WITHER);
+        removeEffect(MobEffects.POISON);
+        sound(GWSounds.SEAL, 1.35f, 1.25f);
     }
 }
