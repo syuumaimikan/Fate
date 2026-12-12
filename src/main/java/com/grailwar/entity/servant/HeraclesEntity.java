@@ -3,6 +3,7 @@ package com.grailwar.entity.servant;
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.core.ServantType;
 import com.grailwar.registry.GWSounds;
+import com.grailwar.entity.proj.GateWeaponEntity;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
@@ -10,10 +11,18 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Heracles - Berserker.
@@ -26,6 +35,7 @@ public class HeraclesEntity extends ServantEntity {
     private int combo;
     private int comboTimer;
     private int godHandLives = 11;
+    private final Set<String> godHandResistedAttacks = new HashSet<>();
     private boolean nineLivesActive = false;
 
     private final ServantAction atk1 = act("attack1", 12).rooted().cooldown(2).cooldownKey("melee").onTick((t, tg) -> {
@@ -54,10 +64,8 @@ public class HeraclesEntity extends ServantEntity {
             Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(8f).color(0x40FFD700).life(60).follow(this).send(level());
         }
         if (t == 10) {
-            godHandLives = Math.min(11, godHandLives + 1);
             addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3));
             addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 2));
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3));
             heal(getMaxHealth() * 0.3f);
             Vfx.of(VfxKind.BURST, position().add(0, 2.0, 0)).a(0.35f).b(20).colors(GOD_HAND_GOLD, BERSERKER_ORANGE).life(20).send(level());
             Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(12).b(1).color(GOD_HAND_GOLD).life(25).send(level());
@@ -126,6 +134,68 @@ public class HeraclesEntity extends ServantEntity {
     @Override
     public ServantType servantType() {
         return ServantType.HERACLES;
+    }
+
+    /** Remember the particular attack that exhausted a life, rather than its general damage category. */
+    @Nullable
+    private String attackIdentity(DamageSource source) {
+        Entity direct = source.getDirectEntity();
+        Entity attacker = source.getEntity();
+        if (direct instanceof GateWeaponEntity weapon) {
+            // Each gate projectile represents a separately drawn treasure, even when its model is reused.
+            return "treasure:" + weapon.getUUID();
+        }
+        if (attacker instanceof ServantEntity servant) {
+            ServantAction action = servant.currentAction();
+            return "servant:" + servant.getUUID() + ":" + source.getMsgId() + ":" + (action == null ? "basic" : action.name);
+        }
+        if (attacker instanceof net.minecraft.world.entity.player.Player player) {
+            return "player:" + player.getUUID() + ":" + source.getMsgId() + ":"
+                    + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
+        }
+        return null;
+    }
+
+    @Override
+    protected float modifyIncomingDamage(DamageSource source, float amount) {
+        String identity = attackIdentity(source);
+        return identity != null && godHandResistedAttacks.contains(identity) ? 0 : amount;
+    }
+
+    @Override
+    protected boolean preventDeath(DamageSource source) {
+        if (godHandLives <= 0) return false;
+        godHandLives--;
+        String identity = attackIdentity(source);
+        if (identity != null) godHandResistedAttacks.add(identity);
+        setHealth(getMaxHealth());
+        setDeltaMovement(Vec3.ZERO);
+        hurtMarked = true;
+        sound(GWSounds.HEARTBEAT, 1.5f, 0.6f);
+        sound(GWSounds.ROAR, 1.3f, 0.75f);
+        Vfx.of(VfxKind.GOD_HAND_REVIVE, position()).dir(forward()).a(getBbHeight()).follow(this).life(32).range(64).send(level());
+        Vfx.burst(level(), position().add(0, getBbHeight() * 0.5, 0), Vfx.P_SMOKE, 24, 0.15f, 0.35f, 0xFF66615D, 22);
+        Vfx.burst(level(), position().add(0, getBbHeight() * 0.6, 0), Vfx.P_SHARD, 20, 0.22f, 0.18f, 0xFFB7B1A8, 18);
+        Vfx.flare(level(), position().add(0, getBbHeight() * 0.82, 0), 0.75f, 0xFFD52B26, 7);
+        return true;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("GodHandLives", godHandLives);
+        ListTag resisted = new ListTag();
+        godHandResistedAttacks.forEach(key -> resisted.add(StringTag.valueOf(key)));
+        tag.put("GodHandResistedAttacks", resisted);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("GodHandLives", Tag.TAG_INT)) godHandLives = net.minecraft.util.Mth.clamp(tag.getInt("GodHandLives"), 0, 11);
+        godHandResistedAttacks.clear();
+        ListTag resisted = tag.getList("GodHandResistedAttacks", Tag.TAG_STRING);
+        for (int i = 0; i < resisted.size(); i++) godHandResistedAttacks.add(resisted.getString(i));
     }
 
     protected float magicPower() {

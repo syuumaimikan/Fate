@@ -92,6 +92,7 @@ public final class AutoTest {
     private static int supportCooldown;
     private static net.minecraft.world.entity.Mob dummy;
     private static Husk chariotBystander;
+    private static GateWeaponEntity godHandFirstWeapon;
     private static double groundY = -60;
     private static BlockPos snowfieldMarker;
     private static final List<ServantEntity> rosterPreview = new ArrayList<>();
@@ -228,6 +229,10 @@ public final class AutoTest {
         }
         if (ONLY.equals("berserker-lancelot-review")) {
             berserkerLancelotReview();
+            return;
+        }
+        if (ONLY.equals("god-hand-review")) {
+            godHandReview();
             return;
         }
         if (ONLY.equals("castle-review")) {
@@ -916,6 +921,61 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void godHandReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 8, 5, 10, 0, 1.5, 0);
+        canonCast(ServantType.HERACLES, "attack1", x, z, 7);
+        step(3, () -> server(sl -> {
+            servant.endAction();
+            supportAlly = ServantType.GILGAMESH.entityType().create(sl);
+            if (supportAlly == null) throw new IllegalStateException("God Hand attacker unavailable");
+            supportAlly.moveTo(x + 6, groundY, z, 90, 0);
+            supportAlly.devStripAi();
+            sl.addFreshEntity(supportAlly);
+            supportAlly.setTarget(servant);
+            godHandFirstWeapon = new GateWeaponEntity(sl, supportAlly, 0, 10000, servant, 0);
+            servant.setHealth(1);
+            if (!servant.hurt(supportAlly.magicSource(godHandFirstWeapon), 10000) || !servant.isAlive()) {
+                throw new IllegalStateException("God Hand did not revive Heracles");
+            }
+        }));
+        shot(9, "heracles_god_hand_revive");
+        step(2, () -> server(sl -> {
+            var repeat = supportAlly.magicSource(godHandFirstWeapon);
+            if (servant.hurt(repeat, 10000)) throw new IllegalStateException("God Hand did not resist the same attack");
+            var saved = new net.minecraft.nbt.CompoundTag();
+            servant.addAdditionalSaveData(saved);
+            if (saved.getInt("GodHandLives") != 10) throw new IllegalStateException("God Hand used the wrong number of lives");
+            ServantEntity restored = ServantType.HERACLES.entityType().create(sl);
+            if (restored == null) throw new IllegalStateException("God Hand restore actor unavailable");
+            restored.readAdditionalSaveData(saved);
+            restored.moveTo(x + 3, groundY, z, 0, 0);
+            sl.addFreshEntity(restored);
+            supportAlly.setTarget(restored);
+            if (restored.hurt(repeat, 10000)) throw new IllegalStateException("God Hand immunity was not saved");
+            var restoredTag = new net.minecraft.nbt.CompoundTag();
+            restored.addAdditionalSaveData(restoredTag);
+            if (restoredTag.getInt("GodHandLives") != 10) throw new IllegalStateException("God Hand lives were not saved");
+            restored.discard();
+            supportAlly.setTarget(servant);
+            for (int i = 0; i < 10; i++) {
+                var differentWeapon = new GateWeaponEntity(sl, supportAlly, i % 5, 10000, servant, 0);
+                servant.setHealth(1);
+                if (!servant.hurt(supportAlly.magicSource(differentWeapon), 10000) || !servant.isAlive()) {
+                    throw new IllegalStateException("God Hand failed resurrection " + (i + 2));
+                }
+            }
+            var spent = new net.minecraft.nbt.CompoundTag();
+            servant.addAdditionalSaveData(spent);
+            if (spent.getInt("GodHandLives") != 0) throw new IllegalStateException("God Hand should have no lives left");
+            var finalWeapon = new GateWeaponEntity(sl, supportAlly, 0, 10000, servant, 0);
+            servant.setHealth(1);
+            servant.hurt(supportAlly.magicSource(finalWeapon), 10000);
+            if (servant.isAlive()) throw new IllegalStateException("God Hand survived a twelfth distinct lethal attack");
+            LOG.info("[GodHandReview] Eleven revivals, attack resistance, persistence and final death passed");
         }));
     }
 

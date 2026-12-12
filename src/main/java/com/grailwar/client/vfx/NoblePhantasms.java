@@ -405,6 +405,39 @@ final class NoblePhantasms {
         }
     }
 
+    /** Fragments gather around Heracles as the red light returns to his eyes. */
+    static final class HeraclesRevival extends Effects.Effect {
+        HeraclesRevival(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float convergence = easeOut(time / 24);
+            float fade = Mth.clamp((life - time) / 9, 0, 1);
+            Vec3 center = origin(pt);
+            Vec3 facing = new Vec3(dir.x, 0, dir.z).normalize();
+            if (facing.lengthSqr() < 0.01) facing = new Vec3(0, 0, 1);
+            Vec3 side = new Vec3(-facing.z, 0, facing.x);
+            VertexConsumer shards = ctx.solid(GWRenderTypes.GLOW);
+            for (int i = 0; i < 30; i++) {
+                double angle = i * 2.399963 + time * 0.035;
+                double spread = 0.45 + (1 - convergence) * (0.8 + (i % 4) * 0.17);
+                double height = 0.35 + (i % 9) * (p.a() * 0.075);
+                Vec3 part = center.add(Math.cos(angle) * spread, height, Math.sin(angle) * spread);
+                double size = (0.055 + (i % 3) * 0.025) * fade;
+                prism(shards, ctx.m(), part, part.add(0, size * 2.6, 0), size, size * 0.38, 4,
+                        i % 2 == 0 ? 0xFF86817A : 0xFFB4AAA0, angle);
+            }
+            VertexConsumer glow = ctx.add(GWRenderTypes.GLOW);
+            float eyeLight = easeOut((time - 3) / 7) * fade;
+            Vec3 eyes = center.add(facing.scale(0.31)).add(0, p.a() * 0.84, 0);
+            for (int sign : new int[]{-1, 1}) {
+                billboard(glow, ctx.m(), eyes.add(side.scale(sign * 0.16)), 0.18f, 0,
+                        argb(0xFFFF3330, eyeLight * 0.95f));
+            }
+        }
+    }
+
     /** A dark iron stake rises from the ground or descends point-first. */
     static final class VladStake extends Effects.Effect {
         VladStake(VfxPayload payload, ClientLevel level) { super(payload, level); }
