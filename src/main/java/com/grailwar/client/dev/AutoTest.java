@@ -245,6 +245,10 @@ public final class AutoTest {
             medeaContractReview();
             return;
         }
+        if (ONLY.equals("ea-pressure-review")) {
+            eaPressureReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -787,6 +791,17 @@ public final class AutoTest {
                 LOG.info("[AutoTest] {} {} spawned {} phantoms", move.type().id, move.name(), phantoms.size());
             }));
         }
+    }
+
+    private static void eaPressureReview() {
+        int x = 32, z = 32;
+        Minecraft.getInstance().options.hideGui = true;
+        camera(0, x, z, 6.5, 4.5, 10, 0, 1.8, 0);
+        step(40, () -> server(sl -> run(sl, "time set 13100")));
+        canonCast(ServantType.GILGAMESH, "np", x, z, 15);
+        shot(21, "ea_pressure_charge");
+        shot(17, "ea_pressure_release");
+        step(3, () -> server(sl -> assertCanonDamage("Enuma Elish")));
     }
 
     private static void canonicalCombatReview() {

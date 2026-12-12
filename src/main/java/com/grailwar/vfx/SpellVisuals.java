@@ -33,7 +33,7 @@ public final class SpellVisuals {
         Vec3 hand = caster.local(0.62, 1.45, 0.35);
         Vec3 blade = caster.dirLocal(0.12, 0.78, 0.50);
         Vfx.circle(caster.level(), hand.subtract(blade.scale(0.46)), blade, 0.85f, GOLD, 17, Vfx.TEX_GATE, 3);
-        Vfx.of(VfxKind.EA_DRAW, hand).dir(blade).colors(0xFFAD171F, GOLD).life(life).send(caster.level());
+        Vfx.of(VfxKind.EA_DRAW, hand).dir(blade).colors(0xFFAD171F, GOLD).life(life).follow(caster).send(caster.level());
         Vfx.flare(caster.level(), hand, 0.65f, IVORY, 10);
     }
 

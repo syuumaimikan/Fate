@@ -188,20 +188,24 @@ public class GilgameshEntity extends ServantEntity {
 
             // Cinematic charge sequence
             Vfx.timeDilation(level(), position(), 1f, 40, 0.3f, 0.8f, 0.5f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(6f).b(2).d(12).colors(GOLD, RED).life(44).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(10f).color(0x24FF364A).life(48).follow(this).send(level());
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(7f).color(0x18B40D20).life(34).follow(this).send(level());
 
             // Gate of Babylon opening particles
-            Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(12f).b(6).color(GOLD).life(30).variant(Vfx.P_GLOW).send(level());
-            Vfx.burst(level(), position().add(0, 2, 0), Vfx.P_GLOW, 30, 0.5f, 0.3f, GOLD, 25);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(8f).b(5).color(RED).life(30).variant(Vfx.P_EMBER).follow(this).send(level());
+            Vfx.burst(level(), position().add(0, 2, 0), Vfx.P_EMBER, 24, 0.5f, 0.3f, RED, 25);
         }
         if (t == 8) {
             sound(GWSounds.MAGIC_CAST, 2f, 0.8f);
-            SpellVisuals.drawEa(this, 12);
+            SpellVisuals.drawEa(this, 38);
+            Vec3 hand = local(0.62, 1.45, 0.35);
+            Vec3 blade = dirLocal(0.12, 0.78, 0.50);
+            Vfx.of(VfxKind.EA_PRESSURE, hand).dir(blade).life(27).follow(this).range(96).send(level());
+            Vfx.of(VfxKind.GATHER, hand).a(6.5f).b(3).colors(0xFFD22235, 0xFFFF7C52)
+                    .variant(Vfx.P_EMBER).life(26).follow(this).send(level());
         }
         if (t == 15) {
-            // Magic circles forming
-            Vfx.magicCircle3D(level(), position().add(0, 0.05, 0), UP, 8f, 3, 2f, 0.5f, Vfx.TEX_SUMMON, this);
+            Vfx.of(VfxKind.GATHER, local(0.62, 2.0, 0.8)).a(4.5f).b(3)
+                    .colors(0xFFB21029, 0xFFFF4D3B).variant(Vfx.P_EMBER).life(18).follow(this).send(level());
         }
         if (t == 30) {
             speak("grailwar.speech.gilgamesh.np2");

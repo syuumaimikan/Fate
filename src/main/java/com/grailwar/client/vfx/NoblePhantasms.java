@@ -182,7 +182,7 @@ final class NoblePhantasms {
             float out = easeOut(time / 11);
             float fade = Math.min(1, (life - time) / 5);
             Vec3 axis = normal();
-            Vec3 base = pos.subtract(axis.scale(1.55 * (1 - out)));
+            Vec3 base = origin(pt).subtract(axis.scale(1.55 * (1 - out)));
             VertexConsumer metal = ctx.solid(GWRenderTypes.GLOW);
             prism(metal, ctx.m(), base.subtract(axis.scale(0.39)), base, 0.12, 0.12, 6, 0xFFAD762A, 0.25);
             prism(metal, ctx.m(), base, base.add(axis.scale(0.14)), 0.35, 0.32, 8, 0xFFC9943B, 0.25);
@@ -207,6 +207,41 @@ final class NoblePhantasms {
                 if (i > 0) ribbon(ember, ctx.m(), last, next, 0.035f, 0.037f, 0, 1,
                         argb(p.color(), fade), argb(0xFFFF6260, fade));
                 last = next;
+            }
+        }
+    }
+
+    /** Red converging pressure around Ea; remains in world space rather than hiding the scene. */
+    static final class EaPressure extends Effects.Effect {
+        EaPressure(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float fade = Mth.clamp((life - time) / 5, 0, 1) * easeOut(time / 7);
+            Vec3 center = origin(pt);
+            Vec3 axis = normal();
+            Vec3[] basis = VfxMath.basis(axis);
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            for (int strand = 0; strand < 12; strand++) {
+                Vec3 previous = null;
+                for (int i = 0; i <= 18; i++) {
+                    double u = i / 18.0;
+                    double angle = strand * Math.PI / 6 + u * 5.0 - time * 0.13 * (strand % 2 == 0 ? 1 : -1);
+                    double radius = 0.34 + 3.5 * (1 - u);
+                    Vec3 point = center.add(axis.scale(0.1 + u * 1.8))
+                            .add(basis[0].scale(Math.cos(angle) * radius))
+                            .add(basis[1].scale(Math.sin(angle) * radius));
+                    float alpha = fade * (float) (0.12 + 0.46 * u);
+                    int color = argb(strand % 3 == 0 ? 0xFFFF6655 : 0xFFD01832, alpha);
+                    if (previous != null) ribbon(light, ctx.m(), previous, point, 0.028f, 0.055f, 0, 1, color, color);
+                    previous = point;
+                }
+            }
+            for (int i = 0; i < 3; i++) {
+                float radius = 0.45f + i * 0.28f + 0.06f * Mth.sin(time * 0.28f + i);
+                ring(light, ctx.m(), center.add(axis.scale(0.45 + i * 0.48)), basis[0], basis[1],
+                        radius, radius + 0.045f, 32, argb(0xFFFF3D39, fade * 0.6f), argb(0xFFFFA577, fade * 0.25f));
             }
         }
     }
