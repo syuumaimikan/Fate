@@ -229,6 +229,10 @@ public final class AutoTest {
             robinReview();
             return;
         }
+        if (ONLY.equals("nero-review")) {
+            neroReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -1914,6 +1918,88 @@ public final class AutoTest {
         }));
         shot(6, "emiya_aias_opening");
         shot(12, "emiya_aias_bloom");
+    }
+
+    private static void neroReview() {
+        int x = 13, z = 49;
+        Husk[] second = new Husk[1];
+        net.minecraft.world.entity.LivingEntity[] ally = new net.minecraft.world.entity.LivingEntity[1];
+        camera(0, x, z, -13, 5.5, 5, 0, 2, 5);
+        step(20, () -> server(sl -> {
+            servant = GWEntities.NERO.get().create(sl);
+            dummy = EntityType.HUSK.create(sl);
+            second[0] = EntityType.HUSK.create(sl);
+            ally[0] = EntityType.VILLAGER.create(sl);
+            if (servant == null || dummy == null || second[0] == null || ally[0] == null)
+                throw new IllegalStateException("Missing Nero review actors");
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.devStripAi();
+            dummy.moveTo(x, groundY, z + 7, 180, 0);
+            second[0].moveTo(x + 1.4, groundY, z + 7, 180, 0);
+            ally[0].moveTo(x - 1.8, groundY, z + 7, 180, 0);
+            dummy.setNoAi(true);
+            second[0].setNoAi(true);
+            ((net.minecraft.world.entity.Mob) ally[0]).setNoAi(true);
+            for (var victim : new net.minecraft.world.entity.Mob[] {dummy, second[0]}) {
+                victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+                victim.setHealth(500);
+            }
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 2));
+            sl.addFreshEntity(servant);
+            sl.addFreshEntity(dummy);
+            sl.addFreshEntity(second[0]);
+            sl.addFreshEntity(ally[0]);
+            servant.setTarget(dummy);
+            second[0].setTarget(servant);
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Golden Theater did not start");
+        }));
+        shot(27, "nero_golden_theater_review");
+        camera(0, x, z, -7, 3.6, 3, 0, 1.3, 6);
+        shot(48, "nero_laus_saint_claudius_review");
+        step(4, () -> server(sl -> {
+            float defendedDamage = 500 - dummy.getHealth();
+            float plainDamage = 500 - second[0].getHealth();
+            if (defendedDamage <= 0 || plainDamage <= 0 || Math.abs(defendedDamage - plainDamage) > 1.0f
+                    || !dummy.hasEffect(MobEffects.DAMAGE_RESISTANCE)
+                    || !dummy.hasEffect(com.grailwar.registry.GWEffects.DEFENSE_DOWN)
+                    || !second[0].hasEffect(com.grailwar.registry.GWEffects.DEFENSE_DOWN))
+                throw new IllegalStateException("Laus area damage or defense effects failed: " + defendedDamage + " vs " + plainDamage);
+            if (ally[0].getHealth() != ally[0].getMaxHealth()) throw new IllegalStateException("Laus harmed an ally");
+            LOG.info("[NeroReview] Laus hit two enemies, bypassed resistance without removing it, and spared the ally");
+        }));
+        step(50, () -> server(sl -> {
+            second[0].discard();
+            ally[0].discard();
+            dummy.removeAllEffects();
+            dummy.setHealth(500);
+            dummy.invulnerableTime = 0;
+            var source = com.grailwar.registry.GWDamage.source(sl, com.grailwar.registry.GWDamage.NERO_LAUS, servant, servant);
+            dummy.hurt(source, 20);
+            float normal = 500 - dummy.getHealth();
+            dummy.setHealth(500);
+            dummy.invulnerableTime = 0;
+            servant.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.grailwar.registry.GWEffects.NP_POWER_UP, 200));
+            dummy.hurt(source, 20);
+            float boosted = 500 - dummy.getHealth();
+            if (boosted < normal * 1.25f) throw new IllegalStateException("Laus did not receive NP power buff");
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.setDeltaMovement(0, 0, 0);
+            dummy.moveTo(x, groundY, z + 4, 180, 0);
+            dummy.setDeltaMovement(0, 0, 0);
+            dummy.setHealth(500);
+            dummy.invulnerableTime = 0;
+            for (int dx = -4; dx <= 4; dx++) for (int dy = 0; dy < 4; dy++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 2), Blocks.OBSIDIAN.defaultBlockState());
+            servant.setTarget(dummy);
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Wall test Golden Theater did not start");
+            LOG.info("[NeroReview] Laus receives Noble Phantasm damage buffs");
+        }));
+        step(75, () -> server(sl -> {
+            if (dummy.getHealth() < 500) throw new IllegalStateException("Laus struck through a wall");
+            LOG.info("[NeroReview] Laus stopped at the wall");
+        }));
     }
 
     private static void robinReview() {

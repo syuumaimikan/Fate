@@ -18,7 +18,7 @@ import javax.annotation.Nullable;
 
 /**
  * Nero Claudius - Saber/Red Saber.
- * Aestus Estus (Aestus Domus Aurea) - Theater of the Golden Emperor.
+ * Aestus Domus Aurea and the sword technique Laus Saint Claudius.
  * Imperial Privilege, Rose of Charm.
  */
 public class NeroEntity extends com.grailwar.entity.servant.ServantEntity {
@@ -202,17 +202,28 @@ public class NeroEntity extends com.grailwar.entity.servant.ServantEntity {
             Vfx.of(VfxKind.BURST, rose).dir(new Vec3(0, -0.08, 0)).a(0.15f).b(12)
                     .colors(ROSE_RED, ROSE_GOLD).life(24).variant(Vfx.P_EMBER).send(level());
         }
-        if (target == null || !target.isAlive() || !hasLineOfSight(target)) return;
-        if (tick == 37 && distanceToSqr(target) < 12 * 12) {
+        if (tick == 37 && target != null && target.isAlive() && hasLineOfSight(target) && distanceToSqr(target) < 12 * 12) {
             Vec3 near = target.position().subtract(forward().scale(2.1));
             if (level().noCollision(this, getBoundingBox().move(near.subtract(position())))) blinkTo(near);
         }
         if (tick != 45 && tick != 56 && tick != 67) return;
-        if (distanceToSqr(target) >= 4.2 * 4.2) return;
-        Vec3 impact = target.getBoundingBox().getCenter();
-        Vfx.slash(level(), impact, dirLocal(tick == 56 ? -0.4 : 0.4, 0.3, 1), 2.8f, 170,
+        Vec3 impact = local(0, 1.1, 2.0);
+        Vfx.slash(level(), impact, dirLocal(tick == 56 ? -0.4 : 0.4, 0.3, 1), tick == 67 ? 4.2f : 3.2f, 170,
                 tick == 56 ? -38 : 38, ROSE_RED, GOLD, 12);
         sound(GWSounds.SHING, 1.35f, 1.1f + (tick - 45) * 0.01f);
-        strike(target, attackDamage() * (tick == 67 ? 2.6f : 1.3f), npSource(), 0.3, true);
+        if (tick == 67) {
+            Vfx.npTitle(level(), actionOrigin, "grailwar.np.nero.finale", GOLD, ROSE_RED, 35);
+            Vfx.of(VfxKind.PILLAR, impact.add(0, -1.0, 0)).a(0.85f).b(5.5f)
+                    .colors(0xFFFFC753, 0xFFFFF0BD).life(14).send(level());
+            Vfx.burst(level(), impact, Vfx.P_PETAL, 32, 0.32f, 0.25f, ROSE_RED, 25);
+            sound(GWSounds.NP_RELEASE, 1.65f, 1.12f);
+        }
+        var source = com.grailwar.registry.GWDamage.source(level(), com.grailwar.registry.GWDamage.NERO_LAUS, this, this);
+        for (LivingEntity enemy : enemiesInArc(4.2, 75, 2.4)) {
+            if (enemy.distanceToSqr(actionOrigin) > 12 * 12 || !hasLineOfSight(enemy)) continue;
+            if (strike(enemy, attackDamage() * (tick == 67 ? 2.6f : 1.3f), source, 0.1, true) && tick == 67) {
+                enemy.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.DEFENSE_DOWN, 80));
+            }
+        }
     }
 }

@@ -660,6 +660,10 @@ final class FateScenes {
                 double b = (segment + 1) * Math.PI * 2 / 36;
                 Vec3 va = new Vec3(Math.cos(a), 0, Math.sin(a));
                 Vec3 vb = new Vec3(Math.cos(b), 0, Math.sin(b));
+                Vec3 middle = center.add(0, 0.035, 0);
+                plate(stone, matrix, middle, center.add(va.scale(radius * 0.70)).add(0, 0.035, 0),
+                        center.add(vb.scale(radius * 0.70)).add(0, 0.035, 0), middle,
+                        segment % 2 == 0 ? 0xFF8C2924 : 0xFF9E3228);
                 for (int tier = 0; tier < 3; tier++) {
                     double inner = radius * (0.70 + tier * 0.10);
                     double outer = inner + radius * 0.10;
@@ -673,6 +677,17 @@ final class FateScenes {
                 Vec3 side = new Vec3(-va.z, 0, va.x);
                 CamelotGate.block(stone, matrix, column, side, va, 0.27, 0.27, 4.6 * open, 0xFFF1DAAB);
                 CamelotGate.block(stone, matrix, column.add(0, 4.6 * open, 0), side, va, 0.47, 0.43, 0.26, 0xFFE6B451);
+                double nextAngle = (segment + 3) * Math.PI * 2 / 36;
+                Vec3 next = center.add(Math.cos(nextAngle) * radius * 0.95, 0, Math.sin(nextAngle) * radius * 0.95);
+                Vec3 lintel = column.lerp(next, 0.5).add(0, 4.78 * open, 0);
+                Vec3 along = next.subtract(column).normalize();
+                CamelotGate.block(stone, matrix, lintel, along, va, column.distanceTo(next) * 0.5, 0.15 * open, 0.24 * open, 0xFFDDAC52);
+                Vec3 banner = column.lerp(next, 0.5).add(0, 4.7 * open, 0);
+                Vec3 across = next.subtract(column).normalize().scale(0.48 * open);
+                Vec3 bottom = banner.subtract(0, 1.5 * open, 0);
+                plate(stone, matrix, banner.subtract(across), banner.add(across), bottom.add(across), bottom.subtract(across), 0xFF8B1822);
+                Vec3 trim = across.scale(0.16);
+                plate(stone, matrix, banner.subtract(trim), banner.add(trim), bottom.add(trim), bottom.subtract(trim), 0xFFDEAD4B);
             }
             VertexConsumer glow = ctx.add(GWRenderTypes.BEAM);
             ring(glow, matrix, center.add(0, 0.09, 0), new Vec3(1,0,0), new Vec3(0,0,1),
