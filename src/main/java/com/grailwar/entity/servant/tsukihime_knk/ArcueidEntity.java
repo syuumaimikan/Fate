@@ -115,7 +115,7 @@ public class ArcueidEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** Archetype Earth - Luminary: Planetary reality marble. */
+    /** FGO's Marble Phantasm: moonlight, falling petals and the lunar flower field. */
     private final ServantAction np = act("np", 140).rooted().cinematic().onTick(this::npTick);
 
     public ArcueidEntity(EntityType<? extends ServantEntity> type, Level level) {
@@ -173,39 +173,24 @@ public class ArcueidEntity extends com.grailwar.entity.servant.ServantEntity {
             Vfx.npTitle(level(), position(), "grailwar.np.arcueid", MOON_WHITE, MOON_BLUE, 140);
             speak("grailwar.speech.arcueid.np1");
             sound(GWSounds.NP_CHARGE, 3f, 0.5f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(20f).b(4).d(25).colors(MOON_WHITE, MOON_BLUE).life(130).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(25f).color(0x30FFFFFF).life(200).follow(this).send(level());
+            Vfx.of(VfxKind.ARCUEID_MOON_FIELD, position()).dir(forward()).a(15f).life(260).range(96).send(level());
         }
         if (t == 30) speak("grailwar.speech.arcueid.np2");
-        if (t == 35) {
+        if (t == 82) {
             sound(GWSounds.RUPTURE, 3f, 0.6f);
             sound(GWSounds.HOLY_CHOIR, 2.5f, 0.9f);
-            Vfx.of(VfxKind.PILLAR, position()).a(5f).b(80).colors(MOON_WHITE, MOON_BLUE).life(100).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(30).b(1).color(MOON_BLUE).life(50).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.4, 0), 2.0f, 256, MOON_WHITE, 80);
-            Vfx.shake(level(), position(), 3.0f, 256, 80);
-            // Planetary reality marble
-            for (LivingEntity e : enemiesNear(position(), 30)) {
-                if (strike(e, magicPower() * 4.0f, npSource(), 2.5, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 2.0, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 400, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 3));
-                }
-            }
-            // Reality manipulation pillars
+            Vec3 impact = tg != null && tg.isAlive() ? tg.position() : local(0, 0, 6);
+            Vfx.of(VfxKind.SHOCKWAVE, impact.add(0, 0.15, 0)).a(12).b(1).color(0xFF60DBFF).life(24).send(level());
+            Vfx.of(VfxKind.BURST, impact.add(0, 0.8, 0)).a(0.45f).b(36).colors(0xFFB9F8FF, 0xFF278BFF).life(25).send(level());
             for (int i = 0; i < 12; i++) {
-                double ang = i * Math.PI * 2 / 12;
-                double r = 10 + random.nextDouble() * 20;
-                Vec3 p = position().add(Math.cos(ang) * r, 1, Math.sin(ang) * r);
-                Vfx.of(VfxKind.PILLAR, p).a(3f).b(15).colors(MOON_WHITE, MOON_BLUE).life(60).send(level());
+                double angle = i * Math.PI * 2 / 12;
+                Vec3 ray = new Vec3(Math.cos(angle) * 5, 3.5 + (i % 3) * 1.2, Math.sin(angle) * 5);
+                Vfx.of(VfxKind.BEAM, impact.add(0, 0.4, 0)).dir(ray).a(0.24f).b(2)
+                        .colors(0xFF24AAFF, 0xFFC0FAFF).life(14).variant(2).send(level());
             }
-        }
-        if (t >= 50 && t <= 130 && t % 6 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 35)) {
-                if (strike(e, magicPower() * 2.5f, npSource(), 1.2, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 100, 1));
-                }
+            Vfx.shake(level(), impact, 0.8f, 32, 12);
+            for (LivingEntity e : enemiesNear(impact, 12)) {
+                strike(e, magicPower() * 5.0f, npSource(), 1.2, true);
             }
         }
     }

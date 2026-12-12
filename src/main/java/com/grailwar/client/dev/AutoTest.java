@@ -235,6 +235,10 @@ public final class AutoTest {
             godHandReview();
             return;
         }
+        if (ONLY.equals("arcueid-review")) {
+            arcueidReview();
+            return;
+        }
         if (ONLY.equals("castle-review")) {
             castleReview();
             return;
@@ -921,6 +925,39 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void arcueidReview() {
+        int x = 32, z = 32;
+        float[] healthAfterImpact = {0};
+        camera(0, x, z, 12, 6, 16, 0, 4, 0);
+        canonCast(ServantType.ARCUEID, "np", x, z, 8);
+        step(2, () -> server(sl -> {
+            chariotBystander = EntityType.HUSK.create(sl);
+            if (chariotBystander == null) throw new IllegalStateException("Moon field bystander unavailable");
+            chariotBystander.moveTo(x + 25, groundY, z + 8, 0, 0);
+            chariotBystander.setNoAi(true);
+            chariotBystander.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            chariotBystander.setHealth(160);
+            sl.addFreshEntity(chariotBystander);
+        }));
+        shot(35, "arcueid_moon_and_petals");
+        step(1, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Marble Phantasm hit before impact");
+        }));
+        shot(42, "arcueid_impact");
+        step(10, () -> server(sl -> {
+            assertCanonDamage("Marble Phantasm");
+            healthAfterImpact[0] = dummy.getHealth();
+            if (chariotBystander.getHealth() < 160) throw new IllegalStateException("Marble Phantasm hit a distant enemy");
+        }));
+        shot(45, "arcueid_lunar_flower_field");
+        step(15, () -> server(sl -> {
+            if (dummy.isAlive() && dummy.getHealth() < healthAfterImpact[0]) {
+                throw new IllegalStateException("Marble Phantasm repeated its impact");
+            }
+            LOG.info("[ArcueidReview] Timed impact, distance and no repeated damage passed");
         }));
     }
 

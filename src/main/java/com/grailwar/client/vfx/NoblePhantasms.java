@@ -469,6 +469,75 @@ final class NoblePhantasms {
         }
     }
 
+    /** The moon and blue-white flowers left by Archetype: Earth's Marble Phantasm. */
+    static final class ArcueidMoonField extends Effects.Effect {
+        ArcueidMoonField(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float t = time(pt);
+            float appear = easeOut(t / 25);
+            float fade = Mth.clamp((life - t) / 25, 0, 1);
+            Vec3 forward = new Vec3(dir.x, 0, dir.z).normalize();
+            if (forward.lengthSqr() < 0.01) forward = new Vec3(0, 0, 1);
+            Vec3 side = new Vec3(-forward.z, 0, forward.x);
+            Matrix4f m = ctx.m();
+            VertexConsumer solid = ctx.solid(GWRenderTypes.GLOW);
+            Vec3 moon = pos.subtract(forward.scale(15)).add(0, 10, 0);
+            float radius = 6.2f * appear;
+            for (int i = 0; i < 64; i++) {
+                double a = i * Math.PI * 2 / 64, b = (i + 1) * Math.PI * 2 / 64;
+                Vec3 a0 = moon.add(side.scale(Math.cos(a) * radius)).add(0, Math.sin(a) * radius, 0);
+                Vec3 b0 = moon.add(side.scale(Math.cos(b) * radius)).add(0, Math.sin(b) * radius, 0);
+                face(solid, m, moon, a0, b0, moon, 0xFFC2F1F8);
+            }
+            for (int i = 0; i < 13; i++) {
+                double a = i * 2.399963;
+                Vec3 center = moon.add(side.scale(Math.cos(a) * radius * 0.57))
+                        .add(0, Math.sin(a) * radius * 0.57, 0);
+                double crater = radius * (0.07 + (i % 4) * 0.022);
+                for (int sign : new int[] {-1, 1}) {
+                    Vec3 surface = center.add(forward.scale(sign * 0.02));
+                    for (int j = 0; j < 12; j++) {
+                        double a0 = j * Math.PI * 2 / 12, a1 = (j + 1) * Math.PI * 2 / 12;
+                        Vec3 p0 = surface.add(side.scale(Math.cos(a0) * crater)).add(0, Math.sin(a0) * crater * 0.7, 0);
+                        Vec3 p1 = surface.add(side.scale(Math.cos(a1) * crater)).add(0, Math.sin(a1) * crater * 0.7, 0);
+                        face(solid, m, surface, p0, p1, surface, i % 2 == 0 ? 0xFFA2DAEA : 0xFFD9F8FC);
+                    }
+                }
+            }
+            // A field of discrete flowers leaves the ground and the combatants readable.
+            float bloom = easeOut((t - 45) / 38) * fade;
+            for (int i = 0; i < 150; i++) {
+                double angle = i * 2.399963;
+                double dist = Math.sqrt((i + 0.5) / 150.0) * p.a();
+                Vec3 flower = pos.add(Math.cos(angle) * dist, 0.10 + (i % 3) * 0.025, Math.sin(angle) * dist);
+                double size = (0.13 + (i % 4) * 0.025) * bloom;
+                if (size < 0.01) continue;
+                for (int petal = 0; petal < 5; petal++) {
+                    double a = petal * Math.PI * 2 / 5 + angle;
+                    Vec3 ray = new Vec3(Math.cos(a), 0.16, Math.sin(a)).scale(size);
+                    Vec3 across = new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(size * 0.28);
+                    face(solid, m, flower, flower.add(ray.scale(0.5)).add(across), flower.add(ray),
+                            flower.add(ray.scale(0.5)).subtract(across), i % 3 == 0 ? 0xFFE0FFFF : 0xFF70D9F2);
+                }
+            }
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            ring(light, m, moon, side, UP, radius * 0.98f, radius * 1.12f, 64,
+                    argb(0xFF8BEAFF, fade * appear * 0.55f), 0x0043AFFF);
+            for (int i = 0; i < 28; i++) {
+                double angle = i * 2.399963 + t * 0.012;
+                double dist = 2 + (i % 7) * 1.45;
+                double y = 0.5 + ((i * 1.37 + t * 0.035) % 7);
+                Vec3 petal = pos.add(Math.cos(angle) * dist, y, Math.sin(angle) * dist);
+                double size = 0.09 + (i % 3) * 0.025;
+                face(light, m, petal.add(0, size * 1.8, 0), petal.add(side.scale(size)),
+                        petal.add(0, -size * 1.8, 0), petal.subtract(side.scale(size)),
+                        argb(0xFFBAF8FF, appear * fade * 0.8f));
+            }
+        }
+    }
+
     /** Artemis draws a golden bow against a luminous full moon. */
     static final class OrionMoon extends Effects.Effect {
         OrionMoon(VfxPayload payload, ClientLevel level) { super(payload, level); }

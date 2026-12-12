@@ -79,6 +79,7 @@ public final class Effects {
             case VLAD_STAKE -> new NoblePhantasms.VladStake(p, level);
             case IONIOI_FIELD -> new FateScenes.IonioiField(p, level);
             case GOD_HAND_REVIVE -> new NoblePhantasms.HeraclesRevival(p, level);
+            case ARCUEID_MOON_FIELD -> new NoblePhantasms.ArcueidMoonField(p, level);
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);
