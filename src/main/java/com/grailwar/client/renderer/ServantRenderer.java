@@ -71,6 +71,9 @@ public class ServantRenderer<T extends ServantEntity> extends GeoEntityRenderer<
         if (bone.equals("weapon_r") && type == ServantType.KARNA && action.equals("np")) {
             return e.clientActionTicks() >= 12 && e.clientActionTicks() < 68;
         }
+        if (bone.equals("weapon_r") && type == ServantType.LANCELOT_BERSERKER && action.equals("np")) {
+            return e.clientActionTicks() < 9;
+        }
         if (bone.equals("weapon_r") && type == ServantType.CU_CHULAINN) {
             // the spear has left the hand: it is in flight until it returns to its master
             return "np".equals(action) && e.clientActionTicks() >= 20 && e.clientActionTicks() < 37;

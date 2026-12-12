@@ -226,6 +226,10 @@ public final class AutoTest {
             iskandarReview();
             return;
         }
+        if (ONLY.equals("berserker-lancelot-review")) {
+            berserkerLancelotReview();
+            return;
+        }
         if (ONLY.equals("castle-review")) {
             castleReview();
             return;
@@ -912,6 +916,63 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void berserkerLancelotReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 9, 4.5, 11, 0, 1.3, 3);
+        canonCast(ServantType.LANCELOT_BERSERKER, "np", x, z, 7);
+        step(2, () -> server(sl -> {
+            chariotBystander = EntityType.HUSK.create(sl);
+            if (chariotBystander == null) throw new IllegalStateException("Berserker bystander unavailable");
+            chariotBystander.moveTo(x, groundY, z + 28, 0, 0);
+            chariotBystander.setNoAi(true);
+            chariotBystander.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            chariotBystander.setHealth(160);
+            sl.addFreshEntity(chariotBystander);
+        }));
+        shot(12, "berserker_arondight_draw");
+        step(1, () -> server(sl -> {
+            if (!servant.hasFlag(ServantEntity.F_REVEALED)) throw new IllegalStateException("Arondight was not drawn");
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Arondight hit before the rush");
+        }));
+        shot(15, "berserker_arondight_rush");
+        shot(20, "berserker_arondight_combo");
+        step(7, () -> server(sl -> {
+            assertCanonDamage("Arondight");
+            if (chariotBystander.getHealth() < 160) throw new IllegalStateException("Arondight hit a distant enemy");
+            if (!sl.getEntitiesOfClass(GateWeaponEntity.class, servant.getBoundingBox().inflate(32)).isEmpty()) {
+                throw new IllegalStateException("Arondight spawned unrelated gate weapons");
+            }
+            servant.endAction();
+            if (servant.hasFlag(ServantEntity.F_REVEALED)) throw new IllegalStateException("Arondight flag persisted on interruption");
+        }));
+        canonCast(ServantType.LANCELOT_BERSERKER, "np", x, z, 7);
+        step(2, () -> server(sl -> {
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy < 3; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 3),
+                        net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            }
+        }));
+        shot(62, "berserker_arondight_wall");
+        step(2, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Arondight struck through a wall");
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy < 3; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 3),
+                        net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
+            LOG.info("[BerserkerLancelotReview] Close swordplay, interruption and wall blocking passed");
+        }));
+        canonCast(ServantType.LANCELOT_BERSERKER, "skill2", x, z, 3);
+        shot(19, "berserker_arondight_skill");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Arondight skill");
+            if (chariotBystander.getHealth() < 160) throw new IllegalStateException("Arondight skill hit at beam range");
+        }));
+        step(15, () -> server(sl -> {
+            if (servant.hasFlag(ServantEntity.F_REVEALED)) throw new IllegalStateException("Arondight skill did not clean up");
+            LOG.info("[BerserkerLancelotReview] Arondight skill and cleanup passed");
         }));
     }
 
