@@ -239,6 +239,10 @@ public final class AutoTest {
             arcueidReview();
             return;
         }
+        if (ONLY.equals("ryuudou-review")) {
+            ryuudouReview();
+            return;
+        }
         if (ONLY.equals("castle-review")) {
             castleReview();
             return;
@@ -280,6 +284,40 @@ public final class AutoTest {
         }
         if (ONLY.isEmpty() || ONLY.contains("ritual")) ritualSuite(types.length);
         else if (ONLY.contains("false")) falseWarSuite(types.length + 1);
+    }
+
+    private static void ryuudouReview() {
+        BlockPos origin = new BlockPos(32, 64, 32);
+        step(0, () -> groundY = origin.getY());
+        camera(1, 32, 32, 32, 42, 105, 32, 20, 28);
+        step(75, () -> server(sl -> {
+            placeTemplate(sl, "ryuudou_temple", origin);
+            for (int z = 25; z <= 61; z++) {
+                int h = 4 + (61 - z) * 2 / 3;
+                BlockPos path = origin.offset(32, h, z);
+                if (sl.getBlockState(path).isAir() || !sl.getBlockState(path.above()).isAir()
+                        || !sl.getBlockState(path.above(2)).isAir()) {
+                    throw new IllegalStateException("Temple approach blocked at " + z);
+                }
+            }
+            if (!sl.getBlockState(origin.offset(32, 30, 9)).is(GWBlocks.LEYLINE_ANCHOR.get())) {
+                throw new IllegalStateException("Temple altar anchor missing");
+            }
+            LOG.info("[RyuudouReview] Temple template, walkable approach and altar passed");
+        }));
+        shot(35, "ryuudou_mountain_approach");
+        camera(0, 32, 32, 32, 26, 57, 32, 27, 27);
+        shot(30, "ryuudou_gate");
+        camera(0, 32, 32, 25, 32, 24, 32, 32, 10);
+        shot(30, "ryuudou_main_hall");
+        camera(0, 256, 256, 0, -95, 0, 0, -95, 1);
+        step(70, () -> server(sl -> {
+            run(sl, "place structure grailwar:ryuudou_temple 256 64 256");
+            BlockPos anchor = BlockPos.findClosestMatch(new BlockPos(256, -32, 256), 100, 8,
+                    pos -> sl.getBlockState(pos).is(GWBlocks.LEYLINE_ANCHOR.get()))
+                    .orElseThrow(() -> new IllegalStateException("Temple worldgen structure failed to place"));
+            LOG.info("[RyuudouReview] Worldgen structure placed altar at {}", anchor);
+        }));
     }
 
     private static void snowfieldSuite() {

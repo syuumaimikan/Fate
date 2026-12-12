@@ -41,12 +41,13 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 
 ## 場所と構造物
 
-新しいチャンクには遊園地、人形工房、霊脈観測所、砂漠の教会やスノーフィールドの観測所が生成されます。コマンドを使える環境では場所を検索できます。
+新しいチャンクには遊園地、人形工房、霊脈観測所、柳洞寺、砂漠の教会やスノーフィールドの観測所が生成されます。コマンドを使える環境では場所を検索できます。
 
 ```mcfunction
 /locate structure grailwar:misaki_amusement_park
 /locate structure grailwar:misaki_puppet_workshop
 /locate structure grailwar:fuyuki_observatory
+/locate structure grailwar:ryuudou_temple
 /locate structure grailwar:snowfield_church
 /locate structure grailwar:snowfield_outpost
 ```
@@ -56,6 +57,7 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 ```mcfunction
 /place template grailwar:fuyuki_city ~ ~-5 ~
 /place template grailwar:snowfield_city ~ ~-5 ~
+/place template grailwar:ryuudou_temple ~ ~-3 ~
 ```
 
 遊園地の標識やスノーフィールドの観測標から、専用のイベントを開始できます。建物、演出、魔術の一部はMinecraftのゲームプレイに合わせた縮尺・挙動です。
@@ -70,7 +72,7 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 .\gradlew.bat runServer
 ```
 
-実機でのアクション確認には `.\gradlew.bat runAutotest -Ponly=audit -PautotestDir=build/audit` を使えます。構造物データは `python tools/gen_locations.py` で生成できます。
+実機でのアクション確認には `.\gradlew.bat runAutotest -Ponly=audit -PautotestDir=build/audit` を使えます。地区の構造物データは `python tools/gen_locations.py`、柳洞寺は `python tools/gen_ryuudou.py` で生成できます。
 
 ## ライセンスとクレジット
 
