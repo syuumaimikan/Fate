@@ -200,7 +200,8 @@ public class MedeaEntity extends ServantEntity {
         if (target instanceof ServantEntity spirit) {
             if (spirit.isCinematic()) spirit.endAction();
         }
-        if (!strike(target, magicPower() * 1.6f, npSource(), 0.19, true)) return;
+        var source = com.grailwar.registry.GWDamage.source(level(), com.grailwar.registry.GWDamage.RULE_BREAKER, this, this);
+        if (!strike(target, magicPower() * 1.6f, source, 0.19, true)) return;
         target.getActiveEffects().stream().map(MobEffectInstance::getEffect)
                 .filter(effect -> effect.value().isBeneficial()).toList().forEach(target::removeEffect);
         if (target instanceof ServantEntity spirit && spirit.isAlive() && spirit.isContracted()) {

@@ -201,9 +201,11 @@ public final class MasterManager {
         md.releaseContract();
         servant.setOwnerUUID(null);
         // Unlike spawning a new rogue, severing a contract must not heal or reset the Servant.
-        servant.setFlag(ServantEntity.F_ROGUE, true);
-        servant.setTarget(null);
-        servant.setPersistenceRequired();
+        if (servant.isAlive()) {
+            servant.setFlag(ServantEntity.F_ROGUE, true);
+            servant.setTarget(null);
+            servant.setPersistenceRequired();
+        }
         owner.displayClientMessage(Component.translatable("grailwar.msg.contract_disrupted").withStyle(ChatFormatting.RED), false);
         sync(owner, md, null);
         return true;

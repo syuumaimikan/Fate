@@ -1992,6 +1992,39 @@ public final class AutoTest {
                 throw new IllegalStateException("Severed servant could not be contracted again");
             LOG.info("[MedeaContractReview] Stale guard, ejection, health, persistence and recontract passed");
         }));
+        step(35, () -> server(sl -> {
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.setDeltaMovement(0, 0, 0);
+            victim[0].moveTo(x, groundY, z + 3, 180, 0);
+            victim[0].setDeltaMovement(0, 0, 0);
+            victim[0].setHealth(1);
+            victim[0].invulnerableTime = 0;
+            servant.setTarget(victim[0]);
+            victim[0].setTarget(servant);
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(victim[0])) throw new IllegalStateException("Lethal Rule Breaker could not start");
+        }));
+        step(30, () -> server(sl -> {
+            ServerPlayer owner = player(sl);
+            var md = com.grailwar.master.MasterManager.data(owner);
+            if (victim[0].isAlive() || victim[0].isRogue() || victim[0].getOwnerUUID() != null
+                    || md.hasServant() || md.servantUuid() != null || !md.isSpirit() || md.respawnCooldown() != 0)
+                throw new IllegalStateException("Lethal Rule Breaker left a contract or rogue corpse");
+            var restored = new com.grailwar.master.MasterData();
+            restored.deserializeNBT(sl.registryAccess(), md.serializeNBT(sl.registryAccess()));
+            if (restored.hasServant() || restored.servantUuid() != null || !restored.isSpirit())
+                throw new IllegalStateException("Lethal severed contract returned after serialization");
+            var ordinary = com.grailwar.master.MasterManager.contract(owner, ServantType.ARTHUR,
+                    new Vec3(x + 5, groundY, z + 3));
+            if (ordinary == null) throw new IllegalStateException("Could not create ordinary death control");
+            ordinary.endAction();
+            ordinary.devStripAi();
+            ordinary.setHealth(1);
+            ordinary.hurt(sl.damageSources().generic(), 100);
+            if (ordinary.isAlive() || !md.hasServant() || !md.isSpirit() || md.respawnCooldown() <= 0)
+                throw new IllegalStateException("Ordinary death no longer preserves the respawn contract");
+            LOG.info("[MedeaContractReview] Lethal sever, serialization and ordinary death control passed");
+        }));
     }
 
     private static void medeaReview() {

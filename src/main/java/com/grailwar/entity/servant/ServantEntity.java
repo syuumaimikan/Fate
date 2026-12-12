@@ -1404,7 +1404,9 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             if (current != null) endAction();
             if (isContracted()) {
                 ServerPlayer owner = getOwnerPlayer();
-                if (owner != null) MasterManager.onServantDeath(owner, this);
+                if (owner != null && !(src.is(GWDamage.RULE_BREAKER) && MasterManager.severContract(this))) {
+                    MasterManager.onServantDeath(owner, this);
+                }
             } else if (src.getEntity() instanceof ServerPlayer killer) {
                 killer.displayClientMessage(Component.translatable("grailwar.msg.rogue_defeated", servantType().servantClass.displayName()), false);
             }

@@ -137,7 +137,8 @@ public final class GWEvents {
         var vulnerability = e.getEntity().getEffect(GWEffects.DEFENSE_DOWN);
         if (vulnerability != null) amount *= 1.2f + 0.1f * vulnerability.getAmplifier();
         if ((e.getSource().is(com.grailwar.registry.GWDamage.NOBLE_PHANTASM)
-                || e.getSource().is(com.grailwar.registry.GWDamage.NERO_LAUS))
+                || e.getSource().is(com.grailwar.registry.GWDamage.NERO_LAUS)
+                || e.getSource().is(com.grailwar.registry.GWDamage.RULE_BREAKER))
                 && e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
                 && attacker.hasEffect(GWEffects.NP_POWER_UP)) {
             amount *= 1.3f;
