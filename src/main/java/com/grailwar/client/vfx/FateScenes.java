@@ -54,6 +54,58 @@ final class FateScenes {
         }
     }
 
+    /** The King's Army gathers beneath a blue sky on pale desert sand. */
+    static final class IonioiField extends Effects.Effect {
+        IonioiField(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float radius = p.a() * Math.min(easeOut(time / 18), Mth.clamp((life - time) / 18, 0, 1));
+            if (radius < 1) return;
+            boolean inside = cam.subtract(pos).horizontalDistance() < radius && cam.y < pos.y + 16;
+            Matrix4f matrix = ctx.m();
+            if (inside) {
+                VertexConsumer sky = ctx.solid(GWRenderTypes.GLOW);
+                int[] colors = {0xFFB8DCE8, 0xFF8EC6E4, 0xFF63A9DC, 0xFF428CCB, 0xFF2871B2};
+                float shell = p.a() + 12;
+                for (int band = 0; band < colors.length - 1; band++) {
+                    for (int step = 0; step < 48; step++) {
+                        double a = step * Math.PI / 24, b = (step + 1) * Math.PI / 24;
+                        double e0 = -0.12 + band * 1.69 / 4, e1 = -0.12 + (band + 1) * 1.69 / 4;
+                        v(sky, matrix, skyPoint(shell, a, e0), 0.5f, 0.5f, colors[band]);
+                        v(sky, matrix, skyPoint(shell, b, e0), 0.5f, 0.5f, colors[band]);
+                        v(sky, matrix, skyPoint(shell, b, e1), 0.5f, 0.5f, colors[band + 1]);
+                        v(sky, matrix, skyPoint(shell, a, e1), 0.5f, 0.5f, colors[band + 1]);
+                    }
+                }
+                for (int i = 0; i < 48; i++) {
+                    double a = i * Math.PI / 24, b = (i + 1) * Math.PI / 24;
+                    double height0 = 2.5 + Math.sin(a * 3) * 0.8 + Math.cos(a * 5) * 0.45;
+                    double height1 = 2.5 + Math.sin(b * 3) * 0.8 + Math.cos(b * 5) * 0.45;
+                    Vec3 p0 = pos.add(Math.cos(a) * shell * 0.92, -1, Math.sin(a) * shell * 0.92);
+                    Vec3 p1 = pos.add(Math.cos(b) * shell * 0.92, -1, Math.sin(b) * shell * 0.92);
+                    fixedQuad(sky, matrix, p0, p1, p1.add(0, height1, 0), p0.add(0, height0, 0), 0xFFE9C88E);
+                }
+            }
+            VertexConsumer sand = ctx.solid(GWRenderTypes.GLOW);
+            float fieldEdge = inside ? radius + 12 * Math.min(1, radius / p.a()) : radius;
+            int tiles = (int) Math.ceil(fieldEdge / 2.2);
+            for (int x = -tiles; x < tiles; x++) for (int z = -tiles; z < tiles; z++) {
+                if (Math.hypot(x * 2.2 + 1.1, z * 2.2 + 1.1) > fieldEdge) continue;
+                int shade = Mth.positiveModulo(x * 17 + z * 31, 9);
+                int color = 0xFF000000 | ((222 + shade) << 16) | ((188 + shade) << 8) | (132 + shade);
+                Vec3 tile = pos.add(x * 2.2, 0.04, z * 2.2);
+                fixedQuad(sand, matrix, tile, tile.add(2.2, 0, 0), tile.add(2.2, 0, 2.2), tile.add(0, 0, 2.2), color);
+            }
+        }
+
+        private Vec3 skyPoint(float radius, double angle, double elevation) {
+            return pos.add(radius * Math.cos(elevation) * Math.cos(angle), radius * Math.sin(elevation),
+                    radius * Math.cos(elevation) * Math.sin(angle));
+        }
+    }
+
     static final class SwordField extends Effects.Effect {
         private final float radius;
         private final Blade[] blades = new Blade[78];

@@ -1,6 +1,7 @@
 package com.grailwar.entity.misc;
 
 import com.grailwar.entity.servant.ServantEntity;
+import com.grailwar.core.ServantType;
 import com.grailwar.particle.FxOptions;
 import com.grailwar.registry.GWEntities;
 import com.grailwar.registry.GWParticles;
@@ -8,6 +9,9 @@ import com.grailwar.registry.GWSounds;
 import com.grailwar.util.FxUtil;
 import com.grailwar.vfx.Vfx;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -36,6 +40,7 @@ import java.util.UUID;
 
 /** Dragon-tooth warrior: a skeletal soldier raised by the Caster, crumbling after half a minute. */
 public class SpartoiEntity extends PathfinderMob implements GeoEntity {
+    private static final EntityDataAccessor<Boolean> DATA_HETAIROI = SynchedEntityData.defineId(SpartoiEntity.class, EntityDataSerializers.BOOLEAN);
     public static final int RISE_TICKS = 20;
     public static final int LIFETIME = 600;
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
@@ -56,7 +61,16 @@ public class SpartoiEntity extends PathfinderMob implements GeoEntity {
         this(GWEntities.SPARTOI.get(), level);
         this.summoner = summoner;
         this.summonerId = summoner.getUUID();
+        entityData.set(DATA_HETAIROI, summoner.servantType() == ServantType.ISKANDAR);
     }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_HETAIROI, false);
+    }
+
+    public boolean isHetairoi() { return entityData.get(DATA_HETAIROI); }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
@@ -77,7 +91,7 @@ public class SpartoiEntity extends PathfinderMob implements GeoEntity {
     }
 
     public boolean isRising() {
-        return tickCount < RISE_TICKS;
+        return !isHetairoi() && tickCount < RISE_TICKS;
     }
 
     @Override
@@ -122,6 +136,7 @@ public class SpartoiEntity extends PathfinderMob implements GeoEntity {
     public void tick() {
         super.tick();
         if (level().isClientSide) {
+            if (isHetairoi()) return;
             if (isRising() && tickCount % 2 == 0) {
                 level().addParticle(GWParticles.SMOKE.get().opt(0xFF5A4A66, 0.7f, 26, -0.01f, 0.9f, FxOptions.SHRINK | FxOptions.NO_COLLIDE),
                         getX() + (random.nextDouble() - 0.5), getY() + 0.1, getZ() + (random.nextDouble() - 0.5), 0, 0.03, 0);
@@ -181,6 +196,11 @@ public class SpartoiEntity extends PathfinderMob implements GeoEntity {
     }
 
     private void crumble() {
+        if (isHetairoi()) {
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SMOKE, 8, 0.08f, 0.3f, 0xFFD0B887, 15);
+            discard();
+            return;
+        }
         Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SMOKE, 14, 0.12f, 0.7f, 0xFF4A3A5A, 30);
         Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SHARD, 10, 0.25f, 0.18f, 0xFFE8E0D0, 24);
         playSound(SoundEvents.SKELETON_DEATH, 0.8f, 0.7f);
@@ -195,17 +215,17 @@ public class SpartoiEntity extends PathfinderMob implements GeoEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SKELETON_AMBIENT;
+        return isHetairoi() ? SoundEvents.PLAYER_BREATH : SoundEvents.SKELETON_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource src) {
-        return SoundEvents.SKELETON_HURT;
+        return isHetairoi() ? SoundEvents.PLAYER_HURT : SoundEvents.SKELETON_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SKELETON_DEATH;
+        return isHetairoi() ? SoundEvents.PLAYER_DEATH : SoundEvents.SKELETON_DEATH;
     }
 
     @Override

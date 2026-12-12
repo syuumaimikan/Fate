@@ -34,6 +34,7 @@ public class IskandarEntity extends com.grailwar.entity.servant.ServantEntity {
     private int combo;
     private int comboTimer;
     private final List<SpartoiEntity> army = new java.util.ArrayList<>();
+    private int armyUntil;
 
     private final ServantAction slash1 = act("attack1", 14).rooted().cooldown(3).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING, 0.9f, 1.0f);
@@ -130,7 +131,8 @@ public class IskandarEntity extends com.grailwar.entity.servant.ServantEntity {
         }
         if (t == 20) {
             // Summon 20 Spartoi warriors
-            army.clear();
+            clearArmy();
+            armyUntil = tickCount + 300;
             for (int i = 0; i < 20; i++) {
                 double ang = Math.toRadians(i * 18);
                 double r = 6 + (i / 10) * 4;
@@ -171,13 +173,18 @@ public class IskandarEntity extends com.grailwar.entity.servant.ServantEntity {
         if (comboTimer > 0 && --comboTimer == 0) combo = 0;
         // Clean up dead army members
         army.removeIf(sp -> !sp.isAlive());
+        if (armyUntil > 0 && tickCount >= armyUntil) clearArmy();
+    }
+
+    private void clearArmy() {
+        for (SpartoiEntity soldier : army) if (soldier.isAlive()) soldier.discard();
+        army.clear();
+        armyUntil = 0;
     }
 
     @Override
     public void remove(RemovalReason reason) {
-        for (SpartoiEntity sp : army) {
-            if (sp.isAlive()) sp.discard();
-        }
+        clearArmy();
         super.remove(reason);
     }
 
@@ -209,29 +216,25 @@ public class IskandarEntity extends com.grailwar.entity.servant.ServantEntity {
         if (t == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.iskandar", GOLD, RED, 140);
             speak("grailwar.speech.iskandar.np1");
-            sound(GWSounds.WAR_HORN, 3f, 0.6f);
-            sound(GWSounds.NP_CHARGE, 2f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(25f).b(3).d(20).colors(GOLD, RED).life(120).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(22f).color(0x30F0C040).life(300).follow(this).send(level());
+            clearArmy();
+            sound(GWSounds.WAR_HORN, 2f, 0.75f);
+            sound(GWSounds.WIND_BURST, 1.2f, 0.8f);
+            Vfx.of(VfxKind.IONIOI_FIELD, position()).a(30).life(250).range(96).send(level());
         }
         if (t == 25) {
             speak("grailwar.speech.iskandar.np2");
-            // Summon the full army - 50 warriors
-            army.clear();
+            // Form the infantry behind the king, facing the enemy.
+            armyUntil = tickCount + 225;
             for (int i = 0; i < 50; i++) {
-                double ang = Math.toRadians(i * 7.2 + random.nextDouble() * 3);
-                double r = 8 + (i / 15) * 6;
-                Vec3 spawnPos = position().add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+                int row = i / 10, column = i % 10;
+                Vec3 raw = local((column - 4.5) * 2.0, 0, -4 - row * 2.0);
+                Vec3 spawnPos = groundAt(raw.x, raw.z, raw.y);
                 SpartoiEntity sp = new SpartoiEntity(level(), this);
-                sp.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, random.nextFloat() * 360, 0);
-                sp.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.army.warrior", i + 1));
-                level().addFreshEntity(sp);
-                army.add(sp);
-                Vfx.of(VfxKind.PILLAR, spawnPos).a(1.2f).b(4).colors(GOLD, RED).life(24).send(level());
+                sp.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, getYRot(), 0);
+                if (level().addFreshEntity(sp)) army.add(sp);
             }
-            sound(GWSounds.WAR_HORN, 2f, 1.1f);
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(16).b(1).color(GOLD).life(24).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 2, 0), 0.8f, 64, 0xFFF0C040, 24);
+            sound(GWSounds.WAR_HORN, 2f, 1.0f);
+            Vfx.burst(level(), position().add(0, 0.3, -1), Vfx.P_SMOKE, 30, 0.3f, 0.6f, 0xFFD5B887, 28);
         }
         if (t >= 28 && t <= 120) {
             // Army charges
@@ -239,11 +242,6 @@ public class IskandarEntity extends com.grailwar.entity.servant.ServantEntity {
                 for (SpartoiEntity sp : army) {
                     if (sp.isAlive()) sp.setTarget(tg);
                 }
-            }
-            // Visual: lightning across the battlefield
-            if (t % 15 == 0) {
-                Vfx.of(VfxKind.LIGHTNING, position().add(0, 10, 0)).dir(new Vec3((random.nextDouble() - 0.5) * 40, -15, (random.nextDouble() - 0.5) * 40))
-                        .a(0.15f).b(2f).color(GOLD).life(8).variant(2).send(level());
             }
         }
     }

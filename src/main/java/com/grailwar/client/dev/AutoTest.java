@@ -222,6 +222,10 @@ public final class AutoTest {
             vladReview();
             return;
         }
+        if (ONLY.equals("iskandar-review")) {
+            iskandarReview();
+            return;
+        }
         if (ONLY.equals("castle-review")) {
             castleReview();
             return;
@@ -908,6 +912,35 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void iskandarReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 14, 6, -12, 0, 1.5, -6);
+        canonCast(ServantType.ISKANDAR, "np", x, z, 25);
+        step(2, () -> server(sl -> dummy.setInvulnerable(true)));
+        shot(30, "iskandar_desert_army");
+        step(3, () -> server(sl -> {
+            var soldiers = sl.getEntitiesOfClass(com.grailwar.entity.misc.SpartoiEntity.class,
+                    new AABB(BlockPos.containing(x, groundY, z)).inflate(32), soldier -> soldier.getSummoner() == servant);
+            if (soldiers.size() != 50 || soldiers.stream().anyMatch(soldier -> !soldier.isHetairoi())) {
+                throw new IllegalStateException("Expected 50 human army soldiers, got " + soldiers.size());
+            }
+            if (soldiers.stream().noneMatch(soldier -> soldier.getTarget() == dummy)) {
+                throw new IllegalStateException("Army did not charge the enemy");
+            }
+        }));
+        camera(0, x, z, 8, 4.5, -4, 0, 1.4, -4);
+        shot(20, "iskandar_infantry");
+        step(220, () -> server(sl -> {
+            var soldiers = sl.getEntitiesOfClass(com.grailwar.entity.misc.SpartoiEntity.class,
+                    new AABB(BlockPos.containing(x, groundY, z)).inflate(48), soldier -> soldier.getSummoner() == servant);
+            if (!soldiers.isEmpty()) throw new IllegalStateException("Army persisted after the field ended");
+            if (!sl.getBlockState(BlockPos.containing(x, groundY - 1, z)).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)) {
+                throw new IllegalStateException("Army field modified the underlying terrain");
+            }
+            LOG.info("[IskandarReview] Human army charged, expired, and preserved terrain");
         }));
     }
 
