@@ -14,6 +14,7 @@ import javax.annotation.Nullable;
 public final class GWDamage {
     public static final ResourceKey<DamageType> SERVANT = key("servant");
     public static final ResourceKey<DamageType> NOBLE_PHANTASM = key("noble_phantasm");
+    public static final ResourceKey<DamageType> MYSTIC_DEATH = key("mystic_death");
     public static final ResourceKey<DamageType> MAGECRAFT = key("magecraft");
     public static final ResourceKey<DamageType> CURSE = key("curse");
     public static final ResourceKey<DamageType> PHYSICAL = key("physical");

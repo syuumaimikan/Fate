@@ -112,7 +112,7 @@ public class ShikiRyougiEntity extends com.grailwar.entity.servant.ServantEntity
         }
     });
 
-    /** Void Shiki - Root Connection: Cuts the very concept of existence. */
+    /** Assassin Shiki reads the target's lines of death and cuts one of them. */
     private final ServantAction np = act("np", 54).rooted().cinematic().onTick(this::npTick);
 
     public ShikiRyougiEntity(EntityType<? extends ServantEntity> type, Level level) {
@@ -172,17 +172,16 @@ public class ShikiRyougiEntity extends com.grailwar.entity.servant.ServantEntity
         if (target == null || !target.isAlive() || !hasLineOfSight(target)) return;
         Vec3 at = target.getBoundingBox().getCenter();
         if (tick == 10 && distanceToSqr(target) <= 9 * 9) {
-            Vfx.of(VfxKind.BEAM, at.add(0.31, 0.58, 0.19)).dir(new Vec3(-0.66, -1.1, -0.24))
-                    .a(0.04f).b(4).colors(VOID_WHITE, 0xFFFFFFFF).life(16).send(level());
+            Vfx.of(VfxKind.DEATH_LINES, target.position()).a(target.getBbWidth()).b(target.getBbHeight())
+                    .life(18).follow(target).send(level());
             Vec3 approach = target.position().subtract(forward().scale(1.9));
             if (level().noCollision(this, getBoundingBox().move(approach.subtract(position())))) blinkTo(approach);
         }
         if (tick != 24 || distanceToSqr(target) > 3.4 * 3.4) return;
-        target.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-        Vfx.slash(level(), at, dirLocal(0.55, 0.28, 1), 2.6f, 148, -38, ROOT_BLUE, VOID_WHITE, 12);
-        Vfx.burst(level(), at, Vfx.P_SHARD, 20, 0.28f, 0.32f, VOID_WHITE, 14);
-        if (strike(target, attackDamage() * 4.3f, npSource(), 0.18, true)) {
-            target.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.THORN_CURSE, 135, 0));
+        Vfx.slash(level(), at, dirLocal(0.55, 0.28, 1), 2.6f, 148, -38, 0xFFFF6944, 0xFFFFD984, 12);
+        Vfx.burst(level(), at, Vfx.P_SHARD, 20, 0.28f, 0.32f, 0xFFFFA34F, 14);
+        var source = com.grailwar.registry.GWDamage.source(level(), com.grailwar.registry.GWDamage.MYSTIC_DEATH, this, this);
+        if (strike(target, attackDamage() * 4.3f, source, 0.18, true)) {
             hitSpark(target, ROOT_BLUE);
         }
         sound(GWSounds.SHING, 1.45f, 1.31f);

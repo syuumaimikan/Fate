@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "grailwar:curse"
+    "grailwar:curse",
+    "grailwar:mystic_death"
   ]
 }

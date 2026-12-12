@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "grailwar:noble_phantasm",
-    "grailwar:curse"
+    "grailwar:curse",
+    "grailwar:mystic_death"
   ]
 }

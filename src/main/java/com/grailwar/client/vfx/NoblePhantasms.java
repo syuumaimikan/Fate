@@ -469,6 +469,37 @@ final class NoblePhantasms {
         }
     }
 
+    /** Dark irregular death lines appear on the target before the knife cut. */
+    static final class DeathLines extends Effects.Effect {
+        DeathLines(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            Vec3 center = origin(pt);
+            double width = Math.max(0.45, p.a() * 0.62);
+            double height = Math.max(1.0, p.b());
+            float reveal = easeOut(time(pt) / 4);
+            Matrix4f m = ctx.m();
+            VertexConsumer ink = ctx.solid(GWRenderTypes.GLOW);
+            for (int faceIndex = 0; faceIndex < 4; faceIndex++) {
+                double angle = faceIndex * Math.PI / 2;
+                Vec3 normal = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+                Vec3 side = new Vec3(-normal.z, 0, normal.x);
+                Vec3 front = center.add(normal.scale(width + 0.035));
+                for (int line = 0; line < 5; line++) {
+                    double slope = (line % 2 == 0 ? 0.68 : -0.54);
+                    Vec3 start = front.add(side.scale(-width)).add(0, height * (0.16 + line * 0.14), 0);
+                    Vec3 end = front.add(side.scale(width)).add(0, height * (0.16 + line * 0.14 + slope * 0.35), 0);
+                    Vec3 mid = start.lerp(end, 0.53).add(0, (line % 2 == 0 ? 0.07 : -0.07) * height, 0);
+                    Vec3 current = start.lerp(mid, reveal);
+                    prism(ink, m, start, current, 0.018, 0.018, 3, 0xFF15111C, 0);
+                    if (reveal > 0.55) prism(ink, m, mid, mid.lerp(end, (reveal - 0.55) / 0.45),
+                            0.018, 0.012, 3, 0xFF15111C, 0);
+                }
+            }
+        }
+    }
+
     /** Jeanne raises her gold-edged white standard within the protective light. */
     static final class JeanneBanner extends Effects.Effect {
         JeanneBanner(VfxPayload payload, ClientLevel level) { super(payload, level); }

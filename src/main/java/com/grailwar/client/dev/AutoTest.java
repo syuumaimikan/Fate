@@ -251,6 +251,10 @@ public final class AutoTest {
             jeanneReview();
             return;
         }
+        if (ONLY.equals("shiki-ryougi-review")) {
+            shikiRyougiReview();
+            return;
+        }
         if (ONLY.equals("ryuudou-review")) {
             ryuudouReview();
             return;
@@ -975,6 +979,50 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void shikiRyougiReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 8, 4, 11, 0, 1.5, 5);
+        canonCast(ServantType.SHIKI_RYOUGI, "np", x, z, 7);
+        step(2, () -> server(sl -> {
+            dummy.getAttribute(Attributes.ARMOR).setBaseValue(30);
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 200, 4));
+            chariotBystander = EntityType.HUSK.create(sl);
+            if (chariotBystander == null) throw new IllegalStateException("Death-line bystander unavailable");
+            chariotBystander.moveTo(x + 3, groundY, z + 7, 0, 0);
+            chariotBystander.setNoAi(true);
+            chariotBystander.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            chariotBystander.setHealth(160);
+            sl.addFreshEntity(chariotBystander);
+        }));
+        shot(13, "shiki_death_lines");
+        step(1, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Mystic Eyes hit before the cut");
+        }));
+        shot(12, "shiki_death_cut");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Mystic Eyes of Death Perception");
+            if (!dummy.hasEffect(MobEffects.DAMAGE_RESISTANCE)) throw new IllegalStateException("Death cut removed resistance");
+            if (dummy.hasEffect(com.grailwar.registry.GWEffects.THORN_CURSE)) throw new IllegalStateException("Death cut applied unrelated curse");
+            if (chariotBystander.getHealth() < 160) throw new IllegalStateException("Death cut hit a bystander");
+            LOG.info("[ShikiRyougiReview] Single cut bypassed armor and resistance without removing them");
+        }));
+        canonCast(ServantType.SHIKI_RYOUGI, "np", x, z, 7);
+        step(2, () -> server(sl -> {
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy < 4; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 4),
+                        net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            }
+        }));
+        step(35, () -> server(sl -> {
+            if (dummy.getHealth() < 160 || servant.getZ() > z + 2) throw new IllegalStateException("Death cut passed through a wall");
+            LOG.info("[ShikiRyougiReview] Wall blocked the approach and cut");
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy < 4; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 4),
+                        net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
         }));
     }
 
