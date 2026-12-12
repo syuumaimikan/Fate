@@ -76,6 +76,7 @@ public final class Effects {
             case ACHILLES_CHARIOT -> new NoblePhantasms.AchillesChariot(p, level);
             case ORION_MOON -> new NoblePhantasms.OrionMoon(p, level);
             case ORION_HEARTS -> new NoblePhantasms.OrionHearts(p, level);
+            case VLAD_STAKE -> new NoblePhantasms.VladStake(p, level);
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);

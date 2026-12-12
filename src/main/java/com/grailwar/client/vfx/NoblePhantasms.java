@@ -405,6 +405,37 @@ final class NoblePhantasms {
         }
     }
 
+    /** A dark iron stake rises from the ground or descends point-first. */
+    static final class VladStake extends Effects.Effect {
+        VladStake(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float grow = easeOut(time / 6);
+            float retract = Mth.clamp((life - time) / 10, 0, 1);
+            float length = p.a() * grow * retract;
+            if (length < 0.03f) return;
+            Vec3 axis = normal();
+            Vec3 base = origin(pt);
+            Vec3 tip;
+            if (p.variant() == 1) {
+                tip = base.add(axis.scale((1 - easeOut(time / 9)) * 12));
+                base = tip.add(axis.scale(length));
+            } else {
+                tip = base.add(axis.scale(length));
+            }
+            Vec3 shaft = base.lerp(tip, 0.77);
+            double width = p.b() > 0 ? p.b() : 0.20;
+            VertexConsumer solid = ctx.solid(GWRenderTypes.GLOW);
+            prism(solid, ctx.m(), base, shaft, width, width * 0.82, 5, 0xFF25252C, Math.PI / 5);
+            prism(solid, ctx.m(), shaft, tip, width * 0.82, 0.006, 5, 0xFF343840, Math.PI / 5);
+            Vec3[] basis = VfxMath.basis(axis);
+            Vec3 edge = basis[0].scale(width * 0.69).add(basis[1].scale(width * 0.32));
+            prism(solid, ctx.m(), base.add(edge), shaft.add(edge.scale(0.82)), 0.018, 0.012, 3, 0xFF687079, 0);
+        }
+    }
+
     /** Artemis draws a golden bow against a luminous full moon. */
     static final class OrionMoon extends Effects.Effect {
         OrionMoon(VfxPayload payload, ClientLevel level) { super(payload, level); }

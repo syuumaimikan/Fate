@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,6 +29,9 @@ public class VladApocryphaEntity extends com.grailwar.entity.servant.ServantEnti
     private int comboTimer;
     private boolean draculaMode = false;
     private int stakes = 0;
+    private int stakeFieldUntil;
+    private Vec3 stakeFieldCenter = Vec3.ZERO;
+    private Vec3 impalementFocus = Vec3.ZERO;
 
     private final ServantAction atk1 = act("attack1", 12).rooted().cooldown(2).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING, 0.9f, 1.1f);
@@ -55,6 +59,8 @@ public class VladApocryphaEntity extends com.grailwar.entity.servant.ServantEnti
             Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(10f).b(2).d(14).colors(IMPALER_BLACK, IMPALER_RED).life(25).variant(Vfx.TEX_SUMMON).send(level());
         }
         if (t == 12 && stakes < 20) {
+            stakeFieldUntil = tickCount + 600;
+            stakeFieldCenter = position();
             for (int i = 0; i < 5; i++) {
                 double ang = random.nextDouble() * Math.PI * 2;
                 double r = 3 + random.nextDouble() * 5;
@@ -124,7 +130,7 @@ public class VladApocryphaEntity extends com.grailwar.entity.servant.ServantEnti
     });
 
     /** Kaziklu Bey - Full Release: The forest of impalement. */
-    private final ServantAction np = act("np", 120).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 90).rooted().cinematic().onTick(this::npTick);
 
     public VladApocryphaEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -140,11 +146,18 @@ public class VladApocryphaEntity extends com.grailwar.entity.servant.ServantEnti
     }
 
     @Override
+    protected void triggerCriticalHit(LivingEntity target, ServerLevel level) {
+        // The generic golden critical flash obscures the dark stake sequence.
+        if (currentAction() != np) super.triggerCriticalHit(target, level);
+    }
+
+    @Override
     protected void serverTick() {
         if (comboTimer > 0 && --comboTimer == 0) combo = 0;
         // Stake field damage
+        if (stakes > 0 && tickCount >= stakeFieldUntil) stakes = 0;
         if (stakes > 0 && tickCount % 40 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 15)) {
+            for (LivingEntity e : enemiesNear(stakeFieldCenter, 15)) {
                 strike(e, magicPower() * 0.5f, magicSource(null), 0.2, true);
             }
         }
@@ -182,42 +195,54 @@ public class VladApocryphaEntity extends com.grailwar.entity.servant.ServantEnti
 
     private void npTick(int t, @Nullable LivingEntity tg) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.vlad_apocrypha", IMPALER_RED, IMPALER_BLACK, 120);
+            impalementFocus = tg != null ? tg.position() : actionAim.add(0, -0.9, 0);
+            Vec3 offset = impalementFocus.subtract(position());
+            if (offset.lengthSqr() > 32 * 32) impalementFocus = position().add(offset.normalize().scale(32));
+            Vfx.npTitle(level(), position(), "grailwar.np.vlad_apocrypha", 0xFF9BABB8, IMPALER_RED, 90);
             speak("grailwar.speech.vlad.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(16f).b(3).d(18).colors(IMPALER_RED, IMPALER_BLACK).life(110).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(20f).color(0x308B0000).life(200).follow(this).send(level());
+            sound(GWSounds.NP_CHARGE, 1.6f, 0.75f);
         }
-        if (t == 25) speak("grailwar.speech.vlad.np2");
-        if (t == 28) {
-            sound(GWSounds.RUPTURE, 3f, 0.7f);
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            Vfx.of(VfxKind.PILLAR, position()).a(4f).b(70).colors(IMPALER_RED, DRACULA_CRIMSON).life(100).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(25).b(1).color(IMPALER_RED).life(50).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.6, 0), 1.8f, 128, IMPALER_RED, 70);
-            Vfx.shake(level(), position(), 2.5f, 128, 70);
-            // Kaziklu Bey - massive stake forest
-            stakes = 50;
-            for (int i = 0; i < 50; i++) {
-                double ang = random.nextDouble() * Math.PI * 2;
-                double r = 5 + random.nextDouble() * 25;
-                Vec3 p = position().add(Math.cos(ang) * r, 0.1, Math.sin(ang) * r);
-                Vfx.of(VfxKind.PILLAR, p).a(3f).b(15).colors(IMPALER_RED, DRACULA_CRIMSON).life(200).send(level());
+        if (t == 15) {
+            if (tg != null && tg.isAlive() && distanceToSqr(tg) <= 32 * 32) impalementFocus = tg.position();
+            for (int i = 0; i < 24; i++) {
+                double angle = i * 2.399963;
+                double radius = 0.8 + Math.sqrt(i / 24.0) * 5;
+                Vec3 at = impalementFocus.add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+                Vfx.of(VfxKind.VLAD_STAKE, at).dir(new Vec3(0, 1, 0)).a(3.3f + (i % 4) * 0.5f)
+                        .b(0.18f + (i % 3) * 0.04f).life(65).send(level());
             }
-            for (LivingEntity e : enemiesNear(position(), 30)) {
-                if (strike(e, magicPower() * 4.0f, npSource(), 2.2, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 1.5, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 4));
-                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 600, 3));
+            sound(GWSounds.EARTH, 1.6f, 0.75f);
+        }
+        if (t == 21) {
+            for (LivingEntity enemy : enemiesNear(impalementFocus, 5)) {
+                if (strike(enemy, magicPower() * 2.2f, npSource(), 0.25, true)) {
+                    enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 45, 2));
                 }
             }
+            sound(GWSounds.RUPTURE, 1.5f, 0.85f);
         }
-        if (t >= 40 && t <= 110 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 35)) {
-                if (strike(e, magicPower() * 2.5f, npSource(), 1.2, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2));
+        if (t == 38) speak("grailwar.speech.vlad.np2");
+        if (t == 42) {
+            if (tg != null && tg.isAlive() && distanceToSqr(tg) <= 32 * 32) impalementFocus = tg.position();
+            for (int i = 0; i < 24; i++) {
+                double angle = i * 2.399963;
+                double radius = Math.sqrt(i / 24.0) * 4.5;
+                Vec3 at = impalementFocus.add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+                Vfx.of(VfxKind.VLAD_STAKE, at).dir(new Vec3(0, 1, 0)).a(4.0f + (i % 3) * 0.6f)
+                        .b(0.17f + (i % 2) * 0.05f).variant(1).life(45).send(level());
+            }
+            sound(GWSounds.WHOOSH, 1.4f, 0.8f);
+        }
+        if (t == 51) {
+            for (LivingEntity enemy : enemiesNear(impalementFocus, 4.5)) {
+                if (strike(enemy, magicPower() * 3.0f, npSource(), 0.5, true)) {
+                    enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2));
                 }
             }
+            sound(GWSounds.RUPTURE, 2f, 0.7f);
+            Vfx.of(VfxKind.BURST, impalementFocus.add(0, 0.2, 0)).a(0.2f).b(18)
+                    .colors(0xFF50505B, 0xFF9D9BA3).life(12).send(level());
+            Vfx.shake(level(), impalementFocus, 0.6f, 36, 9);
         }
     }
 }

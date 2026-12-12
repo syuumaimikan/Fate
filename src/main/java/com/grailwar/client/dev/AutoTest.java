@@ -218,6 +218,10 @@ public final class AutoTest {
             orionReview();
             return;
         }
+        if (ONLY.equals("vlad-review")) {
+            vladReview();
+            return;
+        }
         if (ONLY.equals("castle-review")) {
             castleReview();
             return;
@@ -904,6 +908,40 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void vladReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 15, 8, 17, 0, 2.5, 10);
+        canonCast(ServantType.VLAD_APOCRYPHA, "np", x, z, 10);
+        step(2, () -> server(sl -> {
+            chariotBystander = EntityType.HUSK.create(sl);
+            if (chariotBystander == null) throw new IllegalStateException("Vlad bystander unavailable");
+            chariotBystander.moveTo(x + 10, groundY, z + 10, 0, 0);
+            chariotBystander.setNoAi(true);
+            chariotBystander.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            chariotBystander.setHealth(160);
+            sl.addFreshEntity(chariotBystander);
+        }));
+        shot(20, "vlad_rising_stakes");
+        shot(25, "vlad_stakes_descend");
+        shot(9, "vlad_stakes_impact");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Kazikli Bey");
+            if (!dummy.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) throw new IllegalStateException("Stakes did not hinder the target");
+            if (chariotBystander.getHealth() < 160) throw new IllegalStateException("Stake attack harmed an enemy outside its visual area");
+        }));
+        step(50, () -> server(sl -> {
+            dummy.setHealth(160);
+            dummy.removeAllEffects();
+            dummy.setDeltaMovement(Vec3.ZERO);
+        }));
+        step(85, () -> server(sl -> {
+            if (dummy.getHealth() < 160 || chariotBystander.getHealth() < 160) {
+                throw new IllegalStateException("Kazikli Bey left permanent invisible damage");
+            }
+            LOG.info("[VladReview] Stakes struck their area and caused no permanent invisible damage");
         }));
     }
 
