@@ -203,6 +203,9 @@ public class MedeaEntity extends ServantEntity {
         if (!strike(target, magicPower() * 1.6f, npSource(), 0.19, true)) return;
         target.getActiveEffects().stream().map(MobEffectInstance::getEffect)
                 .filter(effect -> effect.value().isBeneficial()).toList().forEach(target::removeEffect);
+        if (target instanceof ServantEntity spirit && spirit.isAlive() && spirit.isContracted()) {
+            com.grailwar.master.MasterManager.severContract(spirit);
+        }
         addNp(20);
         Vec3 at = target.getBoundingBox().getCenter();
         for (int sign : new int[] {-1, 1}) {

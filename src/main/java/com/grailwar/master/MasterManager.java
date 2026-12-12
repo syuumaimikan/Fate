@@ -191,6 +191,24 @@ public final class MasterManager {
         sync(p, md, null);
     }
 
+    /** Break an active contract while leaving the struck Servant in the world. */
+    public static boolean severContract(ServantEntity servant) {
+        ServerPlayer owner = servant.getOwnerPlayer();
+        if (owner == null || owner.level() != servant.level()) return false;
+        MasterData md = data(owner);
+        if (md.isSpirit() || !servant.getUUID().equals(md.servantUuid()) || md.servant() != servant.servantType()) return false;
+        servant.ejectPassengers();
+        md.releaseContract();
+        servant.setOwnerUUID(null);
+        // Unlike spawning a new rogue, severing a contract must not heal or reset the Servant.
+        servant.setFlag(ServantEntity.F_ROGUE, true);
+        servant.setTarget(null);
+        servant.setPersistenceRequired();
+        owner.displayClientMessage(Component.translatable("grailwar.msg.contract_disrupted").withStyle(ChatFormatting.RED), false);
+        sync(owner, md, null);
+        return true;
+    }
+
     // ======================================================================= materialize
     @Nullable
     public static ServantEntity materialize(ServerPlayer p, boolean manual) {

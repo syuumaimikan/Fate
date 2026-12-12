@@ -241,6 +241,10 @@ public final class AutoTest {
             medeaReview();
             return;
         }
+        if (ONLY.equals("medea-contract-review")) {
+            medeaContractReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -1926,6 +1930,68 @@ public final class AutoTest {
         }));
         shot(6, "emiya_aias_opening");
         shot(12, "emiya_aias_bloom");
+    }
+
+    private static void medeaContractReview() {
+        int x = 13, z = 49;
+        ServantEntity[] victim = new ServantEntity[1];
+        int[] seals = new int[1];
+        float[] health = new float[2];
+        step(20, () -> server(sl -> {
+            ServerPlayer owner = player(sl);
+            if (owner == null) throw new IllegalStateException("Missing master");
+            victim[0] = com.grailwar.master.MasterManager.contract(owner, ServantType.ARTHUR,
+                    new Vec3(x, groundY, z + 3));
+            servant = GWEntities.MEDEA.get().create(sl);
+            if (victim[0] == null || servant == null) throw new IllegalStateException("Missing contract review actors");
+            victim[0].endAction();
+            victim[0].devStripAi();
+            victim[0].setHealth(victim[0].getMaxHealth() * 0.6f);
+            health[0] = victim[0].getHealth();
+            health[1] = victim[0].getMaxHealth();
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.devStripAi();
+            sl.addFreshEntity(servant);
+            servant.setTarget(victim[0]);
+            victim[0].setTarget(servant);
+            var md = com.grailwar.master.MasterManager.data(owner);
+            seals[0] = md.seals();
+            var stale = GWEntities.ARTHUR.get().create(sl);
+            if (stale == null) throw new IllegalStateException("Missing stale servant");
+            stale.setOwnerUUID(owner.getUUID());
+            if (com.grailwar.master.MasterManager.severContract(stale) || !victim[0].getUUID().equals(md.servantUuid()))
+                throw new IllegalStateException("Stale servant altered the master's active contract");
+            if (!owner.startRiding(victim[0], true)) throw new IllegalStateException("Could not test possession ejection");
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(victim[0])) throw new IllegalStateException("Rule Breaker could not start");
+        }));
+        step(30, () -> server(sl -> {
+            ServerPlayer owner = player(sl);
+            var md = com.grailwar.master.MasterManager.data(owner);
+            if (victim[0].isRemoved() || victim[0].isContracted() || !victim[0].isRogue()
+                    || owner.getVehicle() == victim[0] || md.hasServant() || md.servantUuid() != null
+                    || !md.isSpirit() || !md.snapshot().isEmpty() || md.seals() != seals[0]
+                    || victim[0].getHealth() >= health[0] || victim[0].getHealth() <= 0
+                    || victim[0].getMaxHealth() != health[1])
+                throw new IllegalStateException("Contract severing left inconsistent owner, passenger, health, or master state");
+            var restored = new com.grailwar.master.MasterData();
+            restored.deserializeNBT(sl.registryAccess(), md.serializeNBT(sl.registryAccess()));
+            if (restored.hasServant() || restored.servantUuid() != null || !restored.isSpirit())
+                throw new IllegalStateException("Severed contract returned after serialization");
+            var savedServant = new net.minecraft.nbt.CompoundTag();
+            if (!victim[0].shouldBeSaved() || !victim[0].save(savedServant))
+                throw new IllegalStateException("Released servant could not be saved in its chunk");
+            var reloaded = GWEntities.ARTHUR.get().create(sl);
+            if (reloaded == null) throw new IllegalStateException("Could not reload released servant");
+            reloaded.load(savedServant);
+            if (reloaded.isContracted() || !reloaded.isRogue() || Math.abs(reloaded.getHealth() - victim[0].getHealth()) > 0.01f)
+                throw new IllegalStateException("Released servant changed ownership or health after loading");
+            owner.getInventory().add(new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.SPIRIT_ORIGIN.get()));
+            com.grailwar.master.MasterManager.contractRogue(owner, victim[0].getId());
+            if (!owner.getUUID().equals(victim[0].getOwnerUUID()) || !victim[0].getUUID().equals(md.servantUuid()) || victim[0].isRogue())
+                throw new IllegalStateException("Severed servant could not be contracted again");
+            LOG.info("[MedeaContractReview] Stale guard, ejection, health, persistence and recontract passed");
+        }));
     }
 
     private static void medeaReview() {

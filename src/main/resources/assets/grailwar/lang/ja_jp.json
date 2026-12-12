@@ -253,7 +253,7 @@
   "grailwar.np.kojiro": "燕返し",
   "grailwar.np.kojiro.desc": "異なる三方向から同時に斬り、回避を封じる。",
   "grailwar.np.medea": "破戒すべき全ての符（ルールブレイカー）",
-  "grailwar.np.medea.desc": "短剣で敵の強化を解除し、自身の宝具ゲージを回復する。",
+  "grailwar.np.medea.desc": "短剣で敵の強化を解除し、生き残ったサーヴァントの契約を断つ。自身の宝具ゲージも回復する。",
   "grailwar.np.medea.rule_breaker": "破約の刃",
   "grailwar.np.medusa": "騎英の手綱（ベルレフォーン）",
   "grailwar.np.medusa.desc": "メドゥーサが天馬ペガサスに騎乗して舞い上がり、青白い光と羽根の渦をまとって突撃する。",
