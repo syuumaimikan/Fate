@@ -21,6 +21,9 @@ public class ServantGeoModel<T extends ServantEntity> extends DefaultedEntityGeo
 
     @Override
     public ResourceLocation getTextureResource(T animatable) {
+        if (animatable.servantType() == ServantType.MORDRED && !animatable.hasFlag(ServantEntity.F_MORDRED_UNHELMED)) {
+            return GrailWar.id("textures/entity/mordred_helmet.png");
+        }
         if (animatable.servantType() == ServantType.KARNA && animatable.hasFlag(ServantEntity.F_KARNA_ARMOR_LOST)) {
             return GrailWar.id("textures/entity/karna_unarmored.png");
         }

@@ -79,7 +79,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
 
     public static final int F_ROGUE = 1, F_CINEMATIC = 2, F_EMPOWERED = 4, F_HOVER = 8, F_UNVEILED = 16, F_REVEALED = 32,
             F_MOUNTED = 64, F_UNLEASHED = 128, F_STEALTH = 256, F_FALSE = 512, F_AOKO_SUPER = 1024,
-            F_KARNA_ARMOR_LOST = 2048;
+            F_KARNA_ARMOR_LOST = 2048, F_MORDRED_UNHELMED = 4096;
 
     public static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     public static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");

@@ -7,7 +7,9 @@ import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,7 +28,7 @@ public class MordredEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private int combo;
     private int comboTimer;
-    private boolean helmRemoved = false;
+    public boolean helmRemoved() { return hasFlag(F_MORDRED_UNHELMED); }
 
     private final ServantAction atk1 = act("attack1", 10).rooted().cooldown(2).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING, 1f, 1.1f);
@@ -69,15 +71,13 @@ public class MordredEntity extends com.grailwar.entity.servant.ServantEntity {
             Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(8f).b(2).d(12).colors(BLOOD_RED, REBELLION_BLACK).life(25).variant(Vfx.TEX_SUMMON).send(level());
         }
         if (t == 12) {
-            helmRemoved = true;
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 2));
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 1));
-            addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 1));
-            heal(getMaxHealth() * 0.2f);
-            Vfx.of(VfxKind.PILLAR, position()).a(2f).b(30).colors(BLOOD_RED, SILVER).life(40).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(12).b(1).color(BLOOD_RED).life(20).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.0f, 128, BLOOD_RED, 30);
-            sound(GWSounds.EXPLOSION, 1.5f, 0.9f);
+            revealHelm();
+            for (MobEffectInstance effect : java.util.List.copyOf(getActiveEffects())) {
+                if (effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) removeEffect(effect.getEffect());
+            }
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 240, 1));
+            addNp(20);
+            sound(GWSounds.SHING, 1.1f, 1.2f);
             speak("grailwar.speech.mordred.helm_off");
         }
     });
@@ -111,7 +111,7 @@ public class MordredEntity extends com.grailwar.entity.servant.ServantEntity {
     }
 
     protected float magicPower() {
-        return attackDamage() * (helmRemoved ? 1.8f : 1.4f);
+        return attackDamage() * (helmRemoved() ? 1.8f : 1.4f);
     }
 
     @Override
@@ -129,7 +129,7 @@ public class MordredEntity extends com.grailwar.entity.servant.ServantEntity {
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
         if (dist < 12 && ready(manaBurst) && random.nextInt(80) == 0) return manaBurst;
-        if (!helmRemoved && dist < 14 && ready(secretOfPedigree) && (getHealth() < getMaxHealth() * 0.6f || random.nextInt(120) == 0)) return secretOfPedigree;
+        if (!helmRemoved() && dist < 14 && ready(secretOfPedigree) && (getHealth() < getMaxHealth() * 0.6f || random.nextInt(120) == 0)) return secretOfPedigree;
         if (dist < 10 && ready(rebellion) && random.nextInt(100) == 0) return rebellion;
         if (dist <= 3.8 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 30;
@@ -149,8 +149,28 @@ public class MordredEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("MordredUnhelmed", helmRemoved());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setFlag(F_MORDRED_UNHELMED, tag.getBoolean("MordredUnhelmed"));
+    }
+
+    private void revealHelm() {
+        if (helmRemoved()) return;
+        setFlag(F_MORDRED_UNHELMED, true);
+        Vfx.burst(level(), position().add(0, 1.6, 0), Vfx.P_SHARD, 12, 0.18f, 0.2f, SILVER, 12);
+        sound(GWSounds.SHING, 0.8f, 1.3f);
+    }
+
     private void npTick(int tick, @Nullable LivingEntity target) {
         if (tick == 0) {
+            revealHelm();
             Vfx.npTitle(level(), position(), "grailwar.np.mordred", BLOOD_RED, SILVER, 70);
             sound(GWSounds.NP_CHARGE, 1.8f, 0.75f);
         }
@@ -164,20 +184,26 @@ public class MordredEntity extends com.grailwar.entity.servant.ServantEntity {
         }
         if (tick != 25) return;
         Vec3 from = local(0.24, 1.38, 0.7), d = aimDir();
-        Vec3 end = from.add(d.scale(46));
+        Vec3 end = level().clip(new net.minecraft.world.level.ClipContext(from, from.add(d.scale(46)),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getLocation();
         Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(1.65f).b(8).c(4.7f)
                 .colors(0xFFD22635, 0xFFFFD0B9).life(20).send(level());
-        for (int i = 0; i < 5; i++) {
+        double length = end.distanceTo(from);
+        for (int i = 0; i < 5 && i * 7.5 < length; i++) {
             Vec3 root = from.add(d.scale(i * 7.5));
-            Vec3 branch = d.scale(15).add(dirLocal((i % 2 == 0 ? -1 : 1) * 0.75, 0.3, 0).scale(2.6));
+            Vec3 branch = d.scale(Math.min(15, length - i * 7.5)).add(dirLocal((i % 2 == 0 ? -1 : 1) * 0.75, 0.3, 0).scale(2.6));
             Vfx.of(VfxKind.LIGHTNING, root).dir(branch).a(0.085f).b(1.6f)
                     .colors(BLOOD_RED, SILVER).life(15).variant(2).send(level());
         }
-        Vfx.of(VfxKind.RUPTURE, target == null ? from.add(d.scale(15)) : target.getBoundingBox().getCenter())
+        Vec3 impact = target != null && target.isAlive() && hasLineOfSight(target)
+                && from.distanceToSqr(target.getBoundingBox().getCenter()) <= length * length
+                ? target.getBoundingBox().getCenter() : end;
+        Vfx.of(VfxKind.RUPTURE, impact)
                 .dir(d).a(4.7f).b(6).colors(BLOOD_RED, 0xFFFD7B7C).life(24).send(level());
         Vfx.shake(level(), from, 0.77f, 41, 14);
         sound(GWSounds.NP_RELEASE, 2.35f, 0.78f);
         for (LivingEntity enemy : enemiesInCapsule(from, end, 2.0)) {
+            if (!hasLineOfSight(enemy)) continue;
             if (strike(enemy, magicPower() * 4.5f, npSource(), 1.4, true)) {
                 enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1));
             }

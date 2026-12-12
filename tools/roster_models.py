@@ -575,6 +575,26 @@ def karna_variants():
     player_skins.draw_skin(unarmored).save(RES / "textures/entity/karna_unarmored.png")
 
 
+def mordred_variants():
+    """Add a removable silver/red helmet on the outer layer of the player head."""
+    with Image.open(RES / "textures/entity/mordred.png") as source:
+        helmet = source.convert("RGBA")
+    draw = ImageDraw.Draw(helmet)
+    draw.rectangle((32, 0, 63, 15), fill=(0, 0, 0, 0))
+    for face in ("front", "back", "left", "right", "top"):
+        u, v, w, h = player_skins.faces((32, 0), (8, 8, 8))[face]
+        draw.rectangle((u, v, u + w - 1, v + h - 1), fill="#a9a9b1")
+        draw.line((u, v + 1, u + w - 1, v + 1), fill="#d8d5dc")
+        if face != "top":
+            draw.line((u, v + 6, u + w - 1, v + 6), fill="#75747e")
+    u, v, _, _ = player_skins.faces((32, 0), (8, 8, 8))["front"]
+    draw.line((u + 3, v, u + 3, v + 7), fill="#b03441")
+    draw.line((u + 4, v, u + 4, v + 7), fill="#b03441")
+    draw.line((u + 1, v + 3, u + 2, v + 4), fill="#34313b")
+    draw.line((u + 5, v + 4, u + 6, v + 3), fill="#34313b")
+    helmet.save(RES / "textures/entity/mordred_helmet.png")
+
+
 if __name__ == "__main__":
     for character in sys.argv[1:] or sorted(WARDROBES.keys() | SPECIALIZED.keys()):
         if character in SPECIALIZED:
@@ -587,6 +607,8 @@ if __name__ == "__main__":
             aoko_variants()
         if character == "karna":
             karna_variants()
+        if character == "mordred":
+            mordred_variants()
         if character in ("lord_logres", "kawakami_gensai"):
             animation = RES / f"animations/entity/{character}.animation.json"
             if not animation.exists():

@@ -18,6 +18,7 @@ import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.entity.servant.ServantEntity;
 import com.grailwar.entity.servant.tsukihime_knk.AokoEntity;
 import com.grailwar.entity.servant.fate_apocrypha.KarnaEntity;
+import com.grailwar.entity.servant.fate_apocrypha.MordredEntity;
 import com.grailwar.magecraft.LeylineSites;
 import com.grailwar.master.MasterManager;
 import com.grailwar.net.GWNetwork.ServantCommand;
@@ -206,6 +207,10 @@ public final class AutoTest {
         }
         if (ONLY.equals("new-servants")) {
             newServantsReview();
+            return;
+        }
+        if (ONLY.equals("mordred-review")) {
+            mordredReview();
             return;
         }
         if (ONLY.equals("fuyuki-expansion")) {
@@ -2090,6 +2095,54 @@ public final class AutoTest {
             float damage = 160 - dummy.getHealth();
             if (damage <= gensaiBaselineDamage * 1.15f) throw new IllegalStateException("Sheathed stance did not enhance Battou Kamui");
             LOG.info("[NewServants] Sheathed stance increased strike damage ({} to {})", gensaiBaselineDamage, damage);
+        }));
+    }
+
+    private static void mordredReview() {
+        int x = 13, z = 49;
+        camera(0, x, z, 5, 2.8, 6, 0, 1.4, 0);
+        canonCast(ServantType.MORDRED, "skill2", x, z, 14);
+        step(1, () -> server(sl -> {
+            servant.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 100, 0));
+            servant.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_BOOST, 100, 0));
+        }));
+        shot(5, "mordred_helmet");
+        step(1, () -> server(sl -> {
+            if (((MordredEntity) servant).helmRemoved()) throw new IllegalStateException("Helmet was removed too early");
+        }));
+        shot(10, "mordred_helmet_removed");
+        step(2, () -> server(sl -> {
+            MordredEntity mordred = (MordredEntity) servant;
+            if (!mordred.helmRemoved() || !mordred.hasEffect(MobEffects.DAMAGE_RESISTANCE)
+                    || mordred.hasEffect(MobEffects.POISON) || !mordred.hasEffect(MobEffects.DAMAGE_BOOST))
+                throw new IllegalStateException("Secret of Pedigree did not reveal or protect Mordred");
+            var tag = new net.minecraft.nbt.CompoundTag();
+            mordred.addAdditionalSaveData(tag);
+            var restored = GWEntities.MORDRED.get().create(sl);
+            if (restored == null) throw new IllegalStateException("Persistence actor unavailable");
+            restored.readAdditionalSaveData(tag);
+            if (!restored.helmRemoved()) throw new IllegalStateException("Helmet state did not persist");
+        }));
+        camera(13, x, z, 10, 5, 5, 0, 1.6, 5);
+        step(1, () -> server(sl -> {
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Clarent failed to start");
+        }));
+        shot(27, "mordred_clarent_release");
+        step(3, () -> server(sl -> {
+            assertCanonDamage("Clarent Blood Arthur");
+            LOG.info("[MordredReview] Helmet timing, persistence and unobstructed strike passed");
+        }));
+        canonCast(ServantType.MORDRED, "np", x, z, 14);
+        step(2, () -> server(sl -> {
+            if (!((MordredEntity) servant).helmRemoved()) throw new IllegalStateException("NP did not remove the helmet");
+            for (int dx = -4; dx <= 4; dx++) for (int dy = 0; dy < 6; dy++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 6), Blocks.OBSIDIAN.defaultBlockState());
+        }));
+        shot(27, "mordred_clarent_wall");
+        step(3, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Clarent hit through a wall");
+            LOG.info("[MordredReview] Clarent stopped at the wall");
         }));
     }
 
