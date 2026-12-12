@@ -16,6 +16,47 @@ final class NoblePhantasms {
 
     private NoblePhantasms() {}
 
+    /** Cracks of molten light and lifted fragments without modifying the world. */
+    static final class KarnaSolarGround extends Effects.Effect {
+        KarnaSolarGround(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float growth = easeOut(time / 11);
+            float fade = Mth.clamp((life - time) / 12, 0, 1);
+            VertexConsumer heat = ctx.add(GWRenderTypes.BEAM);
+            Matrix4f matrix = ctx.m();
+            for (int i = 0; i < 30; i++) {
+                double angle = i * 2.399963;
+                Vec3 outward = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+                Vec3 side = UP.cross(outward);
+                double distance = 1.4 + Math.sqrt((i + 0.5) / 30.0) * p.a() * 0.8;
+                Vec3 center = pos.add(outward.scale(distance * growth)).add(0, 0.075, 0);
+                Vec3 previous = pos.add(outward.scale(0.5 + i % 3 * 0.35)).add(0, 0.08, 0);
+                for (int j = 1; j <= 5; j++) {
+                    Vec3 next = previous.lerp(center, 1.0 / (6 - j))
+                            .add(side.scale(Math.sin(i * 4.2 + j * 7.1) * 0.32));
+                    int outer = argb(0xFFFF5925, fade * 0.55f);
+                    int inner = argb(0xFFFFD476, fade * 0.95f);
+                    ribbon(heat, matrix, previous, next, 0.22f, 0.17f, 0, 1, outer, outer);
+                    ribbon(heat, matrix, previous.add(0, 0.01, 0), next.add(0, 0.01, 0), 0.055f, 0.045f, 0, 1, inner, inner);
+                    previous = next;
+                }
+            }
+            VertexConsumer rock = ctx.solid(GWRenderTypes.ROCK);
+            for (int i = 0; i < 30; i += 3) {
+                double angle = i * 2.399963;
+                Vec3 outward = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+                double distance = 1.4 + Math.sqrt((i + 0.5) / 30.0) * p.a() * 0.8;
+                double rise = Math.min(1.5, time * 0.045) * growth;
+                Vec3 base = pos.add(outward.scale(distance * growth)).add(0, 0.075 + rise, 0);
+                prism(rock, matrix, base, base.add(0, 0.35 + i % 4 * 0.09, 0),
+                        0.18 + i % 3 * 0.07, 0.08, 4, 0xFF463731, angle);
+            }
+        }
+    }
+
     static final class EnkiduGarden extends Effects.Effect {
         private static final int[] LEAVES = {0xFF548B3A, 0xFF7CAF4E, 0xFFA6CB61};
         private static final int[] BLOOMS = {0xFFF4E9BA, 0xFFEAC36A, 0xFFDED0F2};

@@ -7,6 +7,9 @@ import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -26,7 +29,7 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private int combo;
     private int comboTimer;
-    private boolean armorActive = true;
+    public boolean armorActive() { return !hasFlag(F_KARNA_ARMOR_LOST); }
 
     private final ServantAction atk1 = act("attack1", 12).rooted().cooldown(2).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING, 0.9f, 1.1f);
@@ -48,13 +51,13 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
 
     /** Kavacha and Kundala: Invincible armor that reduces all damage. */
     private final ServantAction kavachaKundala = act("skill1", 20).rooted().cooldown(150).onTick((t, tg) -> {
+        if (!armorActive()) { endAction(); return; }
         if (t == 0) {
             speak("grailwar.speech.karna.kavacha");
             sound(GWSounds.SHIELD, 1.5f, 0.9f);
             Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(6f).color(0x40DAA520).life(60).follow(this).send(level());
         }
         if (t == 10) {
-            armorActive = true;
             addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3));
             addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
             Vfx.of(VfxKind.BURST, position().add(0, 1.6, 0)).a(0.3f).b(18).colors(KAVACHA_GOLD, SUN_GOLD).life(18).send(level());
@@ -122,7 +125,7 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
     }
 
     protected float magicPower() {
-        return attackDamage() * (armorActive ? 1.3f : 1.6f);
+        return attackDamage() * (armorActive() ? 1.3f : 1.6f);
     }
 
     @Override
@@ -134,14 +137,12 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
                     .dir(new Vec3((random.nextDouble() - 0.5) * 0.1, 0.2, (random.nextDouble() - 0.5) * 0.1))
                     .a(0.08f).b(1).colors(SUN_GOLD, SUN_ORANGE).life(20).send(level());
         }
-        // Armor passive regen
-        if (armorActive && tickCount % 100 == 0 && getHealth() < getMaxHealth()) heal(5.0f);
     }
 
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
-        if (!armorActive && ready(kavachaKundala) && random.nextInt(120) == 0) return kavachaKundala;
+        if (armorActive() && getHealth() < getMaxHealth() * 0.7f && ready(kavachaKundala) && random.nextInt(120) == 0) return kavachaKundala;
         if (dist < 20 && ready(brahmastra) && random.nextInt(80) == 0) return brahmastra;
         if (dist < 15 && ready(discernment) && random.nextInt(150) == 0) return discernment;
         if (dist <= 4.2 && cooldowns.getInt("melee") <= 0) {
@@ -154,8 +155,40 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
 
     @Override
     protected ServantAction noblePhantasm(@Nullable LivingEntity target) {
-        armorActive = false; // Vasavi Shakti consumes armor
-        return np;
+        return armorActive() ? np : null;
+    }
+
+    @Override
+    protected boolean canCounterWith(ServantAction action) {
+        return action != np || armorActive();
+    }
+
+    @Override
+    public boolean ready(ServantAction action) {
+        return (action != kavachaKundala || armorActive()) && super.ready(action);
+    }
+
+    @Override
+    public int cooldownLeft(ServantAction action) {
+        return action == kavachaKundala && !armorActive() ? Math.max(1, action.cooldown()) : super.cooldownLeft(action);
+    }
+
+    @Override
+    protected float modifyIncomingDamage(DamageSource source, float amount) {
+        if (armorActive() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) amount *= 0.1f;
+        return super.modifyIncomingDamage(source, amount);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("KarnaArmorLost", !armorActive());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setFlag(F_KARNA_ARMOR_LOST, tag.getBoolean("KarnaArmorLost"));
     }
 
     @Override
@@ -165,18 +198,31 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private void npTick(int tick, @Nullable LivingEntity target) {
         if (tick == 0) {
+            if (!armorActive()) { endAction(); return; }
             Vfx.npTitle(level(), position(), "grailwar.np.karna", SUN_GOLD, DIVINE_RED, 94);
             Vfx.of(VfxKind.SOLAR_SPEAR, local(0.22, 1.15, 0.52)).dir(new Vec3(0, 1, 0)).a(1.2f).b(4.2f)
                     .colors(SUN_GOLD, DIVINE_RED).life(34).variant(0).follow(this).send(level());
             sound(GWSounds.NP_CHARGE, 1.85f, 0.73f);
         }
         if (tick == 12) {
-            armorActive = false;
+            setFlag(F_KARNA_ARMOR_LOST, true);
             cooldowns.put("skill1", Math.max(cooldowns.getInt("skill1"), 210));
             removeEffect(MobEffects.DAMAGE_RESISTANCE);
             removeEffect(MobEffects.FIRE_RESISTANCE);
             sound(GWSounds.SHATTER, 1.6f, 1.34f);
             Vfx.burst(level(), position().add(0, 1.2, 0), Vfx.P_SHARD, 46, 0.45f, 0.45f, SUN_GOLD, 24);
+            Vfx.of(VfxKind.KARNA_SOLAR_GROUND, position()).a(11).life(42).range(80).send(level());
+            Vfx.shockwave(level(), position().add(0, 0.08, 0), 11, 0xCFFF9A35, 20, true);
+        }
+        if (tick >= 14 && tick <= 32 && tick % 6 == 2) {
+            Vec3 focus = local(0.22, 2.4, 0.52);
+            for (int i = 0; i < 3; i++) {
+                double angle = (tick * 0.11 + i * Math.PI * 2 / 3);
+                Vec3 end = focus.add(Math.cos(angle) * 3.6, 1.6 + i * 0.5, Math.sin(angle) * 3.6);
+                Vfx.of(VfxKind.LIGHTNING, focus).dir(end.subtract(focus)).a(0.11f).b(7)
+                        .colors(0xFFB7F9FF, SUN_GOLD).life(7).range(80).send(level());
+            }
+            Vfx.burst(level(), position().add(0, 0.25, 0), Vfx.P_EMBER, 16, 0.28f, 0.22f, SUN_ORANGE, 18);
         }
         if (tick == 35) {
             Vec3 from = local(0.21, 1.55, 0.65);

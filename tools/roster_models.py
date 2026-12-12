@@ -559,6 +559,11 @@ def aoko_variants():
         mask.save(tex / f"{name}_crest_glowmask.png")
 
 
+def karna_variants():
+    unarmored = replace(PLAYER_SKINS["karna"], silhouette="bare", top="#772b29", trim="#a84b36")
+    player_skins.draw_skin(unarmored).save(RES / "textures/entity/karna_unarmored.png")
+
+
 if __name__ == "__main__":
     for character in sys.argv[1:] or sorted(WARDROBES.keys() | SPECIALIZED.keys()):
         if character in SPECIALIZED:
@@ -569,4 +574,6 @@ if __name__ == "__main__":
             player_skins.use_player_rig(RES, character, PLAYER_SKINS[character])
         if character == "aoko":
             aoko_variants()
+        if character == "karna":
+            karna_variants()
         update_animation(character)

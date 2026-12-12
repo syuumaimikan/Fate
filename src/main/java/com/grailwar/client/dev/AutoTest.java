@@ -17,6 +17,7 @@ import com.grailwar.entity.proj.ThrownSpearEntity;
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.entity.servant.ServantEntity;
 import com.grailwar.entity.servant.tsukihime_knk.AokoEntity;
+import com.grailwar.entity.servant.fate_apocrypha.KarnaEntity;
 import com.grailwar.magecraft.LeylineSites;
 import com.grailwar.master.MasterManager;
 import com.grailwar.net.GWNetwork.ServantCommand;
@@ -96,6 +97,7 @@ public final class AutoTest {
     private static net.minecraft.world.entity.Mob dummy;
     private static Husk chariotBystander;
     private static Husk aokoBystander;
+    private static float karnaArmoredDamage;
     private static GateWeaponEntity godHandFirstWeapon;
     private static double groundY = -60;
     private static BlockPos snowfieldMarker;
@@ -195,6 +197,10 @@ public final class AutoTest {
         }
         if (ONLY.equals("aoko-review")) {
             aokoReview();
+            return;
+        }
+        if (ONLY.equals("karna-review")) {
+            karnaReview();
             return;
         }
         if (ONLY.equals("fuyuki-expansion")) {
@@ -1959,6 +1965,64 @@ public final class AutoTest {
         step(50, () -> server(sl -> {
             if (dummy.getHealth() < 160) throw new IllegalStateException("Earthlight Starbow passed through a wall");
             LOG.info("[AokoReview] Starbow stopped at the wall");
+        }));
+    }
+
+    private static void karnaReview() {
+        int x = 13, z = 49;
+        camera(0, x, z, 11, 5, 4, 0, 1.8, 5);
+        step(15, () -> server(sl -> {
+            servant = GWEntities.KARNA.get().create(sl);
+            dummy = EntityType.HUSK.create(sl);
+            if (!(servant instanceof KarnaEntity karna) || dummy == null) throw new IllegalStateException("Missing Karna review actors");
+            karna.moveTo(x, groundY, z, 0, 0);
+            dummy.moveTo(x, groundY, z + 17, 180, 0);
+            karna.devStripAi();
+            dummy.setNoAi(true);
+            dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            dummy.setHealth(160);
+            sl.addFreshEntity(karna);
+            sl.addFreshEntity(dummy);
+            float before = karna.getHealth();
+            if (!karna.hurt(sl.damageSources().generic(), 20)) throw new IllegalStateException("Armored damage test failed");
+            karnaArmoredDamage = before - karna.getHealth();
+            karna.setHealth(karna.getMaxHealth());
+            karna.invulnerableTime = 0;
+            karna.setNp(100);
+            var action = karna.prepareNoblePhantasm(dummy);
+            if (action == null || !karna.armorActive()) throw new IllegalStateException("Selecting the NP consumed armor");
+            if (!karna.startAction(action, dummy)) throw new IllegalStateException("Vasavi Shakti failed to start");
+        }));
+        shot(8, "karna_armor_before_sacrifice");
+        step(1, () -> server(sl -> {
+            if (!((KarnaEntity) servant).armorActive()) throw new IllegalStateException("Armor disappeared too early");
+        }));
+        shot(10, "karna_armor_sacrifice");
+        shot(11, "karna_spear_and_molten_ground");
+        shot(10, "karna_spear_flight");
+        shot(8, "karna_spear_impact");
+        step(55, () -> server(sl -> {
+            KarnaEntity karna = (KarnaEntity) servant;
+            if (karna.armorActive()) throw new IllegalStateException("Armor was not sacrificed");
+            if (dummy.getHealth() >= 160) throw new IllegalStateException("Vasavi Shakti did not hit its target");
+            var saved = new net.minecraft.nbt.CompoundTag();
+            karna.addAdditionalSaveData(saved);
+            KarnaEntity restored = GWEntities.KARNA.get().create(sl);
+            if (restored == null) throw new IllegalStateException("Could not create persistence test actor");
+            restored.readAdditionalSaveData(saved);
+            if (restored.armorActive()) throw new IllegalStateException("Sacrificed armor returned after loading");
+            if (karna.orderSkill(0, dummy, null) != ServantEntity.Order.COOLDOWN)
+                throw new IllegalStateException("Sacrificed armor could be restored by skill");
+            karna.setNp(100);
+            if (karna.releaseNoblePhantasmNow(dummy) || karna.getNp() < 100)
+                throw new IllegalStateException("Consumed Vasavi Shakti could be used again or spent NP");
+            karna.setHealth(karna.getMaxHealth());
+            karna.invulnerableTime = 0;
+            float before = karna.getHealth();
+            if (!karna.hurt(sl.damageSources().generic(), 20)) throw new IllegalStateException("Unarmored damage test failed");
+            float unarmoredDamage = before - karna.getHealth();
+            if (unarmoredDamage < karnaArmoredDamage * 5) throw new IllegalStateException("Armor did not reduce incoming damage");
+            LOG.info("[KarnaReview] Armor sacrifice, persistence, one use and damage reduction passed ({} vs {})", karnaArmoredDamage, unarmoredDamage);
         }));
     }
 
