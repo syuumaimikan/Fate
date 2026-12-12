@@ -469,6 +469,62 @@ final class NoblePhantasms {
         }
     }
 
+    /** Jeanne raises her gold-edged white standard within the protective light. */
+    static final class JeanneBanner extends Effects.Effect {
+        JeanneBanner(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt), raise = easeOut(time / 15);
+            Vec3 forward = new Vec3(dir.x, 0, dir.z).normalize();
+            if (forward.lengthSqr() < 0.01) forward = new Vec3(0, 0, 1);
+            Vec3 side = new Vec3(-forward.z, 0, forward.x);
+            Vec3 base = origin(pt).add(side.scale(0.46)).add(forward.scale(0.3)).add(0, -1.1 * (1 - raise), 0);
+            Matrix4f m = ctx.m();
+            VertexConsumer solid = ctx.solid(GWRenderTypes.GLOW);
+            Vec3 top = base.add(0, 4.6, 0);
+            prism(solid, m, base.add(0, 0.3, 0), top, 0.055, 0.055, 6, 0xFF4F4C67, 0);
+            prism(solid, m, top, top.add(0, 0.34, 0), 0.13, 0.005, 4, 0xFFE8C56A, 0);
+            // Narrow cloth strips ripple independently without hiding the surroundings.
+            for (int i = 0; i < 12; i++) {
+                double u0 = i / 12.0, u1 = (i + 1) / 12.0;
+                Vec3 t0 = bannerPoint(top, side, forward, u0, 0, time, raise);
+                Vec3 t1 = bannerPoint(top, side, forward, u1, 0, time, raise);
+                Vec3 b0 = bannerPoint(top, side, forward, u0, 1, time, raise);
+                Vec3 b1 = bannerPoint(top, side, forward, u1, 1, time, raise);
+                int white = i % 2 == 0 ? 0xFFFFFCF0 : 0xFFEDEDF5;
+                face(solid, m, t0, t1, b1, b0, white);
+                face(solid, m, b0, b1, t1, t0, white);
+                prism(solid, m, t0, t1, 0.026, 0.026, 4, 0xFFD7B765, 0);
+                prism(solid, m, b0, b1, 0.026, 0.026, 4, 0xFFD7B765, 0);
+            }
+            // Stylised gold fleur-de-lis on both sides of the white field.
+            Vec3 emblem = bannerPoint(top, side, forward, 0.48, 0.53, time, raise);
+            for (int sign : new int[]{-1, 1}) {
+                Vec3 c = emblem.add(forward.scale(sign * 0.04));
+                prism(solid, m, c.add(0, -0.25, 0), c.add(0, 0.30, 0), 0.045, 0.015, 4, 0xFFCCA54D, 0);
+                for (int wing : new int[]{-1, 1}) {
+                    Vec3 point = c.add(side.scale(wing * 0.22)).add(0, 0.12, 0);
+                    prism(solid, m, c.add(0, -0.05, 0), point, 0.045, 0.012, 4, 0xFFCCA54D, 0);
+                }
+            }
+            if (time < 21) return;
+            VertexConsumer glow = ctx.add(GWRenderTypes.BEAM);
+            float fade = Mth.clamp((life - time) / 14, 0, 1);
+            for (int i = 0; i < 8; i++) {
+                double angle = i * Math.PI / 4;
+                Vec3 p = origin(pt).add(Math.cos(angle) * 5.5, 0.12, Math.sin(angle) * 5.5);
+                ribbon(glow, m, p, p.add(0, 4.7, 0), 0.08f, 0.02f, 0, 1,
+                        argb(0xFFFFE7A9, 0.36f * fade), argb(0xFFFFF4D0, 0));
+            }
+        }
+
+        private Vec3 bannerPoint(Vec3 top, Vec3 side, Vec3 forward, double u, double v, float time, float raise) {
+            double flutter = Math.sin(time * 0.12 - u * 4) * 0.15 * u * raise;
+            return top.add(side.scale(2.25 * u * raise)).add(forward.scale(flutter)).add(0, -0.24 - 1.45 * v, 0);
+        }
+    }
+
     /** The open spellbook used to counter magecraft. */
     static final class AstolfoBook extends Effects.Effect {
         AstolfoBook(VfxPayload payload, ClientLevel level) { super(payload, level); }

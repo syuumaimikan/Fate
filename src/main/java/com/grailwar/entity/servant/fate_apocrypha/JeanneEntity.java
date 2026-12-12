@@ -118,7 +118,7 @@ public class JeanneEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** La Pucelle: The Holy Maiden's Burning Sword. */
+    /** Luminosité Eternelle: the holy flag protects Jeanne and nearby allies. */
     private final ServantAction np = act("np", 92).rooted().cinematic().clashGuard(21, 0xFFFFE6A4).onTick(this::npTick);
 
     public JeanneEntity(EntityType<? extends ServantEntity> type, Level level) {
@@ -173,6 +173,7 @@ public class JeanneEntity extends com.grailwar.entity.servant.ServantEntity {
         if (tick == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.jeanne", HOLY_WHITE, HOLY_GOLD, 82);
             sound(GWSounds.HOLY_CHOIR, 1.48f, 1.18f);
+            Vfx.of(VfxKind.JEANNE_BANNER, position()).dir(forward()).life(89).follow(this).range(80).send(level());
         }
         if (tick == 21) {
             Vfx.of(VfxKind.CIRCLE, position().add(0, 0.07, 0)).a(7).b(2).d(9)
@@ -184,7 +185,9 @@ public class JeanneEntity extends com.grailwar.entity.servant.ServantEntity {
             sound(GWSounds.BARRIER, 1.42f, 1.2f);
         }
         if (tick < 21 || tick > 86 || tick % 8 != 5) return;
-        for (LivingEntity ally : alliesNear(position(), 7)) {
+        var protectedEntities = new java.util.ArrayList<>(alliesNear(position(), 7));
+        protectedEntities.add(this);
+        for (LivingEntity ally : protectedEntities) {
             ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 18, 4, false, false));
             if (tick != 21) continue;
             ally.getActiveEffects().stream().map(MobEffectInstance::getEffect)

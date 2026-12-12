@@ -247,6 +247,10 @@ public final class AutoTest {
             astolfoReview();
             return;
         }
+        if (ONLY.equals("jeanne-review")) {
+            jeanneReview();
+            return;
+        }
         if (ONLY.equals("ryuudou-review")) {
             ryuudouReview();
             return;
@@ -971,6 +975,59 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void jeanneReview() {
+        int x = 32, z = 32;
+        ServantEntity[] allies = new ServantEntity[2];
+        camera(0, x, z, 9, 5, 12, 0, 2.5, 0);
+        canonCast(ServantType.JEANNE, "np", x, z, 6);
+        step(2, () -> server(sl -> {
+            for (int i = 0; i < 2; i++) {
+                allies[i] = ServantType.ARTHUR.entityType().create(sl);
+                if (allies[i] == null) throw new IllegalStateException("Jeanne ally unavailable");
+                allies[i].moveTo(x + (i == 0 ? 3 : 16), groundY, z, 0, 0);
+                allies[i].devStripAi();
+                sl.addFreshEntity(allies[i]);
+                allies[i].addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 200));
+                allies[i].addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_BOOST, 200));
+            }
+            servant.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 200));
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 200));
+        }));
+        shot(13, "jeanne_banner_raised");
+        step(1, () -> server(sl -> {
+            if (servant.hasEffect(MobEffects.DAMAGE_RESISTANCE) || allies[0].hasEffect(MobEffects.DAMAGE_RESISTANCE)) {
+                throw new IllegalStateException("Holy flag protected before activation");
+            }
+        }));
+        shot(12, "jeanne_banner_barrier");
+        step(2, () -> server(sl -> {
+            if (!servant.hasEffect(MobEffects.DAMAGE_RESISTANCE) || !allies[0].hasEffect(MobEffects.DAMAGE_RESISTANCE)) {
+                throw new IllegalStateException("Holy flag did not protect Jeanne and her ally");
+            }
+            if (allies[1].hasEffect(MobEffects.DAMAGE_RESISTANCE) || dummy.hasEffect(MobEffects.DAMAGE_RESISTANCE)) {
+                throw new IllegalStateException("Holy flag protected an outsider or enemy");
+            }
+            if (servant.hasEffect(MobEffects.WEAKNESS) || allies[0].hasEffect(MobEffects.WEAKNESS)
+                    || !allies[0].hasEffect(MobEffects.DAMAGE_BOOST) || !dummy.hasEffect(MobEffects.WEAKNESS)) {
+                throw new IllegalStateException("Holy flag cleansed the wrong effects or entities");
+            }
+            float selfHealth = servant.getHealth(), allyHealth = allies[0].getHealth();
+            servant.hurt(sl.damageSources().mobAttack(dummy), 15);
+            allies[0].hurt(sl.damageSources().mobAttack(dummy), 15);
+            if (servant.getHealth() < selfHealth || allies[0].getHealth() < allyHealth) {
+                throw new IllegalStateException("Holy flag failed to block ordinary damage");
+            }
+            LOG.info("[JeanneReview] Flag protected caster and ally, cleansed debuffs and spared enemies");
+        }));
+        step(90, () -> server(sl -> {
+            if (servant.hasEffect(MobEffects.DAMAGE_RESISTANCE) || allies[0].hasEffect(MobEffects.DAMAGE_RESISTANCE)) {
+                throw new IllegalStateException("Holy flag protection outlasted the effect");
+            }
+            LOG.info("[JeanneReview] Flag protection expired");
+            for (ServantEntity ally : allies) ally.discard();
         }));
     }
 
