@@ -239,6 +239,10 @@ public final class AutoTest {
             arcueidReview();
             return;
         }
+        if (ONLY.equals("ciel-review")) {
+            cielReview();
+            return;
+        }
         if (ONLY.equals("ryuudou-review")) {
             ryuudouReview();
             return;
@@ -963,6 +967,51 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void cielReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 10, 5, 12, 0, 2.2, 0);
+        canonCast(ServantType.CIEL, "np", x, z, 14);
+        step(2, () -> server(sl -> {
+            if (servant.actionList().stream().filter(a -> a.name.equals("np")).count() != 1) {
+                throw new IllegalStateException("Ciel inherited another servant's NP");
+            }
+            chariotBystander = EntityType.HUSK.create(sl);
+            if (chariotBystander == null) throw new IllegalStateException("Scripture bystander unavailable");
+            chariotBystander.moveTo(x + 4, groundY, z + 14, 0, 0);
+            chariotBystander.setNoAi(true);
+            chariotBystander.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            chariotBystander.setHealth(160);
+            sl.addFreshEntity(chariotBystander);
+        }));
+        shot(35, "ciel_scripture_deploy");
+        step(1, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Scripture hit before firing");
+        }));
+        shot(21, "ciel_scripture_shot");
+        camera(0, x, z, 8, 4, 18, 0, 1.5, 14);
+        shot(8, "ciel_scripture_impact");
+        step(3, () -> server(sl -> {
+            assertCanonDamage("Seventh Holy Scripture");
+            if (chariotBystander.getHealth() < 160) throw new IllegalStateException("Scripture hit an off-path target");
+            LOG.info("[CielReview] Single target and unique action passed");
+        }));
+        canonCast(ServantType.CIEL, "np", x, z, 14);
+        step(2, () -> server(sl -> {
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy < 4; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 7),
+                        net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            }
+        }));
+        step(82, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Scripture struck through a wall");
+            LOG.info("[CielReview] Wall blocked the shot");
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy < 4; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 7),
+                        net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
         }));
     }
 

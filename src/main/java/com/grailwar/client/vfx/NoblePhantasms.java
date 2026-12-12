@@ -469,6 +469,57 @@ final class NoblePhantasms {
         }
     }
 
+    /** Seventh Holy Scripture unfolds into a dark mechanical crossbow. */
+    static final class CielScripture extends Effects.Effect {
+        CielScripture(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float open = easeOut((time - 3) / 18);
+            float fade = Mth.clamp((life - time) / 12, 0, 1);
+            if (open < 0.01f) return;
+            Vec3 forward = new Vec3(dir.x, 0, dir.z).normalize();
+            if (forward.lengthSqr() < 0.01) forward = new Vec3(0, 0, 1);
+            Vec3 side = new Vec3(-forward.z, 0, forward.x);
+            Vec3 center = origin(pt).add(0, 1.7, 0).add(forward.scale(0.55));
+            Matrix4f matrix = ctx.m();
+            VertexConsumer metal = ctx.solid(GWRenderTypes.GLOW);
+            prism(metal, matrix, center.subtract(forward.scale(0.8)), center.add(forward.scale(1.5)),
+                    0.22, 0.16, 4, 0xFF3F414C, Math.PI / 4);
+            prism(metal, matrix, center.add(forward.scale(0.2)), center.add(forward.scale(0.9)),
+                    0.40, 0.30, 5, 0xFF555763, Math.PI / 5);
+            for (int sign : new int[]{-1, 1}) {
+                Vec3 base = center.add(side.scale(sign * 0.25));
+                Vec3 elbow = center.add(side.scale(sign * 1.45 * open)).subtract(forward.scale(0.15)).add(0, 0.55 * open, 0);
+                Vec3 tip = center.add(side.scale(sign * 2.8 * open)).subtract(forward.scale(0.85)).add(0, 1.35 * open, 0);
+                prism(metal, matrix, base, elbow, 0.23, 0.19, 4, 0xFF4A4C58, Math.PI / 4);
+                prism(metal, matrix, elbow, tip, 0.23, 0.025, 4, 0xFF656775, Math.PI / 4);
+                for (int prong = 0; prong < 3; prong++) {
+                    Vec3 joint = elbow.lerp(tip, 0.25 + prong * 0.22);
+                    Vec3 point = joint.subtract(forward.scale(0.52 + prong * 0.15)).add(0, 0.22, 0);
+                    prism(metal, matrix, joint, point, 0.12, 0.008, 4, 0xFF747686, 0);
+                }
+                prism(metal, matrix, tip, center.subtract(forward.scale(1.1)), 0.025, 0.025, 3, 0xFFD4D9E4, 0);
+            }
+            VertexConsumer glow = ctx.add(GWRenderTypes.BEAM);
+            float charge = easeOut((time - 19) / 19) * fade;
+            for (int sign : new int[]{-1, 1}) {
+                Vec3 base = center.add(side.scale(sign * 0.65));
+                Vec3 tip = center.add(side.scale(sign * 3.15 * open)).add(0, 1.8 * open, 0).subtract(forward.scale(0.4));
+                Vec3 lower = center.add(side.scale(sign * 1.6 * open)).add(0, 0.55 * open, 0).subtract(forward.scale(0.7));
+                face(glow, matrix, base, tip, lower, base, argb(0xFFFF3449, charge * 0.30f));
+                ribbon(glow, matrix, base, tip, 0.10f, 0.025f, 0, 1,
+                        argb(0xFFFF4255, charge * 0.8f), argb(0xFFFF713F, charge * 0.25f));
+            }
+            Vec3 muzzle = center.add(forward.scale(1.5));
+            ring(glow, matrix, muzzle, side, UP, 0.21f, 0.56f, 32,
+                    argb(0xFF6FCFFF, charge * 0.8f), argb(0xFF739EFF, charge * 0.08f));
+            VertexConsumer flare = ctx.add(GWRenderTypes.FLARE);
+            billboard(flare, matrix, muzzle, 0.7f * charge, time * 0.05f, argb(0xFFE8F8FF, charge * 0.8f));
+        }
+    }
+
     /** The moon and blue-white flowers left by Archetype: Earth's Marble Phantasm. */
     static final class ArcueidMoonField extends Effects.Effect {
         ArcueidMoonField(VfxPayload payload, ClientLevel level) { super(payload, level); }

@@ -45,3 +45,4 @@ NeoForge 1.21.1 の空き地に、管理者権限で以下のテンプレート�
 - クー・フーリンの宝具キーは投擲版の「突き穿つ死翔の槍」を発動する。飛翔する槍は着弾点から棘に分かれ、エミヤのロー・アイアスが間に合うと盾の位置で止まる。[アニメ『Unlimited Blade Works』第18話](https://www.fatestaynightusa.com/ubw/story/18.html) [ゲイ・ボルクの資料](https://typemoon.wiki.cre.jp/wiki/%E3%82%AF%E3%83%BC%E3%83%BB%E3%83%95%E3%83%BC%E3%83%AA%E3%83%B3)
 - 呪腕のハサンの「妄想心音」は、右腕を標的へ伸ばして擬似心臓を掴み、手元に引き戻してから握り潰す。判定は射程と視線が通る標的1体に発生する。[妄想心音の設定](https://typemoon.fandom.com/wiki/Element)
 - エミヤのスキル2は、投影したカラドボルグⅡを弓で放つ。飛翔した剣は着弾時に爆発する。[カラドボルグⅡと壊れた幻想](https://typemoon.wiki.cre.jp/wiki/%E3%82%A8%E3%83%9F%E3%83%A4)
+- シエルの宝具は、FGO第1・第2再臨の[第七聖典・断罪死の映像](https://www.youtube.com/watch?v=ImSHpqz13EQ)を参考に、大型弩弓の展開と単体への一射を表現している。ゲーム内では通常の地形に遮られる。FGOの特攻・即死・防御無視などは未再現。

@@ -2,6 +2,7 @@ package com.grailwar.entity.servant.tsukihime_knk;
 
 import com.grailwar.entity.servant.ServantEntity;
 import com.grailwar.entity.servant.ServantAction;
+import com.grailwar.entity.proj.MagicBoltEntity;
 import com.grailwar.core.ServantType;
 import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
@@ -21,7 +22,7 @@ import javax.annotation.Nullable;
  * Seventh Holy Scripture, Iron Will, Baptism Rite.
  * Immortal executor of the Church, Roa's former host.
  */
-public class CielEntity extends com.grailwar.entity.servant.tsukihime_knk.ArcueidEntity {
+public class CielEntity extends ServantEntity {
     public static final int HOLY_WHITE = 0xFFFFFFFF, SCRIPTURE_GOLD = 0xFFFFD700, EXECUTOR_BLACK = 0xFF1A1A1A, BAPTISM_BLUE = 0xFF4169E1;
 
     private int combo;
@@ -118,7 +119,7 @@ public class CielEntity extends com.grailwar.entity.servant.tsukihime_knk.Arcuei
     });
 
     /** Seventh Holy Scripture - Full Release: The gun that kills the dead. */
-    private final ServantAction np = act("np", 110).rooted().cinematic().clash(25, 42, 0xFFD9D1FF).onTick(this::npTick);
+    private final ServantAction np = act("np", 100).rooted().cinematic().freeFacing().onTick(this::npTick);
 
     public CielEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -174,50 +175,30 @@ public class CielEntity extends com.grailwar.entity.servant.tsukihime_knk.Arcuei
 
     private void npTick(int t, @Nullable LivingEntity tg) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.ciel", HOLY_WHITE, SCRIPTURE_GOLD, 110);
+            Vec3 aim = actionAim.subtract(position());
+            Vec3 direction = new Vec3(aim.x, 0, aim.z).normalize();
+            if (direction.lengthSqr() < 0.01) direction = forward();
+            faceToward(position().add(direction));
+            Vfx.npTitle(level(), position(), "grailwar.np.ciel", 0xFFD9E5FF, 0xFFFF475A, 75);
             speak("grailwar.speech.ciel.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(14f).b(3).d(16).colors(SCRIPTURE_GOLD, HOLY_WHITE).life(100).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(18f).color(0x30FFFFFF).life(200).follow(this).send(level());
+            sound(GWSounds.NP_CHARGE, 1.7f, 0.85f);
+            Vfx.of(VfxKind.CIEL_SCRIPTURE, position()).dir(direction).life(76).follow(this).range(96).send(level());
         }
-        if (t == 22) speak("grailwar.speech.ciel.np2");
-        if (t == 25) {
-            scriptureCharges = 5;
-            sound(GWSounds.LASER, 2.5f, 1f);
-            sound(GWSounds.HOLY_CHOIR, 2.5f, 1f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(SCRIPTURE_GOLD, HOLY_WHITE).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(20).b(1).color(SCRIPTURE_GOLD).life(35).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.3, 0), 1.5f, 128, SCRIPTURE_GOLD, 50);
-            Vfx.shake(level(), position(), 2.2f, 128, 50);
-            // Seventh Scripture barrage
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.3, 0)).normalize();
-                for (int i = 0; i < 30; i++) {
-                    Vec3 p = position().add(0, 1.3, 0).add(d.scale(i * 2.0));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(6)).a(0.25f).b(4).colors(SCRIPTURE_GOLD, HOLY_WHITE).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.3, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(60)), 3.0)) {
-                    if (strike(e, magicPower() * 4.5f, npSource(), 2.5, true)) {
-                        e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                        e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                        e.addEffect(new MobEffectInstance(MobEffects.WITHER, 600, 2));
-                        e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 400, 0));
-                    }
-                }
-            }
-            // Ally full heal
-            for (LivingEntity e : alliesNear(position(), 20)) {
-                e.heal(e.getMaxHealth());
-                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1200, 2));
-                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 1200, 2));
-                e.removeAllEffects();
-            }
-        }
-        if (t >= 35 && t <= 100 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
-                }
+        if (t == 35) speak("grailwar.speech.ciel.np2");
+        if (t == 58) {
+            Vec3 start = position().add(0, 1.6, 0);
+            Vec3 destination = tg != null && tg.isAlive() ? tg.getBoundingBox().getCenter() : actionAim;
+            Vec3 direction = destination.subtract(start).normalize();
+            if (direction.lengthSqr() < 0.01) direction = forward();
+            MagicBoltEntity bolt = new MagicBoltEntity(level(), this, MagicBoltEntity.CIEL_BOLT, magicPower() * 5.0f);
+            bolt.setArrowColors(0xFFB04FFF, 0xFFE8F8FF);
+            bolt.setPos(start.add(direction.scale(0.6)));
+            bolt.shoot(direction, 2.5f);
+            if (tg != null && isHostileTo(tg)) bolt.setHoming(tg);
+            if (level().addFreshEntity(bolt)) {
+                sound(GWSounds.SHOOT, 1.8f, 0.75f);
+                sound(GWSounds.LASER, 1.3f, 1.2f);
+                Vfx.flare(level(), start.add(direction.scale(1)), 1.3f, 0xFFBDEEFF, 7);
             }
         }
     }
