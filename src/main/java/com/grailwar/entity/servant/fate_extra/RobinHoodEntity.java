@@ -69,7 +69,12 @@ public class RobinHoodEntity extends com.grailwar.entity.servant.ServantEntity {
         if (t == 11) {
             addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, 400, 0));
             addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 400, 1));
-            addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST, 400, 1));
+            for (LivingEntity enemy : enemiesNear(position(), 14)) {
+                if (!hasLineOfSight(enemy)) continue;
+                enemy.addEffect(new MobEffectInstance(MobEffects.POISON, 240, 0));
+                enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 0));
+                Vfx.burst(level(), enemy.position().add(0, 0.7, 0), Vfx.P_SMOKE, 8, 0.12f, 0.12f, DARK_GREEN, 12);
+            }
             // Lay poison traps
             for (int i = 0; i < 3 && traps.size() < 6; i++) {
                 double ang = random.nextDouble() * Math.PI * 2;
@@ -132,7 +137,7 @@ public class RobinHoodEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** Yew Bow - Full Release: Poison rain that covers the battlefield. */
+    /** Yew Bow: an anti-personnel shot that amplifies poison already in its target. */
     private final ServantAction np = act("np", 64).rooted().cinematic().onTick(this::npTick);
 
     public RobinHoodEntity(EntityType<? extends ServantEntity> type, Level level) {
@@ -209,7 +214,7 @@ public class RobinHoodEntity extends com.grailwar.entity.servant.ServantEntity {
         if (block.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) end = block.getLocation();
         LivingEntity hit = null;
         for (LivingEntity enemy : enemiesInCapsule(from, end, 0.45)) {
-            if (hit == null || enemy.distanceToSqr(from) < hit.distanceToSqr(from)) hit = enemy;
+            if (hasLineOfSight(enemy) && (hit == null || enemy.distanceToSqr(from) < hit.distanceToSqr(from))) hit = enemy;
         }
         if (hit != null) end = hit.getBoundingBox().getCenter();
         Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(0.09f).b(3).c(2)
@@ -217,17 +222,14 @@ public class RobinHoodEntity extends com.grailwar.entity.servant.ServantEntity {
         sound(GWSounds.SHOOT, 1.65f, 1.43f);
         if (hit == null) return;
         boolean poisoned = hit.hasEffect(MobEffects.POISON);
-        if (!strike(hit, magicPower() * (poisoned ? 4.25f : 1.65f), npSource(), 0.5, true)) return;
-        hit.removeEffect(MobEffects.POISON);
-        if (!poisoned) return;
+        if (!strike(hit, magicPower() * (poisoned ? 3.3f : 1.65f), npSource(), 0.5, true)) return;
         Vec3 impact = end;
-        Vfx.of(VfxKind.CLOUD, impact).a(3.2f).colors(POISON_GREEN, DARK_GREEN).life(44).send(level());
-        Vfx.burst(level(), impact, Vfx.P_SHARD, 34, 0.51f, 0.35f, POISON_GREEN, 22);
-        Vfx.flare(level(), impact, 2.4f, POISON_GREEN, 9);
-        for (LivingEntity nearby : enemiesNear(impact, 3.2)) {
-            if (nearby != hit) nearby.addEffect(new MobEffectInstance(MobEffects.POISON, 100));
+        Vfx.of(VfxKind.YEW_TREE, hit.position()).a(1f).life(60).range(96).send(level());
+        Vfx.burst(level(), impact, Vfx.P_PETAL, 26, 0.31f, 0.17f, FOREST_GREEN, 28);
+        if (poisoned) {
+            Vfx.of(VfxKind.CLOUD, impact).a(2.1f).colors(POISON_GREEN, DARK_GREEN).life(30).send(level());
+            sound(GWSounds.RUPTURE, 1.2f, 1.3f);
         }
-        sound(GWSounds.RUPTURE, 1.5f, 1.3f);
     }
 
 }

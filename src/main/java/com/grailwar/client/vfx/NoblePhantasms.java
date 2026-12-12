@@ -16,6 +16,42 @@ final class NoblePhantasms {
 
     private NoblePhantasms() {}
 
+    /** The yew tree appearing over the struck target in Yew Bow's FGO animation. */
+    static final class YewTree extends Effects.Effect {
+        private static final int[] FOLIAGE = {0xFF153D2A, 0xFF225B38, 0xFF307849, 0xFF3E8A53};
+
+        YewTree(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float growth = easeOut(time / 15) * Mth.clamp((life - time) / 9, 0, 1);
+            if (growth < 0.025f) return;
+            float scale = p.a() * growth;
+            Vec3 base = pos.add(0, 0.03, 0);
+            VertexConsumer tree = ctx.solid(GWRenderTypes.GLOW);
+            Matrix4f matrix = ctx.m();
+            Vec3 trunkTop = base.add(0, 4.9 * scale, 0);
+            prism(tree, matrix, base, trunkTop, 0.42 * scale, 0.14 * scale, 6, 0xFF493522, 0.2);
+            for (int i = 0; i < 9; i++) {
+                double angle = i * Math.PI * 2 / 9 + 0.2;
+                Vec3 radial = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+                Vec3 root = base.add(0, (2.3 + (i % 3) * 0.45) * scale, 0);
+                Vec3 tip = root.add(radial.scale((1.3 + (i % 2) * 0.45) * scale)).add(0, 1.1 * scale, 0);
+                prism(tree, matrix, root, tip, 0.16 * scale, 0.035 * scale, 4, 0xFF4B3724, angle);
+            }
+            for (int i = 0; i < 52; i++) {
+                double angle = i * 2.399963;
+                double radius = Math.sqrt((i % 17 + 0.5) / 17.0) * 2.3;
+                double height = 4.2 + (i % 5) * 0.35 - radius * 0.22;
+                Vec3 center = base.add(Math.cos(angle) * radius * scale, height * scale, Math.sin(angle) * radius * scale);
+                double size = (0.35 + i % 4 * 0.08) * scale;
+                prism(tree, matrix, center.add(0, -size * 0.45, 0), center.add(0, size * 0.45, 0),
+                        size, size * 0.68, 4, FOLIAGE[i % FOLIAGE.length], angle);
+            }
+        }
+    }
+
     /** Moon and windblown pale reeds framing Battou Kamui. */
     static final class GensaiMoonField extends Effects.Effect {
         GensaiMoonField(VfxPayload payload, ClientLevel level) { super(payload, level); }

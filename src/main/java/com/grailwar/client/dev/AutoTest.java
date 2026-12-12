@@ -225,6 +225,10 @@ public final class AutoTest {
             alteraReview();
             return;
         }
+        if (ONLY.equals("robin-review")) {
+            robinReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -878,7 +882,7 @@ public final class AutoTest {
         shot(25, "robin_yew_bow_poison");
         step(2, () -> server(sl -> {
             assertCanonDamage("Yew Bow");
-            if (dummy.hasEffect(MobEffects.POISON) || dummy.getHealth() > 125) throw new IllegalStateException("Yew Bow did not detonate poison");
+            if (!dummy.hasEffect(MobEffects.POISON) || dummy.getHealth() > 125) throw new IllegalStateException("Yew Bow did not amplify poison");
         }));
 
         camera(0, x, z, 8, 4.8, 5, 0, 1.9, 2.4);
@@ -1910,6 +1914,81 @@ public final class AutoTest {
         }));
         shot(6, "emiya_aias_opening");
         shot(12, "emiya_aias_bloom");
+    }
+
+    private static void robinReview() {
+        int x = 13, z = 49;
+        ServantEntity[] archers = new ServantEntity[2];
+        net.minecraft.world.entity.animal.Pig[] victims = new net.minecraft.world.entity.animal.Pig[2];
+        Husk[] observer = new Husk[1];
+        float[] before = new float[2];
+        camera(0, x, z, -12, 5, 4, 0, 2.7, 9);
+        step(20, () -> server(sl -> {
+            for (int i = 0; i < 2; i++) {
+                archers[i] = ServantType.ROBIN_HOOD.entityType().create(sl);
+                victims[i] = EntityType.PIG.create(sl);
+                if (archers[i] == null || victims[i] == null) throw new IllegalStateException("Missing Robin review actors");
+                archers[i].moveTo(x + i * 26, groundY, z, 0, 0);
+                archers[i].devStripAi();
+                victims[i].moveTo(x + i * 26, groundY, z + 10, 180, 0);
+                victims[i].setNoAi(true);
+                victims[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+                victims[i].setHealth(500);
+                sl.addFreshEntity(archers[i]);
+                sl.addFreshEntity(victims[i]);
+                archers[i].setTarget(victims[i]);
+            }
+            observer[0] = EntityType.HUSK.create(sl);
+            if (observer[0] == null) throw new IllegalStateException("Missing Robin bystander");
+            observer[0].moveTo(x + 2.3, groundY, z + 10, 180, 0);
+            observer[0].setNoAi(true);
+            sl.addFreshEntity(observer[0]);
+            victims[0].addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 800, 0));
+            for (int i = 0; i < 2; i++) {
+                archers[i].setNp(100);
+                if (!archers[i].releaseNoblePhantasmNow(victims[i])) throw new IllegalStateException("Yew Bow did not start");
+            }
+        }));
+        step(20, () -> server(sl -> {
+            for (int i = 0; i < 2; i++) before[i] = victims[i].getHealth();
+        }));
+        shot(17, "robin_yew_tree_review");
+        step(3, () -> server(sl -> {
+            float poisoned = before[0] - victims[0].getHealth();
+            float normal = before[1] - victims[1].getHealth();
+            if (normal <= 0 || poisoned < normal * 1.65f || !victims[0].hasEffect(MobEffects.POISON))
+                throw new IllegalStateException("Yew Bow poison multiplier or persistence failed: " + poisoned + " vs " + normal);
+            if (observer[0].hasEffect(MobEffects.POISON) || observer[0].getHealth() < observer[0].getMaxHealth())
+                throw new IllegalStateException("Yew Bow affected a nearby bystander");
+            LOG.info("[RobinReview] Poisoned {} versus normal {}, poison preserved and bystander unaffected", poisoned, normal);
+        }));
+        step(35, () -> server(sl -> {
+            victims[0].removeEffect(MobEffects.POISON);
+            victims[0].setHealth(500);
+            victims[0].invulnerableTime = 0;
+            victims[0].moveTo(x, groundY, z + 8, 180, 0);
+            victims[0].setDeltaMovement(0, 0, 0);
+            for (int dx = -3; dx <= 3; dx++) for (int dy = 0; dy < 4; dy++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 5), Blocks.OBSIDIAN.defaultBlockState());
+            archers[0].setTarget(victims[0]);
+            archers[0].setNp(100);
+            if (!archers[0].releaseNoblePhantasmNow(victims[0])) throw new IllegalStateException("Yew Bow wall test did not start");
+        }));
+        step(30, () -> server(sl -> {
+            if (victims[0].getHealth() < 500) throw new IllegalStateException("Yew Bow hit through a wall");
+            LOG.info("[RobinReview] Yew Bow stopped at the wall");
+        }));
+        step(40, () -> server(sl -> {
+            for (int dx = -3; dx <= 3; dx++) for (int dy = 0; dy < 4; dy++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 5), Blocks.AIR.defaultBlockState());
+            var skill = archers[0].actionList().stream().filter(a -> a.name.equals("skill1")).findFirst().orElseThrow();
+            if (!archers[0].startAction(skill, victims[0])) throw new IllegalStateException("Sabotage did not start");
+        }));
+        step(16, () -> server(sl -> {
+            if (!victims[0].hasEffect(MobEffects.POISON) || !victims[0].hasEffect(MobEffects.WEAKNESS))
+                throw new IllegalStateException("Sabotage did not prepare Yew Bow's poison condition");
+            LOG.info("[RobinReview] Sabotage poisoned and weakened the target");
+        }));
     }
 
     private static void alteraReview() {
