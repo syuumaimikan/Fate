@@ -213,6 +213,10 @@ public final class AutoTest {
             mordredReview();
             return;
         }
+        if (ONLY.equals("fran-review")) {
+            franReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -1898,6 +1902,46 @@ public final class AutoTest {
         }));
         shot(6, "emiya_aias_opening");
         shot(12, "emiya_aias_bloom");
+    }
+
+    private static void franReview() {
+        int x = 13, z = 49;
+        ServantEntity[] frans = new ServantEntity[2];
+        Husk[] targets = new Husk[2];
+        camera(0, x, z, -10, 6, 8, 0, 2, 1);
+        step(20, () -> server(sl -> {
+            for (int i = 0; i < 2; i++) {
+                frans[i] = ServantType.FRAN.entityType().create(sl);
+                targets[i] = EntityType.HUSK.create(sl);
+                if (frans[i] == null || targets[i] == null) throw new IllegalStateException("Missing Fran review actors");
+                frans[i].moveTo(x + i * 24, groundY, z, 0, 0);
+                frans[i].devStripAi();
+                targets[i].moveTo(x + i * 24, groundY, z + 4, 180, 0);
+                targets[i].setNoAi(true);
+                targets[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+                targets[i].setHealth(500);
+                sl.addFreshEntity(frans[i]);
+                sl.addFreshEntity(targets[i]);
+            }
+            var skill = frans[0].actionList().stream().filter(a -> a.name.equals("skill3")).findFirst().orElseThrow();
+            if (!frans[0].startAction(skill, targets[0])) throw new IllegalStateException("Overload could not start");
+        }));
+        shot(15, "fran_overload");
+        step(18, () -> server(sl -> {
+            if (targets[0].getHealth() != 500) throw new IllegalStateException("Overload damaged an enemy");
+            for (int i = 0; i < 2; i++) {
+                frans[i].setNp(100);
+                if (!frans[i].releaseNoblePhantasmNow(targets[i])) throw new IllegalStateException("Fran NP could not start");
+            }
+        }));
+        shot(26, "fran_blasted_tree_overload");
+        step(8, () -> server(sl -> {
+            float empowered = 500 - targets[0].getHealth();
+            float normal = 500 - targets[1].getHealth();
+            if (normal <= 0 || empowered <= normal * 1.3f)
+                throw new IllegalStateException("Overload failed to empower NP: " + empowered + " vs " + normal);
+            LOG.info("[FranReview] Overload caused no enemy damage and empowered Blasted Tree: {} vs {}", empowered, normal);
+        }));
     }
 
     private static void shirouProjectionReview() {

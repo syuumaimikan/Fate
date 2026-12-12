@@ -27,6 +27,7 @@ public class FranEntity extends com.grailwar.entity.servant.ServantEntity {
     private int combo;
     private int comboTimer;
     private int galvanismStacks = 0;
+    private int overloadTicks;
 
     private final ServantAction atk1 = act("attack1", 10).rooted().cooldown(2).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING_HEAVY, 1f, 1.1f);
@@ -81,32 +82,17 @@ public class FranEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** Blasted Tree: Self-destructive lightning release. */
-    private final ServantAction blastedTree = act("skill3", 25).rooted().cooldown(180).onTick((t, tg) -> {
+    /** Overload charges the next Noble Phantasm at the cost of sustained damage. */
+    private final ServantAction overload = act("skill3", 25).rooted().cooldown(240).onTick((t, tg) -> {
         if (t == 0) {
-            speak("grailwar.speech.fran.blasted_tree");
+            speak("grailwar.speech.fran.overload");
             sound(GWSounds.NP_CHARGE, 2f, 0.7f);
-            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(8f).b(4).color(ELECTRIC_BLUE).life(25).variant(Vfx.P_GLOW).send(level());
+            Vfx.of(VfxKind.GATHER, local(0.46, 1.24, 0.34)).a(3f).b(3).color(0xFF99F852).life(20).variant(Vfx.P_SPARK).send(level());
         }
         if (t == 12) {
-            // Release all galvanism stacks
-            int stacks = galvanismStacks;
-            galvanismStacks = 0;
-            sound(GWSounds.LASER, 2f, 1.2f);
-            sound(GWSounds.EXPLOSION, 2f, 1f);
-            for (LivingEntity e : enemiesNear(position(), 10 + stacks * 2)) {
-                float mult = 1.5f + stacks * 0.3f;
-                if (strike(e, magicPower() * mult, magicSource(null), 0.8f + stacks * 0.1f, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 100, 1));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 300, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 1));
-                }
-            }
-            // Self damage
-            hurt(level().damageSources().magic(), getMaxHealth() * 0.15f);
-            Vfx.of(VfxKind.PILLAR, position()).a(2f).b(30).colors(ELECTRIC_BLUE, GALVANISM_YELLOW).life(40).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(12 + stacks * 2).b(1).color(ELECTRIC_BLUE).life(25).send(level());
-            Vfx.flash(level(), position().add(0, 1.5, 0), 1.2f, 128, ELECTRIC_BLUE, 40);
+            overloadTicks = 200;
+            sound(GWSounds.THUNDER, 0.9f, 1.4f);
+            Vfx.burst(level(), local(0.46, 1.24, 0.34), Vfx.P_SPARK, 20, 0.2f, 0.2f, 0xFF99F852, 14);
         }
     });
 
@@ -129,6 +115,12 @@ public class FranEntity extends com.grailwar.entity.servant.ServantEntity {
     @Override
     protected void serverTick() {
         if (comboTimer > 0 && --comboTimer == 0) combo = 0;
+        if (overloadTicks > 0) {
+            if (overloadTicks % 40 == 0 && getHealth() > 1) {
+                hurt(level().damageSources().magic(), Math.min(getHealth() - 1, getMaxHealth() * 0.02f));
+            }
+            overloadTicks--;
+        }
         // Electric particles
         if (tickCount % 25 == 0) {
             Vfx.of(VfxKind.BURST, position().add((random.nextDouble() - 0.5) * 2, 1.5 + random.nextDouble() * 2, (random.nextDouble() - 0.5) * 2))
@@ -142,7 +134,7 @@ public class FranEntity extends com.grailwar.entity.servant.ServantEntity {
     protected ServantAction chooseAction(LivingEntity target, double dist) {
         if (dist < 12 && ready(galvanism) && galvanismStacks < 8 && random.nextInt(80) == 0) return galvanism;
         if (dist < 10 && ready(monstrousStrength) && random.nextInt(100) == 0) return monstrousStrength;
-        if (galvanismStacks > 3 && dist < 14 && ready(blastedTree) && random.nextInt(120) == 0) return blastedTree;
+        if (getNp() >= 60 && overloadTicks == 0 && dist < 14 && ready(overload) && random.nextInt(80) == 0) return overload;
         if (dist <= 3.8 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 30;
             int c = combo++ % 3;
@@ -175,6 +167,8 @@ public class FranEntity extends com.grailwar.entity.servant.ServantEntity {
         }
         if (tick != 25) return;
         int charge = galvanismStacks;
+        float releasePower = magicPower() * (3.1f + charge * 0.23f) * (overloadTicks > 0 ? 1.5f : 1f);
+        overloadTicks = 0;
         galvanismStacks = 0;
         Vec3 root = local(0.34, 0.43, 0.65);
         Vec3 fork = root.add(0, 5.5, 0);
@@ -190,7 +184,7 @@ public class FranEntity extends com.grailwar.entity.servant.ServantEntity {
         Vfx.burst(level(), root, Vfx.P_SPARK, 46, 0.47f, 0.77f, bolt, 25);
         sound(GWSounds.THUNDER, 2.15f, 0.93f);
         for (LivingEntity enemy : enemiesNear(root, 8.8)) {
-            if (strike(enemy, magicPower() * (3.1f + charge * 0.23f), npSource(), 0.6, true)) {
+            if (strike(enemy, releasePower, npSource(), 0.6, true)) {
                 enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 76, 2));
             }
         }
