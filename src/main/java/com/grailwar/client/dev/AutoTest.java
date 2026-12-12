@@ -217,6 +217,10 @@ public final class AutoTest {
             franReview();
             return;
         }
+        if (ONLY.equals("siegfried-review")) {
+            siegfriedReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -1902,6 +1906,101 @@ public final class AutoTest {
         }));
         shot(6, "emiya_aias_opening");
         shot(12, "emiya_aias_bloom");
+    }
+
+    private static void siegfriedReview() {
+        int x = 13, z = 49;
+        ServantEntity[] dragon = new ServantEntity[1];
+        Husk[] rear = new Husk[1];
+        float[] baseline = new float[1];
+        camera(0, x, z, -10, 5, 4, 0, 1.6, 9);
+        step(20, () -> server(sl -> {
+            servant = GWEntities.SIEGFRIED.get().create(sl);
+            dummy = EntityType.HUSK.create(sl);
+            rear[0] = EntityType.HUSK.create(sl);
+            dragon[0] = GWEntities.MORDRED.get().create(sl);
+            if (servant == null || dummy == null || rear[0] == null || dragon[0] == null)
+                throw new IllegalStateException("Missing Siegfried review actors");
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.devStripAi();
+            dummy.moveTo(x, groundY, z + 4, 180, 0);
+            rear[0].moveTo(x, groundY, z - 4, 0, 0);
+            dummy.setNoAi(true);
+            rear[0].setNoAi(true);
+            dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+            dummy.setHealth(500);
+            dragon[0].moveTo(x + 8, groundY, z, 180, 0);
+            dragon[0].devStripAi();
+            sl.addFreshEntity(servant);
+            sl.addFreshEntity(dummy);
+            sl.addFreshEntity(rear[0]);
+            sl.addFreshEntity(dragon[0]);
+            float hp = servant.getHealth();
+            if (!servant.hurt(sl.damageSources().mobAttack(dummy), 20)) throw new IllegalStateException("Front hit failed");
+            float frontDamage = hp - servant.getHealth();
+            servant.setHealth(hp);
+            servant.invulnerableTime = 0;
+            if (!servant.hurt(sl.damageSources().mobAttack(rear[0]), 20)) throw new IllegalStateException("Rear hit failed");
+            float rearDamage = hp - servant.getHealth();
+            if (frontDamage <= 0 || rearDamage < frontDamage * 2.5f)
+                throw new IllegalStateException("Blood armor front/rear mismatch: " + frontDamage + " vs " + rearDamage);
+            servant.setHealth(hp);
+            servant.invulnerableTime = 0;
+            if (!dragon[0].getType().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", "dragons"))))
+                throw new IllegalStateException("Dragon trait tag did not load");
+            servant.setTarget(dragon[0]);
+            float dragonHp = dragon[0].getHealth();
+            if (!servant.strike(dragon[0], 20, servant.meleeSource(), 0, true)) throw new IllegalStateException("Baseline dragon strike failed");
+            baseline[0] = dragonHp - dragon[0].getHealth();
+            dragon[0].setHealth(dragonHp);
+            dragon[0].invulnerableTime = 0;
+            var skill = servant.actionList().stream().filter(a -> a.name.equals("skill3")).findFirst().orElseThrow();
+            if (!servant.startAction(skill, dragon[0])) throw new IllegalStateException("Dragon Slayer did not start");
+            LOG.info("[SiegfriedReview] Passive armor front {} rear {}", frontDamage, rearDamage);
+        }));
+        step(22, () -> server(sl -> {
+            float hp = dragon[0].getHealth();
+            if (!servant.strike(dragon[0], 20, servant.meleeSource(), 0, true)) throw new IllegalStateException("Dragon Slayer strike failed");
+            float boosted = hp - dragon[0].getHealth();
+            if (boosted <= baseline[0] * 1.3f) throw new IllegalStateException("Dragon Slayer did not strengthen dragon damage");
+            LOG.info("[SiegfriedReview] Dragon Slayer damage {} vs {}", boosted, baseline[0]);
+            dragon[0].discard();
+            rear[0].discard();
+            servant.setTarget(dummy);
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Balmung did not start");
+        }));
+        shot(27, "siegfried_balmung_review");
+        step(5, () -> server(sl -> {
+            if (dummy.getHealth() >= 500) throw new IllegalStateException("Balmung missed its target");
+            LOG.info("[SiegfriedReview] Balmung hit the target");
+        }));
+        step(55, () -> server(sl -> {
+            servant.setTarget(null);
+            servant.setNp(0);
+            servant.addNp(10);
+            baseline[0] = servant.getNp();
+            servant.setNp(0);
+            var skill = servant.actionList().stream().filter(a -> a.name.equals("skill1")).findFirst().orElseThrow();
+            if (!servant.startAction(skill, null)) throw new IllegalStateException("Golden Rule did not start");
+        }));
+        step(22, () -> server(sl -> {
+            servant.setNp(0);
+            servant.addNp(10);
+            if (servant.getNp() <= baseline[0] * 1.4f) throw new IllegalStateException("Golden Rule did not improve NP gain");
+            servant.setHealth(servant.getMaxHealth() * 0.5f);
+            servant.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 200, 0));
+            servant.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0));
+            baseline[0] = servant.getHealth();
+            var skill = servant.actionList().stream().filter(a -> a.name.equals("skill2")).findFirst().orElseThrow();
+            if (!servant.startAction(skill, null)) throw new IllegalStateException("Disengage did not start");
+        }));
+        step(15, () -> server(sl -> {
+            if (servant.hasEffect(MobEffects.POISON) || !servant.hasEffect(MobEffects.MOVEMENT_SPEED)
+                    || servant.getHealth() <= baseline[0]) throw new IllegalStateException("Disengage healing or effect removal failed");
+            LOG.info("[SiegfriedReview] Golden Rule and Disengage passed");
+        }));
     }
 
     private static void franReview() {

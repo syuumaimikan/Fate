@@ -7,8 +7,13 @@ import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -26,8 +31,10 @@ public class SiegfriedEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private int combo;
     private int comboTimer;
-    private boolean fafnirActive = false;
-    private int backVulnerable = 0;
+    private static final TagKey<EntityType<?>> DRAGONS = TagKey.create(Registries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath("grailwar", "dragons"));
+    private int goldenRuleTicks;
+    private int dragonSlayerTicks;
 
     private final ServantAction atk1 = act("attack1", 12).rooted().cooldown(2).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING, 0.9f, 1.1f);
@@ -47,67 +54,45 @@ public class SiegfriedEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** Armor of Fafnir: Dragon blood armor, nullifies B-rank and below. */
-    private final ServantAction armorOfFafnir = act("skill1", 20).rooted().cooldown(150).onTick((t, tg) -> {
+    /** Golden Rule increases the rate at which combat builds up magical energy. */
+    private final ServantAction goldenRule = act("skill1", 20).rooted().cooldown(240).onTick((t, tg) -> {
         if (t == 0) {
-            speak("grailwar.speech.siegfried.fafnir");
-            sound(GWSounds.SHIELD, 1.5f, 0.9f);
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(6f).color(0x401E4A8A).life(60).follow(this).send(level());
+            speak("grailwar.speech.siegfried.golden_rule");
+            sound(GWSounds.MAGIC_CAST, 1.2f, 1.1f);
         }
         if (t == 10) {
-            fafnirActive = true;
-            backVulnerable = 600;
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3)); // Near invulnerable
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3));
-            addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
-            heal(getMaxHealth() * 0.2f);
-            Vfx.of(VfxKind.BURST, position().add(0, 1.6, 0)).a(0.3f).b(18).colors(DRAGON_BLUE, FAFNIR_GOLD).life(18).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(10).b(1).color(DRAGON_BLUE).life(20).send(level());
-            sound(GWSounds.BUFF, 1.4f, 1f);
-            speak("grailwar.speech.siegfried.fafnir_active");
+            goldenRuleTicks = 300;
+            Vfx.burst(level(), position().add(0, 1.2, 0), Vfx.P_GLOW, 20, 0.25f, 0.25f, FAFNIR_GOLD, 16);
+            sound(GWSounds.BUFF, 1.2f, 1.15f);
         }
     });
 
-    /** Dragon Slayer: Bonus damage against dragon-type enemies. */
-    private final ServantAction dragonSlayer = act("skill2", 18).rooted().cooldown(100).onTick((t, tg) -> {
+    /** Disengage removes harmful effects and restores health. */
+    private final ServantAction disengage = act("skill2", 18).rooted().cooldown(180).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.siegfried.disengage");
+            sound(GWSounds.MAGIC_CAST, 1.0f, 1.2f);
+        }
+        if (t == 9) {
+            getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                    .filter(effect -> !effect.value().isBeneficial()).toList().forEach(this::removeEffect);
+            heal(getMaxHealth() * 0.2f);
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_GLOW, 16, 0.2f, 0.2f, DRAGON_GOLD, 15);
+            sound(GWSounds.BUFF, 1.2f, 1.25f);
+        }
+    });
+
+    /** Dragon Slayer increases damage against entities with the dragon trait. */
+    private final ServantAction dragonSlayer = act("skill3", 18).rooted().cooldown(180).onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.siegfried.dragon_slayer");
             sound(GWSounds.ROAR, 1.8f, 1f);
             Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(8f).b(2).d(12).colors(DRAGON_GOLD, FAFNIR_GOLD).life(18).variant(Vfx.TEX_SUMMON).send(level());
         }
         if (t == 9) {
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 400, 2));
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 1));
-            // Extra damage to dragon-type
+            dragonSlayerTicks = 300;
             Vfx.of(VfxKind.BURST, position().add(0, 1.6, 0)).a(0.25f).b(12).colors(DRAGON_GOLD, DRAGON_BLUE).life(12).send(level());
             sound(GWSounds.BUFF, 1.3f, 1.2f);
-        }
-    });
-
-    /** Balmung: Phantasmal greatsword, anti-army. */
-    private final ServantAction balmung = act("skill3", 25).rooted().cooldown(120).onTick((t, tg) -> {
-        if (t == 0) {
-            speak("grailwar.speech.siegfried.balmung");
-            sound(GWSounds.NP_CHARGE, 1.8f, 0.8f);
-            Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(8f).b(4).color(DRAGON_GOLD).life(25).variant(Vfx.P_GLOW).send(level());
-        }
-        if (t == 12 && tg != null) {
-            sound(GWSounds.LASER, 2f, 1.1f);
-            sound(GWSounds.SLAM, 1.5f, 1f);
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.8, 0)).normalize();
-            for (int i = 0; i < 15; i++) {
-                Vec3 p = position().add(0, 1.8, 0).add(d.scale(i * 1.5));
-                Vfx.of(VfxKind.BEAM, p).dir(d.scale(4)).a(0.25f).b(3).colors(DRAGON_BLUE, DRAGON_GOLD).life(8).variant(1).send(level());
-            }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.8, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 2.5)) {
-                float mult = 2.5f + (fafnirActive ? 0.5f : 0);
-                if (strike(e, magicPower() * mult, magicSource(null), 1.3, true)) {
-                    e.setDeltaMovement(e.getDeltaMovement().add(0, 1.0, 0));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 300, 1));
-                }
-            }
-            Vfx.of(VfxKind.BURST, tg.position().add(0, tg.getBbHeight() * 0.5, 0)).a(0.3f).b(15).colors(DRAGON_GOLD, BALMUNG_SILVER).life(15).send(level());
-            Vfx.shake(level(), position(), 1.2f, 80, 25);
         }
     });
 
@@ -124,14 +109,35 @@ public class SiegfriedEntity extends com.grailwar.entity.servant.ServantEntity {
     }
 
     protected float magicPower() {
-        return attackDamage() * (fafnirActive ? 1.5f : 1.4f);
+        return attackDamage() * 1.4f;
+    }
+
+    @Override
+    public void addNp(float amount) {
+        super.addNp(amount * (goldenRuleTicks > 0 ? 1.5f : 1f));
+    }
+
+    @Override
+    protected float modifyIncomingDamage(DamageSource source, float amount) {
+        Entity direct = source.getDirectEntity();
+        if (direct == null || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return amount;
+        Vec3 approach = direct.position().subtract(position()).multiply(1, 0, 1);
+        // Minecraft damage does not identify a precise body part: a narrow rear cone approximates the leaf mark.
+        boolean exposedBack = approach.lengthSqr() > 1.0e-4 && approach.normalize().dot(forward()) < -0.8;
+        return exposedBack ? amount : amount * 0.3f;
+    }
+
+    @Override
+    public boolean strike(LivingEntity target, float damage, DamageSource source, double knock, boolean pierceIFrames) {
+        if (target.getType().is(DRAGONS)) damage *= dragonSlayerTicks > 0 ? 1.75f : 1.25f;
+        return super.strike(target, damage, source, knock, pierceIFrames);
     }
 
     @Override
     protected void serverTick() {
         if (comboTimer > 0 && --comboTimer == 0) combo = 0;
-        if (backVulnerable > 0) backVulnerable--;
-        if (fafnirActive && backVulnerable <= 0) fafnirActive = false;
+        if (goldenRuleTicks > 0) goldenRuleTicks--;
+        if (dragonSlayerTicks > 0) dragonSlayerTicks--;
         // Dragon particles
         if (tickCount % 30 == 0) {
             Vfx.of(VfxKind.BURST, position().add((random.nextDouble() - 0.5) * 2, 1.6 + random.nextDouble() * 2, (random.nextDouble() - 0.5) * 2))
@@ -143,8 +149,8 @@ public class SiegfriedEntity extends com.grailwar.entity.servant.ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
-        if (!fafnirActive && ready(armorOfFafnir) && random.nextInt(150) == 0) return armorOfFafnir;
-        if (dist < 18 && ready(balmung) && random.nextInt(80) == 0) return balmung;
+        if (getHealth() < getMaxHealth() * 0.65f && ready(disengage) && random.nextInt(80) == 0) return disengage;
+        if (goldenRuleTicks == 0 && ready(goldenRule) && random.nextInt(100) == 0) return goldenRule;
         if (dist < 14 && ready(dragonSlayer) && random.nextInt(100) == 0) return dragonSlayer;
         if (dist <= 4.2 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 35;
@@ -173,6 +179,13 @@ public class SiegfriedEntity extends com.grailwar.entity.servant.ServantEntity {
             Vfx.of(VfxKind.GATHER, local(0.36, 1.55, 0.45)).a(2.0f).b(3)
                     .colors(DRAGON_BLUE, DRAGON_GOLD).life(17).variant(Vfx.P_GLOW).send(level());
         }
+        if (tick == 15 || tick == 21) {
+            Vec3 gem = local(0.36, 1.55, 0.45);
+            Vfx.flare(level(), gem, 0.42f + (tick - 15) * 0.035f, 0xFF41D6FF, 9);
+            Vfx.of(VfxKind.LIGHTNING, gem.add(dirLocal(-0.8, 0.5, 0)))
+                    .dir(dirLocal(1.45, -0.25, 0.4)).a(0.045f).b(0.3f)
+                    .colors(0xFF42CDFF, 0xFFE4FCFF).life(8).variant(2).send(level());
+        }
         if (tick != 25) return;
         Vec3 from = local(0, 1.2, 0.7);
         Vec3 direction = aimDir();
@@ -182,6 +195,10 @@ public class SiegfriedEntity extends com.grailwar.entity.servant.ServantEntity {
         if (block.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) end = block.getLocation();
         Vfx.slash(level(), from.add(direction.scale(2.0)), dirLocal(0, 0.5, 1), 4.6f, 190, -35,
                 0xFF7DDEDF, 0xFFFFD4A0, 16);
+        Vfx.slash(level(), from.add(direction.scale(4.0)), dirLocal(0, 0.5, 1), 6.0f, 150, -35,
+                0xFF48BFE9, 0xFFFFCE70, 13);
+        Vfx.slash(level(), from.add(direction.scale(7.0)), dirLocal(0, 0.5, 1), 7.0f, 130, -35,
+                0xFF5DCCF0, 0xFFFFDDA0, 10);
         Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(2.3f).b(7).c(4)
                 .colors(0xFF74CFE0, 0xFFFFD8AE).life(21).range(100).send(level());
         for (int i = 0; i < 3; i++) {

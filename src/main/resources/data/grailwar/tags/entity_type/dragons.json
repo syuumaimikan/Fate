@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:ender_dragon",
+    "grailwar:arthur",
+    "grailwar:artoria_alter",
+    "grailwar:mordred",
+    "grailwar:siegfried"
+  ]
+}
