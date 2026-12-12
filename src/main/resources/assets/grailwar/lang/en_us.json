@@ -1386,5 +1386,6 @@
   "grailwar.speech.zelretch.np2": "Kaleidoscope",
   "grailwar.hud.attack_footwork": "Move + Attack",
   "grailwar.possess.footwork": "Attack while moving forward to step in, or while moving left or right to sidestep.",
-  "grailwar.class.executor": "Executor"
+  "grailwar.class.executor": "Executor",
+  "entity.grailwar.shirou": "Shirou Emiya"
 }

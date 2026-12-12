@@ -93,6 +93,10 @@ public abstract class MasterEntity extends PathfinderMob implements OwnableEntit
         return a;
     }
 
+    public List<MasterAction> actionList() {
+        return Collections.unmodifiableList(actions);
+    }
+
     public boolean ready(MasterAction a) {
         return current == null && cooldowns.getInt(a.cooldownKey) <= 0;
     }
@@ -204,6 +208,7 @@ public abstract class MasterEntity extends PathfinderMob implements OwnableEntit
 
     public boolean isHostileTo(Entity e) {
         if (!(e instanceof LivingEntity le) || e == this || !e.isAlive() || e.isSpectator()) return false;
+        if (e.getUUID().equals(getOwnerUUID()) || e.getUUID().equals(getServantUUID())) return false;
         if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
         return true;
     }

@@ -1,6 +1,7 @@
 package com.grailwar.entity.master;
 
 import com.grailwar.core.ServantType;
+import com.grailwar.entity.proj.GateWeaponEntity;
 import net.minecraft.world.entity.Mob;
 import com.grailwar.dialogue.ServantDialogueSystem;
 import com.grailwar.registry.GWSounds;
@@ -53,26 +54,29 @@ public class ShirouEntity extends MasterEntity {
         }
     });
 
-    /** Projection: Creates a weapon from nothing. */
+    /** Trace On: materialize paired blades before throwing them at the target. */
     private final MasterAction projection = mact("skill1", 20).rooted().cooldown(80).onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.shirou.projection");
             sound(GWSounds.MAGIC_CAST, 1.3f, 1.1f);
-            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(5f).b(4).color(RED).life(20).variant(Vfx.P_GLOW).send(level());
+            Vfx.of(VfxKind.PROJECTION_WIRES, local(0.55, 1.4, 0))
+                    .dir(forward()).a(3.2f).life(17).follow(this).send(level());
         }
-        if (t == 10 && tg != null) {
-            sound(GWSounds.LASER, 1.5f, 1.2f);
-            projectionsUsed++;
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-            for (int i = 0; i < 8; i++) {
-                Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 1.0 + random.nextDouble() * 0.5));
-                Vfx.of(VfxKind.BEAM, p).dir(d.scale(3)).a(0.15f).b(2).colors(RED, PROJECTION_GOLD).life(8).variant(1).send(level());
+        if (t == 10) {
+            projectionsUsed = Math.min(10, projectionsUsed + 1);
+            Vec3 focus = tg != null && tg.isAlive() ? tg.getBoundingBox().getCenter()
+                    : position().add(0, 1.4, 0).add(forward().scale(20));
+            for (int i = 0; i < 2; i++) {
+                Vec3 start = local(0.55, 1.4, i == 0 ? -0.42 : 0.42);
+                GateWeaponEntity blade = new GateWeaponEntity(level(), this, i == 0 ? 0 : 3,
+                        attackDamage() * 0.85f, tg, 5 + i * 3);
+                blade.setProjected();
+                blade.setPos(start);
+                blade.setAimPoint(focus);
+                blade.aimAt(focus);
+                level().addFreshEntity(blade);
             }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 1.5)) {
-                if (strike(e, attackDamage() * 1.5f, physicalSource(), 0.5, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1));
-                }
-            }
+            sound(GWSounds.MAGIC_CAST, 0.8f, 1.4f);
         }
     });
 

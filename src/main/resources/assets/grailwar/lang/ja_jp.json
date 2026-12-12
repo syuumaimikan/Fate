@@ -1494,5 +1494,6 @@
   "grailwar.speech.zelretch.np2": "万華鏡（カレイドスコープ）",
   "grailwar.hud.attack_footwork": "前・左右＋攻撃",
   "grailwar.possess.footwork": "前進しながら攻撃すると踏み込み、左右に動きながら攻撃すると横へ回り込む。",
-  "grailwar.class.executor": "代行者"
+  "grailwar.class.executor": "代行者",
+  "entity.grailwar.shirou": "衛宮士郎"
 }

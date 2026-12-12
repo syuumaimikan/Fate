@@ -4,7 +4,7 @@ NeoForge 1.21.1 の空き地に、管理者権限で以下のテンプレート�
 
 | 場所 | 配置コマンド | 平面の大きさ |
 |---|---|---|
-| 冬木市 | `/place template grailwar:fuyuki_city ~ ~-5 ~` | 196×172 |
+| 冬木市 | `/place template grailwar:fuyuki_city ~ ~-5 ~` | 256×224 |
 | スノーフィールド | `/place template grailwar:snowfield_city ~ ~-5 ~` | 142×124 |
 | 三咲の遊園地とミラーハウス | `/place template grailwar:misaki_amusement_park ~ ~-3 ~` | 116×118 |
 | 橙子の工房 | `/place template grailwar:misaki_puppet_workshop ~ ~-3 ~` | 46×38 |
@@ -13,7 +13,7 @@ NeoForge 1.21.1 の空き地に、管理者権限で以下のテンプレート�
 
 ## 街と戦闘
 
-- **冬木市**。未遠川の西の深山町に衛宮邸、穂群原学園、遠坂邸、間桐邸、柳洞寺と商店街を置いた。冬木大橋を西から渡ると新都の駅、商業街、教会へ進める。南の住宅街には河畔公園へ続く道があり、東側には新都の高層街と、倉庫・桟橋・クレーンが並ぶ臨港地区を追加した。日本語と英語の看板がある。[劇場版『Heaven’s Feel』公式](https://www.fate-sn.com/1st/story-chara/) [冬木市の地理資料](https://www.tmdict.com/ja/fu.fuyuki-city) [冬木市の地名と区画](https://typemoon.wiki.cre.jp/wiki/%E5%86%AC%E6%9C%A8%E5%B8%82)
+- **冬木市**。未遠川の西の深山町に衛宮邸、穂群原学園、遠坂邸、間桐邸、柳洞寺と商店街を置いた。冬木大橋を西から渡ると新都の駅、商業街、教会へ進める。南の住宅街には河畔公園へ続く道があり、東側には新都の高層街と、倉庫・桟橋・クレーンが並ぶ臨港地区を追加した。さらに南・東に道路と建物を拡張している。都市全体の実寸再現ではなく、公開された地理資料を基にした縮小構成。日本語と英語の看板がある。[劇場版『Heaven’s Feel』公式](https://www.fate-sn.com/1st/story-chara/) [冬木市の地理資料](https://www.tmdict.com/ja/fu.fuyuki-city) [冬木市の地名と区画](https://typemoon.wiki.cre.jp/wiki/%E5%86%AC%E6%9C%A8%E5%B8%82)
 - **スノーフィールド**。中央の街路、病院と警察署、カジノ街を歩ける。北に渓谷、西に森、東に湖沼、南に砂漠を置いた。砂漠の観測標を右クリックするとギルガメッシュとエルキドゥの戦闘の残響を再生する。二つの光が衝突し、金色の柱、空の輪、地面の衝撃が順に出る。[原作小説の地理描写](https://dengekibunko.jp/novecomi/novel/16818622171253245777/16818622171253670848.html) [『Whispers of Dawn』公式映像](https://www.youtube.com/watch?v=EpLKseoUV6Q&t=364s) [衝突の映像](https://www.youtube.com/watch?v=I-ypQw7v3_4&t=98s)
 - **遊園地戦**。広場の緑の「遊園地の残響」を素手で右クリックすると、青子が月を見破る。魔弾を止めた氷が、霧を集める層と魔力を砲身に戻す層の働きで徐々に削られ、最後の魔弾が月を貫く。残った人形の攻撃と、砕けた月から落ちる緑色の油を避ける。油が落ちる場所は地面の術式で確認できる。広場から東へ進むとコースター、振り子塔、バンパーカー棟がある。[原作ゲームの遊園地戦 21:05](https://www.youtube.com/watch?v=6PSfF8X0J00&t=1265s) [原作第5章の場面](https://tri-hermes.org/Novels/Mahoyo/Chapter5-II.html) [劇場版最終予告 1:06](https://www.youtube.com/watch?v=k1jyM2kSBzA&t=66s)
 - **青子人形戦と工房戦**。遊園地南側のミラーハウスで、青い「鏡の間の残響」を調べると青子人形と戦う。工房では茶色の「工房の残響」を調べ、人形二体、ルーン石三つ、黄金のベオウルフの順に倒す。工房の床が発光したら離れる。[青子人形戦 2:44](https://www.youtube.com/watch?v=2q6PZ4kcsgk&t=164s) [橙子戦 3:07](https://www.youtube.com/watch?v=VVxOMH2RRis&t=187s) [原作ゲームの章別資料](https://tsukikan.com/mahoyo/story)

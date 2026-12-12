@@ -1,6 +1,7 @@
 package com.grailwar.registry;
 
 import com.grailwar.GrailWar;
+import com.grailwar.entity.master.ShirouEntity;
 import com.grailwar.entity.misc.PegasusEntity;
 import com.grailwar.entity.misc.PhantomEntity;
 import com.grailwar.entity.misc.MahoyoConstruct;
@@ -30,6 +31,9 @@ import java.util.UUID;
 
 public final class GWEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, GrailWar.MODID);
+    public static final DeferredHolder<EntityType<?>, EntityType<ShirouEntity>> SHIROU = ENTITIES.register("shirou",
+            () -> EntityType.Builder.of(ShirouEntity::new, MobCategory.MISC).sized(0.6f, 1.75f)
+                    .clientTrackingRange(16).updateInterval(2).build("shirou"));
 
     // ---- Fate/stay night
     public static final DeferredHolder<EntityType<?>, EntityType<ArthurEntity>> ARTHUR = servant("arthur", ArthurEntity::new, 0.6f, 1.85f);
@@ -136,6 +140,7 @@ public final class GWEntities {
     }
 
     public static void registerAttributes(EntityAttributeCreationEvent e) {
+        e.put(SHIROU.get(), ShirouEntity.createMasterAttributes().build());
         // Fate/stay night
         e.put(ARTHUR.get(), ServantEntity.createAttributes().build());
         e.put(EMIYA.get(), ServantEntity.createAttributes().build());

@@ -33,6 +33,7 @@ public final class GWClient {
             e.registerEntityRenderer(type, ctx -> new ServantRenderer<>(ctx, t));
         }
         e.registerEntityRenderer(GWEntities.PEGASUS.get(), PegasusRenderer::new);
+        e.registerEntityRenderer(GWEntities.SHIROU.get(), ShirouRenderer::new);
         e.registerEntityRenderer(GWEntities.SPARTOI.get(), SpartoiRenderer::new);
         e.registerEntityRenderer(GWEntities.PHANTOM.get(), PhantomRenderer::new);
         e.registerEntityRenderer(GWEntities.MAHOYO_CONSTRUCT.get(), MahoyoConstructRenderer::new);

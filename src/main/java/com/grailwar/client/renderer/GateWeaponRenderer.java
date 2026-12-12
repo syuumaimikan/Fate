@@ -75,6 +75,7 @@ public class GateWeaponRenderer extends EntityRenderer<GateWeaponEntity> {
             case GateWeaponEntity.CALADBOLG -> 3.0f;
             default -> 1.8f;
         };
+        if (e.projected() && e.weapon() != GateWeaponEntity.CALADBOLG) scale *= 0.55f;
         pose.mulPose(Axis.YP.rotationDegrees(-90));
         pose.mulPose(Axis.ZP.rotationDegrees(-45));
         pose.scale(scale, scale, scale);

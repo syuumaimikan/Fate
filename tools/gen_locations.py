@@ -119,7 +119,7 @@ class Location:
 
 
 def fuyuki():
-    m = Location("fuyuki_city", 196, 172, 4, 19)
+    m = Location("fuyuki_city", 256, 224, 4, 19)
     m.base("dirt", "grass_block")
     # Unchanged river axis across the downtown and residential banks.
     for z in range(m.depth):
@@ -265,6 +265,31 @@ def fuyuki():
     for z in (20, 43, 62, 86, 112, 127, 153, 165):
         for x in (74, 124, 162, 185):
             m.lamp(x, z)
+
+    # Additional walkable blocks extend the existing road grid south and east.
+    for road in ((28, 167, 35, 220), (3, 184, 49, 190), (3, 211, 49, 217),
+                 (75, 167, 83, 220), (126, 166, 134, 220), (153, 166, 161, 220),
+                 (75, 184, 248, 190), (75, 211, 248, 217),
+                 (205, 20, 213, 220), (237, 20, 245, 220),
+                 (196, 47, 250, 55), (196, 78, 250, 84),
+                 (196, 118, 250, 124), (196, 145, 250, 151)):
+        m.boulevard(*road)
+    for z in (171, 195):
+        for x, roof in ((6, "deepslate_tiles"), (18, "spruce_planks"), (39, "dark_prismarine")):
+            m.hall(x, z, x + 8, z + 7, 5, "white_terracotta", roof, gabled=True)
+            m.tree(x + 2, z + 9, kind="birch")
+    for x, z, height, wall in ((88, 169, 13, "white_concrete"), (107, 169, 19, "gray_concrete"),
+                               (88, 194, 16, "light_gray_concrete"), (108, 194, 23, "cyan_terracotta"),
+                               (138, 170, 18, "smooth_quartz"), (165, 170, 13, "bricks"),
+                               (138, 195, 21, "white_concrete"), (165, 195, 15, "brown_terracotta")):
+        m.hall(x, z, x + 12, z + 10, height, wall, "polished_andesite", "light_blue_stained_glass")
+    for z in (24, 60, 90, 130, 158, 171, 195):
+        m.hall(216, z, 233, z + 10, 13 + (z % 3) * 4,
+               "light_gray_concrete", "polished_andesite", "light_blue_stained_glass")
+        m.lamp(214, z + 2)
+    m.sign(39, 5, 181, "深山町南地区", "Miyama South")
+    m.sign(135, 5, 183, "新都南地区", "Shinto South")
+    m.sign(214, 5, 57, "新都東地区", "Shinto East")
     m.save()
 
 

@@ -11,6 +11,7 @@ import com.grailwar.entity.misc.MahoyoConstruct;
 import com.grailwar.entity.misc.MahoyoConstruct.Form;
 import com.grailwar.entity.misc.PegasusEntity;
 import com.grailwar.entity.misc.PhantomEntity;
+import com.grailwar.entity.master.ShirouEntity;
 import com.grailwar.entity.proj.GateWeaponEntity;
 import com.grailwar.entity.proj.ThrownSpearEntity;
 import com.grailwar.entity.servant.ServantAction;
@@ -87,6 +88,7 @@ public final class AutoTest {
 
     // server-thread state
     private static ServantEntity servant;
+    private static ShirouEntity shirou;
     private static ServantEntity supportAlly;
     private static ServantAction supportSkill;
     private static int supportCooldown;
@@ -183,6 +185,14 @@ public final class AutoTest {
         ServantType[] types = ServantType.values();
         if (ONLY.equals("snowfield")) {
             snowfieldSuite();
+            return;
+        }
+        if (ONLY.equals("shirou-projection")) {
+            shirouProjectionReview();
+            return;
+        }
+        if (ONLY.equals("fuyuki-expansion")) {
+            fuyukiExpansionReview();
             return;
         }
         if (ONLY.equals("roster")) {
@@ -653,7 +663,7 @@ public final class AutoTest {
             LOG.info("[AutoTest] Leyline claimed, bounded field built and severed");
         }));
 
-        BlockPos snowfield = new BlockPos(225, -64, 133);
+        BlockPos snowfield = new BlockPos(300, -64, 133);
         camera(0, snowfield.getX(), snowfield.getZ(), 60, 47, 110, 70, 8, 57);
         step(70, () -> server(sl -> {
             placeTemplate(sl, "snowfield_city", snowfield);
@@ -1866,6 +1876,53 @@ public final class AutoTest {
         }));
         shot(6, "emiya_aias_opening");
         shot(12, "emiya_aias_bloom");
+    }
+
+    private static void shirouProjectionReview() {
+        int x = 13, z = 49;
+        camera(0, x, z, -3.4, 2.5, 3.9, 0, 1.3, 1.2);
+        step(20, () -> server(sl -> {
+            shirou = GWEntities.SHIROU.get().create(sl);
+            dummy = EntityType.HUSK.create(sl);
+            if (shirou == null || dummy == null) throw new IllegalStateException("Projection actors unavailable");
+            shirou.moveTo(x, groundY, z, 0, 0);
+            dummy.moveTo(x, groundY, z + 9, 180, 0);
+            shirou.setNoAi(true);
+            dummy.setNoAi(true);
+            dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            dummy.setHealth(100);
+            if (!sl.addFreshEntity(shirou) || !sl.addFreshEntity(dummy)) throw new IllegalStateException("Projection actors could not spawn");
+            var action = shirou.actionList().stream().filter(a -> a.name.equals("skill1")).findFirst().orElseThrow();
+            if (!shirou.startAction(action, dummy)) throw new IllegalStateException("Projection could not start");
+        }));
+        shot(6, "shirou_trace_on");
+        step(6, () -> server(sl -> {
+            var blades = sl.getEntitiesOfClass(GateWeaponEntity.class, new AABB(shirou.blockPosition()).inflate(12));
+            if (blades.size() != 2 || blades.stream().anyMatch(blade -> !blade.projected() || blade.getOwner() != shirou))
+                throw new IllegalStateException("Expected two projected blades owned by Shirou: " + blades.size());
+            if (dummy.getHealth() != 100) throw new IllegalStateException("Projection damaged the target before the blades launched");
+        }));
+        shot(2, "shirou_projected_blades");
+        step(20, () -> server(sl -> {
+            if (dummy.getHealth() >= 100) throw new IllegalStateException("Projected blades did not damage the target");
+            LOG.info("[AutoTest] Shirou projected two blades and hit the target");
+        }));
+    }
+
+    private static void fuyukiExpansionReview() {
+        BlockPos origin = new BlockPos(4, -64, 133);
+        camera(0, origin.getX(), origin.getZ(), 145, 30, 204, 145, 5, 180);
+        step(65, () -> server(sl -> {
+            placeTemplate(sl, "fuyuki_city", origin);
+            if (!sl.getBlockState(origin.offset(7, 5, 171)).is(Blocks.WHITE_TERRACOTTA)
+                    || !sl.getBlockState(origin.offset(90, 4, 187)).is(Blocks.GRAY_CONCRETE)
+                    || !sl.getBlockState(origin.offset(216, 5, 90)).is(Blocks.LIGHT_GRAY_CONCRETE)
+                    || !sl.getBlockState(origin.offset(210, 4, 170)).is(Blocks.GRAY_CONCRETE)) {
+                throw new IllegalStateException("Expanded Fuyuki streets or buildings were not placed");
+            }
+            LOG.info("[AutoTest] Expanded Fuyuki south and east districts placed");
+        }));
+        shot(120, "fuyuki_south_expansion");
     }
 
     private static void startDuel() {

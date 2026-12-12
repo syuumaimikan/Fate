@@ -1,6 +1,7 @@
 package com.grailwar.entity.proj;
 
 import com.grailwar.entity.servant.ServantEntity;
+import com.grailwar.entity.master.MasterEntity;
 import com.grailwar.particle.FxOptions;
 import com.grailwar.registry.GWEntities;
 import com.grailwar.registry.GWParticles;
@@ -51,7 +52,7 @@ public class GateWeaponEntity extends Projectile {
         noPhysics = true;
     }
 
-    public GateWeaponEntity(Level level, ServantEntity owner, int weapon, float damage, @Nullable LivingEntity target, int delay) {
+    public GateWeaponEntity(Level level, LivingEntity owner, int weapon, float damage, @Nullable LivingEntity target, int delay) {
         this(GWEntities.GATE_WEAPON.get(), level);
         setOwner(owner);
         entityData.set(DATA_WEAPON, weapon);
@@ -186,6 +187,7 @@ public class GateWeaponEntity extends Projectile {
         if (!(e instanceof LivingEntity)) return false;
         Entity o = getOwner();
         if (o instanceof ServantEntity s) return s.isHostileTo(e);
+        if (o instanceof MasterEntity m) return m.isHostileTo(e);
         return super.canHitEntity(e);
     }
 
@@ -194,6 +196,9 @@ public class GateWeaponEntity extends Projectile {
         if (weapon() != CALADBOLG && o instanceof ServantEntity s && e instanceof LivingEntity le) {
             le.invulnerableTime = 0;
             s.strike(le, damage, s.magicSource(this), 0.35, true);
+        }
+        if (weapon() != CALADBOLG && o instanceof MasterEntity m && e instanceof LivingEntity le) {
+            m.strike(le, damage, m.physicalSource(), 0.35, true);
         }
         impact(position());
         Vfx.burst(level(), position(), Vfx.P_GLOW, 6, 0.05f, 0.2f, GOLD, 14);
