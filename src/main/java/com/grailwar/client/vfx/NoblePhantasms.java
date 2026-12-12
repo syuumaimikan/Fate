@@ -469,6 +469,74 @@ final class NoblePhantasms {
         }
     }
 
+    /** The open spellbook used to counter magecraft. */
+    static final class AstolfoBook extends Effects.Effect {
+        AstolfoBook(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float open = easeOut(time(pt) / 5);
+            Vec3 f = new Vec3(dir.x, 0, dir.z).normalize();
+            if (f.lengthSqr() < 0.01) f = new Vec3(0, 0, 1);
+            Vec3 side = new Vec3(-f.z, 0, f.x);
+            Vec3 center = origin(pt).add(0, 1.45, 0).add(f.scale(0.65));
+            VertexConsumer solid = ctx.solid(GWRenderTypes.GLOW);
+            Matrix4f m = ctx.m();
+            Vec3 top = center.add(0, 0.46, 0), bottom = center.add(0, -0.46, 0);
+            for (int sign : new int[]{-1, 1}) {
+                Vec3 edge = side.scale(sign * 0.55 * open).subtract(f.scale(0.17 * open));
+                face(solid, m, top, top.add(edge), bottom.add(edge), bottom, 0xFFF0DDB2);
+                Vec3 cover = f.scale(-0.035);
+                face(solid, m, top.add(cover), top.add(edge).add(cover), bottom.add(edge).add(cover),
+                        bottom.add(cover), 0xFF773A45);
+            }
+            prism(solid, m, bottom, top, 0.045, 0.045, 5, 0xFFC39A55, 0);
+        }
+    }
+
+    /** Black and gold hunting horn and the expanding blue acoustic wave. */
+    static final class AstolfoHorn extends Effects.Effect {
+        AstolfoHorn(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt), open = easeOut(time / 8);
+            float fade = Mth.clamp((life - time) / 9, 0, 1);
+            Vec3 f = new Vec3(dir.x, 0, dir.z).normalize();
+            if (f.lengthSqr() < 0.01) f = new Vec3(0, 0, 1);
+            Vec3 side = new Vec3(-f.z, 0, f.x);
+            Vec3 actor = origin(pt);
+            Vec3 center = actor.add(0, 1.4, 0).subtract(f.scale(0.25));
+            Matrix4f m = ctx.m();
+            VertexConsumer solid = ctx.solid(GWRenderTypes.GLOW);
+            Vec3 previous = null;
+            for (int i = 0; i <= 32; i++) {
+                double a = -Math.PI * 0.43 + i * Math.PI * 1.7 / 32;
+                Vec3 point = center.add(side.scale(Math.cos(a) * 0.9 * open))
+                        .add(0, Math.sin(a) * 0.9 * open, 0);
+                if (previous != null) prism(solid, m, previous, point, 0.12, 0.12, 8, 0xFF201C28, 0);
+                previous = point;
+            }
+            Vec3 mouth = actor.add(0, 1.58, 0).add(f.scale(0.26));
+            prism(solid, m, mouth, center.add(side.scale(0.65)).add(0, 0.58, 0), 0.055, 0.10, 6, 0xFFDBB366, 0);
+            Vec3 bellBase = center.subtract(side.scale(0.8)).add(f.scale(0.1));
+            Vec3 bell = bellBase.add(f.scale(1.6 * open));
+            prism(solid, m, bellBase, bell, 0.13, 0.72 * open, 12, 0xFF29232D, 0);
+            prism(solid, m, bell.subtract(f.scale(0.12)), bell, 0.65 * open, 0.75 * open, 12, 0xFFE7BE6D, 0);
+            if (time < 20) return;
+            VertexConsumer wave = ctx.add(GWRenderTypes.BEAM);
+            for (int i = 0; i < 5; i++) {
+                float u = Mth.clamp((time - 20 - i * 3) / 22, 0, 1);
+                if (u <= 0 || u >= 1) continue;
+                float radius = 0.8f + 3.3f * u;
+                Vec3 ringCenter = bell.add(f.scale(10 * u));
+                int bright = argb(0xFFB8F4FF, fade * (1 - u) * 0.75f);
+                ring(wave, m, ringCenter, side, UP, radius * 0.86f, radius, 48,
+                        argb(0xFF67CBF8, 0), bright);
+            }
+        }
+    }
+
     /** Seventh Holy Scripture unfolds into a dark mechanical crossbow. */
     static final class CielScripture extends Effects.Effect {
         CielScripture(VfxPayload payload, ClientLevel level) { super(payload, level); }

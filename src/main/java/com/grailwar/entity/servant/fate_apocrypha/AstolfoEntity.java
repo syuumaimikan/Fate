@@ -69,30 +69,20 @@ public class AstolfoEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** La Black Luna: The black luna, destroys magical constructs. */
-    private final ServantAction laBlackLuna = act("skill2", 25).rooted().cooldown(120).onTick((t, tg) -> {
+    /** Casseur de Logistille: the book supplies a counter to magecraft. */
+    private final ServantAction casseurDeLogistille = act("skill2", 25).rooted().cooldown(120).onTick((t, tg) -> {
         if (t == 0) {
-            speak("grailwar.speech.astolfo.luna");
-            sound(GWSounds.NP_CHARGE, 1.8f, 0.8f);
-            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(7f).b(4).color(LUNA_BLACK).life(25).variant(Vfx.P_GLOW).send(level());
+            sound(GWSounds.MAGIC_CAST, 1.2f, 1.25f);
+            Vfx.of(VfxKind.ASTOLFO_BOOK, position()).dir(forward()).life(24).follow(this).send(level());
         }
-        if (t == 12 && tg != null) {
-            sound(GWSounds.LASER, 2f, 1.1f);
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-            for (int i = 0; i < 12; i++) {
-                Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 1.2 + random.nextDouble() * 0.5));
-                Vfx.of(VfxKind.BEAM, p).dir(d.scale(3)).a(0.15f).b(2).colors(LUNA_BLACK, PINK).life(8).variant(2).send(level());
-            }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 1.8)) {
-                if (strike(e, magicPower() * 2.5f, magicSource(null), 1.0, true)) {
-                    // Destroys magical buffs
-                    e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                    e.removeEffect(MobEffects.REGENERATION);
-                    e.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
-                }
-            }
-            Vfx.of(VfxKind.BURST, tg.position().add(0, tg.getBbHeight() * 0.5, 0)).a(0.3f).b(15).colors(LUNA_BLACK, PINK).life(15).send(level());
+        if (t == 12 && tg != null && tg.isAlive() && isHostileTo(tg) && distanceToSqr(tg) < 18 * 18 && hasLineOfSight(tg)) {
+            tg.getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                    .filter(effect -> effect.value().isBeneficial()).toList().forEach(tg::removeEffect);
+            if (tg instanceof ServantEntity caster && caster.isCinematic()
+                    && caster.servantType().servantClass == com.grailwar.core.ServantClass.CASTER) caster.endAction();
+            Vfx.of(VfxKind.BURST, tg.position().add(0, tg.getBbHeight() * 0.5, 0)).a(0.18f).b(10)
+                    .colors(0xFFFFE5A0, WHITE).life(12).send(level());
+            sound(GWSounds.SHIELD, 1.0f, 1.25f);
         }
     });
 
@@ -120,7 +110,7 @@ public class AstolfoEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** La Black Luna - Full Release: The moon that destroys all magic. */
+    /** La Black Luna: a horn whose overwhelming sound causes panic. */
     private final ServantAction np = act("np", 62).rooted().cinematic().onTick(this::npTick);
 
     public AstolfoEntity(EntityType<? extends ServantEntity> type, Level level) {
@@ -151,7 +141,7 @@ public class AstolfoEntity extends com.grailwar.entity.servant.ServantEntity {
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
         if (!hippogriffSummoned && dist < 16 && ready(hippogriff) && random.nextInt(120) == 0) return hippogriff;
-        if (dist < 18 && ready(laBlackLuna) && random.nextInt(80) == 0) return laBlackLuna;
+        if (dist < 18 && ready(casseurDeLogistille) && random.nextInt(80) == 0) return casseurDeLogistille;
         if (dist < 14 && ready(trapOfArgalia) && random.nextInt(100) == 0) return trapOfArgalia;
         if (dist <= 3.0 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 20;
@@ -174,24 +164,16 @@ public class AstolfoEntity extends com.grailwar.entity.servant.ServantEntity {
     private void npTick(int tick, @Nullable LivingEntity target) {
         if (tick == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.astolfo", PINK, WHITE, 59);
-            Vfx.of(VfxKind.GATHER, local(0.22, 1.55, 0.71)).a(1.1f).b(2)
-                    .color(WHITE).life(18).variant(Vfx.P_GLOW).send(level());
+            Vfx.of(VfxKind.ASTOLFO_HORN, position()).dir(forward()).life(54).follow(this).range(80).send(level());
         }
         if (tick != 20) return;
-        Vec3 mouth = local(0.23, 1.54, 0.76);
         sound(GWSounds.WAR_HORN, 2.35f, 1.19f);
-        for (int i = 1; i <= 5; i++) {
-            Vfx.of(VfxKind.CIRCLE, mouth.add(forward().scale(i * 2)))
-                    .dir(forward()).a(0.85f + i * 0.51f).b(4).d(1.9f)
-                    .colors(0xFFB3E7FF, PINK).life(10 + i * 3).variant(Vfx.TEX_RUNE).send(level());
-        }
-        for (LivingEntity enemy : enemiesInArc(13, 95, 4)) {
+        for (LivingEntity enemy : enemiesInArc(13, 47.5, 4)) {
             if (!hasLineOfSight(enemy)) continue;
-            enemy.getActiveEffects().stream().map(MobEffectInstance::getEffect)
-                    .filter(effect -> effect.value().isBeneficial()).toList().forEach(enemy::removeEffect);
-            if (enemy instanceof ServantEntity caster && caster.isCinematic()
-                    && (caster.servantType().servantClass == com.grailwar.core.ServantClass.CASTER)) caster.endAction();
-            strike(enemy, attackDamage() * 1.7f, npSource(), 1.5, true);
+            if (strike(enemy, attackDamage() * 1.7f, npSource(), 1.5, true)) {
+                enemy.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 120, 0));
+                enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0));
+            }
         }
     }
 }

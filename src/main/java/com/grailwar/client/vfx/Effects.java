@@ -81,6 +81,8 @@ public final class Effects {
             case GOD_HAND_REVIVE -> new NoblePhantasms.HeraclesRevival(p, level);
             case ARCUEID_MOON_FIELD -> new NoblePhantasms.ArcueidMoonField(p, level);
             case CIEL_SCRIPTURE -> new NoblePhantasms.CielScripture(p, level);
+            case ASTOLFO_HORN -> new NoblePhantasms.AstolfoHorn(p, level);
+            case ASTOLFO_BOOK -> new NoblePhantasms.AstolfoBook(p, level);
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);

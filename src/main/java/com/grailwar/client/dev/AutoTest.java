@@ -243,6 +243,10 @@ public final class AutoTest {
             cielReview();
             return;
         }
+        if (ONLY.equals("astolfo-review")) {
+            astolfoReview();
+            return;
+        }
         if (ONLY.equals("ryuudou-review")) {
             ryuudouReview();
             return;
@@ -967,6 +971,71 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void astolfoReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 8, 4, 10, 0, 1.5, 0);
+        canonCast(ServantType.ASTOLFO, "np", x, z, 7);
+        step(2, () -> server(sl -> {
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_BOOST, 400, 0));
+            chariotBystander = EntityType.HUSK.create(sl);
+            if (chariotBystander == null) throw new IllegalStateException("Horn bystander unavailable");
+            chariotBystander.moveTo(x + 9, groundY, z, 0, 0);
+            chariotBystander.setNoAi(true);
+            chariotBystander.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            chariotBystander.setHealth(160);
+            sl.addFreshEntity(chariotBystander);
+        }));
+        shot(12, "astolfo_horn_deploy");
+        step(2, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Horn hit before sounding");
+        }));
+        shot(9, "astolfo_horn_wave");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("La Black Luna");
+            if (!dummy.hasEffect(MobEffects.CONFUSION)) throw new IllegalStateException("Horn did not confuse the target");
+            if (!dummy.hasEffect(MobEffects.DAMAGE_BOOST)) throw new IllegalStateException("Horn wrongly dispelled a buff");
+            if (chariotBystander.getHealth() < 160) throw new IllegalStateException("Horn hit outside its forward arc");
+            LOG.info("[AstolfoReview] Horn confused target without dispelling buffs or hitting outside arc");
+        }));
+        canonCast(ServantType.ASTOLFO, "np", x, z, 7);
+        step(2, () -> server(sl -> {
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy < 4; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 4),
+                        net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            }
+        }));
+        step(28, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Horn struck through a wall");
+            LOG.info("[AstolfoReview] Wall blocked the horn");
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy < 4; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 4),
+                        net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
+        }));
+        canonCast(ServantType.ASTOLFO, "skill2", x, z, 7);
+        step(2, () -> server(sl -> dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_BOOST, 400))));
+        shot(8, "astolfo_spellbook");
+        step(8, () -> server(sl -> {
+            if (dummy.hasEffect(MobEffects.DAMAGE_BOOST)) throw new IllegalStateException("Spellbook failed to dispel enhancement");
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Spellbook caused unrelated damage");
+            LOG.info("[AstolfoReview] Spellbook dispelled enhancement without damaging target");
+        }));
+        canonCast(ServantType.ASTOLFO, "skill2", x, z, 7, ServantType.MEDEA.entityType());
+        step(2, () -> server(sl -> {
+            ServantEntity caster = (ServantEntity) dummy;
+            caster.setRogue(true);
+            caster.devStripAi();
+            var action = caster.actionList().stream().filter(a -> a.name.equals("np")).findFirst().orElseThrow();
+            if (!caster.startAction(action, servant) || !caster.isCinematic()) {
+                throw new IllegalStateException("Caster did not begin an interruptible NP");
+            }
+        }));
+        step(18, () -> server(sl -> {
+            if (((ServantEntity) dummy).isCinematic()) throw new IllegalStateException("Spellbook failed to interrupt Caster NP");
+            LOG.info("[AstolfoReview] Spellbook interrupted Caster NP");
         }));
     }
 
