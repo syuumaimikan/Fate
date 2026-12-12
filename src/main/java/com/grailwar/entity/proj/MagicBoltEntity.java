@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
 
 /** A glowing homing magic projectile (Caster's arcane bolts, Lancer's fire rune). */
 public class MagicBoltEntity extends Projectile {
-    public static final int ARCANE = 0, FIRE_RUNE = 1, SNAP = 2, DRAW = 3, PLOY = 4, ARROW = 5, POISON_ARROW = 6;
+    public static final int ARCANE = 0, FIRE_RUNE = 1, SNAP = 2, DRAW = 3, PLOY = 4, ARROW = 5, POISON_ARROW = 6, ORION_ARROW = 7;
     private static final EntityDataAccessor<Integer> DATA_KIND = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TINT = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CORE = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
@@ -51,7 +51,7 @@ public class MagicBoltEntity extends Projectile {
     }
 
     public boolean isArrow() {
-        return kind() == ARROW || kind() == POISON_ARROW;
+        return kind() == ARROW || kind() == POISON_ARROW || kind() == ORION_ARROW;
     }
 
     public void setArrowColors(int tint, int core) {
@@ -130,8 +130,15 @@ public class MagicBoltEntity extends Projectile {
         if (isArrow()) {
             if (eh != null || hit.getType() != HitResult.Type.MISS) {
                 if (eh != null && eh.getEntity() instanceof LivingEntity target && getOwner() instanceof ServantEntity owner) {
-                    if (owner.strike(target, damage, owner.physicalSource(), 0.23, false) && kind() == POISON_ARROW) {
-                        target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 140));
+                    boolean moonArrow = kind() == ORION_ARROW;
+                    if (owner.strike(target, damage, moonArrow ? owner.npSource() : owner.physicalSource(), 0.23, moonArrow)) {
+                        if (kind() == POISON_ARROW) target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 140));
+                        if (moonArrow) {
+                            target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 200, 1));
+                            if (target instanceof ServantEntity servant) servant.setNp(Math.max(0, servant.getNp() - 20));
+                            Vfx.of(VfxKind.ORION_HEARTS, to).dir(getDeltaMovement()).life(32).range(96).send(level());
+                            level().playSound(null, to.x, to.y, to.z, GWSounds.MAGIC_BOLT.get(), SoundSource.HOSTILE, 1.3f, 1.45f);
+                        }
                     }
                 }
                 Vfx.burst(level(), to, Vfx.P_SPARK, 9, 0.25f, 0.16f, color(), 12);

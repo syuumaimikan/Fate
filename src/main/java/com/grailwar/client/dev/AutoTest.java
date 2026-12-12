@@ -214,6 +214,10 @@ public final class AutoTest {
             achillesReview();
             return;
         }
+        if (ONLY.equals("orion-review")) {
+            orionReview();
+            return;
+        }
         if (ONLY.equals("castle-review")) {
             castleReview();
             return;
@@ -900,6 +904,64 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             assertCanonDamage("Hanging Gardens");
             LOG.info("[CombatStyle] Advancing and flanking hits, projectiles and five new spell releases passed");
+        }));
+    }
+
+    private static void orionReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 10, 5.5, 12, 0, 3, 0);
+        canonCast(ServantType.ORION, "np", x, z, 13);
+        step(2, () -> server(sl -> {
+            chariotBystander = EntityType.HUSK.create(sl);
+            if (chariotBystander == null) throw new IllegalStateException("Orion bystander unavailable");
+            chariotBystander.moveTo(x + 3, groundY, z + 10, 0, 0);
+            chariotBystander.setNoAi(true);
+            chariotBystander.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+            chariotBystander.setHealth(160);
+            sl.addFreshEntity(chariotBystander);
+        }));
+        shot(30, "orion_moon_and_bow");
+        step(1, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Orion damaged the target before release");
+        }));
+        shot(27, "orion_arrow_release");
+        camera(0, x, z, 10, 5, 18, 0, 1.6, 13);
+        shot(12, "orion_hearts_impact");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Tri-Star Amore Mio");
+            if (!dummy.hasEffect(MobEffects.WEAKNESS)) throw new IllegalStateException("Moon arrow did not weaken its target");
+            if (chariotBystander.getHealth() < 160) throw new IllegalStateException("Moon arrow harmed a bystander");
+            LOG.info("[OrionReview] Arrow hit a single target and applied weakness");
+        }));
+        camera(0, x, z, 10, 5.5, 12, 0, 2, 6);
+        canonCast(ServantType.ORION, "np", x, z, 13);
+        step(2, () -> server(sl -> {
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy < 4; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 7),
+                        net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            }
+        }));
+        shot(78, "orion_wall_block");
+        step(2, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Moon arrow hit through a wall");
+            LOG.info("[OrionReview] Wall stopped the arrow");
+            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy < 4; dy++) {
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 7),
+                        net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
+            if (chariotBystander != null) chariotBystander.discard();
+        }));
+        canonCast(ServantType.ORION, "np", x, z, 13, ServantType.ARTHUR.entityType());
+        step(2, () -> server(sl -> {
+            ServantEntity target = (ServantEntity) dummy;
+            target.setRogue(true);
+            target.setNp(70);
+        }));
+        step(78, () -> server(sl -> {
+            ServantEntity target = (ServantEntity) dummy;
+            if (target.getNp() > 55) throw new IllegalStateException("Moon arrow did not reduce the target's NP");
+            if (!target.hasEffect(MobEffects.WEAKNESS)) throw new IllegalStateException("Moon arrow did not weaken the servant");
+            LOG.info("[OrionReview] Arrow reduced a servant's NP and attack power");
         }));
     }
 

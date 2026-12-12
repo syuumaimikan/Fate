@@ -2,6 +2,7 @@ package com.grailwar.entity.servant.fate_go;
 
 import com.grailwar.entity.servant.ServantEntity;
 import com.grailwar.entity.servant.ServantAction;
+import com.grailwar.entity.proj.MagicBoltEntity;
 import com.grailwar.core.ServantType;
 import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
@@ -120,8 +121,8 @@ public class OrionEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** Artois Argetes: The bow of the stars, Artemis's full power. */
-    private final ServantAction np = act("np", 120).rooted().cinematic().onTick(this::npTick);
+    /** Tri-Star Amore Mio: Artemis looses a single arrow by the light of the moon. */
+    private final ServantAction np = act("np", 90).rooted().cinematic().freeFacing().onTick(this::npTick);
 
     public OrionEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -173,47 +174,35 @@ public class OrionEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private void npTick(int t, @Nullable LivingEntity tg) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.orion", STAR_GOLD, ARTEMIS_BLUE, 120);
+            Vec3 aim = actionAim.subtract(position());
+            Vec3 direction = new Vec3(aim.x, 0, aim.z).normalize();
+            if (direction.lengthSqr() < 0.01) direction = forward();
+            faceToward(position().add(direction));
+            Vfx.npTitle(level(), position(), "grailwar.np.orion", 0xFFB8EFFF, 0xFFFFC7E6, 90);
             speak("grailwar.speech.orion.np1");
-            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(16f).b(3).d(18).colors(STAR_GOLD, ARTEMIS_BLUE).life(110).variant(Vfx.TEX_SUMMON).send(level());
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(20f).color(0x30FFD700).life(200).follow(this).send(level());
+            sound(GWSounds.NP_CHARGE, 1.5f, 1.2f);
+            Vfx.of(VfxKind.ORION_MOON, position()).dir(direction).life(82).follow(this).range(128).send(level());
         }
-        if (t == 25) speak("grailwar.speech.orion.np2");
-        if (t == 28) {
-            sound(GWSounds.SHOOT, 3f, 1.3f);
-            sound(GWSounds.LASER, 2.5f, 1f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(60).colors(STAR_GOLD, ARTEMIS_BLUE).life(80).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(22).b(1).color(STAR_GOLD).life(40).variant(1).send(level());
-            Vfx.flash(level(), position().add(0, 1.6, 0), 1.6f, 128, STAR_GOLD, 50);
-            Vfx.shake(level(), position(), 2.2f, 128, 50);
-            // Star rain
-            if (tg != null) {
-                Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.6, 0)).normalize();
-                for (int i = 0; i < 40; i++) {
-                    Vec3 p = position().add(0, 1.6, 0).add(d.scale(i * 2.0));
-                    Vfx.of(VfxKind.BEAM, p).dir(d.scale(6)).a(0.3f).b(4).colors(STAR_GOLD, ARTEMIS_BLUE).life(8).variant(1).send(level());
-                }
-                for (LivingEntity e : enemiesInCapsule(position().add(0, 1.6, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0).add(d.scale(80)), 3.0)) {
-                    if (strike(e, magicPower() * 4.5f, npSource(), 2.2, true)) {
-                        e.setDeltaMovement(e.getDeltaMovement().add(0, 1.5, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 400, 0));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2));
-                    }
-                }
-            }
-            // Stars fall everywhere
-            for (LivingEntity e : enemiesNear(position(), 22)) {
-                if (strike(e, magicPower() * 3.0f, npSource(), 1.5, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
-                }
-            }
+        if (t == 25) {
+            sound(GWSounds.HOLY_CHOIR, 1.0f, 1.35f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.6, 0)).a(2.5f).b(2)
+                    .colors(0xFF64DFFF, 0xFFFFFFFF).life(28).send(level());
         }
-        if (t >= 40 && t <= 110 && t % 5 == 0) {
-            for (LivingEntity e : enemiesNear(position(), 25)) {
-                if (strike(e, magicPower() * 2.0f, npSource(), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
-                }
+        if (t == 45) speak("grailwar.speech.orion.np2");
+        if (t == 58) {
+            Vec3 from = position().add(0, 1.6, 0);
+            Vec3 destination = tg != null && tg.isAlive() ? tg.position().add(0, tg.getBbHeight() * 0.5, 0) : actionAim;
+            Vec3 direction = destination.subtract(from).normalize();
+            if (direction.lengthSqr() < 0.01) direction = forward();
+            MagicBoltEntity arrow = new MagicBoltEntity(level(), this, MagicBoltEntity.ORION_ARROW, magicPower() * 4.5f);
+            arrow.setArrowColors(0xFF68DCFF, 0xFFFFFFFF);
+            arrow.setPos(from.add(direction.scale(0.5)));
+            arrow.shoot(direction, 2.4f);
+            if (tg != null && isHostileTo(tg)) arrow.setHoming(tg);
+            if (level().addFreshEntity(arrow)) {
+                sound(GWSounds.SHOOT, 1.7f, 1.15f);
+                sound(GWSounds.LASER, 1.2f, 1.3f);
+                Vfx.of(VfxKind.FLARE, from).a(1.1f).colors(0xFFB4F4FF, 0xFFFFFFFF).life(8).send(level());
             }
         }
     }

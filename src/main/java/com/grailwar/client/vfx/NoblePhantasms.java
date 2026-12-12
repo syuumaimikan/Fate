@@ -405,6 +405,109 @@ final class NoblePhantasms {
         }
     }
 
+    /** Artemis draws a golden bow against a luminous full moon. */
+    static final class OrionMoon extends Effects.Effect {
+        OrionMoon(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float fade = Mth.clamp((life - time) / 14, 0, 1);
+            float moonIn = easeOut(time / 18) * fade;
+            Vec3 forward = new Vec3(dir.x, 0, dir.z).normalize();
+            if (forward.lengthSqr() < 0.01) forward = new Vec3(0, 0, 1);
+            Vec3 side = new Vec3(-forward.z, 0, forward.x);
+            Vec3 actor = origin(pt);
+            Vec3 moon = actor.subtract(forward.scale(3.4)).add(0, 5.0, 0);
+            Matrix4f m = ctx.m();
+            VertexConsumer metal = ctx.solid(GWRenderTypes.GLOW);
+            float radius = 3.05f * moonIn;
+            for (int i = 0; i < 64; i++) {
+                double a = i * Math.PI * 2 / 64, b = (i + 1) * Math.PI * 2 / 64;
+                Vec3 p0 = moon.add(side.scale(Math.cos(a) * radius)).add(0, Math.sin(a) * radius, 0);
+                Vec3 p1 = moon.add(side.scale(Math.cos(b) * radius)).add(0, Math.sin(b) * radius, 0);
+                face(metal, m, moon, p0, p1, moon, 0xFFB8E4F2);
+            }
+            // Uneven lunar maria, placed on both sides of the disc for either viewing direction.
+            for (int i = 0; i < 9; i++) {
+                double a = i * 2.4;
+                Vec3 patch = moon.add(side.scale(Math.cos(a) * radius * 0.56))
+                        .add(0, Math.sin(a) * radius * 0.56, 0);
+                double craterRadius = radius * (0.09 + (i % 3) * 0.025);
+                for (int sign : new int[]{-1, 1}) {
+                    Vec3 surface = patch.add(forward.scale(sign * 0.025));
+                    for (int j = 0; j < 12; j++) {
+                        double a0 = j * Math.PI * 2 / 12, a1 = (j + 1) * Math.PI * 2 / 12;
+                        Vec3 p0 = surface.add(side.scale(Math.cos(a0) * craterRadius)).add(0, Math.sin(a0) * craterRadius * 0.72, 0);
+                        Vec3 p1 = surface.add(side.scale(Math.cos(a1) * craterRadius)).add(0, Math.sin(a1) * craterRadius * 0.72, 0);
+                        face(metal, m, surface, p0, p1, surface, i % 2 == 0 ? 0xFFA1D2E5 : 0xFFC7ECF5);
+                    }
+                }
+            }
+            Vec3 bow = actor.add(forward.scale(0.55)).add(side.scale(0.42)).add(0, 1.65, 0);
+            float draw = easeOut((time - 8) / 20);
+            if (time < 61) {
+                Vec3 previous = null;
+                for (int i = 0; i <= 20; i++) {
+                    double a = -Math.PI / 2 + Math.PI * i / 20;
+                    Vec3 point = bow.add(forward.scale(Math.cos(a) * 0.64)).add(0, Math.sin(a) * 1.38, 0);
+                    if (previous != null) prism(metal, m, previous, point, 0.075, 0.06, 5, 0xFFFFD777, 0);
+                    previous = point;
+                }
+                Vec3 upper = bow.add(0, 1.38, 0), lower = bow.add(0, -1.38, 0);
+                Vec3 grip = bow.subtract(forward.scale(0.55 * draw));
+                prism(metal, m, upper, grip, 0.018, 0.018, 3, 0xFFEAFBFF, 0);
+                prism(metal, m, lower, grip, 0.018, 0.018, 3, 0xFFEAFBFF, 0);
+                prism(metal, m, grip.subtract(forward.scale(0.25)), grip.add(forward.scale(1.5)), 0.04, 0.025, 4, 0xFFE6FDFF, 0);
+                prism(metal, m, grip.add(forward.scale(1.5)), grip.add(forward.scale(1.82)), 0.14, 0.005, 4, 0xFF9DE9FF, Math.PI / 4);
+            }
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            ring(light, m, moon.add(forward.scale(0.02)), side, UP, radius * 0.96f, radius * 1.06f, 64,
+                    argb(0xFFD6F8FF, moonIn * 0.6f), argb(0xFF50BCFF, moonIn * 0.05f));
+            for (int i = 0; i < 7; i++) {
+                double a = i * 2.4;
+                Vec3 crater = moon.add(side.scale(Math.cos(a) * radius * 0.52)).add(0, Math.sin(a) * radius * 0.52, 0).add(forward.scale(0.03));
+                ring(light, m, crater, side, UP, 0, radius * (0.08f + i * 0.006f), 20,
+                        argb(0xFF80C2E4, moonIn * 0.13f), argb(0xFF80C2E4, 0));
+            }
+            if (time > 25 && time < 61) {
+                int blue = argb(0xFF5DDCFF, Mth.clamp((time - 25) / 12, 0, 1) * fade * 0.65f);
+                ring(light, m, bow, side, UP, 0.4f, 1.25f, 32, 0x0034AFFF, blue);
+            }
+        }
+    }
+
+    /** Pale pink hearts appear around the struck target. */
+    static final class OrionHearts extends Effects.Effect {
+        OrionHearts(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt), fade = Mth.clamp((life - time) / 12, 0, 1);
+            Vec3 axis = normal();
+            Vec3 right = new Vec3(-axis.z, 0, axis.x).normalize();
+            if (right.lengthSqr() < 0.01) right = new Vec3(1, 0, 0);
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            Matrix4f m = ctx.m();
+            for (int heart = 0; heart < 6; heart++) {
+                double angle = heart * Math.PI * 2 / 6 + time * 0.05;
+                Vec3 center = pos.add(right.scale(Math.cos(angle) * 1.1)).add(axis.scale(Math.sin(angle) * 0.3))
+                        .add(0, 0.3 + heart * 0.18 + time * 0.035, 0);
+                double size = (0.40 + (heart % 2) * 0.12) * easeOut(time / 5);
+                int color = argb(0xFFFFBCE5, fade * 0.75f);
+                Vec3 previous = null;
+                for (int i = 0; i <= 32; i++) {
+                    double a = i * Math.PI * 2 / 32;
+                    double x = Math.pow(Math.sin(a), 3);
+                    double y = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16;
+                    Vec3 point = center.add(right.scale(x * size)).add(0, y * size, 0);
+                    if (previous != null) face(light, m, center, previous, point, center, color);
+                    previous = point;
+                }
+            }
+        }
+    }
+
     /** Troias Tragōidia: three horses pull a silver, two-wheeled chariot. */
     static final class AchillesChariot extends Effects.Effect {
         private static final int SILVER = 0xFFBFC9D1, EDGE = 0xFF6B7885, DARK = 0xFF343038;
