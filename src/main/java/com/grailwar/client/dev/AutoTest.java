@@ -237,6 +237,10 @@ public final class AutoTest {
             semiramisReview();
             return;
         }
+        if (ONLY.equals("medea-review")) {
+            medeaReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -1922,6 +1926,76 @@ public final class AutoTest {
         }));
         shot(6, "emiya_aias_opening");
         shot(12, "emiya_aias_bloom");
+    }
+
+    private static void medeaReview() {
+        int x = 13, z = 49;
+        net.minecraft.world.entity.LivingEntity[] ally = new net.minecraft.world.entity.LivingEntity[1];
+        camera(0, x, z, -7, 3.6, 5, 0, 1.4, 3);
+        step(20, () -> server(sl -> {
+            servant = GWEntities.MEDEA.get().create(sl);
+            dummy = EntityType.HUSK.create(sl);
+            ally[0] = EntityType.VILLAGER.create(sl);
+            if (servant == null || dummy == null || ally[0] == null) throw new IllegalStateException("Missing Medea review actors");
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.devStripAi();
+            dummy.moveTo(x, groundY, z + 8, 180, 0);
+            dummy.setNoAi(true);
+            dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+            dummy.setHealth(500);
+            ally[0].moveTo(x + 2, groundY, z + 3, 0, 0);
+            ((net.minecraft.world.entity.Mob) ally[0]).setNoAi(true);
+            ally[0].addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SPEED, 400));
+            sl.addFreshEntity(servant);
+            sl.addFreshEntity(dummy);
+            sl.addFreshEntity(ally[0]);
+            servant.setTarget(dummy);
+            var attack = servant.actionList().stream().filter(a -> a.name.equals("attack1")).findFirst().orElseThrow();
+            if (!servant.startAction(attack, dummy)) throw new IllegalStateException("Medea magic bolt did not start");
+        }));
+        step(20, () -> server(sl -> {
+            if (dummy.getHealth() >= 500) throw new IllegalStateException("Medea magic bolt missed");
+            dummy.setHealth(500);
+            dummy.invulnerableTime = 0;
+            servant.setNp(0);
+            var skill = servant.actionList().stream().filter(a -> a.name.equals("skill1")).findFirst().orElseThrow();
+            if (!servant.startAction(skill, dummy)) throw new IllegalStateException("Divine Words did not start");
+        }));
+        step(22, () -> server(sl -> {
+            if (servant.getNp() < 80 || dummy.getHealth() < 500) throw new IllegalStateException("Divine Words failed to charge NP");
+            dummy.moveTo(x, groundY, z + 3, 180, 0);
+            dummy.setDeltaMovement(0, 0, 0);
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200));
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 200));
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Rule Breaker did not start");
+        }));
+        shot(27, "medea_rule_breaker_review");
+        step(3, () -> server(sl -> {
+            if (dummy.getHealth() >= 500 || dummy.hasEffect(MobEffects.MOVEMENT_SPEED)
+                    || !dummy.hasEffect(MobEffects.WEAKNESS) || servant.getNp() < 20
+                    || !ally[0].hasEffect(MobEffects.MOVEMENT_SPEED))
+                throw new IllegalStateException("Rule Breaker hit, selective dispel, or recharge failed");
+            LOG.info("[MedeaReview] Bolt, Divine Words and targeted Rule Breaker dispel passed");
+        }));
+        step(35, () -> server(sl -> {
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.setDeltaMovement(0, 0, 0);
+            dummy.moveTo(x, groundY, z + 4, 180, 0);
+            dummy.setDeltaMovement(0, 0, 0);
+            dummy.setHealth(500);
+            dummy.invulnerableTime = 0;
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200));
+            for (int dx = -3; dx <= 3; dx++) for (int dy = 0; dy < 4; dy++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 2), Blocks.OBSIDIAN.defaultBlockState());
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Rule Breaker wall test did not start");
+        }));
+        step(30, () -> server(sl -> {
+            if (dummy.getHealth() < 500 || !dummy.hasEffect(MobEffects.MOVEMENT_SPEED))
+                throw new IllegalStateException("Rule Breaker affected target through a wall");
+            LOG.info("[MedeaReview] Wall blocked Rule Breaker");
+        }));
     }
 
     private static void semiramisReview() {

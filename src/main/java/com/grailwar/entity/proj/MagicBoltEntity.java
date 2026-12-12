@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
 
 /** A glowing homing magic projectile (Caster's arcane bolts, Lancer's fire rune). */
 public class MagicBoltEntity extends Projectile {
-    public static final int ARCANE = 0, FIRE_RUNE = 1, SNAP = 2, DRAW = 3, PLOY = 4, ARROW = 5, POISON_ARROW = 6, ORION_ARROW = 7, CIEL_BOLT = 8, POISON_MAGIC = 9;
+    public static final int ARCANE = 0, FIRE_RUNE = 1, SNAP = 2, DRAW = 3, PLOY = 4, ARROW = 5, POISON_ARROW = 6, ORION_ARROW = 7, CIEL_BOLT = 8, POISON_MAGIC = 9, COLORED_MAGIC = 10;
     private static final EntityDataAccessor<Integer> DATA_KIND = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TINT = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CORE = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
@@ -60,7 +60,7 @@ public class MagicBoltEntity extends Projectile {
     }
 
     public int color() {
-        if (isArrow() || kind() == POISON_MAGIC) return entityData.get(DATA_TINT);
+        if (isArrow() || kind() == POISON_MAGIC || kind() == COLORED_MAGIC) return entityData.get(DATA_TINT);
         return switch (kind()) {
             case FIRE_RUNE -> 0xFFFF7A30;
             case SNAP, DRAW -> 0xFF34A7FF;
@@ -70,7 +70,7 @@ public class MagicBoltEntity extends Projectile {
     }
 
     public int coreColor() {
-        if (isArrow() || kind() == POISON_MAGIC) return entityData.get(DATA_CORE);
+        if (isArrow() || kind() == POISON_MAGIC || kind() == COLORED_MAGIC) return entityData.get(DATA_CORE);
         return switch (kind()) {
             case FIRE_RUNE -> 0xFFFFE6A0;
             case SNAP, DRAW -> 0xFFCAFAFF;
@@ -171,7 +171,7 @@ public class MagicBoltEntity extends Projectile {
                 default -> 1.8;
             };
             for (LivingEntity e : s.enemiesNear(c, r)) {
-                if (kind() == POISON_MAGIC && level().clip(new ClipContext(c.subtract(getDeltaMovement().normalize().scale(0.05)), e.getBoundingBox().getCenter(),
+                if ((kind() == POISON_MAGIC || kind() == COLORED_MAGIC) && level().clip(new ClipContext(c.subtract(getDeltaMovement().normalize().scale(0.05)), e.getBoundingBox().getCenter(),
                         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.BLOCK) continue;
                 e.invulnerableTime = 0;
                 if (s.strike(e, damage, s.magicSource(this), 0.5, true)) {

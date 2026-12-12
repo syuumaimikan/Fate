@@ -1,6 +1,7 @@
 package com.grailwar.entity.servant;
 
 import com.grailwar.entity.servant.ServantAction;
+import com.grailwar.entity.proj.MagicBoltEntity;
 import com.grailwar.core.ServantType;
 import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
@@ -55,7 +56,11 @@ public class MedeaEntity extends ServantEntity {
     });
 
     private void shootMagicBolt(Vec3 dir, int color1, int color2, float damageMult) {
-        // Magic bolt firing
+        var bolt = new MagicBoltEntity(level(), this, MagicBoltEntity.COLORED_MAGIC, magicPower() * damageMult);
+        bolt.setArrowColors(color1, color2);
+        bolt.setPos(position().add(0, 1.5, 0).add(dir.scale(0.5)));
+        bolt.shoot(dir, 1.65f);
+        level().addFreshEntity(bolt);
     }
 
     /** High-Speed Divine Words: Instant casting of ancient spells. */
@@ -65,19 +70,10 @@ public class MedeaEntity extends ServantEntity {
             sound(GWSounds.MAGIC_CAST, 1.5f, 1.1f);
             Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(6f).b(4).color(PURPLE).life(18).variant(Vfx.P_GLOW).send(level());
         }
-        if (t == 9 && tg != null) {
-            sound(GWSounds.LASER, 1.8f, 1.2f);
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-            for (int i = 0; i < 15; i++) {
-                Vec3 p = position().add(0, 1.5, 0).add(d.scale(i * 1.0 + random.nextDouble() * 0.5));
-                Vfx.of(VfxKind.BEAM, p).dir(d.scale(3)).a(0.15f).b(2).colors(PURPLE, VIOLET).life(8).variant(1).send(level());
-            }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 1.8)) {
-                if (strike(e, magicPower() * 2.5f, magicSource(null), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 300, 2));
-                }
-            }
+        if (t == 9) {
+            addNp(80);
+            Vfx.burst(level(), position().add(0, 1.4, 0), Vfx.P_RUNE, 20, 0.18f, 0.2f, VIOLET, 16);
+            sound(GWSounds.BUFF, 1.2f, 1.25f);
         }
     });
 
@@ -150,7 +146,7 @@ public class MedeaEntity extends ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
-        if (dist < 18 && ready(divineWords) && random.nextInt(80) == 0) return divineWords;
+        if (getNp() < 40 && dist < 18 && ready(divineWords) && random.nextInt(80) == 0) return divineWords;
         if (dragonSummoned < 2 && dist < 16 && ready(argonCoin) && random.nextInt(150) == 0) return argonCoin;
         if (dist < 5 && ready(withdrawal) && random.nextInt(35) == 0) return withdrawal;
         if (dist <= 18 && cooldowns.getInt("ranged") <= 0) {
@@ -183,6 +179,12 @@ public class MedeaEntity extends ServantEntity {
             sound(GWSounds.CHIME_ECHO, 1.35f, 1.19f);
             Vfx.flare(level(), local(0.39, 1.35, 0.45), 0.53f, RULE_BREAKER_RED, 13);
         }
+        if (tick == 8) {
+            Vec3 blade = local(0.39, 1.35, 0.45);
+            Vfx.of(VfxKind.GATHER, blade).a(1.3f).b(3).colors(0xFFBD36BC, 0xFFFF7CB7)
+                    .life(12).variant(Vfx.P_RUNE).send(level());
+            sound(GWSounds.CURSE, 0.75f, 1.25f);
+        }
         if (tick == 13 && target != null && target.isAlive() && hasLineOfSight(target)
                 && distanceToSqr(target) > 7 && distanceToSqr(target) < 18 * 18) {
             Vec3 from = position();
@@ -193,14 +195,15 @@ public class MedeaEntity extends ServantEntity {
                 Vfx.burst(level(), desired.add(0, 1, 0), Vfx.P_EMBER, 16, 0.29f, 0.21f, PURPLE, 16);
             }
         }
-        if (tick != 24 || target == null || distanceToSqr(target) >= 3.3 * 3.3 || !hasLineOfSight(target)) return;
-        target.getActiveEffects().stream().map(MobEffectInstance::getEffect)
-                .filter(effect -> effect.value().isBeneficial()).toList().forEach(target::removeEffect);
+        if (tick != 24 || target == null || !target.isAlive() || !isHostileTo(target)
+                || distanceToSqr(target) >= 3.3 * 3.3 || !hasLineOfSight(target)) return;
         if (target instanceof ServantEntity spirit) {
-            spirit.setNp(Math.max(0, spirit.getNp() - 45));
             if (spirit.isCinematic()) spirit.endAction();
         }
-        strike(target, magicPower() * 1.6f, npSource(), 0.19, true);
+        if (!strike(target, magicPower() * 1.6f, npSource(), 0.19, true)) return;
+        target.getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                .filter(effect -> effect.value().isBeneficial()).toList().forEach(target::removeEffect);
+        addNp(20);
         Vec3 at = target.getBoundingBox().getCenter();
         for (int sign : new int[] {-1, 1}) {
             Vfx.slash(level(), at, dirLocal(sign, 0.6, 0.6), 2.1f, 80, sign * 35, PURPLE, RULE_BREAKER_RED, 10);
