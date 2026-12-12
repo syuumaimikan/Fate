@@ -560,6 +560,20 @@ final class FateScenes {
                 float bit = 0.13f + chunk % 4 * 0.11f;
                 platform(wall, m, debris, side, forward, bit, bit * 0.66, bit * 1.14, 0xFF494158, 0xFF7B696C);
             }
+            // Eleven black coffin-shaped artillery platforms circle the citadel.
+            for (int i = 0; i < 11; i++) {
+                double angle = i * Math.PI * 2 / 11;
+                Vec3 radial = side.scale(Math.cos(angle)).add(forward.scale(Math.sin(angle)));
+                Vec3 tangent = UP.cross(radial);
+                Vec3 mid = garden.add(radial.scale(width * 0.73)).subtract(0, 2.2 * ascend, 0);
+                Vec3 top = mid.add(0, 1.25 * ascend, 0);
+                Vec3 bottom = mid.subtract(0, 1.25 * ascend, 0);
+                Vec3 edge = tangent.scale(0.55 * ascend);
+                plate(wall, m, top.subtract(edge), top.add(edge), bottom.add(edge), bottom.subtract(edge), 0xFF211827);
+                Vec3 stripe = tangent.scale(0.06 * ascend);
+                plate(wall, m, top.subtract(stripe).add(radial.scale(0.02)), top.add(stripe).add(radial.scale(0.02)),
+                        bottom.add(stripe).add(radial.scale(0.02)), bottom.subtract(stripe).add(radial.scale(0.02)), 0xFF916AA7);
+            }
             VertexConsumer ward = ctx.add(GWRenderTypes.BEAM);
             float charge = Mth.clamp((time - 31) / 17, 0, 1) * Mth.clamp((74 - time) / 9, 0, 1);
             Vec3 focus = garden.subtract(0, width * 0.84, 0);

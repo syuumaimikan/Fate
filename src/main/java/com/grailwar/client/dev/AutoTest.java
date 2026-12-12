@@ -233,6 +233,10 @@ public final class AutoTest {
             neroReview();
             return;
         }
+        if (ONLY.equals("semiramis-review")) {
+            semiramisReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -1918,6 +1922,107 @@ public final class AutoTest {
         }));
         shot(6, "emiya_aias_opening");
         shot(12, "emiya_aias_bloom");
+    }
+
+    private static void semiramisReview() {
+        int x = 13, z = 49;
+        net.minecraft.world.entity.animal.Pig[] victim = new net.minecraft.world.entity.animal.Pig[1];
+        net.minecraft.world.entity.LivingEntity[] ally = new net.minecraft.world.entity.LivingEntity[1];
+        camera(0, x, z, 18, 10, 18, 0, 7.5, 1);
+        step(20, () -> server(sl -> {
+            servant = GWEntities.SEMIRAMIS.get().create(sl);
+            victim[0] = EntityType.PIG.create(sl);
+            ally[0] = EntityType.VILLAGER.create(sl);
+            if (servant == null || victim[0] == null || ally[0] == null) throw new IllegalStateException("Missing Semiramis review actors");
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.devStripAi();
+            victim[0].moveTo(x, groundY, z + 8, 180, 0);
+            victim[0].setNoAi(true);
+            victim[0].getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+            victim[0].setHealth(500);
+            ally[0].moveTo(x + 3, groundY, z + 2, 0, 0);
+            ((net.minecraft.world.entity.Mob) ally[0]).setNoAi(true);
+            ally[0].addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SPEED, 800));
+            sl.addFreshEntity(servant);
+            sl.addFreshEntity(victim[0]);
+            sl.addFreshEntity(ally[0]);
+            servant.setTarget(victim[0]);
+            var attack = servant.actionList().stream().filter(a -> a.name.equals("attack1")).findFirst().orElseThrow();
+            if (!servant.startAction(attack, victim[0])) throw new IllegalStateException("Poison bolt did not start");
+        }));
+        step(18, () -> server(sl -> {
+            if (victim[0].getHealth() >= 500 || !victim[0].hasEffect(MobEffects.POISON))
+                throw new IllegalStateException("Normal magic bolt did not damage and poison");
+            victim[0].removeAllEffects();
+            victim[0].setHealth(500);
+            victim[0].invulnerableTime = 0;
+            victim[0].moveTo(x, groundY, z + 8, 180, 0);
+            victim[0].setDeltaMovement(0, 0, 0);
+            servant.setNp(0);
+            var skill = servant.actionList().stream().filter(a -> a.name.equals("skill1")).findFirst().orElseThrow();
+            if (!servant.startAction(skill, victim[0])) throw new IllegalStateException("Familiar did not start");
+            LOG.info("[SemiramisReview] Poison projectile hit and applied poison");
+        }));
+        step(28, () -> server(sl -> {
+            if (servant.getNp() < 25 || victim[0].getHealth() < 500 || !ally[0].hasEffect(MobEffects.MOVEMENT_SPEED))
+                throw new IllegalStateException("Familiar gauge or ally preservation failed");
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(victim[0])) throw new IllegalStateException("Hanging Gardens did not start");
+        }));
+        shot(40, "semiramis_gardens_review");
+        shot(20, "semiramis_artillery_review");
+        step(3, () -> server(sl -> {
+            if (victim[0].getHealth() >= 500 || victim[0].hasEffect(MobEffects.POISON)
+                    || !ally[0].hasEffect(MobEffects.DAMAGE_RESISTANCE) || !ally[0].hasEffect(MobEffects.MOVEMENT_SPEED))
+                throw new IllegalStateException("Garden bombardment or party protection failed");
+            LOG.info("[SemiramisReview] Garden hit target and protected ally without clearing buffs");
+        }));
+        step(100, () -> server(sl -> {
+            victim[0].setHealth(500);
+            victim[0].invulnerableTime = 0;
+        }));
+        step(100, () -> server(sl -> {
+            if (victim[0].getHealth() < 500 || victim[0].hasEffect(MobEffects.POISON))
+                throw new IllegalStateException("Expired garden continued to damage or poison");
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.setDeltaMovement(0, 0, 0);
+            victim[0].moveTo(x, groundY, z + 6, 180, 0);
+            victim[0].setDeltaMovement(0, 0, 0);
+            for (int dx = -7; dx <= 7; dx++) for (int dz = -2; dz <= 10; dz++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + 4, z + dz), Blocks.OBSIDIAN.defaultBlockState());
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(victim[0])) throw new IllegalStateException("Roof test garden did not start");
+            LOG.info("[SemiramisReview] Garden expired without persistent poison");
+        }));
+        step(65, () -> server(sl -> {
+            if (victim[0].getHealth() < 500) throw new IllegalStateException("Garden bombardment penetrated a roof");
+            LOG.info("[SemiramisReview] Roof blocked bombardment");
+        }));
+        step(70, () -> server(sl -> {
+            for (int dx = -7; dx <= 7; dx++) for (int dz = -2; dz <= 10; dz++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + 4, z + dz), Blocks.AIR.defaultBlockState());
+            for (int dx = -3; dx <= 3; dx++) for (int dy = 0; dy < 4; dy++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 4), Blocks.OBSIDIAN.defaultBlockState());
+            victim[0].moveTo(x, groundY, z + 5.8, 180, 0);
+            victim[0].setDeltaMovement(0, 0, 0);
+            victim[0].setHealth(500);
+            victim[0].removeAllEffects();
+            servant.setTarget(victim[0]);
+            var attack = servant.actionList().stream().filter(a -> a.name.equals("attack1")).findFirst().orElseThrow();
+            if (!servant.startAction(attack, victim[0])) throw new IllegalStateException("Poison bolt wall test did not start");
+        }));
+        step(18, () -> server(sl -> {
+            if (victim[0].getHealth() < 500 || victim[0].hasEffect(MobEffects.POISON))
+                throw new IllegalStateException("Poison bolt splash penetrated a wall");
+            LOG.info("[SemiramisReview] Wall blocked poison bolt splash");
+            var skill = servant.actionList().stream().filter(a -> a.name.equals("skill2")).findFirst().orElseThrow();
+            if (!servant.startAction(skill, victim[0])) throw new IllegalStateException("Sikera wall test did not start");
+        }));
+        step(16, () -> server(sl -> {
+            if (victim[0].getHealth() < 500 || victim[0].hasEffect(MobEffects.WITHER))
+                throw new IllegalStateException("Sikera Usum hit through a wall");
+            LOG.info("[SemiramisReview] Wall blocked Sikera Usum");
+        }));
     }
 
     private static void neroReview() {
