@@ -61,6 +61,8 @@ WARDROBES = {
     "jeanne": W("#d7ba70", "#7c74b8", "#aaa6b9", "#523f69", "#ddccd4", "plate_dress", "braid", "flag", "circlet"),
     "siegfried": W("#bfc8d5", "#6b7b93", "#535662", "#363743", "#a6bec9", "plate", "long", "greatsword", "lines", "#c5a397"),
     "karna": W("#e4e4e8", "#6199b3", "#302c38", "#2d2a36", "#d7a93e", "plate", "spikes", "spear", "red_cape", "#eed4c3"),
+    "lord_logres": W("#d6bd7c", "#4e9ca0", "#ece6d6", "#24395f", "#e0b453", "plate_dress", "long", "sword", "knight"),
+    "kawakami_gensai": W("#242533", "#b74659", "#e9e5e1", "#292b38", "#b43a53", "kimono", "tail", "katana", "sash"),
     "vlad_apocrypha": W("#dfdce0", "#9c7455", "#34303d", "#2d2731", "#d7b87e", "coat", "long", "spear", "collar"),
     "achilles": W("#737965", "#8c7d4f", "#a8abb1", "#363741", "#c58f52", "plate", "spikes", "spear", "sash", "#d6aa91"),
     "astolfo": W("#dc95aa", "#a374a5", "#eee3df", "#352c47", "#cfa869", "plate_dress", "braid", "spear", "red_cape"),
@@ -491,6 +493,15 @@ def update_animation(character):
             "arm_l": {"rotation": {"0.0": [0, 0, 0], "0.5": [-50, 0, 12], "2.3": [-83, 0, 6], "3.6": [0, 0, 0]}},
             "torso": {"rotation": {"0.0": [0, 0, 0], "0.5": [2, -8, 0], "2.3": [7, 0, 0], "3.6": [0, 0, 0]}},
         }}
+    if character == "kawakami_gensai":
+        clips["np"] = {"animation_length": 2.9, "bones": {
+            "root": {"position": {"0.0": [0, 0, 0], "0.5": [0, -3, 0], "1.1": [0, -3, 0], "1.35": [0, 0, 0], "2.7": [0, 0, 0]}},
+            "torso": {"rotation": {"0.0": [0, 0, 0], "0.5": [18, -20, 0], "1.05": [18, -20, 0], "1.2": [-5, 24, 0], "2.7": [0, 0, 0]}},
+            "arm_r": {"rotation": {"0.0": [0, 0, 0], "0.5": [-40, 30, -50], "1.05": [-40, 30, -50], "1.2": [-110, 0, -55], "2.7": [0, 0, 0]}},
+            "arm_l": {"rotation": {"0.0": [0, 0, 0], "0.5": [-30, 0, 30], "1.4": [-30, 0, 30], "2.7": [0, 0, 0]}},
+            "leg_r": {"rotation": {"0.0": [0, 0, 0], "0.5": [-30, 0, -10], "1.3": [0, 0, 0]}},
+            "leg_l": {"rotation": {"0.0": [0, 0, 0], "0.5": [24, 0, 10], "1.3": [0, 0, 0]}},
+        }}
     if character == "alice_kuonji":
         clips["np"] = {"animation_length": 5.5, "bones": {
             "root": {"position": {"0.0": [0, 0, 0], "0.8": [0, 6, 0], "1.8": [0, 9, 0],
@@ -576,4 +587,9 @@ if __name__ == "__main__":
             aoko_variants()
         if character == "karna":
             karna_variants()
+        if character in ("lord_logres", "kawakami_gensai"):
+            animation = RES / f"animations/entity/{character}.animation.json"
+            if not animation.exists():
+                source = "arthur" if character == "lord_logres" else "kojiro"
+                animation.write_text((RES / f"animations/entity/{source}.animation.json").read_text(encoding="utf-8"), encoding="utf-8")
         update_animation(character)

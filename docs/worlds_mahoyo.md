@@ -51,4 +51,5 @@ NeoForge 1.21.1 の空き地に、管理者権限で以下のテンプレート�
 - アストルフォの[魔笛](https://www.youtube.com/watch?v=MHKxNyUybdQ)は音で敵を混乱させる宝具として表現し、魔術への対抗は別の[破却宣言](https://fate-apocrypha.com/sp/character/?chara=black_rider)に分けている。ゲーム内の書物は対象の有利な状態効果を解除し、キャスターの宝具を中断する簡略化された挙動。
 - ジャンヌの[聖旗の宝具](https://www.youtube.com/watch?v=Vy4oXmNMK0o)は旗と光を掲げ、周囲の味方と本人に耐性を付与する。耐性を無視する特殊なダメージは防げない。
 - カルナの[日輪よ、死に随え](https://www.youtube.com/watch?v=bj63nXyHPyk&t=133s)は黄金の鎧を捧げ、雷をまとった神槍を放つ。鎧が残る間は通常ダメージを10分の1に抑えるが、槍の顕現後は鎧と宝具を再使用できない。地面の熱と破片は演出であり、ブロック自体は変化しない。神性を持つ相手への特別な判定は未実装。
+- [ロード・ログレス](https://www.youtube.com/watch?v=xyB0cX0GI0w)のエクスカリバー・エクセルススは前方へ光を放ち、近くの味方を回復・強化する。[河上彦斎](https://www.youtube.com/watch?v=GK8gqGRzvaQ)の抜刀・神威は月と草を背景に標的一体を斬り、納刀体勢では威力が上がる。FGOの特攻や無敵貫通、スキルの全効果は未再現。
 - 両儀式の[唯識・直死の魔眼](https://www.youtube.com/watch?v=7zegWAE69YE)は対象に死の線を描き、短刀で一度だけ斬る。防御力とダメージ耐性を無視するが、FGOの確率即死・防御力低下は未実装。

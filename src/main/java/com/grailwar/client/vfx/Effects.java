@@ -87,6 +87,7 @@ public final class Effects {
             case DEATH_LINES -> new NoblePhantasms.DeathLines(p, level);
             case AOKO_STAR_FIELD -> new FateScenes.AokoStarField(p, level);
             case KARNA_SOLAR_GROUND -> new NoblePhantasms.KarnaSolarGround(p, level);
+            case GENSAI_MOON_FIELD -> new NoblePhantasms.GensaiMoonField(p, level);
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);

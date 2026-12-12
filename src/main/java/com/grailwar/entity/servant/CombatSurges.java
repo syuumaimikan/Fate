@@ -77,6 +77,8 @@ final class CombatSurges {
             case ARAYA_SOUREN -> new Appearance(0xFFB7B3A3, 0xFFD5AE6E, 0);
             case TSUBAKI -> new Appearance(0xFFB99BC0, 0xFFF0C8D5, 0);
             case ZELRETCH -> new Appearance(0xFFC986DD, 0xFFB4F1EE, 0);
+            case LORD_LOGRES -> new Appearance(0xFFFFD86A, 0xFFFFF8D6, 1);
+            case KAWAKAMI_GENSAI -> new Appearance(0xFF62CEFF, 0xFFF1FCFF, 1);
         };
     }
 

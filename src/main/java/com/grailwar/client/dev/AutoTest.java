@@ -98,6 +98,7 @@ public final class AutoTest {
     private static Husk chariotBystander;
     private static Husk aokoBystander;
     private static float karnaArmoredDamage;
+    private static float gensaiBaselineDamage;
     private static GateWeaponEntity godHandFirstWeapon;
     private static double groundY = -60;
     private static BlockPos snowfieldMarker;
@@ -201,6 +202,10 @@ public final class AutoTest {
         }
         if (ONLY.equals("karna-review")) {
             karnaReview();
+            return;
+        }
+        if (ONLY.equals("new-servants")) {
+            newServantsReview();
             return;
         }
         if (ONLY.equals("fuyuki-expansion")) {
@@ -2023,6 +2028,68 @@ public final class AutoTest {
             float unarmoredDamage = before - karna.getHealth();
             if (unarmoredDamage < karnaArmoredDamage * 5) throw new IllegalStateException("Armor did not reduce incoming damage");
             LOG.info("[KarnaReview] Armor sacrifice, persistence, one use and damage reduction passed ({} vs {})", karnaArmoredDamage, unarmoredDamage);
+        }));
+    }
+
+    private static void newServantsReview() {
+        int x = 13, z = 49;
+        camera(0, x, z, 8, 4, 7, 0, 1.4, 0);
+        canonCast(ServantType.LORD_LOGRES, "np", x, z, 16);
+        step(1, () -> server(sl -> {
+            if (GWItems.SPAWN_EGGS.get(ServantType.LORD_LOGRES) == null || ServantType.LORD_LOGRES.catalyst() == null)
+                throw new IllegalStateException("Lord Logres summon items missing");
+            if (!(ServantType.LORD_LOGRES.catalyst() instanceof com.grailwar.item.CatalystItem c) || c.servant() != ServantType.LORD_LOGRES)
+                throw new IllegalStateException("Lord Logres catalyst resolved to the wrong servant");
+            supportAlly = GWEntities.EMIYA.get().create(sl);
+            if (supportAlly == null) throw new IllegalStateException("Support ally missing");
+            supportAlly.moveTo(x + 4, groundY, z, 0, 0);
+            supportAlly.devStripAi();
+            sl.addFreshEntity(supportAlly);
+            supportAlly.setHealth(supportAlly.getMaxHealth() * 0.5f);
+            supportAlly.setNp(0);
+        }));
+        shot(26, "logres_charge");
+        shot(23, "logres_excalibur_excelsus");
+        step(2, () -> server(sl -> {
+            assertCanonDamage("Excalibur Excelsus");
+            if (supportAlly.getNp() < 20 || supportAlly.getHealth() <= supportAlly.getMaxHealth() * 0.5f
+                    || !supportAlly.hasEffect(MobEffects.DAMAGE_BOOST))
+                throw new IllegalStateException("Lord Logres did not support a nearby ally");
+            LOG.info("[NewServants] Lord Logres attack and ally support passed");
+            supportAlly.discard();
+        }));
+        camera(0, x, z, 7, 3.5, 6, 0, 1.2, 2);
+        canonCast(ServantType.KAWAKAMI_GENSAI, "np", x, z, 8);
+        step(1, () -> server(sl -> {
+            if (GWItems.SPAWN_EGGS.get(ServantType.KAWAKAMI_GENSAI) == null || ServantType.KAWAKAMI_GENSAI.catalyst() == null)
+                throw new IllegalStateException("Kawakami Gensai summon items missing");
+            if (!(ServantType.KAWAKAMI_GENSAI.catalyst() instanceof com.grailwar.item.CatalystItem c) || c.servant() != ServantType.KAWAKAMI_GENSAI)
+                throw new IllegalStateException("Gensai catalyst resolved to the wrong servant");
+            chariotBystander = EntityType.HUSK.create(sl);
+            if (chariotBystander == null) throw new IllegalStateException("Bystander missing");
+            chariotBystander.moveTo(x + 2, groundY, z + 8, 0, 0);
+            chariotBystander.setNoAi(true);
+            sl.addFreshEntity(chariotBystander);
+        }));
+        shot(13, "gensai_iaijutsu_ready");
+        shot(12, "gensai_battou_kamui");
+        step(4, () -> server(sl -> {
+            assertCanonDamage("Battou Kamui");
+            gensaiBaselineDamage = 160 - dummy.getHealth();
+            if (chariotBystander.getHealth() < chariotBystander.getMaxHealth())
+                throw new IllegalStateException("Battou Kamui damaged a second target");
+            LOG.info("[NewServants] Kawakami Gensai single-target strike passed");
+            chariotBystander.discard();
+        }));
+        canonCast(ServantType.KAWAKAMI_GENSAI, "skill2", x, z, 8);
+        step(20, () -> server(sl -> {
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Sheathed Gensai could not release the NP");
+        }));
+        step(30, () -> server(sl -> {
+            float damage = 160 - dummy.getHealth();
+            if (damage <= gensaiBaselineDamage * 1.15f) throw new IllegalStateException("Sheathed stance did not enhance Battou Kamui");
+            LOG.info("[NewServants] Sheathed stance increased strike damage ({} to {})", gensaiBaselineDamage, damage);
         }));
     }
 

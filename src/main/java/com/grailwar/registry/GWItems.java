@@ -102,6 +102,8 @@ public final class GWItems {
     // ---- Fate/strange Fake (Additional) catalysts
     public static final DeferredItem<Item> CATALYST_TSUBAKI = catalyst("catalyst_tsubaki", ServantTypeRef.TSUBAKI);
     public static final DeferredItem<Item> CATALYST_ZELRETCH = catalyst("catalyst_zelretch", ServantTypeRef.ZELRETCH);
+    public static final DeferredItem<Item> CATALYST_LORD_LOGRES = catalyst("catalyst_lord_logres", ServantTypeRef.LORD_LOGRES);
+    public static final DeferredItem<Item> CATALYST_KAWAKAMI_GENSAI = catalyst("catalyst_kawakami_gensai", ServantTypeRef.KAWAKAMI_GENSAI);
 
     public static final DeferredItem<Item> SPIRIT_ORIGIN = ITEMS.register("spirit_origin",
             () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
@@ -199,6 +201,8 @@ public final class GWItems {
         // Fate/strange Fake (Additional)
         egg(ServantType.TSUBAKI, 0x9370DB, 0xFFB6C1);
         egg(ServantType.ZELRETCH, 0x00BFFF, 0xFF00FF);
+        egg(ServantType.LORD_LOGRES, 0xE7D6B0, 0xD2A532);
+        egg(ServantType.KAWAKAMI_GENSAI, 0x232637, 0xC54A59);
     }
 
     private static void egg(ServantType type, int bg, int fg) {
@@ -235,7 +239,7 @@ public final class GWItems {
         // Mahoyo / KnK (Additional)
         ALICE_KUONJI("alice_kuonji"), TOUKO_AOZAKI("touko_aozaki"), SOUJUUROU("soujuurou"), ARAYA_SOUREN("araya_souren"),
         // Fate/strange Fake (Additional)
-        TSUBAKI("tsubaki"), ZELRETCH("zelretch");
+        TSUBAKI("tsubaki"), ZELRETCH("zelretch"), LORD_LOGRES("lord_logres"), KAWAKAMI_GENSAI("kawakami_gensai");
         final String id;
 
         ServantTypeRef(String id) {

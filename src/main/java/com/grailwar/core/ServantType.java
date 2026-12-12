@@ -149,7 +149,11 @@ public enum ServantType {
     TSUBAKI("tsubaki", ServantClass.RULER, () -> GWEntities.TSUBAKI.get(), () -> GWItems.CATALYST_TSUBAKI.get(),
             0xFFFFB6C1, 0xFF9370DB, 150, 9, 8, 0.30, "E", "E", "D", "EX", "EX", "EX"),
     ZELRETCH("zelretch", ServantClass.CASTER, () -> GWEntities.ZELRETCH.get(), () -> GWItems.CATALYST_ZELRETCH.get(),
-            0xFFFF00FF, 0xFF00BFFF, 180, 12, 11, 0.31, "E", "E", "C", "EX", "EX", "EX");
+            0xFFFF00FF, 0xFF00BFFF, 180, 12, 11, 0.31, "E", "E", "C", "EX", "EX", "EX"),
+    LORD_LOGRES("lord_logres", ServantClass.SABER, () -> GWEntities.LORD_LOGRES.get(), () -> GWItems.CATALYST_LORD_LOGRES.get(),
+            0xFFFFD966, 0xFF5EB9FF, 205, 16, 12, 0.34, "B", "B", "A", "EX", "C", "A+++"),
+    KAWAKAMI_GENSAI("kawakami_gensai", ServantClass.ASSASSIN, () -> GWEntities.KAWAKAMI_GENSAI.get(), () -> GWItems.CATALYST_KAWAKAMI_GENSAI.get(),
+            0xFF6BCBFF, 0xFFCB3359, 145, 14, 7, 0.39, "C", "C", "A+", "C", "C", "-");
 
     public final String id;
     public final ServantClass servantClass;
@@ -246,7 +250,7 @@ public enum ServantType {
     /** Whether this servant originates from Fate/Grand Order. */
     public boolean fateGO() {
         return switch (this) {
-            case MASH, ORION -> true;
+            case MASH, ORION, LORD_LOGRES, KAWAKAMI_GENSAI -> true;
             default -> false;
         };
     }

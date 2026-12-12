@@ -33,6 +33,8 @@ public final class GWCreativeTab {
                 out.accept(GWItems.CATALYST_ASSASSIN_ALAMUT.get());
                 out.accept(GWItems.CATALYST_JACK.get());
                 out.accept(GWItems.CATALYST_PALE_RIDER.get());
+                out.accept(GWItems.CATALYST_LORD_LOGRES.get());
+                out.accept(GWItems.CATALYST_KAWAKAMI_GENSAI.get());
                 out.accept(GWItems.SPIRIT_ORIGIN.get());
                 out.accept(GWItems.GRAIL_FRAGMENT.get());
                 out.accept(GWItems.COUNTERFEIT_SHARD.get());

@@ -16,6 +16,39 @@ final class NoblePhantasms {
 
     private NoblePhantasms() {}
 
+    /** Moon and windblown pale reeds framing Battou Kamui. */
+    static final class GensaiMoonField extends Effects.Effect {
+        GensaiMoonField(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float alpha = Math.min(easeOut(time / 8), Mth.clamp((life - time) / 12, 0, 1));
+            if (alpha < 0.02f) return;
+            Vec3 forward = new Vec3(dir.x, 0, dir.z).normalize();
+            if (forward.lengthSqr() < 0.01) forward = new Vec3(0, 0, 1);
+            Vec3 side = UP.cross(forward);
+            Vec3 moon = pos.subtract(forward.scale(15)).add(0, 8.5, 0);
+            VertexConsumer solid = ctx.solid(GWRenderTypes.GLOW);
+            for (int i = 0; i < 48; i++) {
+                double a = i * Math.PI / 24, b = (i + 1) * Math.PI / 24;
+                Vec3 p0 = moon.add(side.scale(Math.cos(a) * 2.0)).add(0, Math.sin(a) * 2.0, 0);
+                Vec3 p1 = moon.add(side.scale(Math.cos(b) * 2.0)).add(0, Math.sin(b) * 2.0, 0);
+                face(solid, ctx.m(), moon, p0, p1, moon, 0xFFD8F7FF);
+            }
+            VertexConsumer glow = ctx.add(GWRenderTypes.BEAM);
+            ring(glow, ctx.m(), moon, side, UP, 2.0f, 2.45f, 48, argb(0xFF9CEBFF, alpha * 0.65f), 0x003990DF);
+            for (int i = 0; i < 90; i++) {
+                double angle = i * 2.399963, distance = 1.8 + Math.sqrt((i + 0.5) / 90) * p.a();
+                Vec3 foot = pos.add(Math.cos(angle) * distance, 0.08, Math.sin(angle) * distance);
+                double sway = Math.sin(time * 0.12 + i * 0.6) * 0.18;
+                Vec3 tip = foot.add(side.scale(0.25 + sway)).add(0, 0.55 + i % 4 * 0.12, 0);
+                ribbon(glow, ctx.m(), foot, tip, 0.025f, 0.012f, 0, 1,
+                        argb(0xFF80BDE2, alpha * 0.35f), argb(0xFFC7F5FF, alpha * 0.65f));
+            }
+        }
+    }
+
     /** Cracks of molten light and lifted fragments without modifying the world. */
     static final class KarnaSolarGround extends Effects.Effect {
         KarnaSolarGround(VfxPayload payload, ClientLevel level) { super(payload, level); }

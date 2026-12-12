@@ -107,6 +107,8 @@ public final class GWEntities {
     // ---- Fate/strange Fake (Additional)
     public static final DeferredHolder<EntityType<?>, EntityType<TsubakiEntity>> TSUBAKI = servant("tsubaki", TsubakiEntity::new, 0.6f, 1.85f);
     public static final DeferredHolder<EntityType<?>, EntityType<ZelretchEntity>> ZELRETCH = servant("zelretch", ZelretchEntity::new, 0.7f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<LordLogresEntity>> LORD_LOGRES = servant("lord_logres", LordLogresEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<KawakamiGensaiEntity>> KAWAKAMI_GENSAI = servant("kawakami_gensai", KawakamiGensaiEntity::new, 0.6f, 1.85f);
 
     public static final DeferredHolder<EntityType<?>, EntityType<GateWeaponEntity>> GATE_WEAPON = ENTITIES.register("gate_weapon",
             () -> EntityType.Builder.<GateWeaponEntity>of(GateWeaponEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
@@ -141,6 +143,8 @@ public final class GWEntities {
 
     public static void registerAttributes(EntityAttributeCreationEvent e) {
         e.put(SHIROU.get(), ShirouEntity.createMasterAttributes().build());
+        e.put(LORD_LOGRES.get(), ServantEntity.createAttributes().build());
+        e.put(KAWAKAMI_GENSAI.get(), ServantEntity.createAttributes().build());
         // Fate/stay night
         e.put(ARTHUR.get(), ServantEntity.createAttributes().build());
         e.put(EMIYA.get(), ServantEntity.createAttributes().build());
