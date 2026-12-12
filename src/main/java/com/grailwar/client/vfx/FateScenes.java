@@ -17,6 +17,57 @@ final class FateScenes {
 
     private FateScenes() {}
 
+    /** Brief starry sky and pale flower field during Earthlight Starbow. */
+    static final class AokoStarField extends Effects.Effect {
+        AokoStarField(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float alpha = envelope(t(pt), 0.16f, 0.2f);
+            if (alpha < 0.02f) return;
+            double radius = p.a();
+            if (cam.subtract(pos).horizontalDistance() < radius && cam.y < pos.y + radius * 0.8) {
+                VertexConsumer sky = ctx.solid(GWRenderTypes.GLOW);
+                int[] colors = {0xFF24456E, 0xFF172C56, 0xFF101C3E, 0xFF0C1532, 0xFF0B142E};
+                for (int band = 0; band < 4; band++) for (int i = 0; i < 48; i++) {
+                    double a = i * Math.PI / 24, b = (i + 1) * Math.PI / 24;
+                    double lo = band * Math.PI / 8, hi = (band + 1) * Math.PI / 8;
+                    v(sky, ctx.m(), shell(radius, a, lo), 0.5f, 0.5f, colors[band]);
+                    v(sky, ctx.m(), shell(radius, b, lo), 0.5f, 0.5f, colors[band]);
+                    v(sky, ctx.m(), shell(radius, b, hi), 0.5f, 0.5f, colors[band + 1]);
+                    v(sky, ctx.m(), shell(radius, a, hi), 0.5f, 0.5f, colors[band + 1]);
+                }
+                VertexConsumer stars = ctx.add(GWRenderTypes.GLOW);
+                for (int i = 0; i < 140; i++) {
+                    double angle = i * 2.399963;
+                    double elevation = 0.06 + ((i * 37) % 97) / 97.0 * 1.43;
+                    float size = 0.035f + (i % 5) * 0.012f;
+                    float twinkle = 0.55f + 0.25f * Mth.sin(time * 0.12f + i);
+                    billboard(stars, ctx.m(), shell(radius - 0.5, angle, elevation), size, 0,
+                            argb(i % 7 == 0 ? 0xFF8EDBFF : 0xFFFFFFFF, alpha * twinkle));
+                }
+            }
+            VertexConsumer flowers = ctx.add(GWRenderTypes.GLOW);
+            for (int i = 0; i < 220; i++) {
+                double angle = i * 2.399963;
+                double distance = 1.5 + Math.sqrt((i + 0.5) / 220) * (Math.min(radius, 26) - 2);
+                Vec3 flower = pos.add(Math.cos(angle) * distance, 0.07, Math.sin(angle) * distance);
+                float width = 0.10f + (i % 3) * 0.025f;
+                int white = argb(0xFFEAF8FF, alpha * 0.85f);
+                fixedQuad(flowers, ctx.m(), flower.add(-width, 0, -width / 3), flower.add(width, 0, -width / 3),
+                        flower.add(width, 0, width / 3), flower.add(-width, 0, width / 3), white);
+                fixedQuad(flowers, ctx.m(), flower.add(-width / 3, 0.003, -width), flower.add(width / 3, 0.003, -width),
+                        flower.add(width / 3, 0.003, width), flower.add(-width / 3, 0.003, width), white);
+            }
+        }
+
+        private Vec3 shell(double radius, double angle, double elevation) {
+            return pos.add(radius * Math.cos(elevation) * Math.cos(angle), radius * Math.sin(elevation),
+                    radius * Math.cos(elevation) * Math.sin(angle));
+        }
+    }
+
     static final class Projection extends Effects.Effect {
         Projection(VfxPayload payload, ClientLevel level) {
             super(payload, level);

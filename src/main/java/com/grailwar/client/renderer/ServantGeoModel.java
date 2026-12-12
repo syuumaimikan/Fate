@@ -22,9 +22,9 @@ public class ServantGeoModel<T extends ServantEntity> extends DefaultedEntityGeo
     @Override
     public ResourceLocation getTextureResource(T animatable) {
         if (animatable.servantType() == ServantType.AOKO) {
-            boolean fifth = animatable.hasFlag(ServantEntity.F_EMPOWERED);
+            boolean fifth = animatable.hasFlag(ServantEntity.F_AOKO_SUPER);
             String action = animatable.clientActionName();
-            boolean crest = action.equals("skill1") || action.equals("skill3") || action.equals("np") || action.equals("park_shot");
+            boolean crest = action.equals("skill1") || action.equals("skill3") || action.equals("np") || action.equals("np_starbow") || action.equals("park_shot");
             if (fifth || crest) return GrailWar.id("textures/entity/aoko" + (fifth ? "_fifth" : "") + (crest ? "_crest" : "") + ".png");
         }
         return super.getTextureResource(animatable);

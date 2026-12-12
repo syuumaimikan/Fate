@@ -8,6 +8,7 @@ import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -32,9 +33,6 @@ public class AokoEntity extends ServantEntity {
     private int combo;
     private int comboTimer;
     private int magicReserves = 3;
-    private int fifthTicks;
-    private int healthSample;
-    private final float[] healthHistory = new float[60];
     private final List<StarMine> mines = new ArrayList<>();
 
     private record StarMine(Vec3 feet, int created) {}
@@ -138,8 +136,10 @@ public class AokoEntity extends ServantEntity {
         }
     });
 
-    /** Fifth Magic - Magic Blue: The ultimate magic that changes the past. */
-    private final ServantAction np = act("np", 120).rooted().cinematic().clash(28, 50, 0xFF53B8FF).onTick(this::npTick);
+    /** FGO's first Noble Phantasm transforms her without attacking. */
+    private final ServantAction np = act("np", 60).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction starbow = act("np_starbow", 78).rooted().cinematic()
+            .clash(46, 48, 0xFF53B8FF).onTick(this::starbowTick);
     private final ServantAction parkShot = act("park_shot", 130).rooted().freeFacing();
 
     public void poseForParkShot() {
@@ -157,15 +157,11 @@ public class AokoEntity extends ServantEntity {
     }
 
     protected float magicPower() {
-        return attackDamage() * (1.5f + magicReserves * 0.15f);
+        return attackDamage() * (1.5f + magicReserves * 0.15f) * (isSuperAoko() ? 1.2f : 1f);
     }
 
     @Override
     protected void serverTick() {
-        if (fifthTicks > 0) fifthTicks--;
-        if (fifthTicks == 0 && hasFlag(F_EMPOWERED)) setFlag(F_EMPOWERED, false);
-        healthHistory[healthSample] = getHealth();
-        healthSample = (healthSample + 1) % healthHistory.length;
         if (tickCount % 4 == 0) mines.removeIf(this::updateMine);
         if (comboTimer > 0 && --comboTimer == 0) combo = 0;
         // Magic particles
@@ -208,7 +204,26 @@ public class AokoEntity extends ServantEntity {
 
     @Override
     protected ServantAction noblePhantasm(@Nullable LivingEntity target) {
-        return np;
+        return isSuperAoko() ? starbow : np;
+    }
+
+    public boolean isSuperAoko() { return hasFlag(F_AOKO_SUPER); }
+
+    @Override
+    protected boolean canCounterWith(ServantAction action) {
+        return action != starbow || isSuperAoko();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("SuperAoko", isSuperAoko());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setFlag(F_AOKO_SUPER, tag.getBoolean("SuperAoko"));
     }
 
     @Override
@@ -218,7 +233,7 @@ public class AokoEntity extends ServantEntity {
 
     private void npTick(int t, @Nullable LivingEntity tg) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.aoko", MAGIC_BLUE, STAR_GOLD, 120);
+            Vfx.npTitle(level(), position(), "grailwar.np.aoko", MAGIC_BLUE, BLUE_CORE, 60);
             speak("grailwar.speech.aoko.np1");
             sound(GWSounds.NP_CHARGE, 3f, 0.5f);
             gatherBlue(28, 2.65f);
@@ -227,26 +242,46 @@ public class AokoEntity extends ServantEntity {
         if (t == 25) speak("grailwar.speech.aoko.np2");
         if (t == 28) {
             magicReserves = 5;
-            fifthTicks = 120;
-            setFlag(F_EMPOWERED, true);
-            float pastHealth = healthHistory[healthSample];
-            if (pastHealth > getHealth()) heal(Math.min(pastHealth - getHealth(), getMaxHealth() * 0.3f));
-            addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, fifthTicks, 1));
-            sound(GWSounds.LASER, 3f, 0.6f);
+            setFlag(F_AOKO_SUPER, true);
             sound(GWSounds.HOLY_CHOIR, 2.5f, 0.9f);
-            releaseBlue(4f, 25);
-            Vfx.shockwave(level(), position().add(0, 0.08, 0), 25, 0xC857C8FF, 26, false);
-            Vfx.shake(level(), position(), 0.65f, 56, 14);
+            Vfx.of(VfxKind.SPIRAL, position().add(0, 0.1, 0)).dir(new Vec3(0, 3.5, 0))
+                    .a(0.8f).b(4).color(BLUE_CORE).life(22).variant(Vfx.P_GLOW).send(level());
+            Vfx.flare(level(), position().add(0, 1.2, 0), 1.4f, BLUE_CORE, 8);
         }
-        if (t >= 32 && t <= 62 && t % 6 == 2) {
-            Vec3 forward = aimDir();
-            for (int side = -1; side <= 1; side++) {
-                var bolt = new MagicBoltEntity(level(), this, MagicBoltEntity.SNAP, magicPower() * 0.66f);
-                Vec3 focus = local(side * (0.72 + (t % 4) * 0.13), 1.45 + Math.abs(side) * 0.35, 0.65);
-                bolt.setPos(focus);
-                bolt.shoot(VfxMath.rotateY(forward, side * 4), 1.85f);
-                Vfx.flare(level(), focus, 0.3f, BLUE_CORE, 5);
-                level().addFreshEntity(bolt);
+    }
+
+    /** Earthlight Starbow: multiple blue circles compress the beam before release. */
+    private void starbowTick(int t, @Nullable LivingEntity target) {
+        Vec3 axis = aimDir();
+        Vec3 start = local(0.31, 1.4, 0.72);
+        if (t == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.aoko.starbow", 0xFF80DEFF, 0xFFFFFFFF, 78);
+            Vfx.of(VfxKind.AOKO_STAR_FIELD, position()).a(64).life(70).range(96).send(level());
+            sound(GWSounds.NP_CHARGE, 2.2f, 0.82f);
+        }
+        if (t == 6 || t == 18 || t == 30) {
+            Vec3[] plane = VfxMath.basis(axis);
+            Vec3 center = start.add(axis.scale(2.0 + t * 0.035));
+            for (int i = 0; i < 6; i++) {
+                double a = i * Math.PI * 2 / 6 + t * 0.04;
+                Vec3 offset = plane[0].scale(Math.cos(a) * 2.15).add(plane[1].scale(Math.sin(a) * 2.15));
+                Vfx.of(VfxKind.MAGIC_CIRCLE_3D, center.add(offset)).dir(axis).a(1.25f).b(3).c(0.8f).d(0)
+                        .colors(0xFF55D9FF, BLUE_CORE).life(28).variant(Vfx.TEX_RUNE).range(72).send(level());
+            }
+            Vfx.circle(level(), center, axis, 3.5f, 0xD49CEBFF, 24, Vfx.TEX_RUNE, 2.4f);
+            sound(GWSounds.CHIME_ECHO, 1.1f, 0.9f + t * 0.009f);
+        }
+        if (t == 46) {
+            Vec3 end = level().clip(new ClipContext(start, start.add(axis.scale(48)), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this)).getLocation();
+            Vec3 beam = end.subtract(start);
+            Vfx.of(VfxKind.BEAM, start).dir(beam).a(2.15f).b(3).colors(0xFF67BFFF, 0xFFF0FFFF).life(21).variant(2).range(96).send(level());
+            Vfx.of(VfxKind.SPIRAL, start).dir(beam).a(2.6f).b(5).color(0xFFF1FFFF).life(20).variant(Vfx.P_GLOW).range(96).send(level());
+            Vfx.flare(level(), start, 2.3f, BLUE_CORE, 10);
+            Vfx.shake(level(), start, 0.75f, 60, 14);
+            sound(GWSounds.LASER, 2.3f, 0.68f);
+            for (LivingEntity enemy : enemiesInCapsule(start, end, 2.5)) {
+                strike(enemy, magicPower() * 4.5f, magicSource(null), 1.1, true);
             }
         }
     }

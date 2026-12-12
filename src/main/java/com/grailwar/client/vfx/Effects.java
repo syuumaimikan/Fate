@@ -85,6 +85,7 @@ public final class Effects {
             case ASTOLFO_BOOK -> new NoblePhantasms.AstolfoBook(p, level);
             case JEANNE_BANNER -> new NoblePhantasms.JeanneBanner(p, level);
             case DEATH_LINES -> new NoblePhantasms.DeathLines(p, level);
+            case AOKO_STAR_FIELD -> new FateScenes.AokoStarField(p, level);
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);

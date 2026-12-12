@@ -78,7 +78,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.INT);
 
     public static final int F_ROGUE = 1, F_CINEMATIC = 2, F_EMPOWERED = 4, F_HOVER = 8, F_UNVEILED = 16, F_REVEALED = 32,
-            F_MOUNTED = 64, F_UNLEASHED = 128, F_STEALTH = 256, F_FALSE = 512;
+            F_MOUNTED = 64, F_UNLEASHED = 128, F_STEALTH = 256, F_FALSE = 512, F_AOKO_SUPER = 1024;
 
     public static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     public static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
@@ -401,7 +401,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         ServantAction counter = null;
         for (ServantAction action : actions) {
             ServantAction.Clash profile = action.clash();
-            if (profile != null && action.canCounter(attacker.servantType()) && (profile.guard() || distance <= profile.reach())
+            if (profile != null && canCounterWith(action) && action.canCounter(attacker.servantType()) && (profile.guard() || distance <= profile.reach())
                     && (counter == null || profile.releaseTick() < counter.clash().releaseTick())) {
                 counter = action;
             }
@@ -409,6 +409,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (counter == null || !spendNoblePhantasm(false)) return false;
         if (current != null) endAction();
         return startAction(counter, attacker);
+    }
+
+    protected boolean canCounterWith(ServantAction action) {
+        return true;
     }
 
     /** Immediately starts the NP (used by master order with no current target). */

@@ -16,6 +16,7 @@ import com.grailwar.entity.proj.GateWeaponEntity;
 import com.grailwar.entity.proj.ThrownSpearEntity;
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.entity.servant.ServantEntity;
+import com.grailwar.entity.servant.tsukihime_knk.AokoEntity;
 import com.grailwar.magecraft.LeylineSites;
 import com.grailwar.master.MasterManager;
 import com.grailwar.net.GWNetwork.ServantCommand;
@@ -94,6 +95,7 @@ public final class AutoTest {
     private static int supportCooldown;
     private static net.minecraft.world.entity.Mob dummy;
     private static Husk chariotBystander;
+    private static Husk aokoBystander;
     private static GateWeaponEntity godHandFirstWeapon;
     private static double groundY = -60;
     private static BlockPos snowfieldMarker;
@@ -189,6 +191,10 @@ public final class AutoTest {
         }
         if (ONLY.equals("shirou-projection")) {
             shirouProjectionReview();
+            return;
+        }
+        if (ONLY.equals("aoko-review")) {
+            aokoReview();
             return;
         }
         if (ONLY.equals("fuyuki-expansion")) {
@@ -1906,6 +1912,53 @@ public final class AutoTest {
         step(20, () -> server(sl -> {
             if (dummy.getHealth() >= 100) throw new IllegalStateException("Projected blades did not damage the target");
             LOG.info("[AutoTest] Shirou projected two blades and hit the target");
+        }));
+    }
+
+    private static void aokoReview() {
+        int x = 13, z = 49;
+        camera(0, x, z, -5, 3.3, 5, 0, 1.5, 1);
+        canonCast(ServantType.AOKO, "np", x, z, 15);
+        shot(17, "aoko_unfinished_blue");
+        shot(19, "aoko_transform");
+        step(30, () -> server(sl -> {
+            if (!(servant instanceof AokoEntity aoko) || !aoko.isSuperAoko())
+                throw new IllegalStateException("Unfinished Blue did not transform Aoko");
+            if (dummy.getHealth() != 160) throw new IllegalStateException("Transformation damaged the target");
+            var save = new net.minecraft.nbt.CompoundTag();
+            aoko.addAdditionalSaveData(save);
+            var restored = GWEntities.AOKO.get().create(sl);
+            if (restored == null) throw new IllegalStateException("Could not create Aoko for persistence test");
+            restored.readAdditionalSaveData(save);
+            if (!restored.isSuperAoko()) throw new IllegalStateException("Super Aoko state was not saved");
+            aokoBystander = EntityType.HUSK.create(sl);
+            if (aokoBystander == null) throw new IllegalStateException("Missing bystander");
+            aokoBystander.moveTo(x + 8, groundY, z + 12, 0, 0);
+            aokoBystander.setNoAi(true);
+            sl.addFreshEntity(aokoBystander);
+            aoko.setNp(100);
+            if (!aoko.releaseNoblePhantasmNow(dummy) || !"np_starbow".equals(aoko.currentAction().name))
+                throw new IllegalStateException("Super Aoko did not select Earthlight Starbow");
+        }));
+        camera(0, x, z, -9, 5, 4, 0, 2, 10);
+        shot(30, "aoko_starbow_circles");
+        shot(18, "aoko_starbow_release");
+        step(5, () -> server(sl -> {
+            if (dummy.getHealth() >= 160) throw new IllegalStateException("Earthlight Starbow missed its target");
+            if (aokoBystander.getHealth() < aokoBystander.getMaxHealth())
+                throw new IllegalStateException("Earthlight Starbow struck a bystander outside its firing lane");
+            LOG.info("[AokoReview] Transformation, persisted form and Starbow firing lane passed");
+        }));
+        step(35, () -> server(sl -> {
+            dummy.setHealth(160);
+            for (int dx = -4; dx <= 4; dx++) for (int dy = 0; dy < 7; dy++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 6), Blocks.OBSIDIAN.defaultBlockState());
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Second Starbow could not start");
+        }));
+        step(50, () -> server(sl -> {
+            if (dummy.getHealth() < 160) throw new IllegalStateException("Earthlight Starbow passed through a wall");
+            LOG.info("[AokoReview] Starbow stopped at the wall");
         }));
     }
 
