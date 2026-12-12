@@ -266,6 +266,38 @@ final class FateScenes {
         }
     }
 
+    /** A distant fan of treasury portals behind the individually simulated weapons. */
+    static final class VaultCanopy extends Effects.Effect {
+        VaultCanopy(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            Vec3 axis = normal();
+            Vec3 side = axis.cross(UP).normalize();
+            if (side.lengthSqr() < 0.001) side = new Vec3(1, 0, 0);
+            Vec3 center = origin(pt);
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            for (int row = 0; row < 9; row++) {
+                for (int col = 0; col < 18; col++) {
+                    double x = (col - 8.5 + (row % 2) * 0.5) * 1.45;
+                    double y = 2.5 + row * 1.30 + Math.abs(x) * 0.10;
+                    double depth = 2.8 + Math.abs(x) * 0.13 + row * 0.12;
+                    float delay = (float) (Math.abs(x) * 0.19 + row * 0.35);
+                    float open = easeOut((time - delay) / 6);
+                    float fade = Mth.clamp((life - time) / 8, 0, 1) * open;
+                    if (fade <= 0.01f) continue;
+                    Vec3 gate = center.add(side.scale(x)).add(0, y, 0).subtract(axis.scale(depth));
+                    float r = (0.44f + 0.07f * Mth.sin(time * 0.2f + col)) * open;
+                    ring(light, ctx.m(), gate, side, UP, r * 0.67f, r, 10,
+                            argb(0xFFFFE7A0, fade * 0.7f), argb(0xFFFFA620, fade * 0.35f));
+                    quad(light, ctx.m(), gate, side.scale(r * 0.55), UP.scale(r * 0.55),
+                            argb(0xFFFFDB68, fade * 0.22f));
+                }
+            }
+        }
+    }
+
     static final class VaultStorm extends Effects.Effect {
         private final int count;
         private final double[][] offsets;

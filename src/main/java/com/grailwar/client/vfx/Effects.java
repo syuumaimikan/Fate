@@ -56,6 +56,7 @@ public final class Effects {
             case PROJECTION_WIRES -> new FateScenes.Projection(p, level);
             case UBW_FIELD -> new FateScenes.SwordField(p, level);
             case VAULT_STORM -> new FateScenes.VaultStorm(p, level);
+            case VAULT_CANOPY -> new FateScenes.VaultCanopy(p, level);
             case PLOY_FLOCK -> new FateScenes.PloyFlock(p, level);
             case PLOY_EGG -> new FateScenes.PloyEgg(p, level);
             case WANDERSNATCH -> new FateScenes.RoseHound(p, level);

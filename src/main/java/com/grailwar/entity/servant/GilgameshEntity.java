@@ -70,13 +70,18 @@ public class GilgameshEntity extends ServantEntity {
     }
 
     /** Gate of Babylon: Infinite treasury, rains noble phantasms. */
-    private final ServantAction gateOfBabylon = act("skill1", 22).rooted().cooldown(80).onTick((t, tg) -> {
+    private final ServantAction gateOfBabylon = act("skill1", 36).rooted().cooldown(80).onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.gilgamesh.gate");
             sound(GWSounds.NP_CHARGE, 1.5f, 0.9f);
             Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(8f).b(4).color(GOLD).life(20).variant(Vfx.P_GLOW).send(level());
         }
-        if (t == 11) {
+        if (t == 5) {
+            Vec3 facing = aim().subtract(position()).multiply(1, 0, 1);
+            if (facing.lengthSqr() < 1.0E-4) facing = forward();
+            Vfx.of(VfxKind.VAULT_CANOPY, position()).dir(facing.normalize()).life(40).follow(this).range(96).send(level());
+        }
+        if (t == 11 || t == 19 || t == 27) {
             fireVolley(8, 3, 0.42f);
         }
     });

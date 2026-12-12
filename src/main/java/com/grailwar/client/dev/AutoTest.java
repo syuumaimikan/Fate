@@ -249,6 +249,10 @@ public final class AutoTest {
             eaPressureReview();
             return;
         }
+        if (ONLY.equals("vault-canopy-review")) {
+            vaultCanopyReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -793,6 +797,33 @@ public final class AutoTest {
         }
     }
 
+    private static void vaultCanopyReview() {
+        int x = 32, z = 32;
+        Minecraft.getInstance().options.hideGui = true;
+        camera(0, x, z, 15, 8, 20, 0, 6, 0);
+        canonCast(ServantType.GILGAMESH, "skill1", x, z, 60);
+        step(1, () -> server(sl -> {
+            dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(5000);
+            dummy.setHealth(5000);
+        }));
+        shot(14, "vault_canopy_first_wave");
+        step(1, () -> server(sl -> assertVaultWeapons(sl, 24)));
+        shot(7, "vault_canopy_second_wave");
+        step(1, () -> server(sl -> assertVaultWeapons(sl, 48)));
+        shot(7, "vault_canopy_third_wave");
+        step(1, () -> server(sl -> assertVaultWeapons(sl, 72)));
+        step(35, () -> server(sl -> {
+            if (dummy.getHealth() >= 5000) throw new IllegalStateException("Vault volley did not damage its target");
+            LOG.info("[VaultCanopyReview] Three 24-weapon waves spawned and hit");
+        }));
+    }
+
+    private static void assertVaultWeapons(ServerLevel level, int expected) {
+        long count = level.getEntitiesOfClass(GateWeaponEntity.class, servant.getBoundingBox().inflate(90),
+                weapon -> weapon.getOwner() == servant).size();
+        if (count < expected) throw new IllegalStateException("Expected at least " + expected + " vault weapons, got " + count);
+    }
+
     private static void eaPressureReview() {
         int x = 32, z = 32;
         Minecraft.getInstance().options.hideGui = true;
@@ -813,8 +844,8 @@ public final class AutoTest {
         shot(15, "gilgamesh_24_gates");
         step(1, () -> server(sl -> {
             int projectiles = sl.getEntitiesOfClass(GateWeaponEntity.class, servant.getBoundingBox().inflate(22)).size();
-            if (projectiles != 24) throw new IllegalStateException("Gate of Babylon spawned " + projectiles + " weapons");
-            LOG.info("[AutoTest] Gate of Babylon spawned 24 weapons");
+            if (projectiles < 24) throw new IllegalStateException("Gate of Babylon spawned only " + projectiles + " weapons");
+            LOG.info("[AutoTest] Gate of Babylon spawned at least 24 weapons");
         }));
         camera(0, x, z, 11, 5.1, -1, 0, 2.8, 7);
         shot(14, "gilgamesh_weapons_in_flight");
