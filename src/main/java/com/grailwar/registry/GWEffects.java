@@ -29,6 +29,10 @@ public final class GWEffects {
     /** Command-seal empowerment (purely cosmetic marker; stats are applied by the servant). */
     public static final DeferredHolder<MobEffect, MobEffect> EMPOWERED = EFFECTS.register("empowered",
             () -> new SimpleEffect(MobEffectCategory.BENEFICIAL, 0xE0182D));
+    public static final DeferredHolder<MobEffect, MobEffect> NP_POWER_UP = EFFECTS.register("np_power_up",
+            () -> new SimpleEffect(MobEffectCategory.BENEFICIAL, 0xEBC965));
+    public static final DeferredHolder<MobEffect, MobEffect> DEFENSE_DOWN = EFFECTS.register("defense_down",
+            () -> new SimpleEffect(MobEffectCategory.HARMFUL, 0x706DE2));
 
     public static class SimpleEffect extends MobEffect {
         public SimpleEffect(MobEffectCategory cat, int color) {

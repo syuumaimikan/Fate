@@ -221,6 +221,10 @@ public final class AutoTest {
             siegfriedReview();
             return;
         }
+        if (ONLY.equals("altera-review")) {
+            alteraReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -1906,6 +1910,105 @@ public final class AutoTest {
         }));
         shot(6, "emiya_aias_opening");
         shot(12, "emiya_aias_bloom");
+    }
+
+    private static void alteraReview() {
+        int x = 13, z = 49;
+        net.minecraft.world.entity.LivingEntity[] ally = new net.minecraft.world.entity.LivingEntity[1];
+        float[] baseline = new float[2];
+        camera(0, x, z, 12, 5.1, 4, 0, 2, 7);
+        step(20, () -> server(sl -> {
+            servant = GWEntities.ALTERA.get().create(sl);
+            dummy = EntityType.HUSK.create(sl);
+            ally[0] = EntityType.VILLAGER.create(sl);
+            if (servant == null || dummy == null || ally[0] == null) throw new IllegalStateException("Missing Altera review actors");
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.devStripAi();
+            dummy.moveTo(x, groundY, z + 10, 180, 0);
+            dummy.setNoAi(true);
+            dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+            dummy.setHealth(500);
+            dummy.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 0));
+            ally[0].moveTo(x + 4, groundY, z, 0, 0);
+            ((net.minecraft.world.entity.Mob) ally[0]).setNoAi(true);
+            sl.addFreshEntity(servant);
+            sl.addFreshEntity(dummy);
+            sl.addFreshEntity(ally[0]);
+            servant.setTarget(dummy);
+            dummy.hurt(servant.npSource(), 20);
+            baseline[0] = 500 - dummy.getHealth();
+            dummy.setHealth(500);
+            dummy.invulnerableTime = 0;
+            dummy.hurt(servant.meleeSource(), 20);
+            baseline[1] = 500 - dummy.getHealth();
+            dummy.setHealth(500);
+            dummy.invulnerableTime = 0;
+            var skill = servant.actionList().stream().filter(a -> a.name.equals("skill1")).findFirst().orElseThrow();
+            if (!servant.startAction(skill, dummy)) throw new IllegalStateException("Military Tactics did not start");
+        }));
+        step(25, () -> server(sl -> {
+            if (dummy.getHealth() != 500 || !servant.hasEffect(com.grailwar.registry.GWEffects.NP_POWER_UP)
+                    || !ally[0].hasEffect(com.grailwar.registry.GWEffects.NP_POWER_UP))
+                throw new IllegalStateException("Military Tactics did not buff the party without damaging the enemy");
+            dummy.hurt(servant.npSource(), 20);
+            float boosted = 500 - dummy.getHealth();
+            dummy.setHealth(500);
+            dummy.invulnerableTime = 0;
+            dummy.hurt(servant.meleeSource(), 20);
+            float normal = 500 - dummy.getHealth();
+            if (boosted < baseline[0] * 1.25f || Math.abs(normal - baseline[1]) > 0.1f)
+                throw new IllegalStateException("Military Tactics did not selectively empower NP damage");
+            dummy.setHealth(500);
+            dummy.invulnerableTime = 0;
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Photon Ray did not start");
+        }));
+        shot(15, "altera_photon_blade_review");
+        shot(19, "altera_photon_dash_review");
+        step(6, () -> server(sl -> {
+            if (dummy.getHealth() >= 500 || !dummy.hasEffect(MobEffects.DAMAGE_RESISTANCE)
+                    || !dummy.hasEffect(com.grailwar.registry.GWEffects.DEFENSE_DOWN))
+                throw new IllegalStateException("Photon Ray damage or defense debuff failed");
+            dummy.setHealth(500);
+            dummy.invulnerableTime = 0;
+            dummy.hurt(servant.meleeSource(), 20);
+            float weakened = 500 - dummy.getHealth();
+            if (weakened <= baseline[1] * 1.15f) throw new IllegalStateException("Defense down did not increase damage");
+            LOG.info("[AlteraReview] Party NP boost, Photon Ray, preserved resistance and defense down passed");
+        }));
+        step(45, () -> server(sl -> {
+            servant.setHealth(servant.getMaxHealth() * 0.5f);
+            servant.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 200));
+            servant.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 200));
+            baseline[0] = servant.getHealth();
+            var skill = servant.actionList().stream().filter(a -> a.name.equals("skill2")).findFirst().orElseThrow();
+            if (!servant.startAction(skill, null)) throw new IllegalStateException("Natural Body did not start");
+        }));
+        step(23, () -> server(sl -> {
+            if (servant.hasEffect(MobEffects.WEAKNESS) || !servant.hasEffect(MobEffects.POISON)
+                    || servant.getHealth() <= baseline[0]) throw new IllegalStateException("Natural Body failed");
+            servant.removeEffect(MobEffects.POISON);
+            servant.setNp(0);
+            var skill = servant.actionList().stream().filter(a -> a.name.equals("skill3")).findFirst().orElseThrow();
+            if (!servant.startAction(skill, null)) throw new IllegalStateException("Star Crest did not start");
+        }));
+        step(23, () -> server(sl -> {
+            if (servant.getNp() < 20 || !servant.hasEffect(MobEffects.DAMAGE_BOOST)) throw new IllegalStateException("Star Crest failed");
+            servant.moveTo(x, groundY, z, 0, 0);
+            servant.setDeltaMovement(0, 0, 0);
+            dummy.moveTo(x, groundY, z + 6, 180, 0);
+            dummy.setDeltaMovement(0, 0, 0);
+            dummy.setHealth(500);
+            for (int dx = -3; dx <= 3; dx++) for (int dy = 0; dy < 4; dy++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 4), Blocks.OBSIDIAN.defaultBlockState());
+            servant.setTarget(dummy);
+            servant.setNp(100);
+            if (!servant.releaseNoblePhantasmNow(dummy)) throw new IllegalStateException("Wall test Photon Ray did not start");
+        }));
+        step(42, () -> server(sl -> {
+            if (dummy.getHealth() < 500) throw new IllegalStateException("Photon Ray hit through a wall");
+            LOG.info("[AlteraReview] Natural Body, Star Crest and wall obstruction passed");
+        }));
     }
 
     private static void siegfriedReview() {

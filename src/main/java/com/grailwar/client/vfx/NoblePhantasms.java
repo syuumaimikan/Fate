@@ -327,7 +327,8 @@ final class NoblePhantasms {
                     float r = width * (dash ? (0.2f + Mth.sin(u * Mth.PI) * 0.75f) : (0.58f - u * 0.46f));
                     Vec3 at = start.add(axis.scale(length * u)).add(plane[0].scale(Math.cos(phase) * r))
                             .add(plane[1].scale(Math.sin(phase) * r));
-                    ribbon(trail, m, previous, at, width * 0.12f, width * 0.09f, 0, 1, bright, bright);
+                    ribbon(trail, m, previous, at, width * (dash ? 0.19f : 0.20f),
+                            width * (dash ? 0.14f : 0.13f), 0, 1, bright, bright);
                     previous = at;
                 }
             }

@@ -131,6 +131,20 @@ public final class GWEvents {
     }
 
     @SubscribeEvent
+    public static void combatEffects(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+        if (e.getEntity().level().isClientSide() || e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        float amount = e.getAmount();
+        var vulnerability = e.getEntity().getEffect(GWEffects.DEFENSE_DOWN);
+        if (vulnerability != null) amount *= 1.2f + 0.1f * vulnerability.getAmplifier();
+        if (e.getSource().is(com.grailwar.registry.GWDamage.NOBLE_PHANTASM)
+                && e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
+                && attacker.hasEffect(GWEffects.NP_POWER_UP)) {
+            amount *= 1.3f;
+        }
+        e.setAmount(amount);
+    }
+
+    @SubscribeEvent
     public static void commands(RegisterCommandsEvent e) {
         GWCommands.register(e.getDispatcher());
     }

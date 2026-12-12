@@ -26,7 +26,6 @@ public class AlteraEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private int combo;
     private int comboTimer;
-    private boolean titanMode = false;
 
     private final ServantAction atk1 = act("attack1", 12).rooted().cooldown(2).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING, 0.9f, 1.1f);
@@ -46,71 +45,46 @@ public class AlteraEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
-    /** Photon Ray: Fires a concentrated beam of photonic energy. */
-    private final ServantAction photonRay = act("skill1", 25).rooted().cooldown(100).onTick((t, tg) -> {
+    /** Military Tactics empowers allied Noble Phantasms. */
+    private final ServantAction militaryTactics = act("skill1", 20).rooted().cooldown(200).onTick((t, tg) -> {
         if (t == 0) {
-            speak("grailwar.speech.alterra.photon_ray");
-            sound(GWSounds.MAGIC_CAST, 1.5f, 0.8f);
-            Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(6f).b(4).color(PHOTON_BLUE).life(20).variant(Vfx.P_GLOW).send(level());
+            speak("grailwar.speech.alterra.tactics");
+            sound(GWSounds.MAGIC_CAST, 1.1f, 1.1f);
         }
-        if (t == 12 && tg != null) {
-            sound(GWSounds.LASER, 2f, 1f);
-            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.8, 0)).normalize();
-            for (int i = 0; i < 20; i++) {
-                Vec3 p = position().add(0, 1.8, 0).add(d.scale(i * 1.5));
-                Vfx.of(VfxKind.BEAM, p).dir(d.scale(5)).a(0.2f).b(3).colors(PHOTON_BLUE, PHOTON_WHITE).life(6).variant(1).send(level());
-            }
-            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.8, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 2.0)) {
-                if (strike(e, magicPower() * 3.0f, magicSource(null), 1.0, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1));
-                }
-            }
-            Vfx.of(VfxKind.BURST, tg.position().add(0, tg.getBbHeight() * 0.5, 0)).a(0.3f).b(15).colors(PHOTON_BLUE, PHOTON_WHITE).life(15).send(level());
-            Vfx.shake(level(), position(), 1.0f, 64, 20);
+        if (t == 10) {
+            addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.NP_POWER_UP, 180));
+            for (LivingEntity ally : alliesNear(position(), 12))
+                ally.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.NP_POWER_UP, 180));
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_GLOW, 20, 0.23f, 0.2f, CIVILIZATION_GOLD, 14);
+            sound(GWSounds.BUFF, 1.1f, 1.1f);
         }
     });
 
-    /** Civilization Destroyer: Destroys enemy defenses and structures. */
-    private final ServantAction civilizationDestroyer = act("skill2", 28).rooted().cooldown(150).onTick((t, tg) -> {
+    /** Natural Body restores health and removes attack weakening. */
+    private final ServantAction naturalBody = act("skill2", 20).rooted().cooldown(200).onTick((t, tg) -> {
         if (t == 0) {
-            speak("grailwar.speech.alterra.civilization");
-            sound(GWSounds.NP_CHARGE, 1.8f, 0.7f);
-            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(8f).b(2).d(12).colors(PHOTON_BLUE, CIVILIZATION_GOLD).life(25).variant(Vfx.TEX_SUMMON).send(level());
+            speak("grailwar.speech.alterra.natural_body");
+            sound(GWSounds.MAGIC_CAST, 1.1f, 1.2f);
         }
-        if (t == 14) {
-            sound(GWSounds.EXPLOSION, 2f, 0.8f);
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(15).b(1).color(PHOTON_BLUE).life(25).variant(1).send(level());
-            for (LivingEntity e : enemiesNear(position(), 15)) {
-                // Strip buffs
-                e.removeAllEffects();
-                if (strike(e, magicPower() * 2.5f, magicSource(null), 0.8, true)) {
-                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
-                    e.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 400, 3));
-                }
-            }
-            Vfx.of(VfxKind.BURST, position().add(0, 1.5, 0)).a(0.3f).b(20).colors(PHOTON_BLUE, CIVILIZATION_GOLD).life(20).send(level());
+        if (t == 10) {
+            removeEffect(MobEffects.WEAKNESS);
+            heal(getMaxHealth() * 0.2f);
+            Vfx.burst(level(), position().add(0, 1.1, 0), Vfx.P_GLOW, 18, 0.2f, 0.2f, PHOTON_BLUE, 16);
+            sound(GWSounds.BUFF, 1.1f, 1.2f);
         }
     });
 
-    /** Sephyr Titan Form: Transforms into true Titan form. */
-    private final ServantAction titanForm = act("skill3", 35).rooted().cooldown(300).onTick((t, tg) -> {
+    /** Crest of the Star strengthens Altera and charges her Noble Phantasm. */
+    private final ServantAction starCrest = act("skill3", 20).rooted().cooldown(220).onTick((t, tg) -> {
         if (t == 0) {
-            speak("grailwar.speech.alterra.titan");
-            sound(GWSounds.NP_CHARGE, 2f, 0.6f);
-            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(10f).color(0x404682B4).life(100).follow(this).send(level());
+            speak("grailwar.speech.alterra.star_crest");
+            sound(GWSounds.MAGIC_CAST, 1.2f, 1.3f);
         }
-        if (t == 17) {
-            titanMode = true;
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 2));
-            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 2));
-            addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 1));
-            heal(getMaxHealth() * 0.3f);
-            sound(GWSounds.EXPLOSION, 2.5f, 0.7f);
-            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(40).colors(PHOTON_BLUE, PHOTON_WHITE).life(60).range(256).send(level());
-            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(20).b(1).color(PHOTON_BLUE).life(30).send(level());
-            Vfx.flash(level(), position().add(0, 1.8, 0), 1.3f, 128, PHOTON_BLUE, 40);
-            Vfx.shake(level(), position(), 2.0f, 128, 40);
+        if (t == 10) {
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 240, 1));
+            addNp(20);
+            Vfx.burst(level(), position().add(0, 1.3, 0), Vfx.P_GLOW, 22, 0.25f, 0.25f, CIVILIZATION_GOLD, 18);
+            sound(GWSounds.BUFF, 1.2f, 1.3f);
         }
     });
 
@@ -127,7 +101,7 @@ public class AlteraEntity extends com.grailwar.entity.servant.ServantEntity {
     }
 
     protected float magicPower() {
-        return attackDamage() * (titanMode ? 2.0f : 1.6f);
+        return attackDamage() * 1.6f;
     }
 
     @Override
@@ -144,9 +118,9 @@ public class AlteraEntity extends com.grailwar.entity.servant.ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
-        if (dist < 16 && ready(photonRay) && random.nextInt(80) == 0) return photonRay;
-        if (dist < 12 && ready(civilizationDestroyer) && random.nextInt(100) == 0) return civilizationDestroyer;
-        if (!titanMode && dist < 14 && ready(titanForm) && (getHealth() < getMaxHealth() * 0.5f || random.nextInt(150) == 0)) return titanForm;
+        if (dist < 16 && getNp() >= 55 && ready(militaryTactics) && random.nextInt(80) == 0) return militaryTactics;
+        if (getHealth() < getMaxHealth() * 0.65f && ready(naturalBody) && random.nextInt(80) == 0) return naturalBody;
+        if (dist < 14 && ready(starCrest) && random.nextInt(100) == 0) return starCrest;
         if (dist <= 4.0 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 35;
             int c = combo++ % 3;
@@ -175,6 +149,13 @@ public class AlteraEntity extends com.grailwar.entity.servant.ServantEntity {
             Vfx.of(VfxKind.PHOTON_RAY, local(0.39, 1.4, 0.46)).dir(new Vec3(0, 1, 0)).a(0.62f).b(3.1f)
                     .life(23).variant(0).follow(this).send(level());
         }
+        if (tick == 8 || tick == 16) {
+            Vec3 sword = local(0.39, 1.4, 0.46);
+            Vfx.of(VfxKind.GATHER, sword.add(0, 0.65, 0)).a(2.2f).b(3)
+                    .colors(0xFF61DBFF, 0xFFFFDA68).life(13).variant(Vfx.P_GLOW).send(level());
+            Vfx.burst(level(), sword.add(0, 0.7, 0), Vfx.P_SPARK, 12, 0.17f, 0.12f, 0xFF8FF4FF, 14);
+            sound(GWSounds.CHIME_ECHO, 0.7f, tick == 8 ? 1.3f : 1.55f);
+        }
         if (tick == 22) {
             actionOrigin = position();
             Vec3 horizontal = aimDir().multiply(1, 0, 1).normalize();
@@ -187,6 +168,8 @@ public class AlteraEntity extends com.grailwar.entity.servant.ServantEntity {
             float trail = (float) from.distanceTo(barrier.getLocation());
             Vfx.of(VfxKind.PHOTON_RAY, from).dir(photonDirection).a(2.1f).b(trail)
                     .life(34).variant(1).send(level());
+            Vfx.shockwave(level(), from.add(0, -0.95, 0), 3.0f, 0xFF83EFFF, 12, false);
+            sound(GWSounds.WHOOSH, 1.4f, 1.15f);
         }
         if (tick < 22 || tick > 35) return;
         Vec3 from = position();
@@ -195,8 +178,10 @@ public class AlteraEntity extends com.grailwar.entity.servant.ServantEntity {
         Vec3 to = position();
         if (from.distanceToSqr(to) < 0.04) return;
         for (LivingEntity enemy : enemiesInCapsule(from.add(0, 1, 0), to.add(0, 1, 0), 1.8)) {
-            if (photonHits.add(enemy.getUUID()) && strike(enemy, magicPower() * 3.7f, npSource(), 1.0, true)) {
-                enemy.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+            if (hasLineOfSight(enemy) && !photonHits.contains(enemy.getUUID())
+                    && strike(enemy, magicPower() * 3.7f, npSource(), 1.0, true)) {
+                photonHits.add(enemy.getUUID());
+                enemy.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.DEFENSE_DOWN, 180));
                 Vfx.burst(level(), enemy.getBoundingBox().getCenter(), Vfx.P_SHARD, 22, 0.45f, 0.26f, 0xFFFFBE7B, 19);
             }
         }
