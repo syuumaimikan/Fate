@@ -240,6 +240,7 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
             sound(GWSounds.NP_RELEASE, 2.4f, 0.83f);
         }
         if (tick != solarImpactTick) return;
+        Vfx.of(VfxKind.KARNA_SOLAR_IMPACT, solarImpact).a(4.5f).life(36).range(128).send(level());
         Vfx.of(VfxKind.RUPTURE, solarImpact).dir(solarImpact.subtract(actionOrigin)).a(6.4f).b(7)
                 .colors(0xFFFFDFC0, DIVINE_RED).life(32).send(level());
         Vfx.shockwave(level(), solarImpact, 12, SUN_ORANGE, 32, true);

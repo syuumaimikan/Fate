@@ -2809,6 +2809,7 @@ public final class AutoTest {
         shot(10, "karna_armor_sacrifice");
         shot(11, "karna_spear_and_molten_ground");
         shot(10, "karna_spear_flight");
+        camera(0, x, z, 13, 7, 24, 0, 3, 17);
         shot(8, "karna_spear_impact");
         step(55, () -> server(sl -> {
             KarnaEntity karna = (KarnaEntity) servant;

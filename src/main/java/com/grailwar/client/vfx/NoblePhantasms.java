@@ -85,6 +85,50 @@ final class NoblePhantasms {
         }
     }
 
+    /** A sun-like impact and rising column, kept in world space. */
+    static final class KarnaSolarImpact extends Effects.Effect {
+        KarnaSolarImpact(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float growth = easeOut(time / 7);
+            float fade = Mth.clamp((life - time) / 13, 0, 1);
+            float radius = p.a() * growth;
+            if (radius < 0.05f || fade < 0.01f) return;
+            Vec3 center = origin(pt);
+            Matrix4f m = ctx.m();
+            if (cam.distanceToSqr(center) > radius * radius) {
+                VertexConsumer surface = ctx.add(GWRenderTypes.NOISE);
+                Effects.Dome.sphere(surface, m, center, radius, time, 0xFFFFA72B,
+                        fade * 0.60f, 2, 1, 0.012f, false);
+            }
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            Vec3 top = center.add(0, 27 * growth, 0);
+            ribbon(light, m, center, top, radius * 0.32f, 0.38f, 0, 1,
+                    argb(0xFFFFEBA0, fade * 0.82f), argb(0xFFFF9D32, fade * 0.20f));
+            for (int i = 0; i < 7; i++) {
+                double angle = i * Math.PI * 2 / 7 + time * 0.012;
+                Vec3 direction = new Vec3(Math.cos(angle), 0.05 + (i % 2) * 0.1, Math.sin(angle));
+                Vec3 end = center.add(direction.scale((10 + i % 3 * 2) * growth));
+                ribbon(light, m, center, end, 0.19f, 0.025f, 0, 1,
+                        argb(0xFFFFE8A2, fade * 0.7f), argb(0xFFFF8B22, 0));
+            }
+            for (int strand = 0; strand < 3; strand++) {
+                Vec3 previous = null;
+                for (int i = 0; i <= 36; i++) {
+                    double u = i / 36.0;
+                    double a = u * Math.PI * 4 + strand * Math.PI * 2 / 3 - time * 0.12;
+                    double r = (0.35 + radius * (0.6 + u * 0.2)) * (1 - u * 0.35);
+                    Vec3 point = center.add(Math.cos(a) * r, u * 18 * growth, Math.sin(a) * r);
+                    if (previous != null) ribbon(light, m, previous, point, 0.10f, 0.06f, 0, 1,
+                            argb(0xFFFF7C24, fade * 0.48f), argb(0xFFFFD76A, fade * 0.42f));
+                    previous = point;
+                }
+            }
+        }
+    }
+
     /** Cracks of molten light and lifted fragments without modifying the world. */
     static final class KarnaSolarGround extends Effects.Effect {
         KarnaSolarGround(VfxPayload payload, ClientLevel level) { super(payload, level); }
