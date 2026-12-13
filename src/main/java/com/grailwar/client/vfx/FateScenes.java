@@ -159,7 +159,7 @@ final class FateScenes {
 
     static final class SwordField extends Effects.Effect {
         private final float radius;
-        private final Blade[] blades = new Blade[78];
+        private final Blade[] blades = new Blade[216];
 
         SwordField(VfxPayload payload, ClientLevel level) {
             super(payload, level);
@@ -168,7 +168,7 @@ final class FateScenes {
                 double angle = i * 2.399963;
                 double distance = 2.3 + Math.sqrt((i + 0.65) / blades.length) * (radius - 2.4);
                 Vec3 feet = pos.add(Math.cos(angle) * distance, 0.055, Math.sin(angle) * distance);
-                blades[i] = new Blade(feet, (float) angle, 0.86f + rand.nextFloat() * 0.72f, (rand.nextFloat() - 0.5f) * 0.42f);
+                blades[i] = new Blade(feet, (float) angle, 1.0f + rand.nextFloat() * 1.05f, (rand.nextFloat() - 0.5f) * 0.55f);
             }
         }
 
@@ -207,24 +207,38 @@ final class FateScenes {
         private void background(VfxManager.Ctx ctx, float time) {
             VertexConsumer sky = ctx.solid(GWRenderTypes.GLOW);
             float dome = radius + 9;
-            int[] colors = {0xFF9C4632, 0xFFCA7150, 0xFF81535A, 0xFF514151, 0xFF302939, 0xFF272637};
+            int[] colors = {0xFFA75130, 0xFFD08A4D, 0xFFC58A54, 0xFFA47555, 0xFF76585A, 0xFF493E4A};
             for (int band = 0; band < colors.length - 1; band++) {
                 for (int step = 0; step < 48; step++) {
                     double a = step * Math.PI / 24;
                     double b = (step + 1) * Math.PI / 24;
-                    v(sky, ctx.m(), shell(dome, band, a), 0.5f, 0.5f, colors[band]);
-                    v(sky, ctx.m(), shell(dome, band, b), 0.5f, 0.5f, colors[band]);
-                    v(sky, ctx.m(), shell(dome, band + 1, b), 0.5f, 0.5f, colors[band + 1]);
-                    v(sky, ctx.m(), shell(dome, band + 1, a), 0.5f, 0.5f, colors[band + 1]);
+                    int a0 = cloudShade(colors[band], step, band);
+                    int b0 = cloudShade(colors[band], (step + 1) % 48, band);
+                    int a1 = cloudShade(colors[band + 1], step, band + 1);
+                    int b1 = cloudShade(colors[band + 1], (step + 1) % 48, band + 1);
+                    v(sky, ctx.m(), shell(dome, band, a), 0.5f, 0.5f, a0);
+                    v(sky, ctx.m(), shell(dome, band, b), 0.5f, 0.5f, b0);
+                    v(sky, ctx.m(), shell(dome, band + 1, b), 0.5f, 0.5f, b1);
+                    v(sky, ctx.m(), shell(dome, band + 1, a), 0.5f, 0.5f, a1);
                 }
             }
-            for (int i = 0; i < 5; i++) {
-                double angle = 0.27 + i * Math.PI * 2 / 5;
+            for (int i = 0; i < 10; i++) {
+                double angle = 0.27 + i * Math.PI * 2 / 10;
                 Vec3 direction = new Vec3(Math.cos(angle), 0, Math.sin(angle));
                 Vec3 side = UP.cross(direction);
-                Vec3 c = pos.add(direction.scale(radius - 2)).add(0, 11.0 + i % 3 * 2.0, 0);
-                gear(sky, ctx.m(), c, side, time * (i % 2 == 0 ? 0.018 : -0.018), 3.3 + i % 2);
+                Vec3 c = pos.add(direction.scale(radius - 1)).add(0, 3.2 + i % 3 * 0.65, 0);
+                gear(sky, ctx.m(), c, side, time * (i % 2 == 0 ? 0.012 : -0.012), 7.0 + i % 3 * 1.15);
             }
+        }
+
+        private static int cloudShade(int color, int step, int band) {
+            int hash = step * 73471 + band * 9127;
+            hash ^= hash >>> 11;
+            int variation = (hash & 15) - 7;
+            int r = Mth.clamp(((color >> 16) & 255) + variation * 2, 0, 255);
+            int g = Mth.clamp(((color >> 8) & 255) + variation, 0, 255);
+            int b = Mth.clamp((color & 255) + variation / 2, 0, 255);
+            return 0xFF000000 | r << 16 | g << 8 | b;
         }
 
         private Vec3 shell(float radius, int band, double angle) {

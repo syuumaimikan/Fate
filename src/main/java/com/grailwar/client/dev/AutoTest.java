@@ -257,6 +257,10 @@ public final class AutoTest {
             excaliburChargeReview();
             return;
         }
+        if (ONLY.equals("ubw-horizon-review")) {
+            ubwHorizonReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -799,6 +803,17 @@ public final class AutoTest {
                 LOG.info("[AutoTest] {} {} spawned {} phantoms", move.type().id, move.name(), phantoms.size());
             }));
         }
+    }
+
+    private static void ubwHorizonReview() {
+        int x = 32, z = 32;
+        Minecraft.getInstance().options.hideGui = true;
+        camera(0, x, z, -10, 4, 4, 2, 3, 7);
+        canonCast(ServantType.EMIYA, "np", x, z, 12);
+        shot(55, "ubw_horizon_gears");
+        shot(30, "ubw_horizon_volley");
+        step(4, () -> server(sl -> assertCanonDamage("Unlimited Blade Works")));
+        shot(70, "ubw_horizon_closed");
     }
 
     private static void excaliburChargeReview() {
