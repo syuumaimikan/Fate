@@ -158,12 +158,19 @@ final class FateScenes {
     }
 
     static final class SwordField extends Effects.Effect {
+        private static final int SKY_SEGMENTS = 96, SKY_BANDS = 24;
         private final float radius;
         private final Blade[] blades = new Blade[216];
+        private final int[][] skyColors = new int[SKY_BANDS + 1][SKY_SEGMENTS + 1];
 
         SwordField(VfxPayload payload, ClientLevel level) {
             super(payload, level);
             radius = p.a();
+            for (int band = 0; band <= SKY_BANDS; band++) {
+                for (int step = 0; step <= SKY_SEGMENTS; step++) {
+                    skyColors[band][step] = skyColor(step % SKY_SEGMENTS, band);
+                }
+            }
             for (int i = 0; i < blades.length; i++) {
                 double angle = i * 2.399963;
                 double distance = 2.3 + Math.sqrt((i + 0.65) / blades.length) * (radius - 2.4);
@@ -207,19 +214,14 @@ final class FateScenes {
         private void background(VfxManager.Ctx ctx, float time) {
             VertexConsumer sky = ctx.solid(GWRenderTypes.GLOW);
             float dome = radius + 9;
-            int[] colors = {0xFFA75130, 0xFFD08A4D, 0xFFC58A54, 0xFFA47555, 0xFF76585A, 0xFF493E4A};
-            for (int band = 0; band < colors.length - 1; band++) {
-                for (int step = 0; step < 48; step++) {
-                    double a = step * Math.PI / 24;
-                    double b = (step + 1) * Math.PI / 24;
-                    int a0 = cloudShade(colors[band], step, band);
-                    int b0 = cloudShade(colors[band], (step + 1) % 48, band);
-                    int a1 = cloudShade(colors[band + 1], step, band + 1);
-                    int b1 = cloudShade(colors[band + 1], (step + 1) % 48, band + 1);
-                    v(sky, ctx.m(), shell(dome, band, a), 0.5f, 0.5f, a0);
-                    v(sky, ctx.m(), shell(dome, band, b), 0.5f, 0.5f, b0);
-                    v(sky, ctx.m(), shell(dome, band + 1, b), 0.5f, 0.5f, b1);
-                    v(sky, ctx.m(), shell(dome, band + 1, a), 0.5f, 0.5f, a1);
+            for (int band = 0; band < SKY_BANDS; band++) {
+                for (int step = 0; step < SKY_SEGMENTS; step++) {
+                    double a = step * Math.PI * 2 / SKY_SEGMENTS;
+                    double b = (step + 1) * Math.PI * 2 / SKY_SEGMENTS;
+                    v(sky, ctx.m(), shell(dome, band, a), 0.5f, 0.5f, skyColors[band][step]);
+                    v(sky, ctx.m(), shell(dome, band, b), 0.5f, 0.5f, skyColors[band][step + 1]);
+                    v(sky, ctx.m(), shell(dome, band + 1, b), 0.5f, 0.5f, skyColors[band + 1][step + 1]);
+                    v(sky, ctx.m(), shell(dome, band + 1, a), 0.5f, 0.5f, skyColors[band + 1][step]);
                 }
             }
             for (int i = 0; i < 10; i++) {
@@ -231,18 +233,37 @@ final class FateScenes {
             }
         }
 
-        private static int cloudShade(int color, int step, int band) {
-            int hash = step * 73471 + band * 9127;
-            hash ^= hash >>> 11;
-            int variation = (hash & 15) - 7;
-            int r = Mth.clamp(((color >> 16) & 255) + variation * 2, 0, 255);
-            int g = Mth.clamp(((color >> 8) & 255) + variation, 0, 255);
-            int b = Mth.clamp((color & 255) + variation / 2, 0, 255);
+        private static int skyColor(int step, int band) {
+            double u = step / (double) SKY_SEGMENTS;
+            double v = band / (double) SKY_BANDS;
+            double cloud = noise(u, v, 7, 5) * 0.55 + noise(u, v, 14, 11) * 0.30
+                    + noise(u, v, 28, 19) * 0.15;
+            double glow = Mth.clamp((cloud - 0.24) * 2.5, 0, 1);
+            int r = Mth.clamp((int) (82 - 15 * v + glow * 160), 0, 255);
+            int g = Mth.clamp((int) (43 - 10 * v + glow * 128), 0, 255);
+            int b = Mth.clamp((int) (33 - 2 * v + glow * 81), 0, 255);
             return 0xFF000000 | r << 16 | g << 8 | b;
         }
 
+        private static double noise(double u, double v, int columns, int rows) {
+            double x = u * columns, y = v * rows;
+            int ix = (int) Math.floor(x), iy = (int) Math.floor(y);
+            double fx = x - ix, fy = y - iy;
+            fx = fx * fx * (3 - 2 * fx);
+            fy = fy * fy * (3 - 2 * fy);
+            double a = Mth.lerp(fx, noisePoint(ix % columns, iy), noisePoint((ix + 1) % columns, iy));
+            double b = Mth.lerp(fx, noisePoint(ix % columns, iy + 1), noisePoint((ix + 1) % columns, iy + 1));
+            return Mth.lerp(fy, a, b);
+        }
+
+        private static double noisePoint(int x, int y) {
+            int hash = x * 374761393 + y * 668265263;
+            hash = (hash ^ (hash >>> 13)) * 1274126177;
+            return ((hash ^ (hash >>> 16)) & 65535) / 65535.0;
+        }
+
         private Vec3 shell(float radius, int band, double angle) {
-            double elevation = -0.26 + band * (Math.PI / 2 + 0.26) / 5;
+            double elevation = -0.26 + band * (Math.PI / 2 + 0.26) / SKY_BANDS;
             return pos.add(radius * Math.cos(elevation) * Math.cos(angle), radius * Math.sin(elevation),
                     radius * Math.cos(elevation) * Math.sin(angle));
         }
