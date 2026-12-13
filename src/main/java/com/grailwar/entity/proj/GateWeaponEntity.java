@@ -201,7 +201,7 @@ public class GateWeaponEntity extends Projectile {
             m.strike(le, damage, m.physicalSource(), 0.35, true);
         }
         impact(position());
-        Vfx.burst(level(), position(), Vfx.P_GLOW, 6, 0.05f, 0.2f, GOLD, 14);
+        if (weapon() != CALADBOLG) Vfx.burst(level(), position(), Vfx.P_GLOW, 6, 0.05f, 0.2f, GOLD, 14);
         discard();
     }
 
@@ -212,9 +212,9 @@ public class GateWeaponEntity extends Projectile {
                     archer.strike(foe, damage, archer.magicSource(this), 0.86, true);
                 }
             }
-            Vfx.of(VfxKind.RUPTURE, p).a(6).b(6).colors(0xFFE9403B, 0xFFFFCB79).life(27).send(level());
-            Vfx.shockwave(level(), p, 8.4f, 0xC4FF753B, 24, true);
-            Vfx.burst(level(), p, Vfx.P_EMBER, 36, 0.56f, 0.35f, 0xFFFF8A46, 24);
+            Vfx.of(VfxKind.CALADBOLG_BLAST, p).a(6).life(36).range(96).send(level());
+            Vfx.shockwave(level(), p, 8.4f, 0xC4EB4EBB, 24, true);
+            Vfx.burst(level(), p, Vfx.P_EMBER, 36, 0.56f, 0.35f, 0xFFEE51BA, 24);
             Vfx.shake(level(), p, 0.74f, 38, 13);
             level().playSound(null, p.x, p.y, p.z, GWSounds.EXPLOSION.get(), SoundSource.HOSTILE, 1.85f, 0.86f);
             return;

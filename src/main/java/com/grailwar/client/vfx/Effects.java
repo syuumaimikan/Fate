@@ -68,6 +68,7 @@ public final class Effects {
             case ENKIDU_LANCE -> new NoblePhantasms.EnkiduLance(p, level);
             case ZABANIYA_HAND -> new NoblePhantasms.Zabaniya(p, level);
             case CALADBOLG_DRAW -> new NoblePhantasms.CaladbolgDraw(p, level);
+            case CALADBOLG_BLAST -> new NoblePhantasms.CaladbolgBlast(p, level);
             case SEA_FIEND -> new SeaFiend(p, level);
             case COMBAT_SURGE -> new CombatSurge(p, level);
             case PHOTON_RAY -> new NoblePhantasms.PhotonRay(p, level);

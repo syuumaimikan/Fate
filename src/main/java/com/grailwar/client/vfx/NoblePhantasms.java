@@ -366,6 +366,41 @@ final class NoblePhantasms {
         }
     }
 
+    /** The spiral arrow's broken-phantasm impact blooms into a violet sphere and expanding rings. */
+    static final class CaladbolgBlast extends Effects.Effect {
+        CaladbolgBlast(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float grow = easeOut(time / 9);
+            float fade = Mth.clamp((life - time) / 12, 0, 1);
+            float radius = p.a() * grow;
+            Vec3 center = origin(pt);
+            if (radius < 0.05f || fade < 0.01f) return;
+            Matrix4f m = ctx.m();
+            if (cam.distanceToSqr(center) > radius * radius) {
+                VertexConsumer cloud = ctx.alpha(GWRenderTypes.NOISE);
+                Effects.Dome.sphere(cloud, m, center, radius, time, 0xFF9F146D,
+                        fade * 0.67f, 2, 1, 0.014f, false);
+                VertexConsumer rim = ctx.add(GWRenderTypes.NOISE);
+                Effects.Dome.sphere(rim, m, center, radius * 1.012f, time, 0xFFFF43C8,
+                        fade * 0.42f, 2, 1, -0.013f, true);
+            }
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            for (int i = 0; i < 3; i++) {
+                Vec3 plane = new Vec3(Math.cos(i * 1.05), 0.10 * (i - 1), Math.sin(i * 1.05)).normalize();
+                Vec3 other = UP.cross(plane).normalize();
+                float ringRadius = radius * (1.12f + i * 0.18f);
+                Vec3 ringCenter = center.add(0, (i - 1) * radius * 0.16, 0);
+                ring(light, m, ringCenter, plane, other, ringRadius - 0.08f, ringRadius + 0.08f,
+                        48, argb(0xFFFFA3E9, fade * 0.8f), argb(0xFFED2DB9, fade * 0.34f));
+            }
+            VertexConsumer glare = ctx.add(GWRenderTypes.FLARE);
+            billboard(glare, m, center, radius * 0.48f, time * 0.08f, argb(0xFFFFD1F6, fade * 0.48f));
+        }
+    }
+
     static final class CaladbolgDraw extends Effects.Effect {
         CaladbolgDraw(VfxPayload payload, ClientLevel level) {
             super(payload, level);
@@ -394,6 +429,21 @@ final class NoblePhantasms {
                 prism(bow, ctx.m(), midpoint, spearhead, 0.053, 0.018, 6, 0xFFC0B6B8, 0.25);
                 VertexConsumer edge = ctx.add(GWRenderTypes.BEAM);
                 ribbon(edge, ctx.m(), midpoint, spearhead, 0.14f, 0.021f, 0, 1, 0xB7DE453A, 0xFFFAAE94);
+                Vec3[] plane = VfxMath.basis(axis);
+                for (int strand = 0; strand < 3; strand++) {
+                    Vec3 previous = null;
+                    for (int i = 0; i <= 20; i++) {
+                        double u = i / 20.0;
+                        double angle = u * Math.PI * 5 + strand * Math.PI * 2 / 3 - time * 0.30;
+                        double radius = 0.14 * (1 - u * 0.7);
+                        Vec3 at = midpoint.add(axis.scale(u * 1.49))
+                                .add(plane[0].scale(Math.cos(angle) * radius))
+                                .add(plane[1].scale(Math.sin(angle) * radius));
+                        if (previous != null) ribbon(edge, ctx.m(), previous, at, 0.025f, 0.015f, 0, 1,
+                                0xC5F157BB, 0xE8BCEEFF);
+                        previous = at;
+                    }
+                }
             }
         }
     }

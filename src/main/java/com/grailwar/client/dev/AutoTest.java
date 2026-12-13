@@ -261,6 +261,10 @@ public final class AutoTest {
             ubwHorizonReview();
             return;
         }
+        if (ONLY.equals("caladbolg-blast-review")) {
+            caladbolgBlastReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -803,6 +807,36 @@ public final class AutoTest {
                 LOG.info("[AutoTest] {} {} spawned {} phantoms", move.type().id, move.name(), phantoms.size());
             }));
         }
+    }
+
+    private static void caladbolgBlastReview() {
+        int x = 32, z = 32;
+        net.minecraft.world.entity.Mob[] near = new net.minecraft.world.entity.Mob[1];
+        net.minecraft.world.entity.Mob[] far = new net.minecraft.world.entity.Mob[1];
+        Minecraft.getInstance().options.hideGui = true;
+        camera(0, x, z, 13, 6, 8, 0, 2, 9);
+        canonCast(ServantType.EMIYA, "skill2", x, z, 12);
+        step(1, () -> server(sl -> {
+            near[0] = EntityType.HUSK.create(sl);
+            far[0] = EntityType.HUSK.create(sl);
+            if (near[0] == null || far[0] == null) throw new IllegalStateException("Missing blast controls");
+            near[0].moveTo(x + 3, groundY, z + 12, 0, 0);
+            far[0].moveTo(x + 10, groundY, z + 12, 0, 0);
+            for (var mob : new net.minecraft.world.entity.Mob[]{near[0], far[0]}) {
+                mob.setNoAi(true);
+                mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(160);
+                mob.setHealth(160);
+                sl.addFreshEntity(mob);
+            }
+        }));
+        shot(12, "caladbolg_bow_draw");
+        shot(14, "caladbolg_violet_blast");
+        step(4, () -> server(sl -> {
+            assertCanonDamage("Caladbolg II");
+            if (near[0].getHealth() >= 160 || far[0].getHealth() != 160)
+                throw new IllegalStateException("Caladbolg's blast hit the wrong area");
+            LOG.info("[CaladbolgBlastReview] Target and nearby enemy hit, distant enemy unharmed");
+        }));
     }
 
     private static void ubwHorizonReview() {
