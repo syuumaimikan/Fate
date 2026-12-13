@@ -217,7 +217,7 @@ public class ArthurEntity extends ServantEntity {
         }
         if (t == 8) {
             sound(GWSounds.HOLY_CHOIR, 2.5f, 1f);
-            Vfx.of(VfxKind.FLARE, position().add(0, 2, 0)).a(6f).color(GOLD).life(40).follow(this).send(level());
+            Vfx.of(VfxKind.FLARE, position().add(0, 2, 0)).a(1.3f).color(GOLD).life(35).follow(this).send(level());
         }
         if (t >= 4 && t < 56) {
             if (t % 2 == 0) {
@@ -238,12 +238,11 @@ public class ArthurEntity extends ServantEntity {
             }
         }
         if (t == 6) {
-            Vfx.of(VfxKind.PILLAR, swordTip.subtract(0, 0.5, 0)).a(1f).b(50).colors(GOLD, WHITE).life(60).range(256).send(level());
-            Vfx.of(VfxKind.VOLUMETRIC_LIGHT, swordTip).a(2f).b(60).color(GOLD).life(50).send(level());
+            Vfx.of(VfxKind.EXCALIBUR_CHARGE, local(0.15, 1.35, 0.35)).dir(forward())
+                    .life(52).follow(this).range(128).send(level());
         }
         if (t == 10) {
-            Vfx.of(VfxKind.FLARE, swordTip).a(5f).color(GOLD).life(48).follow(this).send(level());
-            Vfx.of(VfxKind.FLARE, swordTip).a(3f).color(WHITE).life(40).follow(this).send(level());
+            Vfx.of(VfxKind.FLARE, swordTip).a(1.2f).color(GOLD).life(40).follow(this).send(level());
         }
         if (t == 20) {
             Vfx.of(VfxKind.GROUND_CRACK, position().add(0, 0.05, 0)).a(6).color(GOLD).life(100).send(level());

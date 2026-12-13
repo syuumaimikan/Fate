@@ -64,6 +64,7 @@ public final class Effects {
             case ENKIDU_GARDEN -> new NoblePhantasms.EnkiduGarden(p, level);
             case EA_DRAW -> new NoblePhantasms.EaDraw(p, level);
             case EA_PRESSURE -> new NoblePhantasms.EaPressure(p, level);
+            case EXCALIBUR_CHARGE -> new NoblePhantasms.ExcaliburCharge(p, level);
             case ENKIDU_LANCE -> new NoblePhantasms.EnkiduLance(p, level);
             case ZABANIYA_HAND -> new NoblePhantasms.Zabaniya(p, level);
             case CALADBOLG_DRAW -> new NoblePhantasms.CaladbolgDraw(p, level);

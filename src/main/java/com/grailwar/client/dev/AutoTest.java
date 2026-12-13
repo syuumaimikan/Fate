@@ -253,6 +253,10 @@ public final class AutoTest {
             vaultCanopyReview();
             return;
         }
+        if (ONLY.equals("excalibur-charge-review")) {
+            excaliburChargeReview();
+            return;
+        }
         if (ONLY.equals("fuyuki-expansion")) {
             fuyukiExpansionReview();
             return;
@@ -795,6 +799,17 @@ public final class AutoTest {
                 LOG.info("[AutoTest] {} {} spawned {} phantoms", move.type().id, move.name(), phantoms.size());
             }));
         }
+    }
+
+    private static void excaliburChargeReview() {
+        int x = 32, z = 32;
+        Minecraft.getInstance().options.hideGui = true;
+        camera(0, x, z, 13, 7, 18, 0, 5, 0);
+        step(30, () -> server(sl -> run(sl, "time set 13100")));
+        canonCast(ServantType.ARTHUR, "np", x, z, 20);
+        shot(30, "excalibur_charge_blade");
+        shot(32, "excalibur_charge_release");
+        step(3, () -> server(sl -> assertCanonDamage("Excalibur")));
     }
 
     private static void vaultCanopyReview() {

@@ -171,6 +171,46 @@ final class NoblePhantasms {
         }
     }
 
+    /** The held holy sword extends into a blade of light before the release. */
+    static final class ExcaliburCharge extends Effects.Effect {
+        ExcaliburCharge(VfxPayload payload, ClientLevel level) { super(payload, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float growth = easeOut(time / 19);
+            float fade = Mth.clamp((life - time) / 6, 0, 1);
+            Vec3 base = origin(pt);
+            Vec3 side = normal().cross(UP).normalize();
+            if (side.lengthSqr() < 0.001) side = new Vec3(1, 0, 0);
+            Vec3 edge = side.scale(0.36 + growth * 0.20);
+            Vec3 shoulder = base.add(0, 8.8 * growth, 0);
+            Vec3 tip = base.add(0, 10.2 * growth, 0);
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            Matrix4f m = ctx.m();
+            int gold = argb(0xFFFFCD42, fade * 0.66f);
+            int core = argb(0xFFFFF8CB, fade * 0.85f);
+            face(light, m, base.subtract(edge), base.add(edge), shoulder.add(edge.scale(0.65)), shoulder.subtract(edge.scale(0.65)), gold);
+            face(light, m, shoulder.subtract(edge.scale(0.65)), shoulder.add(edge.scale(0.65)), tip, tip, gold);
+            ribbon(light, m, base, tip, 0.17f, 0.015f, 0, 1, core, core);
+            for (int strand = 0; strand < 3; strand++) {
+                Vec3 previous = null;
+                for (int i = 0; i <= 32; i++) {
+                    double u = i / 32.0;
+                    double angle = u * Math.PI * 3 + strand * Math.PI * 2 / 3 - time * 0.10;
+                    double radius = (0.65 + 0.35 * Math.sin(u * Math.PI)) * growth;
+                    Vec3 point = base.add(0, u * 9.5 * growth, 0).add(side.scale(Math.cos(angle) * radius))
+                            .add(normal().scale(Math.sin(angle) * radius));
+                    if (previous != null) ribbon(light, m, previous, point, 0.045f, 0.045f, 0, 1,
+                            argb(0xFFFFCF54, fade * 0.42f), argb(0xFFFFF5BF, fade * 0.55f));
+                    previous = point;
+                }
+            }
+            VertexConsumer glare = ctx.add(GWRenderTypes.FLARE);
+            billboard(glare, m, tip, 0.8f * growth, time * 0.04f, argb(0xFFFFEDAE, fade * 0.65f));
+        }
+    }
+
     static final class EaDraw extends Effects.Effect {
         EaDraw(VfxPayload payload, ClientLevel level) {
             super(payload, level);
