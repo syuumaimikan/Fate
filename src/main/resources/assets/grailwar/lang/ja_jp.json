@@ -1995,5 +1995,10 @@
   "grailwar.food.kohaku_medicine.4": "体が浮いている。普通ではない。",
   "grailwar.food.kohaku_medicine.5": "体がうっすら光っていて、ひどくだるい。",
   "grailwar.food.kings_wine": "王の酒宴にふさわしい一杯だ。",
-  "grailwar.encounter.einzbern": "城の空気が重い。何か巨大なものが、ずっとここで待っていた……"
+  "grailwar.encounter.einzbern": "城の空気が重い。何か巨大なものが、ずっとここで待っていた……",
+  "grailwar.encounter.workshop": "儀式陣にはまだ魔力が巡っている。この工房の主は、ここを離れていない……",
+  "grailwar.encounter.chapel": "祭壇の前で、誰かが祈りを捧げている。外套の下で黒鍵が光った……",
+  "grailwar.encounter.temple": "山門の石段に、長刀を肩に預けた剣士が立ち、月を眺めている……",
+  "grailwar.encounter.puppets": "棚に並ぶ人形は、どれも生きているかのようだ。灰皿の煙草は、まだ燻っている……",
+  "grailwar.encounter.outpost": "計器の針が激しく振れている。偽りの聖杯に応えた何かが、すぐ近くにいる……"
 }

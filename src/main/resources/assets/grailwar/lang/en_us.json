@@ -1903,5 +1903,10 @@
   "grailwar.food.kohaku_medicine.4": "You are floating. That is not normal.",
   "grailwar.food.kohaku_medicine.5": "You are glowing faintly, and very tired.",
   "grailwar.food.kings_wine": "A drink fit for a banquet of kings.",
-  "grailwar.encounter.einzbern": "The air in the castle is heavy. Something enormous has been waiting here a long time..."
+  "grailwar.encounter.einzbern": "The air in the castle is heavy. Something enormous has been waiting here a long time...",
+  "grailwar.encounter.workshop": "Mana still circulates through the ritual circle. The workshop's master has not left it...",
+  "grailwar.encounter.chapel": "Someone kneels before the altar, praying. Black Keys glint under the coat...",
+  "grailwar.encounter.temple": "A swordsman stands on the mountain gate's stone steps, his long blade resting on his shoulder, gazing at the moon...",
+  "grailwar.encounter.puppets": "Every doll on the shelves looks alive. The cigarette in the ashtray is still smoldering...",
+  "grailwar.encounter.outpost": "The instruments are swinging wildly. Something that answered the false Grail is close by..."
 }

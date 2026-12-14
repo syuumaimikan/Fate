@@ -3171,6 +3171,37 @@ public final class AutoTest {
             LOG.info("[Wilds] The castle's guardian rose");
             found.forEach(Entity::discard);
         }));
+        // the workshop's Caster and the chapel's executor
+        step(5, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.teleportTo(sl, workshop.getX() + 12.5, groundY, workshop.getZ() + 30.5, 0, 0);
+            com.grailwar.world.StructureEncounters.workshopCaster(p);
+            var caster = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30),
+                    s -> s.servantType().servantClass == com.grailwar.core.ServantClass.CASTER && s.isRogue());
+            if (caster.isEmpty()) throw new IllegalStateException("No Caster haunted the workshop");
+            String casterId = caster.get(0).servantType().id;
+            caster.forEach(Entity::discard);
+            p.teleportTo(sl, chapel.getX() + 10.5, groundY, chapel.getZ() + 36.5, 0, 0);
+            com.grailwar.world.StructureEncounters.executor(p);
+            var ciel = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30),
+                    s -> s.servantType() == ServantType.CIEL && s.isRogue());
+            if (ciel.isEmpty()) throw new IllegalStateException("No executor waited in the chapel");
+            ciel.forEach(Entity::discard);
+            LOG.info("[Wilds] {} haunted the workshop and the executor waited in the chapel", casterId);
+            // the temple's gatekeeper, the puppeteer and Snowfield's false Servant
+            com.grailwar.world.StructureEncounters.gatekeeper(p);
+            com.grailwar.world.StructureEncounters.puppeteer(p);
+            com.grailwar.world.StructureEncounters.falseServant(p);
+            var met = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30), ServantEntity::isRogue);
+            boolean kojiro = met.stream().anyMatch(s -> s.servantType() == ServantType.KOJIRO);
+            boolean touko = met.stream().anyMatch(s -> s.servantType() == ServantType.TOUKO_AOZAKI);
+            var fake = met.stream().filter(s -> s.servantType().answersCounterfeitGrail()).findFirst();
+            met.forEach(Entity::discard);
+            if (!kojiro) throw new IllegalStateException("No Assassin kept the temple gate");
+            if (!touko) throw new IllegalStateException("No puppeteer kept the puppet workshop");
+            if (fake.isEmpty()) throw new IllegalStateException("No false Servant answered at the Snowfield outpost");
+            LOG.info("[Wilds] The gatekeeper, the puppeteer and the false Servant {} all appeared", fake.get().servantType().id);
+        }));
     }
 
     private static void rogueContracts() {
