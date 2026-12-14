@@ -4,7 +4,8 @@ Sixty Servants stood with their arms hanging and walked and ran with the same st
 stands ready in its own way (a swordsman's guard, a lancer's levelled spear, a knife fighter's crouch, a magus at
 ease, an archer with the bow lowered), breathes and glances about, walks with a bob of the hips and a turn of the
 shoulders, and runs leaning into the stride: blade trailing, spear levelled, knife fighters low with their arms
-swept back. Only the body's own bones are replaced; capes, hair and skirts keep their sway. Hand-made stances are
+swept back. A summoned Servant rises into its style's greeting, and a blow snaps the body back before the guard
+recovers. Only the body's own bones are replaced; capes, hair and skirts keep their sway. Hand-made stances are
 left alone. Run from the repository root:
 
     python tools/gen_stance_anims.py
@@ -148,6 +149,28 @@ def arrival(style):
     return n, tracks
 
 
+# ======================================================================================== flinching from a blow
+FLINCH_LENGTH = 0.5
+
+
+def flinch(style):
+    """Snapped back by the blow with the arms flung out, a half step back, and the guard recovered."""
+    n = FLINCH_LENGTH
+    hit = {"torso": (-16, 8, 0), "head": (-18, -6, 0), "arm_r": (24, 0, -28), "arm_l": (24, 0, 28),
+           "leg_r": (14, 0, -4), "leg_l": (-6, 0, 4)}
+    tracks = OrderedDict()
+    tracks["hips"] = OrderedDict(position=keyed([(0, (0, 0, 0)), (0.1, (0, -0.8, 0)), (0.4, (0, -0.4, 0)),
+                                                  (1, (0, 0, 0))], n))
+    for bone, v in hit.items():
+        out = OrderedDict()
+        for t, vec, e in ((0, (0, 0, 0), B), (0.1, v, "easeoutexpo"), (0.4, tuple(c * 0.55 for c in v), "easeoutquad"),
+                          (1, (0, 0, 0), B)):
+            k, f = frame(t, n, vec, e)
+            out[k] = f
+        tracks[bone] = OrderedDict(rotation=out)
+    return n, tracks
+
+
 def frame(t, length, vec, ease=B):
     stamp = f"{round(t * length, 3):g}"
     key = stamp if "." in stamp else stamp + ".0"
@@ -253,7 +276,7 @@ def body_of(anim):
 def main():
     with open(os.path.join(ANIMS, TEMPLATE_FROM + ".animation.json"), encoding="utf-8") as fh:
         template = json.load(fh)["animations"]
-    shared = {k: json.dumps(body_of(template[k]), sort_keys=True) for k in ("idle", "walk", "run", "summon")}
+    shared = {k: json.dumps(body_of(template[k]), sort_keys=True) for k in ("idle", "walk", "run", "summon", "damage")}
     changed = []
     for path in sorted(glob.glob(os.path.join(ANIMS, "*.animation.json"))):
         sid = os.path.basename(path).replace(".animation.json", "")
@@ -266,7 +289,7 @@ def main():
         anims = data["animations"]
         model = geo_bones(sid)
         touched = False
-        for key in ("idle", "walk", "run", "summon"):
+        for key in ("idle", "walk", "run", "summon", "damage"):
             anim = anims.get(key)
             if anim is None:
                 continue
@@ -279,6 +302,8 @@ def main():
                 length, tracks = idle(style)
             elif key == "summon":
                 length, tracks = arrival(style)
+            elif key == "damage":
+                length, tracks = flinch(style)
             else:
                 length, tracks = gait(key, style)
             bones = OrderedDict()
@@ -290,7 +315,7 @@ def main():
                 if b not in BODY:
                     bones[b] = retime(tr, length)
             out = OrderedDict()
-            if key != "summon":
+            if key not in ("summon", "damage"):
                 out["loop"] = True
             out["animation_length"] = length
             out["bones"] = bones
@@ -300,7 +325,7 @@ def main():
             with open(path, "wb") as fh:
                 fh.write(dump_like(raw, data).encode("utf-8"))
             changed.append(sid)
-    print(f"{len(changed)} Servants given stances, gaits and arrivals")
+    print(f"{len(changed)} Servants given stances, gaits, arrivals and flinches")
 
 
 if __name__ == "__main__":

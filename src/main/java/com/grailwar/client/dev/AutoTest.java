@@ -2391,6 +2391,16 @@ public final class AutoTest {
         shot(10, "stance_summon_a_crouch");
         shot(22, "stance_summon_b_pose");
         shot(20, "stance_summon_c_held");
+        // a blow taken at rest
+        step(20, () -> server(sl -> {
+            for (ServantEntity a : actors) {
+                a.setInvulnerable(false);
+                a.hurt(sl.damageSources().generic(), 3f);
+                a.setHealth(a.getMaxHealth());
+                a.setInvulnerable(true);
+            }
+        }));
+        shot(3, "stance_flinch");
         String[] gaits = {"walk", "run"};
         double[] speeds = {1.0, 2.0};
         for (int k = 0; k < gaits.length; k++) {

@@ -105,6 +105,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     private int deathAnimTicks;
     @Nullable private ServerBossEvent bossEvent;
     private int empoweredTicks;
+    private int lastFlinch = -100;
     protected final ServantAction summonAction;
     private final ServantAction advanceAttack;
     private final ServantAction flankAttack;
@@ -826,6 +827,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "movement", 4, this::movementPredicate));
+        // a flinch plays over the stance and the stride, and any technique plays over the flinch
+        AnimationController<ServantEntity> hurt = new AnimationController<>(this, "hurt", 1, s -> PlayState.STOP);
+        hurt.triggerableAnim("damage", RawAnimation.begin().thenPlay("damage"));
+        controllers.add(hurt);
         AnimationController<ServantEntity> action = new AnimationController<>(this, "action", 2, s -> PlayState.STOP);
         for (ServantAction a : actions) action.triggerableAnim(a.name, RawAnimation.begin().thenPlay(a.name));
         controllers.add(action);
@@ -1524,6 +1529,11 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (r) {
             addNp(1.2f);
             markCombat();
+            // a real blow staggers a Servant that is not in the middle of a technique
+            if (current == null && amount >= 2f && tickCount - lastFlinch > 10 && isAlive()) {
+                lastFlinch = tickCount;
+                triggerAnim("hurt", "damage");
+            }
         }
         return r;
     }
