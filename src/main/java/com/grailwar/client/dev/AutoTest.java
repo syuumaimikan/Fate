@@ -25,6 +25,7 @@ import com.grailwar.net.GWNetwork.ServantCommand;
 import com.grailwar.registry.GWBlocks;
 import com.grailwar.registry.GWEntities;
 import com.grailwar.registry.GWItems;
+import com.grailwar.structure.DistrictPlacer;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -269,6 +270,10 @@ public final class AutoTest {
             fuyukiExpansionReview();
             return;
         }
+        if (ONLY.equals("snowfield-district")) {
+            snowfieldDistrict();
+            return;
+        }
         if (ONLY.equals("roster")) {
             rosterSuite(types);
             return;
@@ -293,6 +298,14 @@ public final class AutoTest {
         }
         if (ONLY.equals("tamamo-review")) {
             tamamoReview();
+            return;
+        }
+        if (ONLY.equals("cutin-review")) {
+            cutInReview();
+            return;
+        }
+        if (ONLY.equals("np-gallery") || ONLY.startsWith("np-gallery:")) {
+            npGallery(ONLY.contains(":") ? ONLY.substring(ONLY.indexOf(':') + 1) : "");
             return;
         }
         if (ONLY.equals("achilles-review")) {
@@ -697,27 +710,7 @@ public final class AutoTest {
             LOG.info("[AutoTest] Workshop advanced from automatons through runestones to Beowulf");
         }));
 
-        BlockPos fuyuki = new BlockPos(4, -64, 133);
-        camera(0, fuyuki.getX(), fuyuki.getZ(), 79, 71, 147, 99, 4, 65);
-        step(65, () -> server(sl -> {
-            run(sl, "time set noon");
-            placeTemplate(sl, "fuyuki_city", fuyuki);
-            if (!sl.getBlockState(fuyuki.offset(61, 3, 50)).is(Blocks.WATER)
-                    || !sl.getBlockState(fuyuki.offset(61, 5, 49)).is(Blocks.GRAY_CONCRETE)
-                    || !sl.getBlockState(fuyuki.offset(192, 3, 120)).is(Blocks.WATER)
-                    || !sl.getBlockState(fuyuki.offset(7, 5, 155)).is(Blocks.WHITE_TERRACOTTA)) {
-                throw new IllegalStateException("Fuyuki bridge, eastern docks or southern neighborhood did not place");
-            }
-            LOG.info("[AutoTest] Fuyuki bridge, river and both banks placed");
-        }));
-        step(0, () -> Minecraft.getInstance().options.hideGui = true);
-        shot(34, "fuyuki_expanded_overview");
-        camera(0, fuyuki.getX(), fuyuki.getZ(), 153, 39, 149, 181, 3, 94);
-        shot(16, "fuyuki_waterfront");
-        camera(0, fuyuki.getX(), fuyuki.getZ(), 60, 25, 73, 64, 5, 47);
-        shot(12, "fuyuki_bridge");
-        step(0, () -> Minecraft.getInstance().options.hideGui = false);
-        BlockPos leyline = fuyuki.offset(22, 5, 85);
+        BlockPos leyline = fuyukiDistrict();
         camera(1, leyline.getX(), leyline.getZ(), 1, 2, 3, 0, 0.5, 0);
         step(12, () -> server(sl -> useMarker(sl, leyline, GWBlocks.LEYLINE_ANCHOR.get())));
         step(112, () -> server(sl -> {
@@ -736,21 +729,9 @@ public final class AutoTest {
             }
             LOG.info("[AutoTest] Leyline claimed, bounded field built and severed");
         }));
+        step(0, () -> groundY = -60);
 
-        BlockPos snowfield = new BlockPos(300, -64, 133);
-        camera(0, snowfield.getX(), snowfield.getZ(), 60, 47, 110, 70, 8, 57);
-        step(70, () -> server(sl -> {
-            placeTemplate(sl, "snowfield_city", snowfield);
-            run(sl, "time set 13100");
-            if (!sl.getBlockState(snowfield.offset(39, 3, 115)).is(GWBlocks.SNOWFIELD_MARKER.get())
-                    || !sl.getBlockState(snowfield.offset(118, 5, 69)).is(GWBlocks.LEYLINE_ANCHOR.get())
-                    || !sl.getBlockState(snowfield.offset(133, 3, 24)).is(Blocks.WATER)) {
-                throw new IllegalStateException("Snowfield landmarks were missing");
-            }
-            LOG.info("[AutoTest] Snowfield urban district, wetlands and desert echo placed");
-        }));
-        shot(28, "snowfield_city");
-        BlockPos scar = snowfield.offset(39, 3, 115);
+        BlockPos scar = snowfieldDistrict();
         camera(0, scar.getX(), scar.getZ(), -1, 5.5, 16, 0, 2.4, -10);
         step(18, () -> server(sl -> {
             useMarker(sl, scar, GWBlocks.SNOWFIELD_MARKER.get());
@@ -865,25 +846,25 @@ public final class AutoTest {
         int x = 32, z = 32;
         Minecraft.getInstance().options.hideGui = true;
         camera(0, x, z, 15, 8, 20, 0, 6, 0);
-        canonCast(ServantType.GILGAMESH, "skill1", x, z, 60);
+        canonCast(ServantType.GILGAMESH, "skill1", x, z, 100);
         step(1, () -> server(sl -> {
             dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(5000);
             dummy.setHealth(5000);
         }));
         shot(14, "vault_canopy_first_wave");
-        step(1, () -> server(sl -> assertVaultWeapons(sl, 24)));
+        step(1, () -> server(sl -> assertVaultWeapons(sl, 40)));
         shot(7, "vault_canopy_second_wave");
-        step(1, () -> server(sl -> assertVaultWeapons(sl, 48)));
+        step(1, () -> server(sl -> assertVaultWeapons(sl, 80)));
         shot(7, "vault_canopy_third_wave");
-        step(1, () -> server(sl -> assertVaultWeapons(sl, 72)));
-        step(35, () -> server(sl -> {
+        step(1, () -> server(sl -> assertVaultWeapons(sl, 120)));
+        step(60, () -> server(sl -> {
             if (dummy.getHealth() >= 5000) throw new IllegalStateException("Vault volley did not damage its target");
-            LOG.info("[VaultCanopyReview] Three 24-weapon waves spawned and hit");
+            LOG.info("[VaultCanopyReview] Three 40-weapon waves spawned and hit");
         }));
     }
 
     private static void assertVaultWeapons(ServerLevel level, int expected) {
-        long count = level.getEntitiesOfClass(GateWeaponEntity.class, servant.getBoundingBox().inflate(90),
+        long count = level.getEntitiesOfClass(GateWeaponEntity.class, servant.getBoundingBox().inflate(140),
                 weapon -> weapon.getOwner() == servant).size();
         if (count < expected) throw new IllegalStateException("Expected at least " + expected + " vault weapons, got " + count);
     }
@@ -1668,6 +1649,55 @@ public final class AutoTest {
             if (servant.getZ() > z + 1.5) throw new IllegalStateException("Chariot horses entered a wall");
             LOG.info("[AchillesReview] Wall blocked movement and damage");
         }));
+    }
+
+    /**
+     * Every hero fires their Noble Phantasm alone on a clean field, captured while charging, at release and in the
+     * aftermath. Pass np-gallery:id,id to film only some of them.
+     */
+    private static void npGallery(String filter) {
+        int x = 32, z = 32;
+        var wanted = filter.isEmpty() ? java.util.Set.<String>of() : java.util.Set.of(filter.split(","));
+        camera(0, x, z, 12, 5.7, 11, 0, 2.5, 3);
+        step(40, () -> server(sl -> {
+            run(sl, "time set 6000");
+            run(sl, "weather clear");
+        }));
+        for (ServantType type : ServantType.values()) {
+            if (!wanted.isEmpty() && !wanted.contains(type.id)) continue;
+            ServantEntity probe = type.entityType().create(Minecraft.getInstance().level);
+            if (probe == null) continue;
+            var np = probe.actionList().stream().filter(a -> a.name.equals("np")).findFirst().orElse(null);
+            probe.discard();
+            if (np == null) continue;
+            int release = np.clash() != null ? np.clash().releaseTick() : Math.max(6, np.duration / 2);
+            int charge = Math.max(4, release - 8);
+            int after = Math.max(4, Math.min(np.duration - release, 22));
+            step(2, () -> server(sl -> sl.getEntitiesOfClass(Entity.class,
+                    new AABB(BlockPos.containing(x, groundY, z)).inflate(60), e -> !(e instanceof Player)).forEach(Entity::discard)));
+            canonCast(type, "np", x, z, 7);
+            shot(charge, "np_" + type.id + "_1charge");
+            shot(release + 3 - charge, "np_" + type.id + "_2release");
+            shot(after, "np_" + type.id + "_3after");
+            step(Math.max(10, np.duration - release - after) + 40, () -> server(sl -> {
+                if (servant != null) servant.endAction();
+            }));
+        }
+        step(2, () -> LOG.info("[NpGallery] Filmed every Noble Phantasm"));
+    }
+
+    /** The Noble Phantasm cut-in sweeping in, holding with the servant inside, and leaving, across three heroes. */
+    private static void cutInReview() {
+        int x = 32, z = 32;
+        camera(0, x, z, 12, 5.7, 11, 0, 2.5, 0);
+        canonCast(ServantType.ARTHUR, "np", x, z, 7);
+        shot(3, "cutin_arthur_enter");
+        shot(9, "cutin_arthur_hold");
+        shot(16, "cutin_arthur_exit");
+        canonCast(ServantType.GILGAMESH, "np", x, z, 7);
+        shot(12, "cutin_gilgamesh_hold");
+        canonCast(ServantType.TAMAMO, "np", x, z, 7);
+        shot(12, "cutin_tamamo_hold");
     }
 
     private static void tamamoReview() {
@@ -2947,19 +2977,148 @@ public final class AutoTest {
     }
 
     private static void fuyukiExpansionReview() {
-        BlockPos origin = new BlockPos(4, -64, 133);
-        camera(0, origin.getX(), origin.getZ(), 145, 30, 204, 145, 5, 180);
-        step(65, () -> server(sl -> {
-            placeTemplate(sl, "fuyuki_city", origin);
-            if (!sl.getBlockState(origin.offset(7, 5, 171)).is(Blocks.WHITE_TERRACOTTA)
-                    || !sl.getBlockState(origin.offset(90, 4, 187)).is(Blocks.GRAY_CONCRETE)
-                    || !sl.getBlockState(origin.offset(216, 5, 90)).is(Blocks.LIGHT_GRAY_CONCRETE)
-                    || !sl.getBlockState(origin.offset(210, 4, 170)).is(Blocks.GRAY_CONCRETE)) {
-                throw new IllegalStateException("Expanded Fuyuki streets or buildings were not placed");
+        fuyukiDistrict();
+    }
+
+    /** District corners; y keeps the river and lake beds above the flat world's bedrock. */
+    private static final BlockPos FUYUKI_DISTRICT = new BlockPos(1024, -53, 1024);
+    private static final BlockPos SNOWFIELD_DISTRICT = new BlockPos(2048, -53, 1024);
+
+    /**
+     * Builds a tiled district through /grailwar district at the given corner, waits for it, checks that every
+     * listed leyline anchor stands at its landmark and runs the extra check. groundY is left at street level.
+     */
+    private static DistrictPlacer.Manifest buildDistrict(String name, BlockPos o, List<String> anchors,
+                                                         Consumer<ServerLevel> check) {
+        DistrictPlacer.Manifest map = DistrictPlacer.manifest(Minecraft.getInstance().getSingleplayerServer(), name);
+        if (map == null) throw new IllegalStateException(name + " district manifest missing");
+        int[] spawn = map.landmarks().get("spawn");
+        int[] before = new int[1];
+        step(0, () -> groundY = o.getY() + 1);
+        camera(0, o.getX(), o.getZ(), spawn[0], 30, spawn[2], spawn[0] + 40, 0, spawn[2]);
+        step(20, () -> {
+            before[0] = DistrictPlacer.finishedCount();
+            server(sl -> {
+                run(sl, "time set noon");
+                run(sl, "grailwar district " + name + " " + o.getX() + " " + o.getY() + " " + o.getZ());
+                if (!DistrictPlacer.busy()) throw new IllegalStateException(name + " district placement did not start");
+            });
+        });
+        waitUntil(() -> DistrictPlacer.finishedCount() > before[0], 12000, name + " district");
+        step(5, () -> server(sl -> {
+            BlockPos origin = DistrictPlacer.Sites.get(sl).origin(name);
+            if (!o.equals(origin)) throw new IllegalStateException(name + " district origin was " + origin);
+            for (String key : anchors) {
+                if (!sl.getBlockState(map.landmark(o, key)).is(GWBlocks.LEYLINE_ANCHOR.get())) {
+                    throw new IllegalStateException(name + " leyline anchor missing: " + key);
+                }
             }
-            LOG.info("[AutoTest] Expanded Fuyuki south and east districts placed");
+            check.accept(sl);
+            LOG.info("[AutoTest] {} district placed: {} landmarks verified", name, map.landmarks().size());
         }));
-        shot(120, "fuyuki_south_expansion");
+        return map;
+    }
+
+    /** Photographs a district from fixed viewpoints: name, eye x/y/z, look x/y/z (grid; y above street level). */
+    private static void districtViews(BlockPos o, String[][] views) {
+        step(0, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = true;
+            mc.options.renderDistance().set(20);
+        });
+        for (int k = 0; k < views.length; k++) {
+            String[] v = views[k];
+            double[] c = new double[6];
+            for (int i = 0; i < 6; i++) c[i] = Double.parseDouble(v[i + 1]);
+            camera(0, o.getX(), o.getZ(), c[0], c[1], c[2], c[3], c[4], c[5]);
+            shot(k == 0 ? 260 : 120, v[0]);
+        }
+        step(0, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = false;
+            mc.options.renderDistance().set(12);
+        });
+    }
+
+    /** Enlarged Fuyuki: returns the Emiya storehouse leyline anchor. */
+    private static BlockPos fuyukiDistrict() {
+        BlockPos o = FUYUKI_DISTRICT;
+        DistrictPlacer.Manifest map = buildDistrict("fuyuki", o, List.of("leyline_emiya", "leyline_ryuudou", "leyline_church"),
+                sl -> {
+                    // river channel, bridge deck over it and the sea by the harbour
+                    if (!sl.getBlockState(o.offset(328, -4, 100)).is(Blocks.WATER)
+                            || sl.getBlockState(o.offset(328, 0, 200)).isAir()
+                            || !sl.getBlockState(o.offset(640 - 30, -4, 300)).is(Blocks.WATER)) {
+                        throw new IllegalStateException("Fuyuki river, bridge or sea did not place");
+                    }
+                });
+        districtViews(o, new String[][]{
+                {"fuyuki_overview", "330", "185", "640", "330", "0", "300"},
+                {"fuyuki_bridge", "250", "38", "262", "330", "14", "200"},
+                {"fuyuki_ryuudou_temple", "95", "75", "250", "95", "32", "120"},
+                {"fuyuki_tohsaka_matou", "185", "45", "190", "255", "6", "100"},
+                {"fuyuki_academy", "100", "55", "372", "90", "0", "262"},
+                {"fuyuki_arcade", "208", "4", "265.5", "290", "3", "265.5"},
+                {"fuyuki_street", "210", "2.6", "336.5", "120", "2", "336.5"},
+                {"fuyuki_emiya_residence", "64", "32", "600", "64", "0", "512"},
+                {"fuyuki_shinto_station", "395", "42", "235", "452", "14", "155"},
+                {"fuyuki_shinto_towers", "420", "70", "262", "495", "45", "90"},
+                {"fuyuki_central_park", "450", "62", "505", "450", "0", "405"},
+                {"fuyuki_church", "530", "42", "150", "569", "24", "55"},
+                {"fuyuki_harbour", "555", "55", "330", "615", "8", "412"},
+        });
+        return map.landmark(o, "leyline_emiya");
+    }
+
+    /** Snowfield at about 1:1: returns the desert scar marker that starts the Gilgamesh and Enkidu echo. */
+    private static BlockPos snowfieldDistrict() {
+        BlockPos o = SNOWFIELD_DISTRICT;
+        DistrictPlacer.Manifest map = buildDistrict("snowfield", o,
+                List.of("leyline_police", "leyline_hospital", "leyline_casino", "leyline_forest"), sl -> {});
+        BlockPos scar = map.landmark(o, "desert_scar");
+        BlockPos lake = map.landmark(o, "snowfield_lake");
+        step(1, () -> server(sl -> {
+            if (!sl.getBlockState(scar).is(GWBlocks.SNOWFIELD_MARKER.get()) || !sl.getBlockState(lake).is(Blocks.WATER)) {
+                throw new IllegalStateException("Snowfield scar marker or lake missing");
+            }
+        }));
+        districtViews(o, new String[][]{
+                {"snowfield_overview", "340", "105", "610", "340", "0", "330"},
+                {"snowfield_downtown", "470", "70", "380", "300", "40", "240"},
+                {"snowfield_grand_hotel", "475", "60", "170", "405", "70", "230"},
+                {"snowfield_police", "276", "30", "286", "276", "8", "335"},
+                {"snowfield_city_hall", "338", "16", "357.5", "380", "14", "357.5"},
+                {"snowfield_hospital", "508", "35", "170", "508", "15", "222"},
+                {"snowfield_church", "166", "22", "205", "166", "12", "150"},
+                {"snowfield_suburb", "175", "20", "300", "175", "2", "262"},
+                {"snowfield_high_school", "509", "35", "195", "509", "0", "140"},
+                {"snowfield_lake", "575", "40", "320", "650", "0", "280"},
+                {"snowfield_forest", "100", "35", "232", "62", "5", "200"},
+                {"snowfield_canyon", "340.5", "20", "112", "340.5", "15", "20"},
+                {"snowfield_desert", "300", "30", "540", "390", "5", "548"},
+                {"snowfield_railway", "235", "12", "522", "150", "4", "507"},
+                {"snowfield_scar", "196", "35", "632", "196", "0", "585"},
+        });
+        step(0, () -> server(sl -> run(sl, "time set 13100")));
+        districtViews(o, new String[][]{
+                {"snowfield_casino_strip_dusk", "340.5", "6", "500", "340.5", "8", "420"},
+        });
+        return scar;
+    }
+
+    /** Holds the script until the condition holds (checked every tick), or gives up after maxTicks. */
+    private static void waitUntil(java.util.function.BooleanSupplier done, int maxTicks, String what) {
+        int[] left = {maxTicks};
+        Runnable[] check = new Runnable[1];
+        check[0] = () -> {
+            if (done.getAsBoolean()) return;
+            if (--left[0] <= 0) {
+                LOG.error("[AutoTest] timed out waiting for {}", what);
+                return;
+            }
+            QUEUE.addFirst(new Step(1, check[0]));
+        };
+        step(1, check[0]);
     }
 
     private static void startDuel() {

@@ -220,6 +220,42 @@ public final class Vfx {
         of(VfxKind.CINEMATIC, p).b(64).life(life).range(64).send(l);
     }
 
+    // --- Noble Phantasm staging ---
+    public static final int INK_MONO = 0, INK_GOLD = 1, INK_CRIMSON = 2, INK_CYAN = 3, INK_VIOLET = 4, INK_BLOOD = 5;
+
+    /**
+     * Recolours the sky, fog and frame for everyone near {@code center}: zenith and horizon colours, cloud tint,
+     * grade strength (0-1), cloud amount (0-1) and an optional low sun (size 0 for none, azimuth in degrees).
+     */
+    public static void atmosphere(Level l, Vec3 center, int zenith, int horizon, int cloud, float grade, float clouds,
+                                  float sun, int sunAzimuth, int life) {
+        of(VfxKind.NP_ATMOSPHERE, center).colors(zenith, horizon)
+                .dir(new Vec3(((cloud >> 16) & 0xFF) / 255.0, ((cloud >> 8) & 0xFF) / 255.0, (cloud & 0xFF) / 255.0))
+                .a(grade).b(110).c(clouds).d(sun).variant(sunAzimuth).life(life).range(140).send(l);
+    }
+
+    /** A high-contrast ink frame (positive, negative, release) for viewers within range. */
+    public static void impactFrame(Level l, Vec3 p, int ink, int life) {
+        of(VfxKind.IMPACT_FRAME, p).a(1).b(72).variant(ink).life(life).range(88).send(l);
+    }
+
+    public static void speedlines(Level l, Vec3 focus, float intensity, int color, int life) {
+        of(VfxKind.SPEEDLINES, focus).a(intensity).b(64).color(color).life(life).range(80).send(l);
+    }
+
+    public static void fovPunch(Level l, Vec3 p, float delta, int life) {
+        of(VfxKind.FOV_PUNCH, p).a(delta).b(56).life(life).range(72).send(l);
+    }
+
+    /** Bright cut lines across the whole screen, drawn one after another (blade phantasms). */
+    public static void screenSlash(Level l, Vec3 p, int count, float angle, int color, int life) {
+        of(VfxKind.SCREEN_SLASH, p).a(angle).b(count).c(64).colors(color, 0xFFFFFFFF).life(life).range(72).send(l);
+    }
+
+    public static void lensStreak(Level l, Vec3 p, float length, int color, int core, int life) {
+        of(VfxKind.LENS_STREAK, p).a(length).colors(color, core).life(life).range(128).send(l);
+    }
+
     // --- New cinematic effect shorthands ---
     /** Time dilation: slows game time locally with visual distortion */
     public static void timeDilation(Level l, Vec3 p, float intensity, int duration, float timeScale, float chromatic, float vignette) {

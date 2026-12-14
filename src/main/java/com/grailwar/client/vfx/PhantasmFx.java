@@ -1,0 +1,641 @@
+package com.grailwar.client.vfx;
+
+import com.grailwar.client.render.GWRenderTypes;
+import com.grailwar.net.VfxPayload;
+import com.grailwar.vfx.VfxMath;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+
+import static com.grailwar.client.render.Draw.*;
+
+/**
+ * Large-scale world effects used by the Noble Phantasm staging: anamorphic flares, the sun wheel, pillars from the
+ * sky, shock rings, lifted debris, molten ground, the projection grid, the sweeping fire line, rivers of light,
+ * the cross of light and the treasury lattice.
+ */
+final class PhantasmFx {
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+
+    private PhantasmFx() {}
+
+    private static Vec3 flat(Vec3 v, Vec3 fallback) {
+        Vec3 f = new Vec3(v.x, 0, v.z);
+        return f.lengthSqr() < 1e-6 ? fallback : f.normalize();
+    }
+
+    private static int mix(int a, int b, float t) {
+        t = Mth.clamp(t, 0, 1);
+        int aa = (a >>> 24), ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
+        int ba = (b >>> 24), br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
+        return ((int) (aa + (ba - aa) * t) << 24) | ((int) (ar + (br - ar) * t) << 16)
+                | ((int) (ag + (bg - ag) * t) << 8) | (int) (ab + (bb - ab) * t);
+    }
+
+    /** Six shaded faces of a tumbling block of rock. */
+    private static void chunk(VertexConsumer out, Matrix4f m, Vec3 c, double size, double spinA, double spinB, int color) {
+        Vec3 x = new Vec3(Math.cos(spinA), Math.sin(spinB) * 0.3, Math.sin(spinA)).normalize().scale(size);
+        Vec3 y = new Vec3(-Math.sin(spinA) * Math.sin(spinB), Math.cos(spinB), Math.cos(spinA) * Math.sin(spinB)).normalize();
+        y = y.subtract(x.normalize().scale(y.dot(x.normalize()))).normalize().scale(size * 0.8);
+        Vec3 z = x.normalize().cross(y.normalize()).scale(size * 0.9);
+        Vec3[][] faces = {{x, y, z}, {x.reverse(), y, z.reverse()}, {y, z, x}, {y.reverse(), z, x.reverse()}, {z, x, y}, {z.reverse(), x, y.reverse()}};
+        float[] shade = {1f, 0.62f, 1.08f, 0.45f, 0.82f, 0.7f};
+        for (int i = 0; i < 6; i++) {
+            Vec3 n = faces[i][0], a = faces[i][1], b = faces[i][2];
+            int r = Mth.clamp((int) (((color >> 16) & 0xFF) * shade[i]), 0, 255);
+            int g = Mth.clamp((int) (((color >> 8) & 0xFF) * shade[i]), 0, 255);
+            int bl = Mth.clamp((int) ((color & 0xFF) * shade[i]), 0, 255);
+            quad(out, m, c.add(n), a, b, 0xFF000000 | (r << 16) | (g << 8) | bl, 0.1f + i * 0.13f, 0.1f, 0.22f + i * 0.13f, 0.3f);
+        }
+    }
+
+    // ===================================================================== anamorphic lens streak
+    /** pos (follow) · a=length · color=streak tint · color2=core */
+    static final class LensStreak extends Effects.Effect {
+        LensStreak(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float k = Math.min(Mth.clamp(time / 2.5f, 0, 1), Mth.clamp((life - time) / (life * 0.7f), 0, 1));
+            if (k < 0.01f) return;
+            Vec3 c = origin(pt);
+            float len = p.a() * (0.65f + 0.35f * easeOut(time / 6f));
+            Matrix4f m = ctx.m();
+            VertexConsumer glow = ctx.top(GWRenderTypes.GLOW);
+            quad(glow, m, c, camRight.scale(len), camUp.scale(len * 0.045f), argb(p.color(), k * 0.85f));
+            quad(glow, m, c, camRight.scale(len * 0.55f), camUp.scale(len * 0.016f), argb(p.color2(), k));
+            quad(glow, m, c, camRight.scale(len * 0.18f), camUp.scale(len * 0.18f), argb(p.color2(), k * 0.9f));
+            quad(glow, m, c, camRight.scale(len * 0.02f), camUp.scale(len * 0.32f), argb(p.color(), k * 0.55f));
+            // two faint ghosts drifting along the streak
+            for (int i = -1; i <= 1; i += 2) {
+                Vec3 ghost = c.add(camRight.scale(i * len * 0.42f));
+                quad(glow, m, ghost, camRight.scale(len * 0.05f), camUp.scale(len * 0.05f), argb(p.color(), k * 0.35f));
+            }
+        }
+    }
+
+    // ===================================================================== sun wheel
+    /** pos=center (follow) · dir=plane normal · a=radius · color=gold · color2=flame */
+    static final class SunWheel extends Effects.Effect {
+        SunWheel(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float grow = easeOut(time / 16f);
+            float fade = Mth.clamp((life - time) / 14f, 0, 1);
+            float k = grow * fade;
+            if (k < 0.01f) return;
+            Vec3 c = origin(pt);
+            Vec3[] basis = VfxMath.basis(normal());
+            Vec3 e1 = basis[0], e2 = basis[1];
+            float r = p.a() * (0.4f + 0.6f * grow);
+            double spin = time * 0.022;
+            Matrix4f m = ctx.m();
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            int gold = argb(p.color(), k * 0.9f), flame = argb(p.color2(), k * 0.75f), white = argb(0xFFFFF6D8, k);
+            ring(light, m, c, e1, e2, r * 0.93f, r, 72, gold, argb(p.color2(), k * 0.3f));
+            ring(light, m, c, e1, e2, r * 0.70f, r * 0.75f, 64, white, gold);
+            ring(light, m, c, e1, e2, r * 0.22f, r * 0.30f, 48, white, gold);
+            for (int i = 0; i < 16; i++) {
+                double a = spin + i * Math.PI / 8;
+                Vec3 d = e1.scale(Math.cos(a)).add(e2.scale(Math.sin(a)));
+                ribbon(light, m, c.add(d.scale(r * 0.27f)), c.add(d.scale(r * 0.93f)), r * 0.035f, r * 0.02f, 0, 1, white, gold);
+                // flame tongues beyond the rim, alternating long and short, flickering
+                double flick = 0.85 + 0.15 * Math.sin(time * 0.6 + i * 1.7);
+                double outer = (i % 2 == 0 ? 1.55 : 1.28) * flick;
+                double half = Math.PI / 16 * 0.72;
+                Vec3 left = e1.scale(Math.cos(a - half)).add(e2.scale(Math.sin(a - half)));
+                Vec3 right = e1.scale(Math.cos(a + half)).add(e2.scale(Math.sin(a + half)));
+                Vec3 base = c.add(d.scale(r));
+                Vec3 tip = c.add(d.scale(r * outer));
+                v(light, m, c.add(left.scale(r)), 0, 0, flame);
+                v(light, m, c.add(right.scale(r)), 1, 0, flame);
+                v(light, m, tip, 1, 1, argb(p.color2(), 0));
+                v(light, m, base, 0, 1, flame);
+            }
+            // a sun disc at the hub
+            VertexConsumer glow = ctx.add(GWRenderTypes.GLOW);
+            quad(glow, m, c, e1.scale(r * 0.42f), e2.scale(r * 0.42f), white);
+            quad(glow, m, c, e1.scale(r * 1.9f), e2.scale(r * 1.9f), argb(p.color2(), k * 0.35f));
+            // swirling golden arcs sweeping around the wheel
+            light = ctx.add(GWRenderTypes.BEAM);
+            for (int arc = 0; arc < 3; arc++) {
+                double start = -spin * 2.4 + arc * Math.PI * 2 / 3;
+                double radius = r * (1.15 + arc * 0.16);
+                Vec3 prev = null;
+                for (int s = 0; s <= 18; s++) {
+                    double a = start + s * 0.075;
+                    Vec3 pnt = c.add(e1.scale(Math.cos(a) * radius)).add(e2.scale(Math.sin(a) * radius))
+                            .add(normal().scale(Math.sin(a * 2 + arc) * r * 0.12));
+                    if (prev != null) ribbon(light, m, prev, pnt, r * 0.06f * (s / 18f), r * 0.06f * ((s + 1) / 18f), 0, 1,
+                            argb(p.color(), k * 0.2f * s / 18f), argb(0xFFFFF0C0, k * 0.85f * s / 18f));
+                    prev = pnt;
+                }
+            }
+        }
+    }
+
+    // ===================================================================== pillar from the sky
+    /** pos=ground · a=radius · b=height · color=outer · color2=core · variant 0 descending judgement, 1 thin standing */
+    static final class SkyPillar extends Effects.Effect {
+        SkyPillar(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            boolean thin = p.variant() == 1;
+            float descend = thin ? easeOut(time / 10f) : easeOut(time / 5f);
+            float fade = Mth.clamp((life - time) / (thin ? 10f : 16f), 0, 1);
+            float pulse = 1 + 0.08f * Mth.sin(time * 1.3f);
+            float radius = p.a() * pulse * (thin ? 1 : (0.55f + 0.45f * fade));
+            float height = p.b() > 0 ? p.b() : 120;
+            Vec3 base = origin(pt);
+            Vec3 top = base.add(0, height, 0);
+            Vec3 bottom = top.add(0, -height * descend, 0);
+            Matrix4f m = ctx.m();
+            VertexConsumer beam = ctx.add(GWRenderTypes.BEAM);
+            float scroll = -time * 0.09f;
+            cylinder(beam, m, bottom, top.subtract(bottom), radius * 1.9f, radius * 2.6f, 20, scroll, scroll + 3,
+                    argb(p.color(), fade * 0.35f), argb(p.color(), 0), 2);
+            cylinder(beam, m, bottom, top.subtract(bottom), radius, radius * 1.2f, 20, scroll * 1.4f, scroll * 1.4f + 4,
+                    argb(p.color(), fade * 0.8f), argb(p.color(), fade * 0.25f), 3);
+            cylinder(beam, m, bottom, top.subtract(bottom), radius * 0.42f, radius * 0.5f, 16, scroll * 2, scroll * 2 + 5,
+                    argb(p.color2(), fade), argb(p.color2(), fade * 0.5f), 2);
+            if (thin || descend < 0.98f) return;
+            float after = time - 5;
+            float spread = easeOut(after / 18f);
+            VertexConsumer ground = ctx.add(GWRenderTypes.SHOCKWAVE);
+            Vec3 floor = base.add(0, 0.06, 0);
+            ring(ground, m, floor, new Vec3(1, 0, 0), new Vec3(0, 0, 1), radius * (1 + spread * 6), radius * (1.6f + spread * 9),
+                    64, argb(p.color2(), fade * (1 - spread) * 0.9f), argb(p.color(), 0));
+            VertexConsumer rays = ctx.add(GWRenderTypes.BEAM);
+            for (int i = 0; i < 28; i++) {
+                double a = i * 2.399963 + seed % 7;
+                Vec3 d = new Vec3(Math.cos(a), 0, Math.sin(a));
+                double len = radius * (3 + (i % 5) * 1.3) * (0.5 + spread);
+                ribbon(rays, m, floor.add(d.scale(radius * 0.8)), floor.add(d.scale(len)), radius * 0.22f, 0.02f, 0, 1,
+                        argb(p.color2(), fade * 0.9f), argb(p.color(), 0));
+            }
+            VertexConsumer glow = ctx.top(GWRenderTypes.GLOW);
+            quad(glow, m, base.add(0, radius * 0.5, 0), camRight.scale(radius * 5), camUp.scale(radius * 5), argb(p.color2(), fade * 0.6f));
+            quad(glow, m, base.add(0, radius * 0.5, 0), camRight.scale(radius * 14), camUp.scale(radius * 0.5), argb(p.color(), fade * 0.7f));
+        }
+    }
+
+    // ===================================================================== shock rings along an axis
+    /** pos=origin · dir=axis (length = reach) · a=max radius · b=ring count · color · color2 */
+    static final class MachRings extends Effects.Effect {
+        MachRings(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            Vec3 o = origin(pt);
+            Vec3 axis = dir.lengthSqr() < 1e-6 ? UP : dir;
+            Vec3 n = axis.normalize();
+            Vec3[] basis = VfxMath.basis(n);
+            int count = Math.max(1, (int) p.b());
+            Matrix4f m = ctx.m();
+            VertexConsumer out = ctx.add(GWRenderTypes.SHOCKWAVE);
+            float span = life * 0.55f;
+            for (int i = 0; i < count; i++) {
+                float born = i * span / count;
+                float local = (time - born) / (life - born);
+                if (local <= 0 || local >= 1) continue;
+                float grow = easeOut(local);
+                float alpha = (1 - local) * (1 - local);
+                Vec3 c = o.add(axis.scale((i + 0.5) / count));
+                float r = p.a() * (0.25f + 0.75f * grow) * (0.7f + 0.3f * i / count);
+                ring(out, m, c, basis[0], basis[1], r * 0.72f, r, 56, argb(p.color2(), alpha * 0.9f), argb(p.color(), 0));
+                ring(out, m, c.add(n.scale(-r * 0.12)), basis[0], basis[1], r * 0.9f, r * 1.12f, 56,
+                        argb(p.color(), alpha * 0.5f), argb(p.color(), 0));
+            }
+        }
+    }
+
+    // ===================================================================== lifted debris
+    /** pos=center · a=radius · b=count · color=rock · color2=underglow */
+    static final class DebrisLift extends Effects.Effect {
+        DebrisLift(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float fade = Mth.clamp((life - time) / 14f, 0, 1);
+            int count = Math.max(4, (int) p.b());
+            Vec3 c = origin(pt);
+            Matrix4f m = ctx.m();
+            VertexConsumer rock = ctx.solid(GWRenderTypes.ROCK);
+            for (int i = 0; i < count; i++) {
+                double a = i * 2.399963 + (seed & 31);
+                double dist = Math.sqrt((i + 0.5) / count) * p.a();
+                float start = (i % 9) * 1.1f;
+                float rise = Math.max(0, time - start);
+                double height = 0.2 + Math.min(rise * (0.12 + (i % 5) * 0.035), 14 + (i % 7) * 2.5);
+                double size = (0.1 + (i % 4) * 0.075 + (i % 11 == 0 ? 0.22 : 0)) * (0.35 + 0.65 * fade);
+                if (size < 0.04) continue;
+                Vec3 at = c.add(Math.cos(a) * dist, height, Math.sin(a) * dist);
+                chunk(rock, m, at, size, a + time * 0.05 * (1 + i % 3), time * 0.04 + i, p.color());
+            }
+            VertexConsumer glow = ctx.add(GWRenderTypes.GLOW);
+            for (int i = 0; i < count; i += 2) {
+                double a = i * 2.399963 + (seed & 31);
+                double dist = Math.sqrt((i + 0.5) / count) * p.a();
+                float rise = Math.max(0, time - (i % 9) * 1.1f);
+                double height = 0.2 + Math.min(rise * (0.12 + (i % 5) * 0.035), 14 + (i % 7) * 2.5);
+                Vec3 at = c.add(Math.cos(a) * dist, height - 0.25, Math.sin(a) * dist);
+                billboard(glow, m, at, 0.55f, 0, argb(p.color2(), fade * 0.45f));
+            }
+        }
+    }
+
+    // ===================================================================== molten ground / scorched field
+    /** pos=center · a=radius · color=lava · color2=hot core · variant 0 molten caldera, 1 scorched embers */
+    static final class MoltenField extends Effects.Effect {
+        MoltenField(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float spread = easeOut(time / 14f);
+            float fade = Mth.clamp((life - time) / 24f, 0, 1);
+            float r = p.a() * spread;
+            if (r < 0.1f || fade < 0.01f) return;
+            Vec3 c = origin(pt).add(0, 0.05, 0);
+            Matrix4f m = ctx.m();
+            Vec3 ex = new Vec3(1, 0, 0), ez = new Vec3(0, 0, 1);
+            boolean molten = p.variant() == 0;
+            VertexConsumer crust = ctx.alpha(GWRenderTypes.NOISE);
+            ring(crust, m, c, ex, ez, 0, r, 48, argb(molten ? 0xFF1A0B08 : 0xFF14100E, fade * 0.82f),
+                    argb(0xFF1A0B08, 0));
+            VertexConsumer heat = ctx.add(GWRenderTypes.BEAM);
+            float flicker = 0.8f + 0.2f * Mth.sin(time * 0.7f);
+            ring(heat, m, c.add(0, 0.01, 0), ex, ez, r * 0.86f, r * 1.02f, 64, argb(p.color(), 0), argb(p.color2(), fade * flicker));
+            ring(heat, m, c.add(0, 0.02, 0), ex, ez, r * 1.0f, r * 1.12f, 64, argb(p.color2(), fade * 0.8f), argb(p.color(), 0));
+            int cracks = molten ? 34 : 22;
+            for (int i = 0; i < cracks; i++) {
+                double a = i * 2.399963 + (seed & 15);
+                Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+                Vec3 side = UP.cross(out);
+                Vec3 prev = c.add(out.scale(r * 0.08)).add(0, 0.015, 0);
+                int segments = 6;
+                for (int s = 1; s <= segments; s++) {
+                    double along = r * (0.08 + 0.9 * s / segments) * (0.7 + 0.3 * ((i * 7) % 5) / 4.0);
+                    Vec3 next = c.add(out.scale(along)).add(side.scale(Math.sin(i * 3.1 + s * 2.3) * r * 0.04)).add(0, 0.015, 0);
+                    float w = (float) (r * 0.022 * (1.2 - s / (double) segments));
+                    ribbon(heat, m, prev, next, w * 2.4f, w * 2.0f, 0, 1, argb(p.color(), fade * 0.55f * flicker), argb(p.color(), fade * 0.4f));
+                    ribbon(heat, m, prev.add(0, 0.01, 0), next.add(0, 0.01, 0), w * 0.7f, w * 0.5f, 0, 1,
+                            argb(p.color2(), fade * flicker), argb(p.color2(), fade * 0.8f));
+                    prev = next;
+                }
+            }
+            if (molten) {
+                VertexConsumer pools = ctx.add(GWRenderTypes.GLOW);
+                for (int i = 0; i < 18; i++) {
+                    double a = i * 2.1 + (seed & 7);
+                    double d = Math.sqrt((i + 0.5) / 18) * r * 0.85;
+                    Vec3 at = c.add(Math.cos(a) * d, 0.03, Math.sin(a) * d);
+                    float s = (float) (r * (0.05 + (i % 3) * 0.03)) * (0.85f + 0.15f * Mth.sin(time * 0.4f + i));
+                    quad(pools, m, at, ex.scale(s), ez.scale(s), argb(p.color2(), fade * 0.7f));
+                }
+            }
+        }
+    }
+
+    // ===================================================================== projection grid
+    /** pos=center · dir=facing · a=radius · color=cyan · color2=white */
+    static final class BlueprintGrid extends Effects.Effect {
+        BlueprintGrid(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float spread = easeOut(time / 22f);
+            float fade = Mth.clamp((life - time) / 12f, 0, 1);
+            float r = p.a() * spread;
+            if (fade < 0.01f) return;
+            Vec3 c = origin(pt).add(0, 0.04, 0);
+            Matrix4f m = ctx.m();
+            VertexConsumer lines = ctx.add(GWRenderTypes.BEAM);
+            int line = argb(p.color(), fade * 0.75f);
+            float step = 2.0f;
+            int n = (int) (p.a() / step);
+            for (int i = -n; i <= n; i++) {
+                float off = i * step;
+                if (Math.abs(off) > r) continue;
+                float half = (float) Math.sqrt(Math.max(0, r * r - off * off));
+                int col = i % 4 == 0 ? argb(p.color2(), fade * 0.85f) : line;
+                float w = i % 4 == 0 ? 0.09f : 0.045f;
+                flatLine(lines, m, c.add(-half, 0, off), c.add(half, 0, off), w, col);
+                flatLine(lines, m, c.add(off, 0, -half), c.add(off, 0, half), w, col);
+            }
+            VertexConsumer wave = ctx.add(GWRenderTypes.SHOCKWAVE);
+            ring(wave, m, c, new Vec3(1, 0, 0), new Vec3(0, 0, 1), Math.max(0, r - 1.6f), r + 0.4f, 72,
+                    argb(p.color(), 0), argb(p.color2(), fade * (1 - spread * 0.6f)));
+            // holographic blades rising at grid crossings inside the wave
+            VertexConsumer blades = ctx.add(GWRenderTypes.BEAM);
+            for (int i = 0; i < 40; i++) {
+                double a = i * 2.399963 + (seed & 7);
+                double d = Math.sqrt((i + 0.5) / 40) * p.a() * 0.95;
+                if (d > r) continue;
+                float rise = Mth.clamp((r - (float) d) / 3f, 0, 1);
+                Vec3 foot = c.add(Math.cos(a) * d, 0, Math.sin(a) * d);
+                double h = (1.2 + (i % 4) * 0.35) * rise;
+                Vec3 tip = foot.add(Math.sin(i) * 0.15, h, Math.cos(i) * 0.15);
+                ribbon(blades, m, foot, tip, 0.16f, 0.02f, 0, 1, argb(p.color2(), fade * 0.9f), argb(p.color(), fade * 0.3f));
+                ribbon(blades, m, foot.add(0, h * 0.22, 0).add(UP.cross(tip.subtract(foot).normalize()).scale(0.001)),
+                        foot.add(0, h * 0.22, 0).add(Math.cos(a + 1.57) * 0.32, 0, Math.sin(a + 1.57) * 0.32), 0.06f, 0.06f, 0, 1,
+                        argb(p.color2(), fade * 0.7f), argb(p.color2(), fade * 0.7f));
+            }
+            // wireframe gears turning in the sky behind the caster
+            Vec3 face = flat(dir, new Vec3(0, 0, 1));
+            Vec3 side = UP.cross(face).normalize();
+            float gearK = Mth.clamp((time - 8) / 16f, 0, 1) * fade;
+            if (gearK <= 0.01f) return;
+            VertexConsumer gears = ctx.add(GWRenderTypes.BEAM);
+            for (int g = 0; g < 6; g++) {
+                double off = (g - 2.5) * 6.8;
+                Vec3 gc = c.subtract(face.scale(16 + (g % 2) * 5)).add(side.scale(off)).add(0, 11 + (g % 3) * 3.5, 0);
+                double size = 3.2 + (g % 3) * 1.4;
+                double rot = time * 0.02 * (g % 2 == 0 ? 1 : -1) + g;
+                gear(gears, m, gc, side, size, rot, argb(p.color(), gearK * 0.85f), argb(p.color2(), gearK));
+            }
+        }
+
+        private static void flatLine(VertexConsumer out, Matrix4f m, Vec3 a, Vec3 b, float w, int color) {
+            Vec3 d = b.subtract(a);
+            if (d.lengthSqr() < 1e-6) return;
+            Vec3 s = UP.cross(d.normalize()).scale(w * 0.5);
+            v(out, m, a.subtract(s), 0, 0, color);
+            v(out, m, a.add(s), 1, 0, color);
+            v(out, m, b.add(s), 1, 1, color);
+            v(out, m, b.subtract(s), 0, 1, color);
+        }
+
+        static void gear(VertexConsumer out, Matrix4f m, Vec3 c, Vec3 side, double size, double rot, int color, int rim) {
+            int teeth = 12;
+            Vec3 up = UP;
+            Vec3 prev = null;
+            for (int i = 0; i <= teeth * 4; i++) {
+                double a = rot + i * Math.PI * 2 / (teeth * 4);
+                double r = (i % 4 == 1 || i % 4 == 2) ? size * 1.16 : size;
+                Vec3 pnt = c.add(side.scale(Math.cos(a) * r)).add(up.scale(Math.sin(a) * r));
+                if (prev != null) ribbon(out, m, prev, pnt, 0.12f, 0.12f, 0, 1, rim, rim);
+                prev = pnt;
+            }
+            prev = null;
+            for (int i = 0; i <= 32; i++) {
+                double a = i * Math.PI * 2 / 32;
+                Vec3 pnt = c.add(side.scale(Math.cos(a) * size * 0.35)).add(up.scale(Math.sin(a) * size * 0.35));
+                if (prev != null) ribbon(out, m, prev, pnt, 0.09f, 0.09f, 0, 1, color, color);
+                prev = pnt;
+            }
+            for (int s = 0; s < 6; s++) {
+                double a = rot + s * Math.PI / 3;
+                Vec3 d = side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                ribbon(out, m, c.add(d.scale(size * 0.35)), c.add(d.scale(size * 0.95)), 0.08f, 0.08f, 0, 1, color, color);
+            }
+        }
+    }
+
+    // ===================================================================== sweeping line of fire
+    /** pos=center · a=max radius · color=flame · color2=core */
+    static final class FireSweep extends Effects.Effect {
+        FireSweep(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float t = t(pt);
+            float r = p.a() * easeOut(t * 1.25f);
+            float fade = Mth.clamp((1 - t) * 3, 0, 1);
+            if (r < 0.2f || fade < 0.01f) return;
+            Vec3 c = origin(pt);
+            Matrix4f m = ctx.m();
+            VertexConsumer flame = ctx.add(GWRenderTypes.WIND);
+            int segments = 96;
+            for (int i = 0; i < segments; i++) {
+                double a0 = i * Math.PI * 2 / segments, a1 = (i + 1) * Math.PI * 2 / segments;
+                double h0 = 1.6 + 1.4 * Math.abs(Math.sin(a0 * 7 + time * 0.5)) + 0.8 * Math.sin(a0 * 13 - time * 0.9);
+                double h1 = 1.6 + 1.4 * Math.abs(Math.sin(a1 * 7 + time * 0.5)) + 0.8 * Math.sin(a1 * 13 - time * 0.9);
+                Vec3 b0 = c.add(Math.cos(a0) * r, 0.05, Math.sin(a0) * r), b1 = c.add(Math.cos(a1) * r, 0.05, Math.sin(a1) * r);
+                int base = argb(p.color2(), fade), tip = argb(p.color(), 0);
+                float u0 = (float) (a0 * 3 - time * 0.05), u1 = (float) (a1 * 3 - time * 0.05);
+                v(flame, m, b0, u0, 0, base);
+                v(flame, m, b1, u1, 0, base);
+                v(flame, m, b1.add(0, h1 * fade, 0), u1, 1, tip);
+                v(flame, m, b0.add(0, h0 * fade, 0), u0, 1, tip);
+            }
+            VertexConsumer scorch = ctx.add(GWRenderTypes.SHOCKWAVE);
+            ring(scorch, m, c.add(0, 0.04, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1), Math.max(0, r - 2.4f), r, 72,
+                    argb(p.color(), 0), argb(p.color(), fade * 0.8f));
+        }
+    }
+
+    // ===================================================================== river of light
+    /** pos=start · dir=end-start · a=width · color=river · color2=tracking trails · variant 0 holy, 1 dark */
+    static final class Torrent extends Effects.Effect {
+        Torrent(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float reach = easeOut(time / 7f);
+            float fade = Mth.clamp((life - time) / 12f, 0, 1);
+            float swell = 0.6f + 0.4f * easeOut(time / 4f);
+            float width = p.a() * swell * (0.35f + 0.65f * fade);
+            if (width < 0.05f) return;
+            Vec3 start = origin(pt);
+            Vec3 axis = dir.scale(reach);
+            Vec3 end = start.add(axis);
+            Vec3 n = dir.normalize();
+            Vec3[] basis = VfxMath.basis(n);
+            Matrix4f m = ctx.m();
+            boolean dark = p.variant() == 1;
+            float scroll = -time * 0.16f;
+            float len = (float) axis.length();
+            VertexConsumer beam = ctx.add(GWRenderTypes.BEAM);
+            cylinder(beam, m, start, axis, width * 0.45f, width * 1.15f, 24, scroll, scroll + len / 6,
+                    argb(p.color(), fade * 0.55f), argb(p.color(), fade * 0.35f), 3);
+            cylinder(beam, m, start, axis, width * 0.22f, width * 0.6f, 20, scroll * 1.6f, scroll * 1.6f + len / 4,
+                    argb(dark ? p.color() : 0xFFFFF8E0, fade * 0.9f), argb(p.color(), fade * 0.6f), 2);
+            if (dark) {
+                VertexConsumer smoke = ctx.alpha(GWRenderTypes.NOISE);
+                cylinder(smoke, m, start, axis, width * 0.55f, width * 1.35f, 20, scroll, scroll + len / 5,
+                        argb(0xFF0A0206, fade * 0.55f), argb(0xFF0A0206, fade * 0.25f), 2);
+            }
+            // turbulent river currents
+            VertexConsumer currents = ctx.add(GWRenderTypes.WIND);
+            for (int strand = 0; strand < 6; strand++) {
+                Vec3 prev = null;
+                for (int s = 0; s <= 24; s++) {
+                    double u = s / 24.0;
+                    double a = strand * Math.PI / 3 + u * 9 - time * 0.35;
+                    double rr = width * (0.55 + 0.25 * Math.sin(u * 14 + strand + time * 0.2)) * (0.6 + u * 0.6);
+                    Vec3 pnt = start.add(axis.scale(u)).add(basis[0].scale(Math.cos(a) * rr)).add(basis[1].scale(Math.sin(a) * rr));
+                    if (prev != null) ribbon(currents, m, prev, pnt, width * 0.22f, width * 0.22f, (float) u * 3, (float) (u + 1 / 24.0) * 3,
+                            argb(p.color(), fade * 0.45f), argb(p.color(), fade * 0.45f));
+                    prev = pnt;
+                }
+            }
+            // tracking trails racing ahead of the river
+            VertexConsumer trails = ctx.add(GWRenderTypes.BEAM);
+            for (int trail = 0; trail < 3; trail++) {
+                Vec3 prev = null;
+                for (int s = 0; s <= 30; s++) {
+                    double u = s / 30.0;
+                    double a = trail * Math.PI * 2 / 3 + u * 5 + time * 0.25;
+                    double rr = width * 1.45;
+                    Vec3 pnt = start.add(axis.scale(u)).add(basis[0].scale(Math.cos(a) * rr)).add(basis[1].scale(Math.sin(a) * rr));
+                    if (prev != null) ribbon(trails, m, prev, pnt, 0.18f, 0.18f, 0, 1,
+                            argb(p.color2(), fade * 0.8f * (float) u), argb(p.color2(), fade * 0.8f * (float) u));
+                    prev = pnt;
+                }
+            }
+            VertexConsumer glow = ctx.top(GWRenderTypes.GLOW);
+            quad(glow, m, end, camRight.scale(width * 3.2f), camUp.scale(width * 3.2f), argb(dark ? p.color() : 0xFFFFF4D0, fade * 0.8f));
+            quad(glow, m, start, camRight.scale(width * 2.2f), camUp.scale(width * 2.2f), argb(p.color(), fade * 0.7f));
+        }
+    }
+
+    // ===================================================================== cross of light
+    /** pos=center · dir=facing · a=size · color=outer · color2=core */
+    static final class CelestialCross extends Effects.Effect {
+        CelestialCross(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float grow = easeOut(time / 6f);
+            float fade = Mth.clamp((life - time) / 14f, 0, 1);
+            if (fade < 0.01f) return;
+            Vec3 c = origin(pt);
+            Vec3 face = flat(dir, new Vec3(0, 0, 1));
+            Vec3 side = UP.cross(face).normalize();
+            float s = p.a() * grow;
+            Matrix4f m = ctx.m();
+            VertexConsumer beam = ctx.add(GWRenderTypes.BEAM);
+            ribbon(beam, m, c.add(0, -s * 0.4, 0), c.add(0, s * 1.6, 0), s * 0.16f, s * 0.06f, 0, 1, argb(p.color2(), fade), argb(p.color(), fade * 0.2f));
+            ribbon(beam, m, c.add(0, -s * 0.4, 0), c.add(0, s * 1.6, 0), s * 0.42f, s * 0.2f, 0, 1, argb(p.color(), fade * 0.5f), argb(p.color(), 0));
+            ribbon(beam, m, c.subtract(side.scale(s)).add(0, s * 0.7, 0), c.add(side.scale(s)).add(0, s * 0.7, 0), s * 0.12f, s * 0.12f, 0, 1,
+                    argb(p.color2(), fade), argb(p.color2(), fade));
+            ribbon(beam, m, c.subtract(side.scale(s * 1.3)).add(0, s * 0.7, 0), c.add(side.scale(s * 1.3)).add(0, s * 0.7, 0),
+                    s * 0.36f, s * 0.36f, 0, 1, argb(p.color(), fade * 0.45f), argb(p.color(), fade * 0.45f));
+            VertexConsumer glow = ctx.top(GWRenderTypes.GLOW);
+            quad(glow, m, c.add(0, s * 0.7, 0), camRight.scale(s * 0.9f), camUp.scale(s * 0.9f), argb(p.color2(), fade * 0.8f));
+        }
+    }
+
+    // ===================================================================== treasury lattice
+    /** pos=center (follow) · a=size · color=lattice crimson · color2=gold orb · lattice collapses into the orb over life */
+    static final class TreasuryLattice extends Effects.Effect {
+        TreasuryLattice(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float t = t(pt);
+            float time = time(pt);
+            float open = easeOut(t / 0.25f);
+            float collapse = easeInOut((t - 0.55f) / 0.35f);
+            float scale = p.a() * open * (1 - collapse * 0.97f);
+            Vec3 c = origin(pt);
+            Matrix4f m = ctx.m();
+            VertexConsumer lines = ctx.add(GWRenderTypes.BEAM);
+            int crimson = argb(p.color(), Math.min(open, 1 - collapse * 0.8f) * 0.9f);
+            double spin = time * 0.03;
+            int lat = 6, lon = 12;
+            for (int i = 1; i < lat; i++) {
+                double th = Math.PI * i / lat;
+                Vec3 prev = null;
+                for (int j = 0; j <= lon; j++) {
+                    double ph = spin + j * Math.PI * 2 / lon;
+                    Vec3 pnt = c.add(Math.sin(th) * Math.cos(ph) * scale, Math.cos(th) * scale, Math.sin(th) * Math.sin(ph) * scale);
+                    if (prev != null) ribbon(lines, m, prev, pnt, 0.07f, 0.07f, 0, 1, crimson, crimson);
+                    prev = pnt;
+                }
+            }
+            for (int j = 0; j < lon; j++) {
+                double ph = spin + j * Math.PI * 2 / lon;
+                Vec3 prev = null;
+                for (int i = 0; i <= lat; i++) {
+                    double th = Math.PI * i / lat;
+                    Vec3 pnt = c.add(Math.sin(th) * Math.cos(ph) * scale, Math.cos(th) * scale, Math.sin(th) * Math.sin(ph) * scale);
+                    if (prev != null) ribbon(lines, m, prev, pnt, 0.07f, 0.07f, 0, 1, crimson, crimson);
+                    prev = pnt;
+                }
+            }
+            float orb = Mth.clamp((t - 0.45f) / 0.3f, 0, 1) * Mth.clamp((1 - t) / 0.12f, 0, 1);
+            if (orb <= 0.01f) return;
+            VertexConsumer glow = ctx.top(GWRenderTypes.GLOW);
+            float size = (float) (0.5 + 0.9 * orb) * (1 + 0.1f * Mth.sin(time * 1.4f));
+            quad(glow, m, c, camRight.scale(size * 2.6f), camUp.scale(size * 2.6f), argb(p.color2(), orb * 0.55f));
+            quad(glow, m, c, camRight.scale(size), camUp.scale(size), argb(0xFFFFF8D8, orb));
+            quad(glow, m, c, camRight.scale(size * 7), camUp.scale(size * 0.2f), argb(p.color2(), orb * 0.7f));
+        }
+    }
+
+    // ===================================================================== torii gate
+    /** pos=base centre · dir=facing · a=height · color=lacquer · color2=glow; rises out of light, then fades */
+    static final class Torii extends Effects.Effect {
+        Torii(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float rise = easeOut(time / 12f);
+            float fade = Mth.clamp((life - time) / 14f, 0, 1);
+            if (rise < 0.01f || fade < 0.01f) return;
+            float hgt = p.a() * rise;
+            Vec3 base = origin(pt);
+            Vec3 face = flat(dir, new Vec3(0, 0, 1));
+            Vec3 side = UP.cross(face).normalize();
+            Matrix4f m = ctx.m();
+            double span = p.a() * 0.62, post = p.a() * 0.055;
+            int lacquer = p.color(), black = 0xFF1A1414;
+            VertexConsumer solid = ctx.solid(GWRenderTypes.NOISE);
+            for (int s = -1; s <= 1; s += 2) {
+                Vec3 foot = base.add(side.scale(s * span * 0.5));
+                // posts lean inward slightly, as real torii do
+                Vec3 lean = side.scale(-s * post * 0.6);
+                box(solid, m, foot.add(0, hgt * 0.45, 0).add(lean.scale(0.5)), side.scale(post), UP.scale(hgt * 0.45), face.scale(post), lacquer);
+                box(solid, m, foot.add(0, post * 1.2, 0), side.scale(post * 1.35), UP.scale(post * 1.2), face.scale(post * 1.35), black);
+            }
+            // nuki (lower tie beam) and kasagi (top lintel, black cap over a lacquered beam, ends sweeping up)
+            box(solid, m, base.add(0, hgt * 0.74, 0), side.scale(span * 0.62), UP.scale(post * 0.55), face.scale(post * 0.5), lacquer);
+            box(solid, m, base.add(0, hgt * 0.93, 0), side.scale(span * 0.7), UP.scale(post * 0.7), face.scale(post * 0.8), lacquer);
+            for (int k = -3; k <= 3; k++) {
+                double x0 = k / 3.0 * span * 0.82, x1 = (k + (k < 3 ? 1 : 0)) / 3.0 * span * 0.82;
+                if (k == 3) continue;
+                double lift0 = Math.pow(Math.abs(x0) / (span * 0.82), 2.2) * post * 2.6;
+                double lift1 = Math.pow(Math.abs(x1) / (span * 0.82), 2.2) * post * 2.6;
+                Vec3 c = base.add(side.scale((x0 + x1) / 2)).add(0, hgt + post * 0.6 + (lift0 + lift1) / 2, 0);
+                box(solid, m, c, side.scale((x1 - x0) / 2 + 0.02), UP.scale(post * 0.55), face.scale(post * 1.05), black);
+            }
+            VertexConsumer glow = ctx.add(GWRenderTypes.BEAM);
+            int g = argb(p.color2(), fade * 0.7f);
+            ribbon(glow, m, base.add(side.scale(-span * 0.5)), base.add(side.scale(-span * 0.5)).add(0, hgt, 0), (float) post * 5, (float) post * 3, 0, 1, g, argb(p.color2(), 0));
+            ribbon(glow, m, base.add(side.scale(span * 0.5)), base.add(side.scale(span * 0.5)).add(0, hgt, 0), (float) post * 5, (float) post * 3, 0, 1, g, argb(p.color2(), 0));
+            VertexConsumer halo = ctx.add(GWRenderTypes.GLOW);
+            quad(halo, m, base.add(0, hgt * 0.55, 0).subtract(face.scale(0.3)), side.scale(span * 0.55), UP.scale(hgt * 0.5), argb(p.color2(), fade * 0.35f));
+        }
+
+        private static void box(VertexConsumer out, Matrix4f m, Vec3 c, Vec3 x, Vec3 y, Vec3 z, int color) {
+            Vec3[][] faces = {{x, y, z}, {x.reverse(), y, z.reverse()}, {y, z, x}, {y.reverse(), z, x.reverse()}, {z, x, y}, {z.reverse(), x, y.reverse()}};
+            float[] shade = {0.86f, 0.7f, 1f, 0.5f, 0.92f, 0.78f};
+            for (int i = 0; i < 6; i++) {
+                int r = Mth.clamp((int) (((color >> 16) & 0xFF) * shade[i]), 0, 255);
+                int gg = Mth.clamp((int) (((color >> 8) & 0xFF) * shade[i]), 0, 255);
+                int b = Mth.clamp((int) ((color & 0xFF) * shade[i]), 0, 255);
+                quad(out, m, c.add(faces[i][0]), faces[i][1], faces[i][2], 0xFF000000 | (r << 16) | (gg << 8) | b, 0.4f, 0.4f, 0.46f, 0.46f);
+            }
+        }
+    }
+
+    static int dim(int color, float k) {
+        return mix(color & 0x00FFFFFF, color, k);
+    }
+}

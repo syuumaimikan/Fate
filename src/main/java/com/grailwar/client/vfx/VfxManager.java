@@ -48,6 +48,10 @@ public final class VfxManager {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         VfxKind kind = VfxKind.byId(p.kind());
+        if (PhantasmDirector.handles(kind)) {
+            PhantasmDirector.add(kind, p);
+            return;
+        }
         switch (kind) {
             case FLASH, SHAKE, NP_TITLE, CINEMATIC, SCREEN_CRACK, CHANT,
                  TIME_DILATION, CHROMATIC_ABERR, SCREEN_DISTORT -> ScreenFx.add(kind, p);
@@ -92,6 +96,7 @@ public final class VfxManager {
             EFFECTS.clear();
             TrailManager.clear();
             ScreenFx.clear();
+            PhantasmDirector.clear();
             resetScreenEffects();
             return;
         }
@@ -104,6 +109,7 @@ public final class VfxManager {
         }
         TrailManager.tick(level);
         ScreenFx.tick();
+        PhantasmDirector.tick();
         tickScreenEffects();
     }
 
@@ -140,6 +146,10 @@ public final class VfxManager {
     }
 
     public static void render(RenderLevelStageEvent ev) {
+        if (ev.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            PhantasmDirector.renderSky(ev);
+            return;
+        }
         if (ev.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         if (EFFECTS.isEmpty() && TrailManager.isEmpty()) return;
         Draw.setCamera(ev.getCamera());

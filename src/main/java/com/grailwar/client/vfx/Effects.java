@@ -94,6 +94,18 @@ public final class Effects {
             case KARNA_SOLAR_IMPACT -> new NoblePhantasms.KarnaSolarImpact(p, level);
             case GENSAI_MOON_FIELD -> new NoblePhantasms.GensaiMoonField(p, level);
             case YEW_TREE -> new NoblePhantasms.YewTree(p, level);
+            case LENS_STREAK -> new PhantasmFx.LensStreak(p, level);
+            case SUN_WHEEL -> new PhantasmFx.SunWheel(p, level);
+            case SKY_PILLAR -> new PhantasmFx.SkyPillar(p, level);
+            case MACH_RINGS -> new PhantasmFx.MachRings(p, level);
+            case DEBRIS_LIFT -> new PhantasmFx.DebrisLift(p, level);
+            case MOLTEN_FIELD -> new PhantasmFx.MoltenField(p, level);
+            case BLUEPRINT_GRID -> new PhantasmFx.BlueprintGrid(p, level);
+            case FIRE_SWEEP -> new PhantasmFx.FireSweep(p, level);
+            case TORRENT -> new PhantasmFx.Torrent(p, level);
+            case CELESTIAL_CROSS -> new PhantasmFx.CelestialCross(p, level);
+            case TREASURY_LATTICE -> new PhantasmFx.TreasuryLattice(p, level);
+            case TORII -> new PhantasmFx.Torii(p, level);
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);

@@ -172,7 +172,12 @@ public class RichardEntity extends com.grailwar.entity.servant.ServantEntity {
             sound(GWSounds.NP_CHARGE, 1.8f, 0.87f);
             Vfx.of(VfxKind.GATHER, local(0.43, 1.3, 0.43)).a(1.65f).b(3).colors(LION_GOLD, EXCALIBUR_SILVER)
                     .variant(Vfx.P_EMBER).life(24).send(level());
+            // Whatever he holds is forged into a blazing holy sword: a flame column wraps the blade.
+            Vfx.of(VfxKind.SKY_PILLAR, local(0.43, 0, 0.43)).a(0.32f).b(4.2f).colors(0xFFFF8A2A, 0xFFFFF0C0)
+                    .life(26).variant(1).follow(this).send(level());
+            Vfx.of(VfxKind.FIRE_SWEEP, position()).a(5).colors(0xFFFF8A2A, 0xFFFFE08A).life(18).send(level());
         }
+        if (tick == 18) Vfx.lensStreak(level(), local(0.43, 2.2, 0.43), 8, LION_GOLD, 0xFFFFF8E0, 9);
         if (tick == 22) speak("grailwar.speech.richard.np2");
         if (tick != 25) return;
         Vec3 from = local(0.18, 0.94, 0.84);
@@ -180,6 +185,8 @@ public class RichardEntity extends com.grailwar.entity.servant.ServantEntity {
         Vfx.of(VfxKind.BEAM, from).dir(ray).a(1.14f).b(3).colors(LION_GOLD, EXCALIBUR_SILVER)
                 .variant(2).life(12).send(level());
         Vfx.slash(level(), from, dirLocal(0.2, 1, 0), 4.3f, 133, 18, LION_GOLD, EXCALIBUR_SILVER, 12);
+        Vfx.of(VfxKind.TORRENT, from).dir(ray).a(1.8f).colors(0xFFFFB04A, 0xFFFF5A2A).life(18).send(level());
+        Vfx.of(VfxKind.MACH_RINGS, from).dir(ray.scale(0.6)).a(2.8f).b(5).colors(LION_GOLD, EXCALIBUR_SILVER).life(16).send(level());
         sound(GWSounds.NP_RELEASE, 1.8f, 1.13f);
         for (LivingEntity foe : enemiesInCapsule(from, from.add(ray), 1.85)) {
             if (strike(foe, magicPower() * 4.2f, npSource(), 1.05, true)) hitSpark(foe, EXCALIBUR_SILVER);

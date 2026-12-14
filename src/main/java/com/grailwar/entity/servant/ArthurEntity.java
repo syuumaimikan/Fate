@@ -281,6 +281,9 @@ public class ArthurEntity extends ServantEntity {
 
             // Volumetric light shaft
             Vfx.of(VfxKind.VOLUMETRIC_LIGHT, o.add(d.scale(2))).dir(d).a(3f).b(80).color(GOLD).life(35).send(level());
+            // The golden river of light, with crimson trails racing alongside it.
+            Vfx.of(VfxKind.TORRENT, o).dir(end.subtract(o)).a(4.6f).colors(0xFFFFD27A, 0xFFFF3A4A).life(36).range(256).send(level());
+            Vfx.of(VfxKind.MACH_RINGS, o).dir(d.scale(40)).a(6.5f).b(8).colors(GOLD, WHITE).life(26).range(200).send(level());
 
             // Screen effects
             Vfx.flash(level(), o, 1.5f, 128, 0xFFFFF3C8, 30);
@@ -318,6 +321,20 @@ public class ArthurEntity extends ServantEntity {
             if (t % 2 == 0) {
                 for (int i = 0; i < 4; i++) carve(o.add(d.scale(5 + (t - 58) * 2.5 + i * 0.8)), 3, 50);
             }
+        }
+        if (t >= 62 && t <= 82 && t % 5 == 2) {
+            // The canyon the river carves stays scorched behind it.
+            Vec3 o = actionOrigin;
+            Vec3 d = actionAim.subtract(o).normalize();
+            Vec3 scar = o.add(d.scale(8 + (t - 62) * 3.4)).add(0, -1.25, 0);
+            Vfx.of(VfxKind.MOLTEN_FIELD, scar).a(6.5f).colors(0xFFFF9A3A, 0xFFFFE6A8).life(70).variant(1).range(160).send(level());
+        }
+        if (t == 86) {
+            // Finale: a cross of light stands where the river ends.
+            Vec3 o = actionOrigin;
+            Vec3 d = actionAim.subtract(o).normalize();
+            Vfx.of(VfxKind.CELESTIAL_CROSS, o.add(d.scale(48)).add(0, -1.3, 0)).dir(d).a(16).colors(GOLD, WHITE).life(26).range(200).send(level());
+            Vfx.impactFrame(level(), o.add(d.scale(48)), Vfx.INK_GOLD, 6);
         }
         if (t == 80) {
             // Phase 3: Impact

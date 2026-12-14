@@ -69,6 +69,8 @@ public final class GWClient {
 
     @SubscribeEvent
     public static void gui(RegisterGuiLayersEvent e) {
+        // Grades the rendered world (and speedlines) before any HUD element is drawn.
+        e.registerBelowAll(GrailWar.id("phantasm_screen"), com.grailwar.client.vfx.PhantasmDirector::renderScreen);
         e.registerAboveAll(GrailWar.id("master_hud"), HudOverlay::render);
         e.registerAboveAll(GrailWar.id("skill_hud"), com.grailwar.client.gui.SkillHud::render);
         e.registerAboveAll(GrailWar.id("screen_fx"), ScreenFx::render);

@@ -44,3 +44,7 @@ assets/references/
 *.reference.png
 *.reference.jpg
 *.reference.jpeg
+
+### Python caches ###
+__pycache__/
+*.pyc
