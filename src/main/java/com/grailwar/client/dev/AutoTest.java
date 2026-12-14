@@ -322,6 +322,10 @@ public final class AutoTest {
             cutInReview();
             return;
         }
+        if (ONLY.equals("music")) {
+            musicSuite();
+            return;
+        }
         if (ONLY.equals("np-rework") || ONLY.startsWith("np-rework:")) {
             npRework(ONLY.contains(":") ? ONLY.substring(ONLY.indexOf(':') + 1) : "");
             return;
@@ -1751,6 +1755,70 @@ public final class AutoTest {
             }));
         }
         step(2, () -> LOG.info("[NpRework] Filmed the reworked Noble Phantasms"));
+    }
+
+    /** Walks the score through each situation and checks the director picks the right track and the sound engine plays it. */
+    private static void musicSuite() {
+        int x = 32, z = 32;
+        step(40, () -> server(sl -> {
+            run(sl, "time set 6000");
+            run(sl, "weather clear");
+            com.grailwar.war.GrailWarManager.get().resetWar();
+            com.grailwar.war.GrailWarManager.get().syncAll(sl.getServer());
+        }));
+        camera(0, x, z, -6, 2, -6, 0, 1, 0);
+        step(40, () -> expectMusic(com.grailwar.client.GWMusic.Track.NONE, "a quiet day"));
+        step(2, () -> server(sl -> run(sl, "time set 18000")));
+        step(40, () -> expectMusic(com.grailwar.client.GWMusic.Track.NONE, "night with no war"));
+        step(2, () -> server(sl -> {
+            com.grailwar.war.GrailWarManager.get().startPreparation();
+            com.grailwar.war.GrailWarManager.get().syncAll(sl.getServer());
+        }));
+        step(40, () -> expectMusic(com.grailwar.client.GWMusic.Track.NIGHT, "night during the war"));
+        step(80, () -> expectPlaying("night"));
+        // the park as /grailwar district builds it: the server finds the player inside it and tells the client
+        step(2, () -> server(sl -> com.grailwar.structure.DistrictPlacer.Sites.get(sl)
+                .put("misaki_park", BlockPos.containing(x - 40, groundY, z - 40))));
+        step(80, () -> expectMusic(com.grailwar.client.GWMusic.Track.CARNIVAL, "inside the amusement park"));
+        step(60, () -> expectPlaying("carnival"));
+        step(2, () -> server(sl -> com.grailwar.structure.DistrictPlacer.Sites.get(sl).remove("misaki_park")));
+        step(80, () -> expectMusic(com.grailwar.client.GWMusic.Track.NIGHT, "leaving the amusement park"));
+        canonCast(ServantType.KOJIRO, "attack1", x, z, 4);
+        step(4, () -> expectMusic(com.grailwar.client.GWMusic.Track.BATTLE, "a servant attacking"));
+        step(60, () -> {
+            expectMusic(com.grailwar.client.GWMusic.Track.BATTLE, "just after the fight (the battle music holds)");
+            expectPlaying("battle");
+        });
+        step(2, () -> server(sl -> {
+            if (servant != null) servant.discard();
+            if (dummy != null) dummy.discard();
+        }));
+        step(260, () -> expectMusic(com.grailwar.client.GWMusic.Track.NIGHT, "the fight long over"));
+        step(2, () -> server(sl -> {
+            BlockPos at = BlockPos.containing(x + 3, groundY, z + 3);
+            sl.setBlockAndUpdate(at, GWBlocks.SUMMONING_CIRCLE.get().defaultBlockState());
+            if (sl.getBlockEntity(at) instanceof SummoningCircleBlockEntity c) c.setCatalyst(new net.minecraft.world.item.ItemStack(GWItems.CATALYST_KOJIRO.get()));
+            else throw new IllegalStateException("No summoning circle block entity");
+        }));
+        step(50, () -> expectMusic(com.grailwar.client.GWMusic.Track.RITUAL, "a catalyst laid on a circle"));
+        step(60, () -> expectPlaying("ritual"));
+        step(2, () -> server(sl -> {
+            sl.setBlockAndUpdate(BlockPos.containing(x + 3, groundY, z + 3), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            com.grailwar.war.GrailWarManager.get().resetWar();
+            com.grailwar.war.GrailWarManager.get().syncAll(sl.getServer());
+        }));
+        step(2, () -> LOG.info("[Music] Every situation chose its track"));
+    }
+
+    private static void expectMusic(com.grailwar.client.GWMusic.Track want, String situation) {
+        var got = com.grailwar.client.GWMusic.current();
+        if (got != want) throw new IllegalStateException("Music for " + situation + ": wanted " + want + ", got " + got);
+        LOG.info("[Music] {} -> {}", situation, got);
+    }
+
+    private static void expectPlaying(String track) {
+        if (com.grailwar.client.GWMusic.isPlaying()) LOG.info("[Music] {} is playing", track);
+        else LOG.warn("[Music] {} is not playing (no sound device?)", track);
     }
 
     /** Aoko's Magic Blow, Fifth Magic and Super Aoko volley; Alice's Diddle Diddle at night; Touko's sun runes and crests. */

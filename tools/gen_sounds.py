@@ -331,13 +331,6 @@ def s_np_charge():
     return reverb((bass * 0.6 + hum) * env_ad(sec, 2.6, 0.2) + cr, 1.5, 0.3)
 
 
-def s_np_release():
-    sec = 2.8
-    rush = swoosh(0.6, 6000, 2000, 400, bw=2500, peak=0.1, power=0.8)
-    boom = explosion(sec, 36, 4000, 1.0)
-    return reverb(mix(sec, (rush, 0.6), (boom, 1.0, 0.18)), 2.2, 0.35)
-
-
 def s_beam():
     sec = 3.0
     roar = lowpass(colored(sec, 0.8), fn_curve([(0, 5000), (sec, 1800)]))
@@ -366,13 +359,6 @@ def s_heavy(v):
     p = [(150, 1100, 250), (120, 900, 200)][v]
     y = swoosh(sec, *p, bw=600, peak=0.5, power=1.2)
     return y + lowpass(y, 300) * 1.5
-
-
-def s_hit(v):
-    sec = 0.35
-    th = thump(sec, [180, 150, 210][v], 60, 0.09, click=0.6)
-    crack = bandpass(white(sec), 2200, 1500) * env_exp(sec, 0.025)
-    return drive(th + crack * 0.6, 1.8)
 
 
 def s_clang(v):
@@ -436,19 +422,6 @@ def s_gate_fire(v):
     zing = osc(f) * env_exp(sec, 0.15) * 0.35 + fm(f, 2.01, 1.5, sec) * env_exp(sec, 0.1) * 0.2
     sw = swoosh(sec, 1500, 6000, 1200, bw=2000, peak=0.12, power=0.5)
     return sw + zing
-
-
-def s_impact(v):
-    sec = 0.9
-    return reverb(explosion(sec, [70, 60][v], 2500, 0.25) + lowpass(crackle(sec, 140, 0.004, 900), 5000) * env_exp(sec, 0.3) * 0.25, 1.0, 0.25)
-
-
-def s_impact_big():
-    sec = 3.0
-    boom = explosion(sec, 32, 3500, 1.1)
-    debris = lowpass(crackle(sec, 160, 0.006, 500), 4000) * curve(sec, [(0, 0), (0.1, 1), (1.5, 0.2), (sec, 0)]) * 0.3
-    rumble = lowpass(colored(sec, 2.0), 120) * env_exp(sec, 1.2) * 1.2
-    return reverb(boom + debris + rumble, 2.4, 0.35)
 
 
 def s_chain():
@@ -553,18 +526,6 @@ def s_roar():
     return reverb(x + lowpass(src, 200) * env_ad(sec, 0.2, 0.8) * 0.5, 1.8, 0.35)
 
 
-def s_slam():
-    sec = 1.4
-    return reverb(explosion(sec, 40, 1800, 0.45) + lowpass(crackle(sec, 180, 0.005, 500), 4500) * env_exp(sec, 0.4) * 0.3, 1.4, 0.3)
-
-
-def s_heartbeat():
-    sec = 1.0
-    a = thump(0.3, 70, 38, 0.09, 0.1)
-    b = thump(0.3, 62, 34, 0.11, 0.1) * 0.75
-    return lowpass(mix(sec, (a, 1.0), (b, 1.0, 0.2)), 400)
-
-
 def s_barrier():
     sec = 1.6
     tones = sum(osc(np.full(N(sec), f * (1 + 0.004 * np.sin(2 * np.pi * 5 * tt(sec) + i)))) for i, f in enumerate((440, 554, 659, 880)))
@@ -576,18 +537,6 @@ def s_whoosh(v):
     sec = 0.5
     p = [(300, 1600, 500), (250, 1300, 400)][v]
     return swoosh(sec, *p, bw=800, peak=0.5, power=1.0)
-
-
-def s_thunder():
-    sec = 3.6
-    crack = lowpass(highpass(white(0.25), 1200), 7000) * env_exp(0.25, 0.04) * 0.7
-    crack += lowpass(crackle(0.4, 700, 0.002, 1500), 6000)[:N(0.25)] * 0.5
-    r = lowpass(colored(sec, 2.0), fn_curve([(0, 700), (1.0, 250), (sec, 90)]), 3)
-    r /= np.abs(r).max() + 1e-9
-    roll = 0.55 + 0.45 * np.abs(np.sin(2 * np.pi * 1.3 * tt(sec) + 0.4))
-    rumble = r * env_ad(sec, 0.08, 3.0) * roll * 1.3 + thump(sec, 90, 34, 1.2, 0.0) * 0.6
-    return reverb(mix(sec, (crack, 1.0), (rumble, 1.0, 0.05)), 3.0, 0.4)
-
 
 
 def karplus(sec, f, decay=0.995, soft=0.5):
@@ -649,16 +598,6 @@ def s_gallop():
     return reverb(x + rumble, 1.2, 0.2)
 
 
-def s_earth():
-    """stone tearing up out of the ground: a grinding crunch over a deep heave."""
-    sec = 1.3
-    crunch = bandpass(crackle(sec, 900, 0.003, 300), fn_curve([(0, 600), (0.3, 1400), (sec, 500)]), 900)
-    grind = bandpass(colored(sec, 1.2), 380, 260) * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 9 * tt(sec))))
-    heave = thump(sec, 70, 38, 0.45, 0.2)
-    x = crunch * env_exp(sec, 0.35, 0.01) * 0.9 + grind * env_ad(sec, 0.04, 0.9) * 0.7 + heave * 1.1
-    return reverb(drive(x, 1.3), 1.4, 0.25)
-
-
 def s_snowfield_echo():
     sec = 1.45
     glass = partials(sec, [523.25, 784, 1110, 1715], [0.62, 0.24, 0.12, 0.06], [0.62, 0.5, 0.4, 0.3])
@@ -673,12 +612,261 @@ def s_enuma_pressure():
     return (tone + wind) * env_ad(sec, 1.6, 0.18)
 
 
+# ============================================================================ v2: weight you can hear
+# The first heavy hitters put almost all their energy below 40 Hz, which most speakers and headphones cannot play,
+# so impacts and thunder came out as a dull puff. These keep a sub, but drive it so its harmonics land at 100-400 Hz,
+# and lead with a bright crack and a crunchy middle, the parts the ear actually hears as "huge".
+def hp(x, fc=32):
+    return highpass(x, fc, 2)
+
+
+def crack(sec=0.03, hp_f=1500, bright=9000):
+    """the leading edge: a very short, very bright burst."""
+    return lowpass(highpass(white(sec), hp_f), bright) * env_exp(sec, sec / 4, 0.0003)
+
+
+def body(sec, f0, f1, decay, drv=2.4):
+    """a pitched-down thump, saturated so its weight survives small speakers."""
+    f = curve(sec, [(0, f0), (min(0.06, sec), f1 * 1.3), (min(0.25, sec), f1), (sec, f1 * 0.9)])
+    return drive(osc(f) * env_exp(sec, decay, 0.0015), drv)
+
+
+def crunch(sec, fc, bw, decay):
+    return drive(bandpass(colored(sec, 0.6), fc, bw) * env_exp(sec, decay, 0.001) * 2.0, 1.5)
+
+
+def debris(sec, rate, decay):
+    return lowpass(crackle(sec, rate, 0.004, 700), 6000) * env_exp(sec, decay)
+
+
+def rumble(sec, fc, decay):
+    r = lowpass(colored(sec, 2.0), fc, 3)
+    r /= np.abs(r).max() + 1e-9
+    return r * env_exp(sec, decay, 0.02)
+
+
+def tilt(x, fc=110, floor=0.3):
+    """low-shelf cut: takes the sub down to `floor` so the audible band carries the sound."""
+    return stft_filter(x, lambda f, t: floor + (1 - floor) * f * f / (f * f + fc * fc), 2048)
+
+
+def loud(x, k=1.6):
+    """gentle limiter: lifts the body and tail under the transient."""
+    m = np.abs(x).max() + 1e-9
+    return np.tanh(k * x / m) / np.tanh(k)
+
+
+def s_hit(v):
+    sec = 0.42
+    x = mix(sec, (crack(0.012, 2000), 0.9), (body(sec, [190, 160, 220][v], [85, 75, 95][v], 0.07, 2.5), 0.9),
+            (crunch(sec, [900, 700, 1100][v], 700, 0.05), 0.7))
+    return hp(loud(tilt(reverb(x, 0.5, 0.12), 140, 0.35), 1.8))
+
+
+def s_impact(v):
+    sec = 1.7
+    x = mix(sec, (crack(0.03), 0.8), (body(sec, 140, [58, 52][v], 0.3, 2.4), 1.0),
+            (crunch(sec, 500, 500, 0.18), 1.5), (debris(sec, 120, 0.4), 0.7), (rumble(sec, 180, 0.6), 0.5))
+    return hp(loud(tilt(reverb(x, 1.4, 0.28))), 40)
+
+
+def s_impact_big():
+    sec = 4.6
+    roar = drive(lowpass(colored(sec, 1.2), fn_curve([(0, 5000), (0.15, 2000), (1.2, 500), (sec, 200)]), 3)
+                 * env_exp(sec, 0.8, 0.004) * 2.2, 1.6)
+    x = mix(sec, (crack(0.06, 1200), 1.0), (body(sec, 120, 48, 0.9, 2.8), 1.1), (roar, 0.9),
+            (debris(sec, 160, 1.0), 0.8), (rumble(sec, 160, 1.8), 0.8))
+    return hp(loud(tilt(reverb(x, 2.8, 0.35))), 40)
+
+
+def s_np_release():
+    """the moment a Noble Phantasm is let go: a swell that sucks the air in, then the blast and a ringing chord."""
+    sec = 4.8
+    pre = 0.45
+    swell = highpass(colored(pre, 0.7), 300) * curve(pre, [(0, 0), (pre, 1)]) ** 2.2
+    riser = lowpass(osc(curve(pre, [(0, 220), (pre, 880)]), "saw"), 3000) * curve(pre, [(0, 0), (pre, 0.5)]) ** 2
+    roar = drive(lowpass(colored(sec, 1.1), fn_curve([(0, 6000), (0.2, 2500), (1.5, 600), (sec, 220)]), 3)
+                 * env_exp(sec, 0.9, 0.003) * 2.0, 1.5)
+    tone = sum(osc(np.full(N(sec), f), "saw") * a for f, a in [(55, 1.0), (82.5, 0.7), (110, 0.5), (165, 0.35)])
+    tone = lowpass(tone, fn_curve([(0, 2400), (sec, 500)]), 2) * env_ad(sec, 0.05, 3.6) * 0.35
+    shimmer = sparkle(2.5, 30, 2400, 6000, rise=0.2, decay=0.25) * 0.25
+    x = mix(sec, (swell, 0.7), (riser, 0.5), (crack(0.05, 1000), 1.0, pre), (body(sec - pre, 110, 46, 1.0, 2.8), 1.1, pre),
+            (roar, 0.9, pre), (tone, 1.0, pre), (shimmer, 1.0, pre + 0.1))
+    return hp(loud(reverb(x, 3.0, 0.38)))
+
+
+def s_slam():
+    sec = 2.0
+    rock = bandpass(crackle(sec, 700, 0.003, 300), 900, 700) * env_exp(sec, 0.25)
+    x = mix(sec, (crack(0.025, 1500), 0.8), (body(sec, 130, 50, 0.35, 2.5), 1.0), (rock, 0.9),
+            (debris(sec, 140, 0.5), 0.7), (rumble(sec, 150, 0.7), 0.6))
+    return hp(loud(tilt(reverb(x, 1.4, 0.3))), 40)
+
+
+def s_heartbeat():
+    """lub-dub: a low thud with a little knock in it, so it can be heard and not just felt."""
+    sec = 1.0
+    knock = bandpass(colored(0.08, 1.0), 170, 110) * env_exp(0.08, 0.025)
+    lub = body(0.35, 95, 52, 0.085, 2.0) + fit(knock, 0.35) * 0.9
+    dub = body(0.3, 108, 58, 0.065, 2.0) * 0.8 + fit(knock, 0.3) * 0.6
+    return hp(tilt(lowpass(mix(sec, (lub, 1.0), (dub, 1.0, 0.21)), 900), 90, 0.5), 30)
+
+
+def s_thunder():
+    """a close strike: a ripping crack, then the roll of thunder rumbling away in uneven waves."""
+    sec = 6.0
+    crk = lowpass(highpass(white(0.18), 900), 9000) * env_exp(0.18, 0.035) + lowpass(crackle(0.5, 900, 0.002, 1500), 7000)[:N(0.18)] * 0.6
+    rip = bandpass(colored(0.9, 0.6), fn_curve([(0, 2500), (0.9, 700)]), 1200) * env_exp(0.9, 0.22) * (0.5 + 0.5 * np.abs(crackle(0.9, 300, 0.01, 50)) * 3)
+    r = bandpass(colored(sec, 1.8), fn_curve([(0, 400), (1.0, 220), (sec, 90)]), 220)
+    r /= np.abs(r).max() + 1e-9
+    waves = np.interp(tt(sec), np.linspace(0, sec, 14), np.concatenate([[1.0], rng.uniform(0.25, 1.0, 13)]))
+    roll = r * env_ad(sec, 0.06, 5.0) * waves
+    x = mix(sec, (crk, 1.0), (rip, 0.9, 0.02), (roll, 1.2, 0.05), (body(sec, 90, 52, 1.1, 2.2), 0.4, 0.03))
+    return hp(loud(tilt(reverb(x, 3.4, 0.4), 120, 0.35)), 40)
+
+
+def s_earth():
+    """stone tearing up out of the ground: a grinding crunch over a deep heave."""
+    sec = 1.6
+    crunch_ = bandpass(crackle(sec, 900, 0.003, 300), fn_curve([(0, 600), (0.3, 1400), (sec, 500)]), 900)
+    grind = bandpass(colored(sec, 1.2), 380, 260) * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 9 * tt(sec))))
+    x = crunch_ * env_exp(sec, 0.4, 0.01) * 1.6 + grind * env_ad(sec, 0.04, 1.1) * 1.0 + body(sec, 85, 55, 0.45, 2.4) * 0.8
+    return hp(loud(tilt(reverb(x, 1.4, 0.25))), 40)
+
+
 def s_enuma_collision():
-    sec = 2.80
-    strike = explosion(sec, low=57, bright=2400, decay=0.66)
+    sec = 3.0
     ring = partials(sec, [244, 405, 732, 1190], [0.35, 0.25, 0.1, 0.05], [0.7, 0.46, 0.35, 0.26])
-    sand = lowpass(colored(sec, 0.8), 540) * env_ad(sec, 0.55, 1.8) * 0.23
-    return reverb(drive(strike + ring + sand, 1.22), 1.8, 0.26)
+    sand = lowpass(colored(sec, 0.8), 540) * env_ad(sec, 0.55, 1.8) * 0.3
+    x = mix(sec, (crack(0.05, 1200), 1.0), (body(sec, 130, 57, 0.66, 2.6), 1.0), (crunch(sec, 700, 600, 0.3), 0.6),
+            (ring, 1.0), (sand, 1.0), (debris(sec, 120, 0.8), 0.6))
+    return hp(loud(tilt(reverb(x, 1.8, 0.26))), 40)
+
+
+# --- the sounds that used to be hand-placed files, now made here like the rest
+def s_critical():
+    sec = 0.7
+    x = mix(sec, (metal(sec, 1800, decay=0.25, bright=1.2), 0.5), (body(0.3, 200, 90, 0.06, 2.2), 0.8), (crack(0.01, 3000), 0.6))
+    return reverb(x, 0.6, 0.18)
+
+
+def s_explosion():
+    sec = 2.4
+    fire = drive(lowpass(colored(sec, 1.0), fn_curve([(0, 7000), (0.1, 3500), (0.8, 900), (sec, 300)]), 3)
+                 * env_exp(sec, 0.55, 0.002) * 2.2, 1.7)
+    x = mix(sec, (crack(0.04, 1200), 1.0), (body(sec, 125, 50, 0.5, 2.6), 1.0), (fire, 0.9),
+            (debris(sec, 200, 0.7), 0.8), (rumble(sec, 170, 1.0), 0.5))
+    return hp(loud(tilt(reverb(x, 1.8, 0.3))), 40)
+
+
+def s_shield():
+    sec = 1.0
+    shimmer = sparkle(0.8, 10, 2500, 5000, decay=0.12) * 0.25
+    x = mix(sec, (metal(sec, 420, decay=0.5), 0.6), (body(0.3, 150, 90, 0.07, 2.0), 0.7), (shimmer, 1.0, 0.03), (crack(0.008, 2500), 0.4))
+    return reverb(x, 0.8, 0.22)
+
+
+def s_command_seal():
+    """a Command Seal burning: a deep pulse, a struck bell and a rising shimmer of light."""
+    sec = 2.3
+    bell = partials(sec, [440, 440 * 2.32, 440 * 4.25, 440 * 6.63], [0.6, 0.3, 0.16, 0.08], [1.2, 0.8, 0.5, 0.3], 0.002)
+    voice = sum(formant_voice(1.6, f, "a", breath=0.04) for f in (220, 277.2, 329.6)) * env_ad(1.6, 0.25, 1.0) * 0.18
+    shimmer = sparkle(1.6, 40, 1500, 4500, rise=0.8, decay=0.2) * 0.3
+    x = mix(sec, (body(0.6, 90, 48, 0.2, 2.0), 0.8), (bell, 1.0), (voice, 1.0, 0.05), (shimmer, 1.0, 0.1))
+    return reverb(x, 2.0, 0.35)
+
+
+def bell_note(sec, f, decay=0.6):
+    return partials(sec, [f, f * 2.0, f * 3.01, f * 4.2], [1.0, 0.4, 0.2, 0.08], [decay, decay * 0.6, decay * 0.4, decay * 0.25], 0.001)
+
+
+def s_buff():
+    sec = 1.3
+    notes = [523.25, 659.25, 783.99, 1046.5]
+    x = mix(sec, *[(bell_note(0.9, f), 0.5, i * 0.07) for i, f in enumerate(notes)], (sparkle(1.0, 24, 2000, 5000, rise=0.6), 0.25, 0.1))
+    return reverb(x, 1.2, 0.3)
+
+
+def s_heal():
+    sec = 1.8
+    chord_ = sum(bell_note(sec, f, 1.0) for f in (392.0, 493.9, 587.3, 740.0)) * env_ad(sec, 0.12, 1.2)
+    return reverb(chord_ * 0.4 + sparkle(sec, 20, 1800, 4200, decay=0.3) * 0.2, 1.6, 0.35)
+
+
+def s_stealth():
+    sec = 1.3
+    air = swoosh(sec, 3000, 1600, 500, bw=1400, peak=0.2, power=0.4)
+    return reverb(highpass(air, 200) * env_ad(sec, 0.05, 1.0), 1.0, 0.3)
+
+
+def s_summon():
+    sec = 1.6
+    swell = chord(sec, [261.6, 329.6, 392.0, 523.25], "saw", 0.006, 3000) * env_ad(sec, 0.04, 1.3) * 0.5
+    x = mix(sec, (crack(0.03, 1500), 0.6), (swell, 1.0), (sparkle(1.3, 30, 2000, 6000, decay=0.2), 0.3, 0.05),
+            (body(0.5, 140, 70, 0.12, 2.0), 0.6))
+    return reverb(x, 1.6, 0.32)
+
+
+def s_deny():
+    sec = 0.45
+    buzz = lowpass(osc(np.full(N(sec), 110), "square") + osc(np.full(N(sec), 116.5), "square"), 900, 2)
+    gate = ((tt(sec) % 0.2) < 0.13).astype(float)
+    return buzz * gate * env_ad(sec, 0.005, 0.05) * 0.6
+
+
+def s_throw():
+    return swoosh(0.42, 500, 2500, 800, bw=1500, peak=0.35)
+
+
+def s_shoot():
+    """something launched: a snap, a rush of air and a small push."""
+    sec = 0.55
+    return mix(sec, (crack(0.008, 2500), 0.6), (swoosh(sec, 1200, 3000, 900, bw=1800, peak=0.12), 0.8),
+               (body(0.2, 220, 120, 0.04, 2.0), 0.5))
+
+
+def s_magic():
+    sec = 1.1
+    shimmer = fm(np.full(N(sec), 880), 1.41, curve(sec, [(0, 4), (sec, 0.5)]), sec) * env_exp(sec, 0.35, 0.005)
+    return reverb(shimmer * 0.5 + sparkle(sec, 20, 1800, 5000, decay=0.18) * 0.3, 1.2, 0.3)
+
+
+def s_gunshot(v):
+    """a firearm: the supersonic crack, the muzzle blast, and the report coming back off the surroundings."""
+    sec = 1.3
+    n = N(0.0024)
+    nwave = np.concatenate([np.linspace(1, -1, n), np.zeros(N(sec) - n)])
+    blast = lowpass(white(0.08), [4000, 3200, 4800][v]) * env_exp(0.08, 0.018, 0.0003)
+    x = mix(sec, (nwave, 0.5), (blast, 1.0), (body(0.25, 170, [75, 68, 82][v], 0.045, 2.6), 0.9), (crack(0.006, 4000), 0.5))
+    out = x + np.concatenate([np.zeros(N(0.12)), lowpass(x, 2200)[:-N(0.12)]]) * 0.28 \
+            + np.concatenate([np.zeros(N(0.31)), lowpass(x, 1500)[:-N(0.31)]]) * 0.14
+    return hp(loud(tilt(reverb(out, 1.2, 0.22), 160, 0.3), 1.8), 50)
+
+
+def s_clock():
+    """Time Alter: a clockwork ticking that races faster and faster, then rings."""
+    sec = 1.8
+    out = np.zeros(N(sec))
+    t, gap = 0.0, 0.2
+    while t < 1.45:
+        tick = fit(highpass(white(0.01), 2500) * env_exp(0.01, 0.0015) * 0.6, 0.06) + partials(0.06, [3150, 4720], [0.4, 0.2], [0.02, 0.012])
+        o = N(t)
+        out[o:o + len(tick)] += tick[:len(out) - o]
+        t += gap
+        gap = max(0.028, gap * 0.82)
+    rise = osc(curve(sec, [(0, 300), (1.45, 1200), (sec, 1200)])) * curve(sec, [(0, 0), (1.45, 0.15), (sec, 0)])
+    ding = fit(np.concatenate([np.zeros(N(1.45)), bell_note(sec - 1.45, 1568, 0.3)]), sec)
+    return reverb(out + rise + ding * 0.5, 0.9, 0.25)
+
+
+def s_glass_bell():
+    """a bell of glass and cat's-eye stone: high, clear partials that shimmer as they beat against each other."""
+    sec = 2.8
+    f = 1320
+    ratios = [1, 2.32, 4.25, 6.63, 9.38]
+    a = partials(sec, [f * r for r in ratios], [1, 0.5, 0.3, 0.15, 0.07], [1.6, 1.1, 0.7, 0.4, 0.25], 0.0)
+    b = partials(sec, [f * r * 1.003 for r in ratios], [0.7, 0.35, 0.2, 0.1, 0.05], [1.5, 1.0, 0.6, 0.35, 0.2], 0.0)
+    return reverb((a + b) * 0.5, 2.0, 0.35)
 
 
 # name -> (subtitle id, [generators])
@@ -730,6 +918,31 @@ SOUNDS = {
     "snowfield.echo": ("snowfield_echo", [s_snowfield_echo]),
     "snowfield.pressure": ("snowfield_pressure", [s_enuma_pressure]),
     "snowfield.collision": ("snowfield_collision", [s_enuma_collision]),
+    "critical.hit": ("critical_hit", [s_critical]),
+    "explosion": ("explosion", [s_explosion]),
+    "shield": ("shield", [s_shield]),
+    "command_seal": ("command_seal", [s_command_seal]),
+    "buff": ("buff", [s_buff]),
+    "shoot": ("shoot", [s_shoot]),
+    "heal": ("heal", [s_heal]),
+    "stealth": ("stealth", [s_stealth]),
+    "summon": ("summon", [s_summon]),
+    "deny": ("deny", [s_deny]),
+    "throw": ("throw", [s_throw]),
+    "magic": ("magic", [s_magic]),
+    "gunshot": ("gunshot", [lambda: s_gunshot(0), lambda: s_gunshot(1), lambda: s_gunshot(2)]),
+    "clock.accel": ("clock_accel", [s_clock]),
+    "glass_bell": ("glass_bell", [s_glass_bell]),
+}
+
+# where each sound's files live, for the ones whose folder is not simply their dotted name
+PATHS = {
+    "critical.hit": ["combat/critical_hit"], "explosion": ["impact/explosion"], "shield": ["combat/shield"],
+    "command_seal": ["seal/command_seal"], "buff": ["magic/buff"], "shoot": ["combat/shoot"], "heal": ["magic/heal"],
+    "stealth": ["magic/stealth"], "summon": ["summon/summon"], "deny": ["combat/deny"], "throw": ["combat/throw"],
+    "magic": ["magic/magic"], "impact.big": ["impact/big"], "np.release": ["np/release"],
+    "gunshot": ["combat/gunshot_1", "combat/gunshot_2", "combat/gunshot_3"], "clock.accel": ["magic/clock_accel"],
+    "glass_bell": ["magic/glass_bell"],
 }
 
 
@@ -744,14 +957,16 @@ def write_wav(path, x):
 
 def main(only=None):
     tmp = tempfile.mkdtemp()
-    manifest = {}
+    # keep entries this script does not make (the music tracks from gen_music.py)
+    path = os.path.join(ROOT, "sounds.json")
+    manifest = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     for name, (sub, gens) in SOUNDS.items():
         if only and name not in only:
             continue
         files = []
         for i, g in enumerate(gens):
             x = master(g())
-            rel = name.replace(".", "/") + (f"_{i + 1}" if len(gens) > 1 else "")
+            rel = PATHS[name][i] if name in PATHS else name.replace(".", "/") + (f"_{i + 1}" if len(gens) > 1 else "")
             wav = os.path.join(tmp, rel.replace("/", "_") + ".wav")
             write_wav(wav, x)
             out = os.path.join(SND, rel + ".ogg")
@@ -760,9 +975,8 @@ def main(only=None):
             files.append("grailwar:" + rel)
         manifest[name] = {"subtitle": "subtitles.grailwar." + sub, "sounds": files}
         print(f"{name}: {len(files)} file(s)")
-    if not only:
-        with open(os.path.join(ROOT, "sounds.json"), "w", encoding="utf-8") as f:
-            json.dump(manifest, f, indent=1)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=1)
     shutil.rmtree(tmp, ignore_errors=True)
 
 

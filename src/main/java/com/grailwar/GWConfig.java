@@ -69,6 +69,11 @@ public final class GWConfig {
             .comment("Show flying chunks of the real blocks when a Noble Phantasm blasts the terrain.")
             .define("blockDebris", true);
 
+    public static final ModConfigSpec.BooleanValue ORIGINAL_SCORE = C
+            .comment("Play the mod's own score in place of the vanilla music: battle music when servants fight nearby, a night theme",
+                     "during the Grail War, the summoning ritual at a prepared circle and a waltz in the amusement park. Follows the Music volume slider.")
+            .define("originalScore", true);
+
     public static final ModConfigSpec CLIENT_SPEC = C.build();
 
     private GWConfig() {}

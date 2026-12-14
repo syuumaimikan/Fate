@@ -152,7 +152,7 @@ public class EmiyaAssassinEntity extends com.grailwar.entity.servant.ServantEnti
         Vfx.of(VfxKind.BEAM, from).dir(to.subtract(from)).a(0.045f).b(4).c(2)
                 .colors(0xFFFFB953, WHITE).life(3).send(level());
         Vfx.flare(level(), from, 0.67f, 0xFFFFC267, 4);
-        sound(GWSounds.SHOOT, 1.3f, 0.86f + random.nextFloat() * 0.15f);
+        sound(GWSounds.GUNSHOT, 1.3f, 0.95f + random.nextFloat() * 0.15f);
     }
 
     /**
@@ -166,6 +166,7 @@ public class EmiyaAssassinEntity extends com.grailwar.entity.servant.ServantEnti
             Vfx.npTitle(level(), position(), "grailwar.np.emiya_assassin", RED, WHITE, 66);
             speak("grailwar.speech.emiya_assassin.accel");
             sound(GWSounds.HEARTBEAT, 1.45f, 0.67f);
+            sound(GWSounds.CLOCK_ACCEL, 1.6f, 1.0f);
             Vfx.of(VfxKind.CIRCLE, position().add(0, 0.06, 0)).a(2.1f).b(3).d(12)
                     .colors(DARK_RED, WHITE).life(26).variant(Vfx.TEX_RUNE).send(level());
             // the clock inside his body, racing
@@ -214,6 +215,7 @@ public class EmiyaAssassinEntity extends com.grailwar.entity.servant.ServantEnti
         Vfx.of(VfxKind.BEAM, from).dir(goal.subtract(from)).a(0.14f).b(4).c(2).colors(GOLD, WHITE).life(6).send(level());
         Vfx.flare(level(), from, 2.4f, 0xFFFFD08A, 6);
         Vfx.of(VfxKind.MACH_RINGS, from).dir(goal.subtract(from).normalize().scale(3)).a(0.8f).b(3).colors(GOLD, WHITE).life(10).send(level());
+        sound(GWSounds.GUNSHOT, 2.4f, 0.7f);
         sound(GWSounds.SHOOT, 2.0f, 0.5f);
         sound(GWSounds.EXPLOSION, 0.8f, 1.6f);
         if (target == null || !target.isAlive() || !hasLineOfSight(target)) return;

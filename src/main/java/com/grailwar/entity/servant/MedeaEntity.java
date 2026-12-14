@@ -192,7 +192,7 @@ public class MedeaEntity extends ServantEntity {
         if (tick == 0) {
             setFlag(F_REVEALED, true);
             Vfx.npTitle(level(), position(), "grailwar.np.medea", PURPLE, RULE_BREAKER_RED, 54);
-            sound(GWSounds.CHIME_ECHO, 1.35f, 1.19f);
+            sound(GWSounds.GLASS_BELL, 1.35f, 1.0f);
             Vfx.flare(level(), local(0.39, 1.35, 0.45), 0.53f, RULE_BREAKER_RED, 13);
             // the cloak spread like a bat's wings
             Vfx.of(VfxKind.CREST_WINGS, position()).dir(forward()).a(3.0f).colors(0xFF5A2A9A, VIOLET)

@@ -89,6 +89,7 @@ public final class GrailWarManager {
     private final Map<UUID, Integer> killCounts = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> servantDeaths = new ConcurrentHashMap<>();
     @Nullable private UUID winner;
+    @Nullable private Phase syncedPhase;
     @Nullable private BlockPos grailPos;
     @Nullable private ServerLevel grailLevel;
     private boolean grailSpawned = false;
@@ -118,8 +119,9 @@ public final class GrailWarManager {
             }
         }
 
-        // Periodic sync
-        if (event.getServer().getTickCount() % 600 == 0) {
+        // sync at once whenever the phase turns (start, war, end, reset), and every 30 s for the timer
+        if (phase != syncedPhase || event.getServer().getTickCount() % 600 == 0) {
+            syncedPhase = phase;
             syncAll(event.getServer());
         }
 
@@ -233,6 +235,7 @@ public final class GrailWarManager {
                 .withStyle(Phase.PREPARATION.color));
         // Spawn counterfeit grail shards in world
         spawnCounterfeitShards();
+        syncAll(getServer());
     }
 
     public void startWar() {
@@ -310,6 +313,7 @@ public final class GrailWarManager {
         grailPos = null;
         grailLevel = null;
         broadcast(Component.translatable("grailwar.war.reset").withStyle(ChatFormatting.GRAY));
+        syncAll(getServer());
     }
 
     private void resetPhase() {
@@ -402,11 +406,10 @@ public final class GrailWarManager {
     }
 
     // ======================================================================= sync & persistence
-    public void syncAll(MinecraftServer server) {
-        for (UUID uuid : participants) {
-            ServerPlayer p = server.getPlayerList().getPlayer(uuid);
-            if (p != null) syncPlayer(p);
-        }
+    /** Every player sees the war's phase (the HUD and the night music follow it), not only its participants. */
+    public void syncAll(@Nullable MinecraftServer server) {
+        if (server == null) return;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) syncPlayer(p);
     }
 
     public void syncPlayer(ServerPlayer player) {
@@ -428,8 +431,10 @@ public final class GrailWarManager {
             tag.putInt("servantDeaths", servantDeaths.getOrDefault(player.getUUID(), 0));
         }
 
-        // Send to client
-        // (Would use a network packet - omitted for brevity)
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new com.grailwar.net.GWNetwork.WarSync(
+                phase.id, phaseTimer, participants.size(), grailSpawned, grailPos != null ? grailPos.asLong() : 0L, winner,
+                data == null || data.alive, data != null && data.servantAlive,
+                killCounts.getOrDefault(player.getUUID(), 0), servantDeaths.getOrDefault(player.getUUID(), 0)));
     }
 
     public void save(MinecraftServer server) {

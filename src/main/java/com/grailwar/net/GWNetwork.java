@@ -23,6 +23,7 @@ public final class GWNetwork {
         r.playToClient(MasterSync.TYPE, MasterSync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.masterSync(p)));
         r.playToClient(VfxPayload.TYPE, VfxPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.vfx(p)));
         r.playToClient(WarSync.TYPE, WarSync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.warSync(p)));
+        r.playToClient(MusicZone.TYPE, MusicZone.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.musicZone(p)));
         r.playToServer(ServantCommand.TYPE, ServantCommand.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) MasterManager.handleCommand(sp, p.action(), p.target());
         }));
@@ -38,6 +39,17 @@ public final class GWNetwork {
     }
 
     // ------------------------------------------------------------------ payloads
+
+    /** Which scored place the player is standing in (see {@link com.grailwar.world.MusicZones}): 0 none, 1 the Misaki amusement park. */
+    public record MusicZone(int zone) implements CustomPacketPayload {
+        public static final Type<MusicZone> TYPE = new Type<>(GrailWar.id("music_zone"));
+        public static final StreamCodec<ByteBuf, MusicZone> CODEC = ByteBufCodecs.VAR_INT.map(MusicZone::new, MusicZone::zone);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
     public record MasterSync(CompoundTag tag) implements CustomPacketPayload {
         public static final Type<MasterSync> TYPE = new Type<>(GrailWar.id("master_sync"));
         public static final StreamCodec<ByteBuf, MasterSync> CODEC = ByteBufCodecs.COMPOUND_TAG.map(MasterSync::new, MasterSync::tag);

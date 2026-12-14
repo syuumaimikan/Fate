@@ -308,6 +308,10 @@ public final class DistrictPlacer {
             setDirty();
         }
 
+        public void remove(String name) {
+            if (origins.remove(name) != null) setDirty();
+        }
+
         private static Sites load(CompoundTag tag, HolderLookup.Provider registry) {
             Sites sites = new Sites();
             for (String key : tag.getAllKeys()) {

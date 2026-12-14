@@ -21,5 +21,9 @@ public final class ClientPayloads {
         WarClientState.onSync(p);
     }
 
+    public static void musicZone(GWNetwork.MusicZone p) {
+        GWMusic.setZone(p.zone());
+    }
+
     private ClientPayloads() {}
 }

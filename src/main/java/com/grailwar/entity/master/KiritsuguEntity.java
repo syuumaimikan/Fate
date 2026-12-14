@@ -32,14 +32,14 @@ public class KiritsuguEntity extends MasterEntity {
     private int originBullets = 2;
 
     private final MasterAction atk1 = mact("attack1", 8).rooted().cooldown(1).cooldownKey("ranged").onTick((t, tg) -> {
-        if (t == 1) sound(GWSounds.SHOOT, 1.2f, 1.3f);
+        if (t == 1) sound(GWSounds.GUNSHOT, 1.4f, 1.05f);
         if (t == 2 && tg != null) {
             Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
             shootBullet(d, SILVER, RED, 1.0f);
         }
     });
     private final MasterAction atk2 = mact("attack2", 10).rooted().cooldown(2).cooldownKey("ranged").onTick((t, tg) -> {
-        if (t == 1) sound(GWSounds.SHOOT, 1.2f, 1.4f);
+        if (t == 1) sound(GWSounds.GUNSHOT, 1.4f, 1.15f);
         if (t == 3 && tg != null) {
             Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
             // Burst fire
@@ -50,7 +50,7 @@ public class KiritsuguEntity extends MasterEntity {
         }
     });
     private final MasterAction atk3 = mact("attack3", 14).rooted().cooldown(6).cooldownKey("ranged").onTick((t, tg) -> {
-        if (t == 1) sound(GWSounds.SHOOT, 1.3f, 1.2f);
+        if (t == 1) sound(GWSounds.GUNSHOT, 1.8f, 0.8f);
         if (t == 5 && tg != null && originBullets > 0) {
             originBullets--;
             Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
@@ -68,7 +68,7 @@ public class KiritsuguEntity extends MasterEntity {
     private final MasterAction timeAlterAccel = mact("skill1", 20).rooted().cooldown(120).onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.kiritsugu.time_alter_accel");
-            sound(GWSounds.MAGIC_CAST, 1.5f, 1.1f);
+            sound(GWSounds.CLOCK_ACCEL, 1.5f, 1.0f);
             Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(6f).b(4).color(TIME_BLUE).life(20).variant(Vfx.P_GLOW).send(level());
         }
         if (t == 10) {
@@ -85,7 +85,7 @@ public class KiritsuguEntity extends MasterEntity {
     private final MasterAction timeAlterStagnate = mact("skill2", 18).rooted().cooldown(150).onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.kiritsugu.time_alter_stagnate");
-            sound(GWSounds.MAGIC_CAST, 1.5f, 1.1f);
+            sound(GWSounds.CLOCK_ACCEL, 1.5f, 0.6f);
             Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(5f).color(0x404169E1).life(60).follow(this).send(level());
         }
         if (t == 9) {
@@ -108,6 +108,7 @@ public class KiritsuguEntity extends MasterEntity {
         }
         if (t == 8 && tg != null && originBullets > 0) {
             originBullets--;
+            sound(GWSounds.GUNSHOT, 2.4f, 0.7f);
             sound(GWSounds.LASER, 2f, 1.3f);
             Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
             for (int i = 0; i < 12; i++) {

@@ -79,7 +79,7 @@ public class LancelotBerserkerEntity extends com.grailwar.entity.servant.Servant
                 }
             }
             Vfx.flare(level(), muzzle, 0.8f, 0xFFFFC080, 3);
-            sound(GWSounds.SHOOT, 1.0f, 1.6f + random.nextFloat() * 0.2f);
+            sound(GWSounds.GUNSHOT, 0.9f, 1.25f + random.nextFloat() * 0.2f);
         }
     });
 
