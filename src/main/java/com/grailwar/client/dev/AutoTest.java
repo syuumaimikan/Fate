@@ -1746,6 +1746,11 @@ public final class AutoTest {
                 new Take(ServantType.ORION, "np", 10, new double[]{8, 4, -3, 0, 2.5, 6}, 46, 59, 64),
                 new Take(ServantType.SOUJUUROU, "np", 8, new double[]{6, 2.5, -1, 0, 1.3, 5}, 6, 17, 25),
                 new Take(ServantType.KIREI_ASSASSIN, "np", 5, new double[]{6, 3, -3, 0, 2.5, 2}, 12, 22, 26),
+                // batch 4
+                new Take(ServantType.PRELATI, "np", 8, new double[]{14, 8, -10, 0, 2, 8}, 16, 31, 50),
+                new Take(ServantType.TOUKO_AOZAKI, "np", 8, new double[]{7, 3, -2, 0, 1.4, 5}, 24, 32, 46, 54),
+                new Take(ServantType.TSUBAKI, "np", 6, new double[]{10, 6, -8, 0, 1, 2}, 34, 42, 61),
+                new Take(ServantType.ROBIN_HOOD, "np", 10, new double[]{8, 3.5, -2, 0, 1.5, 6}, 16, 25, 37),
         };
         for (Take take : takes) {
             if (!wanted.isEmpty() && !wanted.contains(take.type().id)) continue;

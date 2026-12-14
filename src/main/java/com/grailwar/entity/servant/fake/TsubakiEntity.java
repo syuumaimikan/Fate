@@ -208,6 +208,31 @@ public class TsubakiEntity extends ServantEntity {
                     .colors(DREAM_PINK, DREAM_PURPLE).life(109).variant(Vfx.TEX_RUNE).send(level());
             sound(GWSounds.CHIME_ECHO, 1.55f, 0.7f);
         }
+        if (tick == 28) sound(GWSounds.GALLOP, 1.4f, 0.7f);
+        // once the dream has closed round them, the Pale Rider rides once round its edge, a pale shape at a gallop
+        if (tick >= 30 && tick <= 46 && tick % 2 == 0) {
+            double a0 = (tick - 30) / 2 * 0.7, a1 = a0 + 0.7;
+            Vec3 p0 = center.add(Math.cos(a0) * 8, 1.0, Math.sin(a0) * 8), p1 = center.add(Math.cos(a1) * 8, 1.0, Math.sin(a1) * 8);
+            Vfx.of(VfxKind.BEAM, p0).dir(p1.subtract(p0)).a(0.5f).b(2).colors(0xFFD8E0D0, INNOCENT_WHITE).life(10).variant(2).send(level());
+            Vfx.burst(level(), p1, Vfx.P_SMOKE, 4, 0.1f, 0.5f, 0xFFB8C2B0, 22);
+        }
+        if (tick == 21) {
+            Vfx.shockwave(level(), center.add(0, 0.1, 0), 9f, 0xFFD8E0D0, 20, false);
+            Vfx.flash(level(), center, 0.5f, 40, 0xFFE6ECDF, 10);
+            sound(GWSounds.CHIME_ECHO, 1.4f, 0.5f);
+        }
+        // the dream closes over them: each enemy is swallowed by a column of pale light
+        if (tick == 60) {
+            for (LivingEntity enemy : enemiesNear(center, 9)) {
+                Vfx.of(VfxKind.SKY_PILLAR, enemy.position()).a(1.1f).b(18).colors(0xFFD8E0D0, DREAM_PURPLE).life(20).range(96).send(level());
+                enemy.invulnerableTime = 0;
+                strike(enemy, attackDamage() * 1.4f, npSource(), 0.2, true);
+                enemy.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0));
+            }
+            Vfx.impactFrame(level(), center.add(0, 1, 0), Vfx.INK_MONO, 5);
+            Vfx.shake(level(), center, 1.0f, 30, 12);
+            sound(GWSounds.BIG_IMPACT, 1.3f, 0.7f);
+        }
         if (tick == 21) {
             Vfx.of(VfxKind.DOME, center.add(0, 0.06, 0)).a(9f).color(0x2D746280).life(88).send(level());
             for (int i = 0; i < 12; i++) {
@@ -217,9 +242,12 @@ public class TsubakiEntity extends ServantEntity {
             }
         }
         if (tick < 24 || tick > 96 || tick % 12 != 0) return;
+        Vfx.shockwave(level(), center.add(0, 0.12, 0), 9f, 0xAAB8C2B0, 14, false);
         for (LivingEntity enemy : enemiesNear(center, 9)) {
             enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 26, 2));
             enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 26, 1));
+            enemy.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 30, 0, false, false));
+            Vfx.burst(level(), enemy.getEyePosition(), Vfx.P_SMOKE, 6, 0.1f, 0.4f, 0xFFB8C2B0, 20);
         }
         for (LivingEntity ally : alliesNear(center, 9)) {
             ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 26, 0, false, false));

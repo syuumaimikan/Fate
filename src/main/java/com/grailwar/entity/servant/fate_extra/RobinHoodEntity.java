@@ -199,14 +199,41 @@ public class RobinHoodEntity extends com.grailwar.entity.servant.ServantEntity {
         return 100;
     }
 
+    @Nullable private LivingEntity yewTarget;
+
     private void npTick(int tick, @Nullable LivingEntity target) {
         if (tick == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.robin_hood", POISON_GREEN, FOREST_GREEN, 62);
             sound(GWSounds.NP_CHARGE, 1.15f, 1.12f);
+            // the Faceless King's cloak falls away in a scatter of leaves
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_PETAL, 30, 0.35f, 0.18f, FOREST_GREEN, 30);
+            yewTarget = null;
         }
         Vec3 from = local(0.2, 1.43, 0.58);
+        // leaves whirl in to the bow as it draws on the yew's poison
+        if (tick >= 4 && tick <= 20 && tick % 4 == 0) {
+            int k = (tick - 4) / 4;
+            Vfx.circle(level(), from.add(forward().scale(0.3)), forward(), 0.5f + k * 0.18f, k % 2 == 0 ? POISON_GREEN : 0xFFE9E195, 18,
+                    Vfx.TEX_RUNE, k % 2 == 0 ? 2f : -2f);
+            Vfx.burst(level(), position().add(0, 1.2, 0), Vfx.P_PETAL, 6, 0.25f, 0.15f, DARK_GREEN, 18);
+        }
         if (tick == 11) Vfx.of(VfxKind.GATHER, from).a(1.25f).b(2).color(POISON_GREEN).life(12).send(level());
-        if (tick != 24) return;
+        if (tick == 24) loose(target, from);
+        // the poison blooms a second time inside it
+        if (tick == 36 && yewTarget != null && yewTarget.isAlive()) {
+            Vec3 c = yewTarget.getBoundingBox().getCenter();
+            Vfx.of(VfxKind.SKY_PILLAR, yewTarget.position()).a(1.0f).b(14).colors(POISON_GREEN, DARK_GREEN).life(18).range(96).send(level());
+            Vfx.of(VfxKind.CLOUD, c).a(3f).colors(POISON_GREEN, DARK_GREEN).life(40).send(level());
+            Vfx.burst(level(), c, Vfx.P_PETAL, 24, 0.4f, 0.18f, POISON_GREEN, 26);
+            yewTarget.invulnerableTime = 0;
+            strike(yewTarget, magicPower() * 0.9f, npSource(), 0.2, true);
+            yewTarget.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1));
+            sound(GWSounds.RUPTURE, 1.3f, 0.9f);
+            yewTarget = null;
+        }
+    }
+
+    private void loose(@Nullable LivingEntity target, Vec3 from) {
         Vec3 d = target != null ? target.getBoundingBox().getCenter().subtract(from).normalize() : aimDir();
         Vec3 end = from.add(d.scale(23));
         var block = level().clip(new net.minecraft.world.level.ClipContext(from, end,
@@ -219,6 +246,8 @@ public class RobinHoodEntity extends com.grailwar.entity.servant.ServantEntity {
         if (hit != null) end = hit.getBoundingBox().getCenter();
         Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(0.09f).b(3).c(2)
                 .colors(0xFFE9E195, FOREST_GREEN).life(5).send(level());
+        Vfx.of(VfxKind.MACH_RINGS, from.add(d.scale(0.8))).dir(d).a(0.9f).b(3).colors(POISON_GREEN, 0xFFE9E195).life(12).range(96).send(level());
+        Vfx.speedlines(level(), from, 0.6f, 0xFFE9E195, 10);
         sound(GWSounds.SHOOT, 1.65f, 1.43f);
         if (hit == null) return;
         boolean poisoned = hit.hasEffect(MobEffects.POISON);
@@ -226,10 +255,17 @@ public class RobinHoodEntity extends com.grailwar.entity.servant.ServantEntity {
         Vec3 impact = end;
         Vfx.of(VfxKind.YEW_TREE, hit.position()).a(1f).life(60).range(96).send(level());
         Vfx.burst(level(), impact, Vfx.P_PETAL, 26, 0.31f, 0.17f, FOREST_GREEN, 28);
-        if (poisoned) {
-            Vfx.of(VfxKind.CLOUD, impact).a(2.1f).colors(POISON_GREEN, DARK_GREEN).life(30).send(level());
-            sound(GWSounds.RUPTURE, 1.2f, 1.3f);
+        // the yew bursts out of the wound: roots split the ground, its poison breathes out round the target
+        Vfx.shockwave(level(), hit.position().add(0, 0.1, 0), 4.5f, FOREST_GREEN, 16, true);
+        for (int i = 0; i < 6; i++) {
+            Vec3 r = new Vec3(1, 0, 0).yRot((float) (i * Math.PI / 3 + random.nextDouble() * 0.4));
+            Vfx.of(VfxKind.LIGHTNING, hit.position().add(0, 0.06, 0)).dir(r.scale(2 + random.nextDouble() * 1.5)).a(0.07f).b(0.4f)
+                    .colors(YEW_BROWN, DARK_GREEN).life(40).send(level());
         }
+        Vfx.of(VfxKind.CLOUD, impact).a(poisoned ? 2.6f : 1.6f).colors(POISON_GREEN, DARK_GREEN).life(30).send(level());
+        sound(GWSounds.EARTH, 1.2f, 1.2f);
+        if (poisoned) sound(GWSounds.RUPTURE, 1.2f, 1.3f);
+        yewTarget = hit;
     }
 
 }
