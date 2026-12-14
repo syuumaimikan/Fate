@@ -132,18 +132,41 @@ public class MagicBoltEntity extends Projectile {
                 if (eh != null && eh.getEntity() instanceof LivingEntity target && getOwner() instanceof ServantEntity owner) {
                     boolean moonArrow = kind() == ORION_ARROW;
                     boolean scripture = kind() == CIEL_BOLT;
-                    if (owner.strike(target, damage, moonArrow || scripture ? owner.npSource() : owner.physicalSource(), 0.23, moonArrow || scripture)) {
+                    // the Seventh Scripture is a weapon made to kill the dead
+                    float dealt = scripture && target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD) ? damage * 2 : damage;
+                    if (owner.strike(target, dealt, moonArrow || scripture ? owner.npSource() : owner.physicalSource(), 0.23, moonArrow || scripture)) {
                         if (kind() == POISON_ARROW) target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 140));
                         if (moonArrow) {
                             target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 200, 1));
                             if (target instanceof ServantEntity servant) servant.setNp(Math.max(0, servant.getNp() - 20));
                             Vfx.of(VfxKind.ORION_HEARTS, to).dir(getDeltaMovement()).life(32).range(96).send(level());
                             level().playSound(null, to.x, to.y, to.z, GWSounds.MAGIC_BOLT.get(), SoundSource.HOSTILE, 1.3f, 1.45f);
+                            // the moon answers: a shaft of its light comes down where the arrow struck
+                            Vfx.of(VfxKind.SKY_PILLAR, to).a(1.6f).b(28).colors(0xFFB8EFFF, 0xFFFFFFFF).life(24).range(128).send(level());
+                            Vfx.shockwave(level(), to, 5f, 0xFF68DCFF, 16, true);
+                            Vfx.burst(level(), to, Vfx.P_GLOW, 30, 0.45f, 0.3f, 0xFFFFC7E6, 22);
+                            Vfx.flare(level(), to, 2.4f, 0xFFFFFFFF, 9);
+                            Vfx.impactFrame(level(), to, Vfx.INK_CYAN, 5);
+                            level().playSound(null, to.x, to.y, to.z, GWSounds.BIG_IMPACT.get(), SoundSource.HOSTILE, 1.5f, 1.3f);
                         }
                         if (scripture) {
                             Vfx.of(VfxKind.BURST, to).a(0.4f).b(28).colors(0xFF6C4DFF, 0xFFFFA6FD).life(24).send(level());
                             Vfx.of(VfxKind.SHOCKWAVE, to).dir(getDeltaMovement()).a(3).b(1).color(0xFFB16CFF).life(16).send(level());
                             level().playSound(null, to.x, to.y, to.z, GWSounds.RUPTURE.get(), SoundSource.HOSTILE, 1.4f, 1.15f);
+                            // the verdict: a ring of scripture where it pierced, a cross of light raised over the target,
+                            // and the bolt's line carried on out through its back
+                            Vec3 d = getDeltaMovement().normalize();
+                            Vec3 across = d.cross(new Vec3(0, 1, 0));
+                            across = across.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : across.normalize();
+                            Vfx.circle(level(), to, d, 3.2f, 0xFFB04FFF, 30, Vfx.TEX_RUNE, 3f);
+                            Vfx.of(VfxKind.BEAM, to.subtract(0, 1, 0)).dir(new Vec3(0, 9, 0)).a(0.35f).b(2).colors(0xFFB04FFF, 0xFFFFFFFF).life(22).send(level());
+                            Vfx.of(VfxKind.BEAM, to.add(0, 2.2, 0).subtract(across.scale(2.2))).dir(across.scale(4.4)).a(0.3f).b(2)
+                                    .colors(0xFFB04FFF, 0xFFFFFFFF).life(22).send(level());
+                            Vfx.of(VfxKind.BEAM, to).dir(d.scale(7)).a(0.25f).b(2).colors(0xFFB04FFF, 0xFFFFFFFF).life(10).send(level());
+                            Vfx.flare(level(), to, 2.6f, 0xFFFFFFFF, 10);
+                            Vfx.flash(level(), to, 0.6f, 48, 0xFFE0C8FF, 8);
+                            Vfx.impactFrame(level(), to, Vfx.INK_VIOLET, 5);
+                            level().playSound(null, to.x, to.y, to.z, GWSounds.BIG_IMPACT.get(), SoundSource.HOSTILE, 1.6f, 1.2f);
                         }
                     }
                 }
