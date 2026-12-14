@@ -276,6 +276,10 @@ public final class AutoTest {
             stanceSuite();
             return;
         }
+        if (ONLY.equals("meals")) {
+            mealSuite();
+            return;
+        }
         if (ONLY.equals("voxels")) {
             voxelSuite();
             return;
@@ -2459,6 +2463,61 @@ public final class AutoTest {
             if (left > 0) throw new IllegalStateException(left + " fallen Servants never faded away");
             actors.clear();
             LOG.info("[AutoTest] Every style stood, walked, ran and fell");
+        }));
+    }
+
+    /** The Master hands their Servant something to eat: the meal is taken, eaten, and answered with a line. */
+    private static void mealSuite() {
+        double x = 40, z = 40;
+        Minecraft mc = Minecraft.getInstance();
+        float[] before = new float[2];
+        step(65, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            // a survival Master, so the meal really leaves the hand; still able to hover for the camera
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getAbilities().mayfly = true;
+            p.onUpdateAbilities();
+            ServantEntity s = ServantType.ARTORIA_ALTER.entityType().create(sl);
+            if (s == null) throw new IllegalStateException("Artoria could not be made");
+            s.moveTo(x + 0.5, groundY, z + 0.5, 0, 0);
+            s.devStripAi();
+            if (!sl.addFreshEntity(s)) throw new IllegalStateException("Artoria was refused");
+            s.setOwnerUUID(p.getUUID());
+            MasterManager.data(p).bind(ServantType.ARTORIA_ALTER);
+            MasterManager.data(p).setServantUuid(s.getUUID());
+            servant = s;
+        }));
+        step(10, () -> mc.options.hideGui = true);
+        camera(0, x, z, 1.6, 1.7, 2.6, 0.5, 1.5, 0.5);
+        step(10, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            // spoiled food is turned down and stays in the hand
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH, 2));
+            servant.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (p.getMainHandItem().getCount() != 2) throw new IllegalStateException("Artoria ate rotten flesh");
+            // a proper meal after a hard fight
+            servant.setHealth(servant.getMaxHealth() * 0.5f);
+            before[0] = servant.getHealth();
+            before[1] = MasterManager.data(p).bond();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.grailwar.registry.GWItems.EMIYA_BENTO.get(), 2));
+            servant.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (p.getMainHandItem().getCount() != 1) throw new IllegalStateException("The bento was not handed over");
+        }));
+        shot(10, "meal_a_bite");
+        shot(10, "meal_b_chew");
+        step(20, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            float healed = servant.getHealth() - before[0];
+            float bond = MasterManager.data(p).bond() - before[1];
+            if (healed < 10) throw new IllegalStateException("The meal healed only " + healed);
+            if (bond < 80) throw new IllegalStateException("The favourite meal added only " + bond + " bond");
+            LOG.info("[AutoTest] Artoria ate the bento: healed {}, bond +{}", (int) healed, (int) bond);
+        }));
+        shot(2, "meal_c_content");
+        step(10, () -> server(sl -> {
+            servant.discard();
+            mc.execute(() -> mc.options.hideGui = false);
+            LOG.info("[AutoTest] Meals passed");
         }));
     }
 

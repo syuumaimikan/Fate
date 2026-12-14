@@ -108,6 +108,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     private int lastFlinch = -100;
     /** When a worthy foe fell to this Servant: the closing pose follows once the technique has finished. */
     private int victoryAt = -1;
+    /** Something the Master handed over, and how far through eating it the Servant is. */
+    private ItemStack eating = ItemStack.EMPTY;
+    private int eatTicks;
+    private int lastMeal = -100000;
     protected final ServantAction summonAction;
     private final ServantAction advanceAttack;
     private final ServantAction flankAttack;
@@ -834,6 +838,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         hurt.triggerableAnim("damage", RawAnimation.begin().thenPlay("damage"));
         hurt.triggerableAnim("death", RawAnimation.begin().thenPlayAndHold("death"));
         hurt.triggerableAnim("victory", RawAnimation.begin().thenPlay("victory"));
+        hurt.triggerableAnim("eat", RawAnimation.begin().thenPlay("eat"));
         controllers.add(hurt);
         AnimationController<ServantEntity> action = new AnimationController<>(this, "action", 2, s -> PlayState.STOP);
         for (ServantAction a : actions) action.triggerableAnim(a.name, RawAnimation.begin().thenPlay(a.name));
@@ -924,6 +929,12 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     /** Sneak and use a stray Servant to offer it a contract (see {@link com.grailwar.master.MasterManager#contractRogue}). */
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        net.minecraft.world.food.FoodProperties food = held.getFoodProperties(this);
+        if (food != null && !player.isShiftKeyDown() && !sceneActor && isAlive() && isContracted() && player.getUUID().equals(getOwnerUUID())) {
+            if (player instanceof ServerPlayer sp) offerFood(sp, held, food);
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (hand == net.minecraft.world.InteractionHand.MAIN_HAND && player.isShiftKeyDown() && isRogue() && !sceneActor && isAlive()) {
             if (player instanceof ServerPlayer sp) {
                 com.grailwar.master.MasterManager.contractRogue(sp, getId(),
@@ -1042,6 +1053,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             if (e.getIntValue() > 0) e.setValue(e.getIntValue() - 1);
         });
         tickAction();
+        tickMeal();
         if (victoryAt >= 0 && tickCount >= victoryAt && current == null) {
             victoryAt = -1;
             LivingEntity t = getTarget();
@@ -1492,6 +1504,90 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     protected void tellOwner(Component msg) {
         ServerPlayer p = getOwnerPlayer();
         if (p != null) p.displayClientMessage(msg, true);
+    }
+
+    // =================================================================== meals
+    /**
+     * The Master hands over something to eat. A Servant does not need food, but most of them enjoy it: it heals a
+     * little, stirs the mana, and a proper meal shared now and then deepens the bond. Spoiled or poisonous things are
+     * politely refused, and a Servant mid-fight or mid-bite waits.
+     */
+    private void offerFood(ServerPlayer master, ItemStack held, net.minecraft.world.food.FoodProperties food) {
+        if (eatTicks > 0 || current != null) {
+            master.displayClientMessage(Component.translatable("grailwar.meal.busy", getDisplayName()).withStyle(net.minecraft.ChatFormatting.GRAY), true);
+            return;
+        }
+        if (servantType() == ServantType.PALE_RIDER) {
+            master.displayClientMessage(Component.translatable("grailwar.meal.pale_rider").withStyle(net.minecraft.ChatFormatting.DARK_GRAY), true);
+            return;
+        }
+        boolean spoiled = food.effects().stream().anyMatch(e -> !e.effect().getEffect().value().isBeneficial()
+                && e.effect().getEffect() != MobEffects.CONFUSION);
+        if (spoiled) {
+            speak("grailwar.meal.refuse");
+            return;
+        }
+        eating = held.copyWithCount(1);
+        if (!master.getAbilities().instabuild) held.shrink(1);
+        eatTicks = 1;
+        getNavigation().stop();
+        getLookControl().setLookAt(master);
+        triggerAnim("hurt", "eat");
+    }
+
+    private static final java.util.Set<String> FAVOURITE_LINES = java.util.Set.of("artoria_alter", "iskandar", "gilgamesh", "nero", "ciel",
+            "kirei_assassin", "emiya", "taiga");
+
+    /** Is this one of the Servant's favourites? A few of them are well known for what they like at the table. */
+    private boolean favourite(ItemStack meal) {
+        ServantType t = servantType();
+        // the black king cares for quantity: anything that really fills the stomach will do
+        if (t == ServantType.ARTORIA_ALTER) {
+            var f = meal.getFoodProperties(this);
+            return f != null && f.nutrition() >= 6;
+        }
+        if (meal.is(GWItems.KINGS_WINE.get())) return t == ServantType.ISKANDAR || t == ServantType.GILGAMESH || t == ServantType.NERO;
+        if (meal.is(GWItems.CIEL_CURRY.get())) return t == ServantType.CIEL;
+        if (meal.is(GWItems.MAPO_TOFU.get())) return t == ServantType.KIREI_ASSASSIN;
+        if (meal.is(GWItems.EMIYA_BENTO.get())) return t == ServantType.EMIYA || t == ServantType.TAIGA;
+        return false;
+    }
+
+    private void tickMeal() {
+        if (eatTicks <= 0) return;
+        eatTicks++;
+        ServerPlayer master = getOwnerPlayer();
+        if (master != null) getLookControl().setLookAt(master);
+        if ((eatTicks == 9 || eatTicks == 14 || eatTicks == 20) && level() instanceof ServerLevel sl) {
+            Vec3 mouth = getEyePosition().add(getLookAngle().scale(0.3)).add(0, -0.15, 0);
+            sl.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, eating),
+                    mouth.x, mouth.y, mouth.z, 6, 0.08, 0.05, 0.08, 0.06);
+            level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.6f,
+                    0.9f + random.nextFloat() * 0.3f);
+        }
+        if (eatTicks < 32) return;
+        eatTicks = 0;
+        net.minecraft.world.food.FoodProperties food = eating.getFoodProperties(this);
+        int nutrition = food == null ? 1 : Math.max(1, food.nutrition());
+        boolean fav = favourite(eating);
+        boolean meal = tickCount - lastMeal > 2400;
+        heal(nutrition * 2.5f * (fav ? 1.5f : 1));
+        addNp(nutrition * 0.6f * (fav ? 2 : 1));
+        if (master != null && meal) master.getData(GWAttachments.MASTER).addBond((20 + nutrition * 2) * (fav ? 2 : 1));
+        if (meal) lastMeal = tickCount;
+        String id = servantType().id;
+        String key;
+        if (fav && FAVOURITE_LINES.contains(id)) key = "grailwar.meal.favourite." + id;
+        else if (fav) key = "grailwar.meal.favourite";
+        else if (!meal) key = "grailwar.meal.again";
+        else if (eating.getItem() instanceof com.grailwar.item.ProvisionItem || nutrition >= 6) key = "grailwar.meal.good";
+        else key = "grailwar.meal.plain";
+        speak(key);
+        if (level() instanceof ServerLevel sl) {
+            sl.sendParticles(fav ? net.minecraft.core.particles.ParticleTypes.HEART : net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                    getX(), getY() + getBbHeight() + 0.3, getZ(), fav ? 5 : 4, 0.3, 0.15, 0.3, 0);
+        }
+        eating = ItemStack.EMPTY;
     }
 
     /** Keep combat chants in the subtitle layer and ordinary lines in the chat log. */

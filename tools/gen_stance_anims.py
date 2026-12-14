@@ -221,6 +221,41 @@ def triumph(style):
     return n, tracks
 
 
+# ======================================================================================== eating what the Master offers
+EAT_LENGTH = 1.6
+
+
+def eat(style):
+    """The free hand brought up to the mouth, three bites with a nod each, and the hand lowered, content."""
+    n = EAT_LENGTH
+    # the bow sits in the left hand, so archers eat with the right; everyone else keeps the weapon hand free
+    # (on the left arm a positive turn about Y brings the hand in toward the face; the right arm mirrors it)
+    side, sign = ("arm_r", -1) if style == "bow" else ("arm_l", 1)
+    up = (-118, 40 * sign, 0)
+    bite = (-108, 34 * sign, 0)
+    tracks = OrderedDict()
+    hand = OrderedDict()
+    head = OrderedDict()
+    torso = OrderedDict()
+    seq = [(0, (0, 0, 0), (0, 0, 0)), (0.16, up, (4, 0, 0))]
+    for i in range(3):
+        a = 0.26 + i * 0.17
+        seq += [(a, bite, (12, 0, 0)), (a + 0.085, up, (2, 0, 0))]
+    seq += [(0.86, (-30, 10 * sign, 0), (-6, 0, 0)), (1, (0, 0, 0), (0, 0, 0))]
+    for t, v, h in seq:
+        k, f = frame(t, n, v, "easeinoutsine")
+        hand[k] = f
+        k, f = frame(t, n, h, "easeinoutsine")
+        head[k] = f
+    for t, v in ((0, (0, 0, 0)), (0.2, (4, 0, 0)), (0.86, (2, 0, 0)), (1, (0, 0, 0))):
+        k, f = frame(t, n, v, "easeinoutsine")
+        torso[k] = f
+    tracks["torso"] = OrderedDict(rotation=torso)
+    tracks["head"] = OrderedDict(rotation=head)
+    tracks[side] = OrderedDict(rotation=hand)
+    return n, tracks
+
+
 # ======================================================================================== falling: the last blow
 FALL_LENGTH = 1.5
 
@@ -406,6 +441,37 @@ def main():
                 fh.write(dump_like(raw, data).encode("utf-8"))
             changed.append(sid)
     print(f"{len(changed)} Servants given stances, gaits, arrivals, flinches, falls and victories")
+    fed = add_eating()
+    print(f"{fed} Servants can eat what their Master offers")
+
+
+def add_eating():
+    """Every Servant with hands gets the eating motion, the hand-made rigs included (with the free left hand)."""
+    import re
+    with open(os.path.join(os.path.dirname(__file__), "..", "src", "main", "java", "com", "grailwar", "core",
+                           "ServantType.java"), encoding="utf-8") as fh:
+        ids = re.findall(r'^    [A-Z_]+\("([a-z_]+)", ServantClass', fh.read(), re.M)
+    done = 0
+    for sid in ids:
+        path = os.path.join(ANIMS, sid + ".animation.json")
+        model = geo_bones(sid)
+        if not os.path.exists(path) or not {"torso", "head", "arm_l", "arm_r"} <= model:
+            continue
+        with open(path, "rb") as fh:
+            raw = fh.read().decode("utf-8")
+        data = json.loads(raw, object_pairs_hook=OrderedDict)
+        length, tracks = eat(STYLE.get(sid, "sword"))
+        out = OrderedDict()
+        out["animation_length"] = length
+        out["bones"] = OrderedDict((b, tr) for b, tr in tracks.items() if b in model)
+        if data["animations"].get("eat") == out:
+            done += 1
+            continue
+        data["animations"]["eat"] = out
+        with open(path, "wb") as fh:
+            fh.write(dump_like(raw, data).encode("utf-8"))
+        done += 1
+    return done
 
 
 if __name__ == "__main__":
