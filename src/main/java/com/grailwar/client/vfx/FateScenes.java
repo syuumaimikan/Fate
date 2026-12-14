@@ -301,7 +301,7 @@ final class FateScenes {
         }
     }
 
-    /** A distant fan of treasury portals behind the individually simulated weapons. */
+    /** A curved curtain and ceiling of portals behind the individually simulated weapons. */
     static final class VaultCanopy extends Effects.Effect {
         VaultCanopy(VfxPayload payload, ClientLevel level) { super(payload, level); }
 
@@ -312,24 +312,36 @@ final class FateScenes {
             Vec3 side = axis.cross(UP).normalize();
             if (side.lengthSqr() < 0.001) side = new Vec3(1, 0, 0);
             Vec3 center = origin(pt);
-            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
-            for (int row = 0; row < 9; row++) {
-                for (int col = 0; col < 18; col++) {
-                    double x = (col - 8.5 + (row % 2) * 0.5) * 1.45;
-                    double y = 2.5 + row * 1.30 + Math.abs(x) * 0.10;
-                    double depth = 2.8 + Math.abs(x) * 0.13 + row * 0.12;
-                    float delay = (float) (Math.abs(x) * 0.19 + row * 0.35);
-                    float open = easeOut((time - delay) / 6);
-                    float fade = Mth.clamp((life - time) / 8, 0, 1) * open;
-                    if (fade <= 0.01f) continue;
-                    Vec3 gate = center.add(side.scale(x)).add(0, y, 0).subtract(axis.scale(depth));
-                    float r = (0.44f + 0.07f * Mth.sin(time * 0.2f + col)) * open;
-                    ring(light, ctx.m(), gate, side, UP, r * 0.67f, r, 10,
-                            argb(0xFFFFE7A0, fade * 0.7f), argb(0xFFFFA620, fade * 0.35f));
-                    quad(light, ctx.m(), gate, side.scale(r * 0.55), UP.scale(r * 0.55),
-                            argb(0xFFFFDB68, fade * 0.22f));
+            VertexConsumer light = ctx.alpha(GWRenderTypes.GATE);
+            Vec3 focus = center.add(axis.scale(18)).add(0, 1.5, 0);
+            for (int row = 0; row < 8; row++) {
+                for (int col = 0; col < 27; col++) {
+                    double angle = -Math.PI * 0.5 + (col + 0.5 * (row % 2)) * Math.PI / 27;
+                    double r = 14.0 + row * 0.22;
+                    Vec3 gate = center.subtract(axis.scale(Math.cos(angle) * r))
+                            .add(side.scale(Math.sin(angle) * r)).add(0, 2.6 + row * 1.7, 0);
+                    portal(light, ctx.m(), gate, focus, time, row * 0.45f + (float) Math.abs(angle), 0.72f);
                 }
             }
+            for (int band = 1; band <= 4; band++) {
+                for (int i = 0; i < 24; i++) {
+                    double angle = i * Math.PI * 2 / 24 + band * 0.13;
+                    double r = band * 2.9;
+                    Vec3 gate = center.add(side.scale(Math.cos(angle) * r))
+                            .add(axis.scale(Math.sin(angle) * r)).add(0, 15.2 + band * 0.32, 0);
+                    portal(light, ctx.m(), gate, focus, time, band * 0.65f, 0.68f);
+                }
+            }
+        }
+
+        private void portal(VertexConsumer light, Matrix4f matrix, Vec3 gate, Vec3 focus,
+                            float time, float delay, float size) {
+            float open = easeOut((time - delay) / 6);
+            float fade = Mth.clamp((life - time) / 8, 0, 1) * open;
+            if (fade <= 0.01f) return;
+            Vec3[] basis = VfxMath.basis(focus.subtract(gate).normalize());
+            quad(light, matrix, gate, basis[0].scale(size * open), basis[1].scale(size * open),
+                    argb(0xFFFFB72D, fade * 0.88f));
         }
     }
 

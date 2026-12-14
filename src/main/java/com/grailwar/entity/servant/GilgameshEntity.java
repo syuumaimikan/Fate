@@ -82,7 +82,7 @@ public class GilgameshEntity extends ServantEntity {
             Vfx.of(VfxKind.VAULT_CANOPY, position()).dir(facing.normalize()).life(40).follow(this).range(96).send(level());
         }
         if (t == 11 || t == 19 || t == 27) {
-            fireVolley(8, 3, 0.42f);
+            fireVolley(10, 4, 0.32f);
         }
     });
 

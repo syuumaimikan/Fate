@@ -865,25 +865,25 @@ public final class AutoTest {
         int x = 32, z = 32;
         Minecraft.getInstance().options.hideGui = true;
         camera(0, x, z, 15, 8, 20, 0, 6, 0);
-        canonCast(ServantType.GILGAMESH, "skill1", x, z, 60);
+        canonCast(ServantType.GILGAMESH, "skill1", x, z, 100);
         step(1, () -> server(sl -> {
             dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(5000);
             dummy.setHealth(5000);
         }));
         shot(14, "vault_canopy_first_wave");
-        step(1, () -> server(sl -> assertVaultWeapons(sl, 24)));
+        step(1, () -> server(sl -> assertVaultWeapons(sl, 40)));
         shot(7, "vault_canopy_second_wave");
-        step(1, () -> server(sl -> assertVaultWeapons(sl, 48)));
+        step(1, () -> server(sl -> assertVaultWeapons(sl, 80)));
         shot(7, "vault_canopy_third_wave");
-        step(1, () -> server(sl -> assertVaultWeapons(sl, 72)));
-        step(35, () -> server(sl -> {
+        step(1, () -> server(sl -> assertVaultWeapons(sl, 120)));
+        step(60, () -> server(sl -> {
             if (dummy.getHealth() >= 5000) throw new IllegalStateException("Vault volley did not damage its target");
-            LOG.info("[VaultCanopyReview] Three 24-weapon waves spawned and hit");
+            LOG.info("[VaultCanopyReview] Three 40-weapon waves spawned and hit");
         }));
     }
 
     private static void assertVaultWeapons(ServerLevel level, int expected) {
-        long count = level.getEntitiesOfClass(GateWeaponEntity.class, servant.getBoundingBox().inflate(90),
+        long count = level.getEntitiesOfClass(GateWeaponEntity.class, servant.getBoundingBox().inflate(140),
                 weapon -> weapon.getOwner() == servant).size();
         if (count < expected) throw new IllegalStateException("Expected at least " + expected + " vault weapons, got " + count);
     }
