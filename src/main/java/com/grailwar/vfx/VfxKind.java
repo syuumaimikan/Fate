@@ -63,6 +63,9 @@ package com.grailwar.vfx;
  * BLOCK_DEBRIS     pos=crater a=radius b=launch power d=chunks color,color2,variant=block state ids
  * CLOCK_DIAL       pos dir=face normal a=radius b=turns color=rim color2=core (Aoko's Fifth Magic)
  * CREST_WINGS      pos entity=wearer dir=facing a=span color=wings color2=glyphs (Touko's trophy crests)
+ * MAGIC_CREST      pos entity=wearer a=model scale variant 0 arm raised / 1 at rest color=traces color2=pulses (Aoko)
+ * GLASS_BELL       pos=bell centre a=radius b=height above ground color=glass color2=highlights (Diddle Diddle)
+ * STAR_SHELL       pos=burst a=radius b=stars color=stars color2=hot heads (a firework shell, Aoko's Starmine)
  * </pre>
  */
 public enum VfxKind {
@@ -74,7 +77,7 @@ public enum VfxKind {
     ENKIDU_GARDEN, EA_DRAW, ENKIDU_LANCE, ZABANIYA_HAND, CALADBOLG_DRAW, SEA_FIEND, COMBAT_SURGE, PHOTON_RAY, SOLAR_SPEAR, HANGING_GARDENS, CAMELOT_GATE, GOLDEN_THEATER, TAMAMO_MIRROR, ACHILLES_CHARIOT, ORION_MOON, ORION_HEARTS, VLAD_STAKE, IONIOI_FIELD, GOD_HAND_REVIVE, ARCUEID_MOON_FIELD, CIEL_SCRIPTURE, ASTOLFO_HORN, ASTOLFO_BOOK, JEANNE_BANNER, DEATH_LINES, AOKO_STAR_FIELD, KARNA_SOLAR_GROUND, GENSAI_MOON_FIELD, YEW_TREE, EA_PRESSURE, VAULT_CANOPY, EXCALIBUR_CHARGE, CALADBOLG_BLAST, KARNA_SOLAR_IMPACT,
     // Noble Phantasm staging (see PhantasmDirector / PhantasmFx)
     NP_ATMOSPHERE, IMPACT_FRAME, SPEEDLINES, FOV_PUNCH, LENS_STREAK, SUN_WHEEL, SKY_PILLAR, MACH_RINGS, DEBRIS_LIFT,
-    MOLTEN_FIELD, BLUEPRINT_GRID, FIRE_SWEEP, TORRENT, CELESTIAL_CROSS, TREASURY_LATTICE, SCREEN_SLASH, TORII, NP_CUT_IN, BLOCK_DEBRIS, CLOCK_DIAL, CREST_WINGS;
+    MOLTEN_FIELD, BLUEPRINT_GRID, FIRE_SWEEP, TORRENT, CELESTIAL_CROSS, TREASURY_LATTICE, SCREEN_SLASH, TORII, NP_CUT_IN, BLOCK_DEBRIS, CLOCK_DIAL, CREST_WINGS, MAGIC_CREST, GLASS_BELL, STAR_SHELL;
 
     private static final VfxKind[] VALUES = values();
 

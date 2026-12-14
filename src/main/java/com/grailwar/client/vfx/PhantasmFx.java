@@ -271,6 +271,161 @@ final class PhantasmFx {
      * hands race backwards and then slow to a stop, ringed by hour marks and a turning band of runes: time itself
      * being wound back for the Blue.
      */
+    /**
+     * Aoko's Magic Crest waking on her right arm: printed-circuit traces light up from shoulder to hand with pulses
+     * racing down them, three glyph rings turn round the forearm and the hand burns with blue.
+     */
+    static final class MagicCrest extends Effects.Effect {
+        MagicCrest(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            if (follow == null || follow.isRemoved()) return;
+            float time = time(pt);
+            float k = Mth.clamp(time / 3f, 0, 1) * Mth.clamp((life - time) / 6f, 0, 1);
+            if (k < 0.01f) return;
+            float yaw = Mth.rotLerp(pt, follow.yRotO, follow.getYRot());
+            Vec3 f = Vec3.directionFromRotation(0, yaw), r = new Vec3(-f.z, 0, f.x);
+            Vec3 base = follow.getPosition(pt);
+            double s = p.a() > 0 ? p.a() : 1;
+            Vec3 shoulder = base.add(r.scale(0.36 * s)).add(0, 1.42 * s, 0);
+            Vec3 hand = p.variant() == 1 ? shoulder.add(0, -0.64 * s, 0).add(f.scale(0.08 * s))
+                    : base.add(r.scale(0.31 * s)).add(0, 1.38 * s, 0).add(f.scale(0.66 * s));
+            Vec3 axis = hand.subtract(shoulder);
+            double len = axis.length();
+            if (len < 1e-4) return;
+            Vec3 dir = axis.scale(1 / len);
+            Vec3[] b = VfxMath.basis(dir);
+            Matrix4f m = ctx.m();
+            int trace = argb(p.color(), k * 0.9f), hot = argb(p.color2(), k);
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            double rad = 0.135 * s;
+            for (int line = 0; line < 6; line++) {
+                double a0 = line * Math.PI / 3;
+                Vec3 prev = null;
+                for (int seg = 0; seg <= 8; seg++) {
+                    // each trace steps sideways every other pair of segments, like a printed circuit
+                    double a = a0 + ((seg / 2) % 2 == 0 ? 0 : 0.36);
+                    Vec3 at = shoulder.add(dir.scale(len * seg / 8.0)).add(b[0].scale(Math.cos(a) * rad)).add(b[1].scale(Math.sin(a) * rad));
+                    if (prev != null) ribbon(light, m, prev, at, (float) (0.022 * s), (float) (0.022 * s), 0, 1, trace, trace);
+                    prev = at;
+                }
+            }
+            VertexConsumer flare = ctx.add(GWRenderTypes.FLARE);
+            for (int i = 0; i < 3; i++) {
+                double t = (time * 0.12 + i / 3.0) % 1.0;
+                billboard(flare, m, shoulder.add(dir.scale(len * t)), (float) (0.3 * s), 0, argb(p.color2(), k * 0.9f));
+            }
+            billboard(flare, m, hand, (float) (0.55 * s), time * 0.1f, hot);
+            VertexConsumer runes = ctx.add(GWRenderTypes.CIRCLES[2]);
+            for (int i = 0; i < 3; i++) {
+                Vec3 at = shoulder.add(dir.scale(len * (0.42 + i * 0.24)));
+                double spin = time * (0.09 + i * 0.03) * (i % 2 == 0 ? 1 : -1);
+                Vec3 e1 = b[0].scale(Math.cos(spin)).add(b[1].scale(Math.sin(spin)));
+                Vec3 e2 = dir.cross(e1);
+                double sz = (0.22 + i * 0.06) * s;
+                quad(runes, m, at, e1.scale(sz), e2.scale(sz), argb(p.color(), k * 0.85f));
+            }
+            billboard(ctx.add(GWRenderTypes.GLOW), m, hand, (float) (0.9 * s), 0, argb(p.color(), k * 0.6f));
+        }
+    }
+
+    /**
+     * Diddle Diddle, the blue glass cat bell: a jingle bell of glass swinging in the air with its loop, rim and slot
+     * catching the light, a ring of sound spreading over the ground at the top of every swing.
+     */
+    static final class GlassBell extends Effects.Effect {
+        GlassBell(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float k = easeOut(Mth.clamp(time / 6f, 0, 1)) * Mth.clamp((life - time) / 10f, 0, 1);
+            if (k < 0.01f) return;
+            float r = p.a() > 0 ? p.a() : 0.8f;
+            Vec3 pivot = origin(pt).add(0, r * 2.2, 0);
+            double swing = Math.sin(time * 0.35) * 0.45;
+            // the bell hangs from a pivot above and swings about the world z axis
+            Vec3 up = new Vec3(Math.sin(swing), Math.cos(swing), 0), ex = new Vec3(Math.cos(swing), -Math.sin(swing), 0), ez = new Vec3(0, 0, 1);
+            Vec3 c = pivot.subtract(up.scale(r * 2.2));
+            Matrix4f m = ctx.m();
+            int glass = argb(p.color(), k * 0.75f), glint = argb(p.color2(), k), faint = argb(p.color(), k * 0.25f);
+            VertexConsumer fill = ctx.add(GWRenderTypes.GLOW);
+            billboard(fill, m, c, r * 2.8f, 0, argb(p.color(), k * 0.45f));
+            billboard(fill, m, c.add(up.scale(r * 0.45)).add(ex.scale(-r * 0.4)), r * 0.7f, 0, argb(p.color2(), k * 0.6f));
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            // the glass sphere as latitude and longitude rings
+            for (int lat = 1; lat < 6; lat++) {
+                double th = lat * Math.PI / 6;
+                Vec3 cc = c.add(up.scale(Math.cos(th) * r));
+                float rr = (float) (Math.sin(th) * r);
+                ring(light, m, cc, ex, ez, rr * 0.97f, rr, 48, lat == 4 ? glint : glass, lat == 4 ? glint : faint);
+            }
+            for (int lon = 0; lon < 6; lon++) {
+                double ph = lon * Math.PI / 6;
+                Vec3 e1 = ex.scale(Math.cos(ph)).add(ez.scale(Math.sin(ph)));
+                ring(light, m, c, e1, up, r * 0.98f, r, 48, glass, faint);
+            }
+            // the slot across the bottom and the loop on top
+            ribbon(light, m, c.subtract(up.scale(r * 0.25)).add(ex.scale(-r * 0.75)), c.subtract(up.scale(r * 0.25)).add(ex.scale(r * 0.75)),
+                    r * 0.09f, r * 0.09f, 0, 1, glint, glint);
+            ribbon(light, m, c.subtract(up.scale(r * 0.25)), c.subtract(up.scale(r * 0.98)), r * 0.07f, r * 0.04f, 0, 1, glint, glass);
+            ring(light, m, c.add(up.scale(r * 1.18)), ex, up, r * 0.18f, r * 0.26f, 24, glint, glass);
+            ribbon(light, m, c.add(up.scale(r * 1.4)), pivot, r * 0.03f, r * 0.03f, 0, 1, faint, faint);
+            // a ring of sound over the ground at each swing's peak
+            VertexConsumer wave = ctx.add(GWRenderTypes.SHOCKWAVE);
+            Vec3 ground = origin(pt).subtract(0, p.b(), 0).add(0, 0.06, 0);
+            float period = (float) (Math.PI / 0.35);
+            for (int n = 0; n * period <= time; n++) {
+                float age = time - n * period;
+                if (age > 22) continue;
+                float rr = 1 + age * 0.7f;
+                ring(wave, m, ground, new Vec3(1, 0, 0), new Vec3(0, 0, 1), rr * 0.8f, rr, 64,
+                        argb(p.color(), 0), argb(p.color2(), k * (1 - age / 22f) * 0.8f));
+            }
+        }
+    }
+
+    /**
+     * A firework shell bursting: stars fly out over a sphere, slow under drag, droop under gravity with streaks
+     * behind them and twinkle out at the end.
+     */
+    static final class StarShell extends Effects.Effect {
+        StarShell(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        private Vec3 star(Vec3 c, Vec3 dir, float speed, float t) {
+            float radius = p.a() * speed;
+            double spread = radius * (1 - Math.exp(-t / 6.0));
+            return c.add(dir.scale(spread)).add(0, -0.0045 * radius * t * t, 0);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            if (time >= life) return;
+            Vec3 c = origin(pt);
+            Matrix4f m = ctx.m();
+            int n = Math.max(24, (int) p.b());
+            RandomSource random = RandomSource.create(seed);
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            float fade = 1 - (time / life) * (time / life);
+            float width = p.a() * 0.018f;
+            for (int i = 0; i < n; i++) {
+                // fibonacci sphere with a little jitter so the burst is even but not mechanical
+                double y = 1 - 2 * (i + 0.5) / n, rr = Math.sqrt(1 - y * y), phi = i * 2.399963 + random.nextFloat() * 0.3;
+                Vec3 dir = new Vec3(Math.cos(phi) * rr, y, Math.sin(phi) * rr);
+                float speed = 0.85f + random.nextFloat() * 0.3f;
+                float twinkle = time > life * 0.55f ? (Mth.sin(time * 1.9f + i * 1.3f) > 0 ? 1 : 0.25f) : 1;
+                float a = fade * twinkle;
+                if (a < 0.02f) continue;
+                Vec3 head = star(c, dir, speed, time), tail = star(c, dir, speed, Math.max(0, time - 3.5f));
+                ribbon(light, m, tail, head, width * 0.3f, width, 0, 1, argb(p.color(), 0), argb(p.color(), a));
+                ribbon(light, m, tail.lerp(head, 0.6), head, width * 0.2f, width * 0.55f, 0, 1, argb(p.color2(), 0), argb(p.color2(), a));
+            }
+            if (time < 6) billboard(ctx.add(GWRenderTypes.FLARE), m, c, p.a() * 0.6f * (1 - time / 6f), 0, argb(p.color2(), 1 - time / 6f));
+        }
+    }
+
     static final class ClockDial extends Effects.Effect {
         ClockDial(VfxPayload p, ClientLevel level) { super(p, level); }
 

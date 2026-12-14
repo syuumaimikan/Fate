@@ -42,20 +42,30 @@ public class AliceEntity extends ServantEntity {
     private Vec3 roseCenter;
     private Vec3 dumptyEgg;
 
-    private final ServantAction atk1 = basic("attack1", 10, 4, 0);
-    private final ServantAction atk2 = basic("attack2", 12, 5, 9);
-    private final ServantAction atk3 = basic("attack3", 16, 6, -9);
+    private final ServantAction atk1 = basic("attack1", 10, 4, 2);
+    private final ServantAction atk2 = basic("attack2", 12, 5, 3);
+    private final ServantAction atk3 = basic("attack3", 16, 6, 4);
 
-    private ServantAction basic(String name, int duration, int fireTick, int side) {
+    /**
+     * Four and twenty blackbirds out of the pie: each attack lets a few of them loose from behind her, fanning out
+     * before they wheel round onto the target.
+     */
+    private ServantAction basic(String name, int duration, int fireTick, int birds) {
         return act(name, duration).rooted().cooldown(5).cooldownKey("ranged").onTick((t, target) -> {
             if (t != fireTick) return;
-            Vec3 start = local(side / 16.0, 1.34, 0.45);
-            var bolt = new MagicBoltEntity(level(), this, MagicBoltEntity.PLOY, attackDamage() * (nightTicks > 0 ? 1.4f : 1.05f));
-            bolt.setPos(start);
-            bolt.shoot(aimDir(), 1.15f);
-            bolt.setHoming(target);
-            level().addFreshEntity(bolt);
-            Vfx.flare(level(), start, 0.35f, BELL_BLUE, 9);
+            float each = attackDamage() * (nightTicks > 0 ? 1.4f : 1.05f) * (birds == 2 ? 0.6f : 2.2f / birds);
+            for (int i = 0; i < birds; i++) {
+                double side = birds == 1 ? 0 : (i / (birds - 1.0) - 0.5) * 1.6;
+                Vec3 start = local(side, 1.5 + Math.abs(side) * 0.2, -0.2);
+                Vec3 out = aimDir().add(new Vec3(-forward().z, 0, forward().x).scale(side * 0.9)).add(0, 0.35, 0).normalize();
+                var bird = new MagicBoltEntity(level(), this, MagicBoltEntity.PLOY, each);
+                bird.setPos(start);
+                bird.shoot(out, 0.95f);
+                bird.setHoming(target);
+                level().addFreshEntity(bird);
+            }
+            Vfx.burst(level(), local(0, 1.5, -0.2), Vfx.P_FEATHER, 6 + birds * 3, 0.2f, 0.18f, 0xFF1A1A26, 22);
+            sound(GWSounds.CHIME_ECHO, 0.5f, 1.7f);
         });
     }
 
@@ -70,6 +80,8 @@ public class AliceEntity extends ServantEntity {
         boolean dark = !level().isDay() && level().getBrightness(LightLayer.BLOCK, blockPosition()) < 11;
         if (dark) nightTicks = 240;
         Vec3 bell = local(0, 0.06, 0.6);
+        Vfx.of(VfxKind.GLASS_BELL, bell.add(0, dark ? 2.4 : 1.9, 0)).a(dark ? 1.15f : 0.7f).b(dark ? 2.4f : 1.9f)
+                .colors(0xFF8FD8FF, 0xFFF0FCFF).life(dark ? 70 : 36).range(96).send(level());
         Vfx.circle(level(), bell, UP, dark ? 9 : 2.1f, 0xAEC1DEF2, 38, Vfx.TEX_RUNE, -0.7f);
         Vfx.shockwave(level(), bell, dark ? 11 : 2.3f, 0x803692C1, 30, false);
         if (dark) {
@@ -162,10 +174,17 @@ public class AliceEntity extends ServantEntity {
                     Vfx.npTitle(level(), position(), "grailwar.np.alice_kuonji.wandersnatch", ROSE, GLASS, 78);
                     Vfx.of(VfxKind.WANDERSNATCH, roseCenter).dir(forward()).a(11).colors(0xFF302936, ROSE)
                             .life(100).send(level());
+                    // the white fog the beast walks in swallows the sky
+                    Vfx.atmosphere(level(), roseCenter, 0xFF1A1418, 0xFFCFC6CC, 0xFFEDE6EA, 0.7f, 0.9f, 0, 0, 104);
                     sound(GWSounds.CHIME_ECHO, 1.4f, 0.57f);
                 }
                 if (t < 42 || t > 82 || (t - 42) % 20 != 0) return;
-                if (t == 42) sound(GWSounds.RUPTURE, 1.6f, 0.70f);
+                if (t == 42) {
+                    sound(GWSounds.RUPTURE, 1.6f, 0.70f);
+                    Vfx.screenSlash(level(), roseCenter, 3, 62, 0xFFC0203A, 12);
+                    Vfx.impactFrame(level(), roseCenter, Vfx.INK_BLOOD, 5);
+                    Vfx.shake(level(), roseCenter, 0.7f, 40, 12);
+                }
                 Vec3 face = roseCenter.add(0, 7, 0);
                 for (LivingEntity enemy : enemiesNear(roseCenter, 10)) {
                     boolean seesHound = enemy.getViewVector(1).dot(face.subtract(enemy.getEyePosition()).normalize()) > 0.83
@@ -184,6 +203,8 @@ public class AliceEntity extends ServantEntity {
             Vec3 to = desired.subtract(position());
             moonTarget = to.lengthSqr() > 24 * 24 ? position().add(to.normalize().scale(24)) : desired;
             Vfx.npTitle(level(), position(), "grailwar.np.alice_kuonji", SNARK_GREEN, GLASS, 80);
+            // the false moon's light floods the sky green before the moon itself rises
+            Vfx.atmosphere(level(), moonTarget, 0xFF020A08, 0xFF0E3A2A, 0xFF2F7A5A, 0.82f, 0.5f, 0, 0, 114);
             sound(GWSounds.CHIME_ECHO, 1.7f, 0.66f);
             Vfx.circle(level(), position().add(0, 0.055, 0), UP, 4.3f, 0x7769DCAA, 46, Vfx.TEX_RUNE, -0.8f);
         }
@@ -210,6 +231,10 @@ public class AliceEntity extends ServantEntity {
                 }
             }
             Vfx.shockwave(level(), moonTarget.add(0, 0.045, 0), enhanced ? 9 : 7, 0xA878DDAA, 28, false);
+            Vfx.burst(level(), moonTarget.add(0, 0.6, 0), Vfx.P_SMOKE, 40, 0.35f, 0.9f, 0x9A3FCF8A, 50);
+            Vfx.impactFrame(level(), moonTarget, Vfx.INK_MONO, 5);
+            Vfx.fovPunch(level(), moonTarget, 0.14f, 12);
+            Vfx.shake(level(), moonTarget, 0.8f, 48, 14);
             sound(GWSounds.SHATTER, 1.25f, 0.72f);
         }
     });

@@ -302,6 +302,10 @@ public final class AutoTest {
             tamamoReview();
             return;
         }
+        if (ONLY.equals("mahoyo-magic")) {
+            mahoyoMagic();
+            return;
+        }
         if (ONLY.equals("mahoyo-moves")) {
             mahoyoMoves();
             return;
@@ -1701,6 +1705,46 @@ public final class AutoTest {
     }
 
     /** Aoko's Magic Blow, Fifth Magic and Super Aoko volley; Alice's Diddle Diddle at night; Touko's sun runes and crests. */
+    /** Aoko's Snap and Draw rounds and crest, Starmine's fireworks, Starbow's trench; Alice's blackbirds, bell, moon and hound. */
+    private static void mahoyoMagic() {
+        int x = 32, z = 32;
+        step(5, () -> server(sl -> run(sl, "time set 6000")));
+        camera(0, x, z, -4.5, 2.2, -2.5, 0, 1.4, 5);
+        canonCast(ServantType.AOKO, "attack1", x, z, 14);
+        shot(6, "magic_aoko_snap");
+        canonCast(ServantType.AOKO, "attack3", x, z, 14);
+        shot(8, "magic_aoko_draw");
+        camera(0, x, z, 16, 5, -10, 0, 7, 2);
+        canonCast(ServantType.AOKO, "skill2", x, z, 14);
+        shot(11, "magic_aoko_starmine_sky");
+        step(16, () -> server(sl -> dummy.teleportTo(x + 3.8, groundY, z)));
+        camera(0, x, z, 10, 4, -6, 3.8, 1.5, 0);
+        shot(3, "magic_aoko_starmine_trap");
+        camera(20, x, z, 8, 4, -6, 0, 1.6, 10);
+        canonCast(ServantType.AOKO, "np_starbow", x, z, 24);
+        shot(32, "magic_aoko_starbow_circles");
+        shot(16, "magic_aoko_starbow_release");
+        camera(0, x, z, 9, 12, 2, 0, 0, 14);
+        shot(22, "magic_aoko_starbow_trench");
+        step(30, () -> server(sl -> run(sl, "time set 18000")));
+        camera(0, x, z, 4, 2.6, -3, 0, 2.4, 5);
+        canonCast(ServantType.ALICE_KUONJI, "attack3", x, z, 14);
+        shot(10, "magic_alice_blackbirds");
+        shot(5, "magic_alice_blackbirds_wheel");
+        camera(0, x, z, 7, 3.5, 5, 0, 2.2, 0.6);
+        canonCast(ServantType.ALICE_KUONJI, "skill1", x, z, 10);
+        shot(20, "magic_alice_glass_bell");
+        camera(0, x, z, 16, 6, -6, 0, 6, 10);
+        canonCast(ServantType.ALICE_KUONJI, "np", x, z, 12);
+        shot(34, "magic_alice_snark_moon");
+        shot(28, "magic_alice_snark_fall");
+        camera(30, x, z, 10, 5, -6, 0, 3, 8);
+        canonCast(ServantType.ALICE_KUONJI, "np_wandersnatch", x, z, 9);
+        shot(30, "magic_alice_wandersnatch");
+        shot(14, "magic_alice_wandersnatch_claws");
+        step(30, () -> server(sl -> run(sl, "time set 6000")));
+    }
+
     private static void mahoyoMoves() {
         int x = 32, z = 32;
         step(5, () -> server(sl -> run(sl, "time set 6000")));

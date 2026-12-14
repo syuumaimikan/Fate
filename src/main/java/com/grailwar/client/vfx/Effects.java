@@ -110,6 +110,9 @@ public final class Effects {
             case TORII -> new PhantasmFx.Torii(p, level);
             case CLOCK_DIAL -> new PhantasmFx.ClockDial(p, level);
             case CREST_WINGS -> new PhantasmFx.CrestWings(p, level);
+            case MAGIC_CREST -> new PhantasmFx.MagicCrest(p, level);
+            case GLASS_BELL -> new PhantasmFx.GlassBell(p, level);
+            case STAR_SHELL -> new PhantasmFx.StarShell(p, level);
             case BLOCK_DEBRIS -> GWConfig.BLOCK_DEBRIS.get() ? new PhantasmFx.BlockDebris(p, level) : null;
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
