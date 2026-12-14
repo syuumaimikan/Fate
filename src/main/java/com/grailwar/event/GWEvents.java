@@ -136,12 +136,16 @@ public final class GWEvents {
         float amount = e.getAmount();
         var vulnerability = e.getEntity().getEffect(GWEffects.DEFENSE_DOWN);
         if (vulnerability != null) amount *= 1.2f + 0.1f * vulnerability.getAmplifier();
-        if ((e.getSource().is(com.grailwar.registry.GWDamage.NOBLE_PHANTASM)
+        boolean phantasm = e.getSource().is(com.grailwar.registry.GWDamage.NOBLE_PHANTASM)
                 || e.getSource().is(com.grailwar.registry.GWDamage.NERO_LAUS)
-                || e.getSource().is(com.grailwar.registry.GWDamage.RULE_BREAKER))
-                && e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
-                && attacker.hasEffect(GWEffects.NP_POWER_UP)) {
-            amount *= 1.3f;
+                || e.getSource().is(com.grailwar.registry.GWDamage.RULE_BREAKER)
+                || e.getSource().getEntity() instanceof com.grailwar.entity.servant.ServantEntity s && s.performingNoblePhantasm();
+        if (phantasm && e.getSource().getEntity() != e.getEntity()) {
+            amount *= com.grailwar.GWConfig.NP_DAMAGE.get().floatValue();
+            if (e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
+                    && attacker.hasEffect(GWEffects.NP_POWER_UP)) {
+                amount *= 1.3f;
+            }
         }
         e.setAmount(amount);
     }

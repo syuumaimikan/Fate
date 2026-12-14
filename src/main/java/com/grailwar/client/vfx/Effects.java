@@ -151,6 +151,8 @@ public final class Effects {
         final Vec3 offset;
         final long seed;
         final RandomSource rand;
+        /** Whole-effect size multiplier about {@link #origin}: geometry, particles and their speed. */
+        float scale = 1f;
 
         Effect(VfxPayload p, ClientLevel level) {
             this.p = p;
@@ -1549,13 +1551,13 @@ public final class Effects {
             // Trigger screen effects based on phase
             if (phase == 0 && age == 0) {
                 // Charge phase: time dilation, vignette
-                if (p.c() > 0) ScreenFx.add(VfxKind.TIME_DILATION, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.a(), 0.3f, p.c(), p.d(), 0, 0, 0, -1, 0, "", 0, 0.3f, p.c(), p.d(), 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                if (p.c() > 0) ScreenFx.add(VfxKind.TIME_DILATION, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.a(), 0.3f, p.c(), p.d(), 0, 0, 0, -1, 0, "", 0, 0.3f, p.c(), p.d(), 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
             } else if (phase == 1 && age == 0) {
                 // Name card: letterbox, freeze
-                if (p.c() > 0) ScreenFx.add(VfxKind.CINEMATIC, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 0, 0, 0, 0, 0, 0, p.duration(), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                if (p.c() > 0) ScreenFx.add(VfxKind.CINEMATIC, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 0, 0, 0, 0, 0, 0, p.duration(), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
             } else if (phase == 2 && age == 0) {
                 // Release: screen flash, shake
-                if (p.d() > 0) ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 1.5f, 128, 0, 0, p.color(), 0, 20, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                if (p.d() > 0) ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 1.5f, 128, 0, 0, p.color(), 0, 20, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
             } else if (phase == 3 && age == 0) {
                 // Impact: hit pause, screen flash
             } else if (phase == 4 && age == 0) {
@@ -1581,10 +1583,10 @@ public final class Effects {
             if (age == 0) {
                 // Trigger hit pause
                 if (p.d() > 0) {
-                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.c(), 64, 0, 0, 0xFFFFFF, 0, (int)(p.d() * 20), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.c(), 64, 0, 0, 0xFFFFFF, 0, (int)(p.d() * 20), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
                 }
                 if (p.a() >= 3) {
-                    ScreenFx.add(VfxKind.SHAKE, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 0.5f, 48, 0, 0, 0, 0, 10, -1, 0, "", 0, 0.5f, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                    ScreenFx.add(VfxKind.SHAKE, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 0.5f, 48, 0, 0, 0, 0, 10, -1, 0, "", 0, 0.5f, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
                 }
             }
         }
@@ -1615,11 +1617,11 @@ public final class Effects {
             if (age == 0) {
                 // Time stop effect
                 if (p.c() > 0) {
-                    ScreenFx.add(VfxKind.TIME_DILATION, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 1, 0.05f, 0.8f, 0.5f, 0, 0, (int)(p.c() * 20), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                    ScreenFx.add(VfxKind.TIME_DILATION, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 1, 0.05f, 0.8f, 0.5f, 0, 0, (int)(p.c() * 20), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
                 }
                 // Screen flash
                 if (p.d() > 0) {
-                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.d(), 128, 0, 0, p.color(), 0, 15, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.d(), 128, 0, 0, p.color(), 0, 15, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
                 }
                 // Shockwave
                 Vfx.shockwave(level, pos, 8, p.color(), 20, true);
@@ -1658,7 +1660,7 @@ public final class Effects {
             if (age == 0) {
                 // Golden flash
                 if (p.c() > 0) {
-                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.c(), 96, 0, 0, 0xFFFFD700, 0, 20, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.c(), 96, 0, 0, 0xFFFFD700, 0, 20, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
                 }
                 // Screen shake
                 Vfx.shake(level, pos, 0.8f, 64, 15);

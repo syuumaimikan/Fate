@@ -30,6 +30,21 @@ public final class Vfx {
     private String text = "";
     private double range = 96;
 
+    /** Size multiplier for every effect sent while a Noble Phantasm is being performed (server thread only). */
+    private static float npScale = 1f;
+
+    /** The scale effects sent right now are drawn at: 1 outside a Noble Phantasm. */
+    public static float scale() {
+        return npScale;
+    }
+
+    /** Sets the scale for the effects sent until the next call; callers restore the previous value afterwards. */
+    public static float setScale(float s) {
+        float old = npScale;
+        npScale = s;
+        return old;
+    }
+
     private Vfx(VfxKind kind, Vec3 pos) {
         this.kind = kind;
         this.pos = pos;
@@ -175,13 +190,14 @@ public final class Vfx {
     public VfxPayload payload() {
         // Pack screen effects into variant and text fields for backward compatibility
         // We'll use a separate extended payload for full screen effects
-        return new VfxPayload(kind.ordinal(), pos.x, pos.y, pos.z, (float) dir.x, (float) dir.y, (float) dir.z, a, b, c, d,
+        VfxPayload p = new VfxPayload(kind.ordinal(), pos.x, pos.y, pos.z, (float) dir.x, (float) dir.y, (float) dir.z, a, b, c, d,
                 color, color2, duration, entity, variant, text);
+        return npScale == 1f ? p : p.scaled(npScale);
     }
 
     public void send(Level level) {
         if (level instanceof ServerLevel sl) {
-            PacketDistributor.sendToPlayersNear(sl, null, pos.x, pos.y, pos.z, range, payload());
+            PacketDistributor.sendToPlayersNear(sl, null, pos.x, pos.y, pos.z, range * Math.max(1f, npScale), payload());
         }
     }
 

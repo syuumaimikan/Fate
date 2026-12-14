@@ -22,6 +22,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import javax.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -59,7 +60,15 @@ public final class VfxManager {
                 if (kind == VfxKind.PETAL && p.variant() == 1) {
                     EFFECTS.removeIf(e -> e instanceof Effects.PetalShield && e.p.entity() == p.entity());
                 }
-                Effects.Effect e = Effects.create(kind, p, level);
+                float scale = scaleOf(kind, p);
+                Effects.Effect e;
+                spawnIn(scale, new Vec3(p.x(), p.y(), p.z()));
+                try {
+                    e = Effects.create(kind, p, level);
+                } finally {
+                    spawnIn(1f, null);
+                }
+                if (e != null) e.scale = scale;
                 if (e != null && EFFECTS.size() < MAX_EFFECTS) EFFECTS.add(e);
             }
         }
@@ -104,7 +113,16 @@ public final class VfxManager {
         Iterator<Effects.Effect> it = EFFECTS.iterator();
         while (it.hasNext()) {
             Effects.Effect e = it.next();
-            e.tick(level);
+            if (e.scale != 1f) {
+                spawnIn(e.scale, e.origin(1f));
+                try {
+                    e.tick(level);
+                } finally {
+                    spawnIn(1f, null);
+                }
+            } else {
+                e.tick(level);
+            }
             if (++e.age >= e.life) it.remove();
         }
         TrailManager.tick(level);
@@ -158,7 +176,7 @@ public final class VfxManager {
         Ctx ctx = new Ctx(BUFFERS, m);
         for (Effects.Effect e : EFFECTS) {
             try {
-                e.render(ctx, pt);
+                e.render(e.scale == 1f ? ctx : scaled(ctx, e.origin(pt), e.scale), pt);
             } catch (RuntimeException ex) {
                 if (REPORT_RENDER_ERRORS) LogUtils.getLogger().error("Failed to render Grail War effect {}", e.p.kind(), ex);
                 e.age = e.life;
@@ -257,7 +275,39 @@ public final class VfxManager {
     }
 
     public static void spawn(ClientLevel level, FxOptions o, Vec3 p, Vec3 v) {
+        if (spawnScale != 1f && spawnOrigin != null) {
+            // particles of an enlarged effect: spread, speed and size all grow about the effect's origin
+            p = spawnOrigin.add(p.subtract(spawnOrigin).scale(spawnScale));
+            v = v.scale(spawnScale);
+            o = new FxOptions(o.type(), o.color(), o.size() * spawnScale, o.life(), o.gravity(), o.drag(), o.flags());
+        }
         level.addParticle(o, true, p.x, p.y, p.z, v.x, v.y, v.z);
+    }
+
+    private static float spawnScale = 1f;
+    @Nullable
+    private static Vec3 spawnOrigin;
+
+    private static void spawnIn(float scale, @Nullable Vec3 origin) {
+        spawnScale = scale;
+        spawnOrigin = origin;
+    }
+
+    /** Kinds drawn between two fixed points or from real blocks keep their authored size. */
+    private static float scaleOf(VfxKind kind, VfxPayload p) {
+        float s = p.scale();
+        if (!(s > 0.2f) || Math.abs(s - 1f) < 0.01f) return 1f;
+        return switch (kind) {
+            case CHAIN, BLOCK_DEBRIS, PARTICLE_TRAIL -> 1f;
+            default -> Math.min(s, 4f);
+        };
+    }
+
+    /** The render context with every vertex pushed out {@code s} times from {@code o}. */
+    private static Ctx scaled(Ctx ctx, Vec3 o, float s) {
+        float ox = (float) (o.x - Draw.cam.x), oy = (float) (o.y - Draw.cam.y), oz = (float) (o.z - Draw.cam.z);
+        Matrix4f m = new Matrix4f(ctx.m()).translate(ox, oy, oz).scale(s).translate(-ox, -oy, -oz);
+        return new Ctx(ctx.buffers(), m);
     }
 
     public static Vec3 randomDir(RandomSource r) {

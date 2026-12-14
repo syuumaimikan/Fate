@@ -66,8 +66,20 @@ public class ThrownSpearEntity extends Projectile {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {}
 
+    /** Scale of the Noble Phantasm that fired this, so its flight and impact effects match the rest. */
+    private final float vfxScale = Vfx.scale();
+
     @Override
     public void tick() {
+        float outer = Vfx.setScale(vfxScale);
+        try {
+            tickScaled();
+        } finally {
+            Vfx.setScale(outer);
+        }
+    }
+
+    private void tickScaled() {
         super.tick();
         Vec3 v = getDeltaMovement();
         if (level().isClientSide) {

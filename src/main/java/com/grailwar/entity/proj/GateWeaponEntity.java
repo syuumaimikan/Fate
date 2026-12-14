@@ -113,8 +113,20 @@ public class GateWeaponEntity extends Projectile {
         return position().add(getLookAngle().scale(20));
     }
 
+    /** Scale of the Noble Phantasm that fired this, so its flight and impact effects match the rest. */
+    private final float vfxScale = Vfx.scale();
+
     @Override
     public void tick() {
+        float outer = Vfx.setScale(vfxScale);
+        try {
+            tickScaled();
+        } finally {
+            Vfx.setScale(outer);
+        }
+    }
+
+    private void tickScaled() {
         super.tick();
         stateTicks++;
         int st = state();

@@ -297,9 +297,31 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         return entityData.get(DATA_ACTION);
     }
 
+    /** True while a Noble Phantasm (or the charged technique in its slot) is being performed. */
+    public boolean performingNoblePhantasm() {
+        return current != null && current.name.startsWith("np");
+    }
+
+    /**
+     * Reach multiplier for hit areas: the configured Noble Phantasm scale while one is performed (or one of its
+     * projectiles is flying), else 1. Matches the size its effects are drawn at.
+     */
+    protected double reach() {
+        return Vfx.scale();
+    }
+
     private void tickAction() {
         ServantAction a = current;
         if (a == null) return;
+        float outer = Vfx.setScale(a.name.startsWith("np") ? (float) (double) GWConfig.NP_SCALE.get() : 1f);
+        try {
+            tickActionScaled(a);
+        } finally {
+            Vfx.setScale(outer);
+        }
+    }
+
+    private void tickActionScaled(ServantAction a) {
         if (actionTarget != null && actionTarget.isAlive()) {
             actionAim = actionTarget.position().add(0, actionTarget.getBbHeight() * 0.5, 0);
         }
@@ -1162,6 +1184,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     public List<LivingEntity> enemiesNear(Vec3 c, double r) {
+        r *= reach();
         AABB box = new AABB(c, c).inflate(r);
         List<LivingEntity> out = new ArrayList<>();
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, box, this::isHostileTo)) {
@@ -1171,6 +1194,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     public List<LivingEntity> alliesNear(Vec3 c, double r) {
+        r *= reach();
         AABB box = new AABB(c, c).inflate(r);
         List<LivingEntity> out = new ArrayList<>();
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, box, e -> !isHostileTo(e) && e != this)) {
@@ -1181,6 +1205,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
 
     /** Enemies inside a horizontal cone in front of the servant. */
     public List<LivingEntity> enemiesInArc(double range, double halfAngleDeg, double height) {
+        range *= reach();
+        height *= reach();
         Vec3 look = Vec3.directionFromRotation(0, getYRot());
         Vec3 c = position();
         List<LivingEntity> out = new ArrayList<>();
@@ -1197,6 +1223,12 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
 
     /** Enemies within {@code r} of the segment a-b. */
     public List<LivingEntity> enemiesInCapsule(Vec3 a, Vec3 b, double r) {
+        double k = reach();
+        if (k != 1) {
+            // a beam or thrust drawn k times larger from its start reaches k times further
+            b = a.add(b.subtract(a).scale(k));
+            r *= k;
+        }
         AABB box = new AABB(a, b).inflate(r + 1);
         List<LivingEntity> out = new ArrayList<>();
         Vec3 ab = b.subtract(a);

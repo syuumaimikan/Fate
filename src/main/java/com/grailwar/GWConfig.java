@@ -43,6 +43,13 @@ public final class GWConfig {
             .comment("Most blocks a single blast may remove.")
             .defineInRange("terrainMaxBlocks", 900, 16, 6000);
 
+    public static final ModConfigSpec.DoubleValue NP_SCALE = S
+            .comment("Size multiplier for Noble Phantasms: their effects, the area they hit and, more gently, their craters.")
+            .defineInRange("npScale", 1.6, 0.5, 3.0);
+    public static final ModConfigSpec.DoubleValue NP_DAMAGE = S
+            .comment("Damage multiplier for Noble Phantasms.")
+            .defineInRange("npDamage", 1.75, 0.1, 10.0);
+
     public static final ModConfigSpec SERVER_SPEC = S.build();
 
     private static final ModConfigSpec.Builder C = new ModConfigSpec.Builder();

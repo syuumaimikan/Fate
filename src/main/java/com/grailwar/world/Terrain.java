@@ -58,10 +58,15 @@ public final class Terrain {
         }
     }
 
+    /** Craters of an enlarged Noble Phantasm grow half as fast as its effects, so the block cap still digs a whole bowl. */
+    private static double phantasmGrowth() {
+        return 1 + (Vfx.scale() - 1) * 0.5;
+    }
+
     /** Removes a bowl of terrain under a point. Returns the number of blocks removed. */
     public static int crater(ServerLevel level, @Nullable Entity source, Vec3 center, double radius, Theme theme) {
         if (!allowed(level, source)) return 0;
-        double r = radius * GWConfig.TERRAIN_SCALE.get();
+        double r = radius * GWConfig.TERRAIN_SCALE.get() * phantasmGrowth();
         if (r < 0.9) return 0;
         Blast blast = new Blast(level, theme);
         int ri = Mth.ceil(r);
@@ -87,7 +92,7 @@ public final class Terrain {
         Vec3 d = new Vec3(dir.x, 0, dir.z);
         if (d.lengthSqr() < 1e-4) return 0;
         d = d.normalize();
-        double scale = GWConfig.TERRAIN_SCALE.get();
+        double scale = GWConfig.TERRAIN_SCALE.get() * phantasmGrowth();
         Blast blast = new Blast(level, theme);
         double step = Math.max(1, width * 0.6);
         for (double s = 0; s <= length * scale; s += step) {
