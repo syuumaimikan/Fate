@@ -123,6 +123,8 @@
   "grailwar.configuration.phantasmGrading.tooltip": "Recolor the sky and apply full-screen color grading, radial blur and chromatic aberration during Noble Phantasms.",
   "grailwar.configuration.impactFrames": "Impact Frames",
   "grailwar.configuration.impactFrames.tooltip": "Show brief high-contrast ink frames when a Noble Phantasm lands (at most two flashes per second).",
+  "grailwar.configuration.npCutIns": "Noble Phantasm Cut-Ins",
+  "grailwar.configuration.npCutIns.tooltip": "Slide the servant across a coloured band when a Noble Phantasm begins, like a cut-in.",
   "grailwar.configuration.noblePhantasmBlockDamage": "Noble Phantasms Carve Terrain",
   "grailwar.configuration.noblePhantasmBlockDamage.tooltip": "Allow Noble Phantasms to carve terrain. Also requires the mobGriefing gamerule.",
   "grailwar.configuration.rogueHealthMultiplier": "Rogue Servant Health",

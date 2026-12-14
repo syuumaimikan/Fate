@@ -75,6 +75,9 @@ for key, (en, ja, en_tip, ja_tip) in {
     "impactFrames": ("Impact Frames", "インパクトフレーム",
                      "Show brief high-contrast ink frames when a Noble Phantasm lands (at most two flashes per second).",
                      "宝具の着弾時に一瞬だけ高コントラストのインク調の画面を表示する（明滅は1秒に2回まで）。"),
+    "npCutIns": ("Noble Phantasm Cut-Ins", "宝具カットイン",
+                 "Slide the servant across a coloured band when a Noble Phantasm begins, like a cut-in.",
+                 "宝具の発動時に、色の帯の中をサーヴァントが横切るカットインを表示する。"),
 }.items():
     t(f"grailwar.configuration.{key}", en, ja)
     t(f"grailwar.configuration.{key}.tooltip", en_tip, ja_tip)

@@ -38,6 +38,9 @@ public final class GWConfig {
     public static final ModConfigSpec.BooleanValue IMPACT_FRAMES = B
             .comment("Show brief high-contrast ink frames when a Noble Phantasm lands (at most two flashes per second).")
             .define("impactFrames", true);
+    public static final ModConfigSpec.BooleanValue NP_CUT_INS = B
+            .comment("Slide the servant across a coloured band when a Noble Phantasm begins, like a cut-in.")
+            .define("npCutIns", true);
 
     public static final ModConfigSpec SPEC = B.build();
 

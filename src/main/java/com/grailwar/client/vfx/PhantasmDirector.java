@@ -16,16 +16,20 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -77,6 +81,8 @@ public final class PhantasmDirector {
     private static final List<Timed> PUNCHES = new ArrayList<>();
     private record Cuts(float angle, int count, int color, int core, int life, long seed, int[] age) {}
     private static final List<Cuts> CUTS = new ArrayList<>();
+    private record CutIn(int entity, int color, int deep, int life, int[] age) {}
+    @Nullable private static CutIn cutIn;
     private static int inkAge = -1, inkLife, inkMode;
     private static float inkPower;
     private static long lastInkTick = -100;
@@ -91,7 +97,7 @@ public final class PhantasmDirector {
 
     static boolean handles(VfxKind kind) {
         return switch (kind) {
-            case NP_ATMOSPHERE, IMPACT_FRAME, SPEEDLINES, FOV_PUNCH, SCREEN_SLASH -> true;
+            case NP_ATMOSPHERE, IMPACT_FRAME, SPEEDLINES, FOV_PUNCH, SCREEN_SLASH, NP_CUT_IN -> true;
             default -> false;
         };
     }
@@ -128,6 +134,10 @@ public final class PhantasmDirector {
                         (long) (p.x() * 31 + p.z() * 17) ^ clientTicks, new int[1]));
                 while (CUTS.size() > 3) CUTS.remove(0);
             }
+            case NP_CUT_IN -> {
+                if (!GWConfig.NP_CUT_INS.get() || player.position().distanceTo(at) > 72 || p.entity() < 0) return;
+                cutIn = new CutIn(p.entity(), p.color(), p.color2(), Math.max(16, p.duration()), new int[1]);
+            }
             case FOV_PUNCH -> {
                 if (player.position().distanceTo(at) > range) return;
                 PUNCHES.add(new Timed(Mth.clamp(p.a(), -0.6f, 0.6f), 0, p.variant(), at, Math.max(4, p.duration()), new int[1]));
@@ -143,6 +153,7 @@ public final class PhantasmDirector {
         age(SPEEDLINES);
         age(PUNCHES);
         CUTS.removeIf(c -> ++c.age()[0] >= c.life());
+        if (cutIn != null && ++cutIn.age()[0] >= cutIn.life()) cutIn = null;
         if (inkAge >= 0 && ++inkAge >= inkLife) inkAge = -1;
         bloomKick = Math.max(0, bloomKick - 0.12f);
     }
@@ -156,6 +167,7 @@ public final class PhantasmDirector {
         SPEEDLINES.clear();
         PUNCHES.clear();
         CUTS.clear();
+        cutIn = null;
         inkAge = -1;
         bloomKick = 0;
     }
@@ -387,6 +399,90 @@ public final class PhantasmDirector {
         applyPost(pt, lines, screenFocus);
         if (lines > 0.02f) drawSpeedlines(graphics, lines, lineColor, screenFocus);
         if (!CUTS.isEmpty()) drawCuts(graphics, pt);
+        if (cutIn != null) drawCutIn(graphics, cutIn, pt);
+    }
+
+    /**
+     * The cut-in: a slanted band in the phantasm's colours sweeps in from the right with streaks racing through it,
+     * the servant drifts across it in three-quarter view, and the band leaves to the left.
+     */
+    private static void drawCutIn(GuiGraphics graphics, CutIn cut, float pt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !(mc.level.getEntity(cut.entity()) instanceof LivingEntity servant)) return;
+        float time = cut.age()[0] + pt;
+        float life = cut.life();
+        int w = graphics.guiWidth(), h = graphics.guiHeight();
+        float enter = Draw.easeOut(time / 5f);
+        float exit = Draw.easeInOut((time - (life - 6)) / 6f);
+        float shift = (1 - enter) * w * 1.1f - exit * w * 1.1f;
+        float alpha = Mth.clamp(Math.min(time / 2f, (life - time) / 3f), 0, 1);
+        float cy = h * 0.6f, half = h * 0.15f, slant = h * 0.08f;
+        Matrix4f m = graphics.pose().last().pose();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int a = Math.round(alpha * 235) << 24;
+        int top = a | (cut.color() & 0xFFFFFF), bottom = a | (cut.deep() & 0xFFFFFF);
+        float x0 = -w * 0.1f + shift, x1 = w * 1.1f + shift;
+        // band body, slanted like the game's cut-in panels
+        buf.addVertex(m, x0 + slant, cy - half, 0).setColor(top);
+        buf.addVertex(m, x0 - slant, cy + half, 0).setColor(bottom);
+        buf.addVertex(m, x1 - slant, cy + half, 0).setColor(bottom);
+        buf.addVertex(m, x1 + slant, cy - half, 0).setColor(top);
+        // white rims
+        int rim = (Math.round(alpha * 255) << 24) | 0xFFFFFF;
+        float r = Math.max(1.5f, h * 0.006f);
+        buf.addVertex(m, x0 + slant, cy - half - r, 0).setColor(rim);
+        buf.addVertex(m, x0 + slant, cy - half, 0).setColor(rim);
+        buf.addVertex(m, x1 + slant, cy - half, 0).setColor(rim);
+        buf.addVertex(m, x1 + slant, cy - half - r, 0).setColor(rim);
+        buf.addVertex(m, x0 - slant, cy + half, 0).setColor(rim);
+        buf.addVertex(m, x0 - slant, cy + half + r, 0).setColor(rim);
+        buf.addVertex(m, x1 - slant, cy + half + r, 0).setColor(rim);
+        buf.addVertex(m, x1 - slant, cy + half, 0).setColor(rim);
+        // streaks racing leftward through the band
+        RandomSource random = RandomSource.create(cut.entity() * 92821L);
+        for (int i = 0; i < 26; i++) {
+            float lane = cy - half + random.nextFloat() * half * 2;
+            float speed = 0.06f + random.nextFloat() * 0.08f;
+            float len = w * (0.08f + random.nextFloat() * 0.22f);
+            float x = ((random.nextFloat() - time * speed) % 1.3f + 1.3f) % 1.3f * w - len * 0.5f + shift;
+            float thick = 0.6f + random.nextFloat() * 1.8f;
+            int streak = (Math.round(alpha * (90 + random.nextInt(120))) << 24) | 0xFFFFFF;
+            buf.addVertex(m, x, lane - thick, 0).setColor(streak & 0x00FFFFFF);
+            buf.addVertex(m, x, lane + thick, 0).setColor(streak & 0x00FFFFFF);
+            buf.addVertex(m, x + len, lane + thick, 0).setColor(streak);
+            buf.addVertex(m, x + len, lane - thick, 0).setColor(streak);
+        }
+        BufferUploader.drawWithShader(buf.buildOrThrow());
+        RenderSystem.disableBlend();
+        // the servant, drifting right to left inside the band
+        float drift = Mth.lerp(Mth.clamp(time / life, 0, 1), 0.66f, 0.5f);
+        // a bust shot: the figure is drawn about one and a half bands tall, head just under the top rim
+        float sx = w * drift + shift, sy = cy + half * 2.35f;
+        float size = half * 3.2f / Math.max(1.2f, servant.getBbHeight());
+        graphics.enableScissor(0, Math.round(cy - half), w, Math.round(cy + half));
+        float bodyRot = servant.yBodyRot, bodyRotO = servant.yBodyRotO, yRot = servant.getYRot(), xRot = servant.getXRot();
+        float head = servant.yHeadRot, headO = servant.yHeadRotO;
+        try {
+            servant.yBodyRot = servant.yBodyRotO = 180 + 32;
+            servant.setYRot(180 + 32);
+            servant.setXRot(-4);
+            servant.yHeadRot = servant.yHeadRotO = 180 + 24;
+            Quaternionf pose = new Quaternionf().rotateZ(Mth.PI);
+            Quaternionf camera = new Quaternionf().rotateX(-6 * Mth.DEG_TO_RAD);
+            pose.mul(camera);
+            InventoryScreen.renderEntityInInventory(graphics, sx, sy, size, new Vector3f(), pose, camera, servant);
+        } finally {
+            servant.yBodyRot = bodyRot;
+            servant.yBodyRotO = bodyRotO;
+            servant.setYRot(yRot);
+            servant.setXRot(xRot);
+            servant.yHeadRot = head;
+            servant.yHeadRotO = headO;
+            graphics.disableScissor();
+        }
     }
 
     /** Each cut snaps across the screen as a white-hot line, lingers as a coloured scar and fades. */

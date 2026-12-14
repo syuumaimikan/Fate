@@ -131,6 +131,8 @@
   "grailwar.configuration.phantasmGrading.tooltip": "宝具の発動中に空の色を変え、画面全体の色調補正・放射ブラー・色収差をかける。",
   "grailwar.configuration.impactFrames": "インパクトフレーム",
   "grailwar.configuration.impactFrames.tooltip": "宝具の着弾時に一瞬だけ高コントラストのインク調の画面を表示する（明滅は1秒に2回まで）。",
+  "grailwar.configuration.npCutIns": "宝具カットイン",
+  "grailwar.configuration.npCutIns.tooltip": "宝具の発動時に、色の帯の中をサーヴァントが横切るカットインを表示する。",
   "grailwar.configuration.noblePhantasmBlockDamage": "宝具による地形破壊",
   "grailwar.configuration.noblePhantasmBlockDamage.tooltip": "宝具が地形を削れるようにする。ゲームルール mobGriefing も有効である必要がある。",
   "grailwar.configuration.rogueHealthMultiplier": "はぐれサーヴァントの体力",

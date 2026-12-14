@@ -52,6 +52,8 @@ public final class ScreenFx {
     private static final List<Timed> FLASHES = new ArrayList<>();
     private static final List<Timed> SHAKES = new ArrayList<>();
     private static final List<Timed> CHANTS = new ArrayList<>();
+    /** Lowest GUI row the Noble Phantasm title block reached this frame, so the battle line can sit under it. */
+    private static int titleBottom;
     @Nullable private static Timed title;
     @Nullable private static Timed crack;
     private static int cinematicLeft;
@@ -300,7 +302,8 @@ public final class ScreenFx {
 
         // Vignette from time dilation
         float vignette = VfxManager.getGlobalVignette();
-        if (vignette > 0.01f) {
+        // the Noble Phantasm post pass draws a proper vignette; this one is the fallback without it
+        if (vignette > 0.01f && !GWConfig.PHANTASM_GRADING.get()) {
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             // Draw vignette as four corner gradients
@@ -327,6 +330,7 @@ public final class ScreenFx {
         }
 
         // Noble Phantasm title
+        titleBottom = 0;
         if (title != null) renderTitle(g, font, title, pt, w, h);
 
         // chant subtitles
@@ -343,7 +347,8 @@ public final class ScreenFx {
             int lw = font.width(line);
             int x = (w - lw) / 2;
             int bg = (int) (a * 150) << 24;
-            int row = battleLine ? (int) (h * 0.37f) : y;
+            // the battle line sits under the title block, never on top of its subtitle
+            int row = battleLine ? Math.max((int) (h * 0.37f), titleBottom + 6) : y;
             g.fillGradient(x - 24, row - 3, x + lw / 2, row + 11, 0, bg);
             g.fillGradient(x + lw / 2, row - 3, x + lw + 24, row + 11, bg, 0);
             int glowA = Math.max(5, (int) (a * 90));
@@ -388,6 +393,7 @@ public final class ScreenFx {
         hline(g, w / 2 - half, w / 2 + half, ly, t.color2, alpha);
 
         String subKey = t.text + ".sub";
+        titleBottom = I18n.exists(subKey) ? ly + 15 : ly + 2;
         if (I18n.exists(subKey) && time > 8) {
             float sa = alpha * Mth.clamp((time - 8) / 8f, 0, 1);
             Component sub = Component.translatable(subKey);

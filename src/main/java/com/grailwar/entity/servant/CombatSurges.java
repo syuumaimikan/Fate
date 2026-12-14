@@ -178,6 +178,8 @@ final class CombatSurges {
             Vfx.atmosphere(level, actor.position(), stage.zenith(), stage.horizon(), stage.cloud(), 0.62f, 0.6f,
                     stage.sun(), Math.round(azimuth), action.duration + 30);
             Vfx.fovPunch(level, actor.position(), -0.08f, 26);
+            Vfx.of(VfxKind.NP_CUT_IN, actor.position()).colors(stage.horizon(), stage.zenith()).follow(actor)
+                    .life(30).range(96).send(level);
         }
         if (tick == 0) signatureOpening(actor, action, level);
         if (release) {

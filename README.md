@@ -41,6 +41,8 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 
 有珠はしゃがみながらスキル1・2または宝具を発動すると、別のプロイを使用できます。
 
+宝具を発動すると、空と霧の色がその宝具の色に変わり、サーヴァントが色の帯の中を横切るカットインが入ります。解放の瞬間には集中線、画面を走る斬撃、視野の伸縮が入り、着弾時には一瞬だけインク調の画面になります。明滅が苦手な場合は、Modの設定で「宝具の空と色調」「インパクトフレーム」「宝具カットイン」をそれぞれオフにできます。インク調の画面は1秒に2回までに制限しています。
+
 ## 場所と構造物
 
 新しいチャンクには遊園地、人形工房、霊脈観測所、柳洞寺、砂漠の教会やスノーフィールドの観測所が生成されます。コマンドを使える環境では場所を検索できます。
@@ -54,13 +56,14 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 /locate structure grailwar:snowfield_outpost
 ```
 
-冬木市は640×576ブロック（ほぼ1ブロック＝1m）の街で、管理者権限のコマンドで建設します。90枚のタイルを1ティックずつ置くので、完成まで数十秒かかります。座標を省くと、自分の立ち位置が冬木大橋の西詰めになるように配置されます。完成後は名所へ移動できます。スノーフィールドの地区はテンプレートとして配置できます。
+冬木市は640×576ブロック（ほぼ1ブロック＝1m）の街で、管理者権限のコマンドで建設します。90枚のタイルを1ティックずつ置くので、完成まで数十秒かかります。座標を省くと、自分の立ち位置が冬木大橋の西詰めになるように配置されます。スノーフィールドも同じ仕組みの704×640ブロックの街で、座標を省くと中心街の交差点に立つ位置で配置されます。完成後は名所へ移動できます。
 
 ```mcfunction
 /grailwar district fuyuki
 /grailwar district fuyuki <北西角のx y z>
 /grailwar district goto fuyuki emiya_residence
-/place template grailwar:snowfield_city ~ ~-5 ~
+/grailwar district snowfield
+/grailwar district goto snowfield desert_scar
 /place template grailwar:ryuudou_temple ~ ~-3 ~
 ```
 
@@ -76,7 +79,7 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 .\gradlew.bat runServer
 ```
 
-実機でのアクション確認には `.\gradlew.bat runAutotest -Ponly=audit -PautotestDir=build/audit` を使えます。地区の構造物データは `python tools/gen_locations.py`、柳洞寺は `python tools/gen_ryuudou.py` で生成できます。
+実機でのアクション確認には `.\gradlew.bat runAutotest -Ponly=audit -PautotestDir=build/audit` を使えます。宝具の演出を1体ずつ撮影するには `-Ponly=np-gallery`（一部だけなら `-Ponly=np-gallery:arthur,karna`）を使います。地区の構造物データは `python tools/gen_locations.py`、柳洞寺は `python tools/gen_ryuudou.py` で生成できます。
 
 ## ライセンスとクレジット
 
