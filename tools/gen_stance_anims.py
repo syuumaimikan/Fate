@@ -101,6 +101,53 @@ GAITS = {
 RUN_LEAN = {"knives": 30, "spear": 18, "sword": 16}
 
 
+# ======================================================================================== arrival on summoning
+# Out of the light crouched with the head bowed, rising, and settling into the style's pose to meet the Master.
+ARRIVAL = {
+    # a knight's salute: the blade raised upright before the face
+    "sword": {"torso": (-4, -8, 0), "head": (-6, 6, 0), "arm_r": (-98, 22, 4), "arm_l": (4, 0, 10),
+              "leg_r": (6, 0, -6), "leg_l": (-6, 0, 6)},
+    # the spear stood upright at the side, the free hand on the hip
+    "spear": {"torso": (-4, 0, 0), "head": (-8, 0, 0), "arm_r": (-88, 0, -12), "arm_l": (16, -20, 30),
+              "leg_r": (2, 0, -8), "leg_l": (-2, 0, 8)},
+    # fist pressed to palm before the chest
+    "fists": {"torso": (8, 0, 0), "head": (-2, 0, 0), "arm_r": (-74, 30, 10), "arm_l": (-74, -30, -10),
+              "leg_r": (0, 0, -10), "leg_l": (0, 0, 10)},
+    # still low, blades crossed in front
+    "knives": {"torso": (20, 0, 0), "head": (-18, 0, 0), "arm_r": (-62, 40, 18), "arm_l": (-62, -40, -18),
+               "leg_r": (-14, 0, -10), "leg_l": (-14, 0, 10)},
+    # a courteous bow, hand to the heart
+    "magecraft": {"torso": (16, 0, 0), "head": (6, 0, 0), "arm_r": (-58, 30, 30), "arm_l": (-14, 0, 28),
+                  "leg_r": (4, 0, -3), "leg_l": (-6, 0, 3)},
+    # the bow lifted high overhead (it lies along the arm, so the arm points it at the sky)
+    "bow": {"torso": (-6, -10, 0), "head": (-14, 8, 0), "arm_l": (-148, -10, 40), "arm_r": (-4, 0, -10),
+            "leg_r": (4, 0, -6), "leg_l": (-4, 0, 6)},
+}
+CROUCH = {"torso": (26, 0, 0), "head": (24, 0, 0), "arm_r": (-14, 0, -12), "arm_l": (-14, 0, 12),
+          "leg_r": (-34, 0, -6), "leg_l": (-24, 0, 6)}
+SUMMON_TICKS = 50
+
+
+def arrival(style):
+    n = SUMMON_TICKS / 20
+    pose = ARRIVAL[style]
+    tracks = OrderedDict()
+    tracks["hips"] = OrderedDict(position=keyed(
+        [(0, (0, -5, 0)), (0.28, (0, -4.6, 0)), (0.5, (0, 0.4, 0)), (0.6, (0, 0, 0)), (1, (0, 0, 0))], n))
+    for bone in ("torso", "head", "arm_r", "arm_l", "leg_r", "leg_l"):
+        c = CROUCH[bone]
+        p = pose[bone]
+        # straightening up with the head lifted, then the pose snaps in and is held
+        rise = (c[0] * 0.2, c[1] * 0.2, c[2] * 0.2) if bone != "head" else (-10, 0, 0)
+        out = OrderedDict()
+        for t, v, e in ((0, c, B), (0.28, c, B), (0.48, rise, "easeoutsine"), (0.6, p, "easeoutexpo"),
+                        (0.9, p, "easeoutquad"), (1, (0, 0, 0), B)):
+            k, f = frame(t, n, v, e)
+            out[k] = f
+        tracks[bone] = OrderedDict(rotation=out)
+    return n, tracks
+
+
 def frame(t, length, vec, ease=B):
     stamp = f"{round(t * length, 3):g}"
     key = stamp if "." in stamp else stamp + ".0"
@@ -206,7 +253,7 @@ def body_of(anim):
 def main():
     with open(os.path.join(ANIMS, TEMPLATE_FROM + ".animation.json"), encoding="utf-8") as fh:
         template = json.load(fh)["animations"]
-    shared = {k: json.dumps(body_of(template[k]), sort_keys=True) for k in ("idle", "walk", "run")}
+    shared = {k: json.dumps(body_of(template[k]), sort_keys=True) for k in ("idle", "walk", "run", "summon")}
     changed = []
     for path in sorted(glob.glob(os.path.join(ANIMS, "*.animation.json"))):
         sid = os.path.basename(path).replace(".animation.json", "")
@@ -219,7 +266,7 @@ def main():
         anims = data["animations"]
         model = geo_bones(sid)
         touched = False
-        for key in ("idle", "walk", "run"):
+        for key in ("idle", "walk", "run", "summon"):
             anim = anims.get(key)
             if anim is None:
                 continue
@@ -228,7 +275,12 @@ def main():
             ours = anim.get("animation_length") is not None and isinstance(next(iter(torso.values()), None), dict)
             if json.dumps(body_of(anim), sort_keys=True) != shared[key] and not ours:
                 continue
-            length, tracks = idle(style) if key == "idle" else gait(key, style)
+            if key == "idle":
+                length, tracks = idle(style)
+            elif key == "summon":
+                length, tracks = arrival(style)
+            else:
+                length, tracks = gait(key, style)
             bones = OrderedDict()
             for b, tr in tracks.items():
                 if b in model:
@@ -238,7 +290,8 @@ def main():
                 if b not in BODY:
                     bones[b] = retime(tr, length)
             out = OrderedDict()
-            out["loop"] = True
+            if key != "summon":
+                out["loop"] = True
             out["animation_length"] = length
             out["bones"] = bones
             anims[key] = out
@@ -247,7 +300,7 @@ def main():
             with open(path, "wb") as fh:
                 fh.write(dump_like(raw, data).encode("utf-8"))
             changed.append(sid)
-    print(f"{len(changed)} Servants given stances and gaits")
+    print(f"{len(changed)} Servants given stances, gaits and arrivals")
 
 
 if __name__ == "__main__":

@@ -2361,7 +2361,7 @@ public final class AutoTest {
         }));
     }
 
-    /** One Servant of each fighting style standing at rest, then walking and running side-on past the camera. */
+    /** One Servant of each fighting style standing at rest, arriving at a summoning, then walking and running past the camera. */
     private static void stanceSuite() {
         ServantType[] picks = {ServantType.ARTHUR, ServantType.KARNA, ServantType.ARAYA_SOUREN, ServantType.JACK,
                 ServantType.AOKO, ServantType.ROBIN_HOOD};
@@ -2386,6 +2386,11 @@ public final class AutoTest {
         camera(0, x, z, 0, 1.2, 6.2, 0, 1.0, 0);
         shot(30, "stance_idle_a");
         shot(30, "stance_idle_b");
+        // the pose each style strikes on arriving at its summoning
+        step(10, () -> server(sl -> actors.forEach(a -> a.triggerAnim("action", "summon"))));
+        shot(10, "stance_summon_a_crouch");
+        shot(22, "stance_summon_b_pose");
+        shot(20, "stance_summon_c_held");
         String[] gaits = {"walk", "run"};
         double[] speeds = {1.0, 2.0};
         for (int k = 0; k < gaits.length; k++) {
