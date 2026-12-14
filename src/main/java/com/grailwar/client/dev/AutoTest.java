@@ -3271,7 +3271,7 @@ public final class AutoTest {
         step(30, () -> mc.options.hideGui = true);
         // every recipe loads
         step(2, () -> server(sl -> {
-            String[] names = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine",
+            String[] names = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
                     "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
             for (String n : names) {
                 if (sl.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", n)).isEmpty()) {
@@ -3284,19 +3284,19 @@ public final class AutoTest {
         step(2, () -> server(sl -> {
             ServerPlayer p = player(sl);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            String[] shown = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine",
+            String[] shown = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
                     "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
             for (int i = 0; i < shown.length; i++) {
                 run(sl, String.format(java.util.Locale.ROOT, "summon item_display %.2f %.1f %d {item:{id:\"grailwar:%s\",count:1},billboard:\"fixed\",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.9f,0.9f,0.9f]},Tags:[\"gw_showcase\"]}",
-                        x - 4.5 + i * 1.0 + 0.5, groundY + 2, z + 4, shown[i]));
+                        x - 5.25 + i * 0.95 + 0.5, groundY + 2, z + 4, shown[i]));
             }
         }));
-        camera(4, x + 0.5, z + 4, 0, 2.1, -4.4, 0, 2, 0);
+        camera(4, x + 0.5, z + 4, 0, 2.1, -5.4, 0, 2, 0);
         shot(6, "provisions_showcase");
         step(2, () -> server(sl -> run(sl, "kill @e[tag=gw_showcase]")));
 
         // eating
-        String[] foods = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine"};
+        String[] foods = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki"};
         for (String food : foods) {
             step(3, () -> server(sl -> {
                 ServerPlayer p = player(sl);
@@ -3325,6 +3325,14 @@ public final class AutoTest {
                     case "kohaku_medicine" -> {
                         if (effects.isEmpty() && mana < 20) throw new IllegalStateException("The remedy had no effect at all");
                         if (!left.is(net.minecraft.world.item.Items.GLASS_BOTTLE)) throw new IllegalStateException("The remedy kept its bottle");
+                    }
+                    case "hamburger" -> {
+                        if (!p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) || p.getFoodData().getFoodLevel() < 14)
+                            throw new IllegalStateException("The burger did not fill");
+                    }
+                    case "obanyaki" -> {
+                        if (!p.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION) || !p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED))
+                            throw new IllegalStateException("The oban-yaki did nothing");
                     }
                     default -> {
                         if (p.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) == null

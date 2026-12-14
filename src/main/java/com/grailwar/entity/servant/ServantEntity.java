@@ -1550,6 +1550,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (meal.is(GWItems.CIEL_CURRY.get())) return t == ServantType.CIEL;
         if (meal.is(GWItems.MAPO_TOFU.get())) return t == ServantType.KIREI_ASSASSIN;
         if (meal.is(GWItems.EMIYA_BENTO.get())) return t == ServantType.EMIYA || t == ServantType.TAIGA;
+        if (meal.is(GWItems.OBANYAKI.get())) return t == ServantType.TAIGA;
         return false;
     }
 

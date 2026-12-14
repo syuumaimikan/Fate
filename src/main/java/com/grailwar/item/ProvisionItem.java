@@ -38,7 +38,11 @@ public class ProvisionItem extends Item {
         /** A maid's homemade remedy. Nobody knows what is in it. */
         KOHAKU_MEDICINE(0, 0f, true, Rarity.RARE),
         /** Wine poured at a banquet of kings. */
-        KINGS_WINE(4, 0.6f, true, Rarity.EPIC);
+        KINGS_WINE(4, 0.6f, true, Rarity.EPIC),
+        /** A drive-through burger: quick, heavy, and exactly what the black king wants. */
+        HAMBURGER(8, 0.5f, false, Rarity.COMMON),
+        /** A thick round cake of batter and sweet beans from the shop by the shopping street in Miyama. */
+        OBANYAKI(5, 0.6f, false, Rarity.COMMON);
 
         final int nutrition;
         final float saturation;
@@ -77,6 +81,9 @@ public class ProvisionItem extends Item {
             case KINGS_WINE -> b.effect(() -> new MobEffectInstance(MobEffects.DAMAGE_BOOST, 2400, 1), 1f)
                     .effect(() -> new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 2400, 0), 1f)
                     .effect(() -> new MobEffectInstance(MobEffects.CONFUSION, 200, 0), 1f);
+            case HAMBURGER -> b.fast().effect(() -> new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 0), 1f);
+            case OBANYAKI -> b.fast().effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 100, 0), 1f)
+                    .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 0), 1f);
             default -> {
             }
         }
@@ -129,6 +136,8 @@ public class ProvisionItem extends Item {
                 p.level().playSound(null, p.blockPosition(), GWSounds.GLASS_BELL.get(), SoundSource.PLAYERS, 0.8f, 0.8f);
                 say(p, "kings_wine", ChatFormatting.GOLD);
             }
+            case HAMBURGER -> say(p, "hamburger", ChatFormatting.YELLOW);
+            case OBANYAKI -> say(p, "obanyaki", ChatFormatting.GOLD);
         }
     }
 
