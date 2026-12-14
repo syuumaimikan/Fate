@@ -1724,11 +1724,17 @@ public final class AutoTest {
             run(sl, "weather clear");
         }));
         Take[] takes = {
+                // batch 1
                 new Take(ServantType.HASSAN, "np", 6, new double[]{6.5, 2.6, 2.5, 0, 1.5, 3}, 22, 30, 41),
                 new Take(ServantType.KOJIRO, "np", 4, new double[]{-5, 2.2, 0.5, 0, 1.5, 3}, 9, 19, 23),
                 new Take(ServantType.MEDEA, "np", 8, new double[]{7.5, 4, -3, 0, 2, 4}, 10, 14, 25, 29),
                 new Take(ServantType.CU_CHULAINN, "np", 9, new double[]{9, 5, -6, 0, 6, 3}, 16, 24, 32, 38),
                 new Take(ServantType.CU_CHULAINN, "np_heart", 4, new double[]{5, 2, 0.5, 0, 1.3, 2.5}, 12, 23, 27),
+                new Take(ServantType.LANCELOT_BERSERKER, "np", 7, new double[]{7, 3, 0, 0, 1.4, 4}, 12, 30, 58),
+                new Take(ServantType.LANCELOT_BERSERKER, "skill1", 10, new double[]{6, 2.5, -2, 0, 1.4, 5}, 14, 22),
+                new Take(ServantType.EMIYA_ASSASSIN, "np", 7, new double[]{8, 4, -1, 0, 1, 5}, 12, 31, 57),
+                new Take(ServantType.ANGRA_MAINYU, "np", 7, new double[]{7, 3, -2, 0, 1.4, 4}, 10, 33, 50),
+                new Take(ServantType.DIARMUID, "np", 7, new double[]{6, 2.5, 1, 0, 1.3, 5}, 15, 24, 33),
         };
         for (Take take : takes) {
             if (!wanted.isEmpty() && !wanted.contains(take.type().id)) continue;

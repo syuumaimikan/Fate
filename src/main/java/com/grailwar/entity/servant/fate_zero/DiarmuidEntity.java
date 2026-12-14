@@ -165,30 +165,68 @@ public class DiarmuidEntity extends com.grailwar.entity.servant.ServantEntity {
         return 70;
     }
 
+    /**
+     * Gáe Dearg and Gáe Buidhe. The bindings fly off both spears, crimson and golden rose petals whirl up, and he is
+     * on his target in a step: the red rose and the yellow rose thrust in turn, faster and faster, the red unpicking
+     * every enchantment and the yellow leaving wounds that will not close, and both drive home together at the end.
+     */
     private void npTick(int tick, @Nullable LivingEntity target) {
         if (tick == 0) {
             setFlag(F_REVEALED, true);
             Vfx.npTitle(level(), position(), "grailwar.np.diarmuid", YELLOW, RED, 48);
-            Vfx.flare(level(), local(0.35, 1.5, 0.62), 0.8f, RED, 12);
-            Vfx.flare(level(), local(-0.35, 1.3, 0.53), 0.8f, YELLOW, 21);
+            Vfx.flare(level(), local(0.35, 1.5, 0.62), 1.2f, RED, 12);
+            Vfx.flare(level(), local(-0.35, 1.3, 0.53), 1.2f, YELLOW, 21);
+            // the wrappings tear off the two spears
+            Vfx.burst(level(), local(0.35, 1.5, 0.62), Vfx.P_FEATHER, 10, 0.25f, 0.25f, 0xFFE8DCC0, 22);
+            Vfx.burst(level(), local(-0.35, 1.3, 0.53), Vfx.P_FEATHER, 10, 0.25f, 0.25f, 0xFFE8DCC0, 22);
+            sound(GWSounds.WHOOSH, 1.1f, 1.3f);
+        }
+        if (tick == 5) {
+            Vfx.of(VfxKind.SPIRAL, position()).dir(new Vec3(0, 2.6, 0)).a(1.8f).b(3).color(RED).life(18).variant(Vfx.P_PETAL).send(level());
+            Vfx.of(VfxKind.SPIRAL, position()).dir(new Vec3(0, 2.6, 0)).a(1.4f).b(3).color(YELLOW).life(18).variant(Vfx.P_PETAL).send(level());
+            sound(GWSounds.WIND_BURST, 0.9f, 1.4f);
         }
         if (tick == 11 && target != null && hasLineOfSight(target) && distanceToSqr(target) < 11 * 11) {
+            Vec3 from = position();
             Vec3 step = target.position().subtract(position()).multiply(1, 0, 1);
             Vec3 near = position().add(step.normalize().scale(Math.max(0, step.length() - 2.25)));
-            if (level().noCollision(this, getBoundingBox().move(near.subtract(position())))) blinkTo(near);
+            if (level().noCollision(this, getBoundingBox().move(near.subtract(position())))) {
+                blinkTo(near);
+                Vfx.of(VfxKind.BEAM, from.add(0, 1.1, 0)).dir(near.subtract(from)).a(0.35f).b(2).colors(RED, YELLOW).life(6).variant(2).send(level());
+                Vfx.burst(level(), from.add(0, 1, 0), Vfx.P_PETAL, 14, 0.3f, 0.3f, RED, 26);
+            }
         }
-        if (tick != 15 && tick != 27) return;
-        int color = tick == 15 ? RED : YELLOW;
-        Vec3 from = local(tick == 15 ? 0.28 : -0.28, 1.25, 0.46);
-        Vec3 end = from.add(aimDir().scale(4.4));
-        sound(GWSounds.THRUST, 1.35f, tick == 15 ? 1.21f : 0.94f);
-        Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(0.15f).b(1)
-                .colors(color, WHITE).life(5).variant(2).send(level());
-        for (LivingEntity enemy : enemiesInCapsule(from, end, 0.76)) {
+        // the flurry: red, yellow, red, yellow, each quicker than the last
+        if (tick == 14 || tick == 17 || tick == 20 || tick == 22 || tick == 24 || tick == 26) {
+            boolean red = tick == 14 || tick == 20 || tick == 24;
+            thrust(red, 0.26f, false);
+        }
+        if (tick == 32) {
+            thrust(true, 0.9f, true);
+            thrust(false, 0.9f, true);
+            Vec3 at = local(0, 1.25, 2.6);
+            Vfx.impactFrame(level(), at, Vfx.INK_CRIMSON, 4);
+            Vfx.burst(level(), at, Vfx.P_PETAL, 30, 0.5f, 0.35f, RED, 34);
+            Vfx.burst(level(), at, Vfx.P_PETAL, 30, 0.5f, 0.35f, YELLOW, 34);
+            Vfx.shockwave(level(), local(0, 0.06, 2.6), 4.5f, 0xB0FFD040, 14, false);
+            Vfx.shake(level(), at, 0.5f, 28, 8);
+        }
+    }
+
+    private void thrust(boolean red, float multiplier, boolean finale) {
+        int color = red ? RED : YELLOW;
+        Vec3 from = local(red ? 0.28 : -0.28, 1.25, 0.46);
+        Vec3 end = from.add(aimDir().scale(finale ? 5.5 : 4.4));
+        sound(GWSounds.THRUST, 1.35f, red ? 1.21f : 0.94f);
+        Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(finale ? 0.28f : 0.15f).b(1)
+                .colors(color, WHITE).life(finale ? 8 : 5).variant(2).send(level());
+        Vfx.of(VfxKind.SPIRAL, from).dir(end.subtract(from)).a(0.3f).b(3).color(color).life(8).variant(Vfx.P_PETAL).send(level());
+        for (LivingEntity enemy : enemiesInCapsule(from, end, finale ? 1.0 : 0.76)) {
             if (!hasLineOfSight(enemy)) continue;
-            if (tick == 15) dispelBuffs(enemy);
-            if (strike(enemy, attackDamage() * 1.60f, npSource(), 0.25, true)) {
-                if (tick == 27) enemy.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.THORN_CURSE, 360, 0));
+            enemy.invulnerableTime = 0;
+            if (red) dispelBuffs(enemy);
+            if (strike(enemy, attackDamage() * multiplier, npSource(), finale ? 0.5 : 0.08, true)) {
+                if (!red) enemy.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.THORN_CURSE, 360, 0));
                 hitSpark(enemy, color);
             }
         }

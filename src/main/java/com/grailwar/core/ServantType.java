@@ -35,7 +35,7 @@ public enum ServantType {
             0xFFFF3B2F, 0xFF2A1A12, 320, 22, 16, 0.30, "A+", "A", "A", "A", "B", "A"),
     GILGAMESH("gilgamesh", ServantClass.ARCHER, () -> GWEntities.GILGAMESH.get(), () -> GWItems.CATALYST_GIL.get(),
             0xFFFFD34D, 0xFFB01E1E, 175, 11, 14, 0.31, "B", "B", "B", "A", "A", "EX"),
-    ANGRA_MAINYU("angra_mainyu", ServantClass.ARCHER, () -> GWEntities.ANGRA_MAINYU.get(), () -> GWItems.CATALYST_ANGRA_MAINYU.get(),
+    ANGRA_MAINYU("angra_mainyu", ServantClass.AVENGER, () -> GWEntities.ANGRA_MAINYU.get(), () -> GWItems.CATALYST_ANGRA_MAINYU.get(),
             0xFF2A2A2A, 0xFF8B0000, 120, 6, 12, 0.35, "E", "E", "A", "E", "E+", "C-"),
     // ---- Fate/strange Fake (False War)
     ENKIDU("enkidu", ServantClass.LANCER, () -> GWEntities.ENKIDU.get(), () -> GWItems.CATALYST_ENKIDU.get(),

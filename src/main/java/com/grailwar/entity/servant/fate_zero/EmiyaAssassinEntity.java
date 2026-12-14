@@ -155,29 +155,80 @@ public class EmiyaAssassinEntity extends com.grailwar.entity.servant.ServantEnti
         sound(GWSounds.SHOOT, 1.3f, 0.86f + random.nextFloat() * 0.15f);
     }
 
+    /**
+     * Chronos Rose: Time Alter. He speeds up his own time inside his body and the world around him seems to stand
+     * still; he flickers from point to point round his target, firing a burst from each and cutting in between, and
+     * ends with a single round from the break-action pistol, the bullet made from his own ribs that severs and
+     * rebinds whatever it hits.
+     */
     private void chronosRoseTick(int tick, @Nullable LivingEntity target) {
         if (tick == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.emiya_assassin", RED, WHITE, 66);
+            speak("grailwar.speech.emiya_assassin.accel");
             sound(GWSounds.HEARTBEAT, 1.45f, 0.67f);
             Vfx.of(VfxKind.CIRCLE, position().add(0, 0.06, 0)).a(2.1f).b(3).d(12)
                     .colors(DARK_RED, WHITE).life(26).variant(Vfx.TEX_RUNE).send(level());
+            // the clock inside his body, racing
+            Vfx.of(VfxKind.CLOCK_DIAL, position().add(0, 0.08, 0)).dir(new Vec3(0, 1, 0)).a(2.6f).b(9)
+                    .colors(RED, WHITE).life(60).follow(this).range(96).send(level());
+        }
+        if (tick == 6) {
+            Vfx.timeDilation(level(), position(), 0.9f, 46, 0.3f, 0.7f, 0.5f);
+            sound(GWSounds.HEARTBEAT, 1.2f, 1.6f);
         }
         if (target != null && target.isAlive() && distanceToSqr(target) <= 18 * 18) {
-            if (tick == 16 || tick == 30 || tick == 44) {
+            if (tick >= 10 && tick <= 45 && (tick - 10) % 5 == 0) {
+                // a flicker to the next point round the target, leaving a red streak behind
+                int beat = (tick - 10) / 5;
+                double angle = beat * 2.4 + 0.6;
+                double radius = beat % 2 == 0 ? 4.5 : 2.2;
                 Vec3 from = position();
-                Vec3 across = target.position().subtract(from).multiply(1, 0, 1).normalize()
-                        .yRot(tick == 30 ? 1.32f : -1.32f);
-                Vec3 step = from.add(across.scale(3.1));
-                if (level().noCollision(this, getBoundingBox().move(step.subtract(from)))) blinkTo(step);
-                Vfx.burst(level(), from.add(0, 1, 0), Vfx.P_SMOKE, 12, 0.19f, 0.22f, DARK_RED, 14);
-                sound(GWSounds.HEARTBEAT, 1.05f, 0.82f + tick / 70f);
+                Vec3 spot = target.position().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+                if (level().noCollision(this, getBoundingBox().move(spot.subtract(from)))) {
+                    blinkTo(spot);
+                    Vfx.of(VfxKind.BEAM, from.add(0, 1, 0)).dir(spot.subtract(from)).a(0.3f).b(2).colors(RED, WHITE).life(6).variant(2).send(level());
+                    Vfx.burst(level(), from.add(0, 1, 0), Vfx.P_SMOKE, 8, 0.15f, 0.4f, 0xAA2A1A2A, 12);
+                }
+                faceToward(target.position());
+                if (beat % 2 == 0) {
+                    // a burst from the submachine gun
+                    for (int round = 0; round < 3; round++) fireRound(target, 0.32f);
+                } else {
+                    swing(3.2, 90, 0.7f, 0.25, new Vec3(0, 0, 0.5), new Vec3(beat % 4 == 1 ? 0.5 : -0.5, 0.3, 1), 150, 1.2f, RED, WHITE);
+                }
+            } else if (tick > 45) {
+                faceToward(target.position());
             }
-            faceToward(target.position());
         }
-        if (tick == 19 || tick == 34 || tick == 48) fireRound(target, 1.55f);
-        if (tick == 55 && target != null && target.distanceToSqr(this) < 4.5 * 4.5 && hasLineOfSight(target)) {
-            swing(4.5, 60, 2.1f, 0.85, new Vec3(0, 0, 0.5), new Vec3(0, 0.3, 1), 155, 1.7f, RED, WHITE);
+        if (tick == 50) {
+            Vfx.flare(level(), local(0.24, 1.46, 0.72), 1.0f, GOLD, 12);
+            sound(GWSounds.SHEATH, 1.2f, 1.4f);
         }
+        if (tick == 56) originBullet(target);
     }
 
+    /** The Origin Bullet: one heavy round whose hit leaves cracks of severed-and-rebound light over the target. */
+    private void originBullet(@Nullable LivingEntity target) {
+        Vec3 from = local(0.24, 1.46, 0.72);
+        Vec3 goal = target != null ? target.getBoundingBox().getCenter() : from.add(aimDir().scale(20));
+        Vfx.of(VfxKind.BEAM, from).dir(goal.subtract(from)).a(0.14f).b(4).c(2).colors(GOLD, WHITE).life(6).send(level());
+        Vfx.flare(level(), from, 2.4f, 0xFFFFD08A, 6);
+        Vfx.of(VfxKind.MACH_RINGS, from).dir(goal.subtract(from).normalize().scale(3)).a(0.8f).b(3).colors(GOLD, WHITE).life(10).send(level());
+        sound(GWSounds.SHOOT, 2.0f, 0.5f);
+        sound(GWSounds.EXPLOSION, 0.8f, 1.6f);
+        if (target == null || !target.isAlive() || !hasLineOfSight(target)) return;
+        Vec3 at = target.getBoundingBox().getCenter();
+        Vfx.impactFrame(level(), at, Vfx.INK_MONO, 4);
+        for (int i = 0; i < 7; i++) {
+            Vec3 d = new Vec3(random.nextDouble() - 0.5, random.nextDouble() - 0.5, random.nextDouble() - 0.5).normalize();
+            Vfx.of(VfxKind.LIGHTNING, at).dir(d.scale(1.6 + random.nextDouble())).a(0.05f).b(0.4f).colors(WHITE, RED).life(12).send(level());
+        }
+        Vfx.burst(level(), at, Vfx.P_SHARD, 24, 0.4f, 0.16f, WHITE, 18);
+        target.invulnerableTime = 0;
+        if (strike(target, attackDamage() * 2.8f, npSource(), 0.6, true)) {
+            target.getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                    .filter(effect -> effect.value().isBeneficial()).toList().forEach(target::removeEffect);
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2));
+        }
+    }
 }
