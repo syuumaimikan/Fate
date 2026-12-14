@@ -264,6 +264,10 @@ public final class AutoTest {
             wilds();
             return;
         }
+        if (ONLY.equals("combos")) {
+            comboSuite();
+            return;
+        }
         if (ONLY.equals("voxels")) {
             voxelSuite();
             return;
@@ -2203,6 +2207,72 @@ public final class AutoTest {
                 throw new IllegalStateException("Target rejected player damage: " + form);
             }
         }
+    }
+
+    /** One Servant of each fighting style throwing its three basic attacks, caught on the wind-up, the blow and the follow-through. */
+    private static void comboSuite() {
+        ServantType[][] groups = {{ServantType.ARTHUR, ServantType.KARNA, ServantType.ARAYA_SOUREN, ServantType.JACK},
+                {ServantType.AOKO, ServantType.ROBIN_HOOD, ServantType.ALCIDES}};
+        double x = 24, z = 24;
+        List<ServantEntity> actors = new ArrayList<>();
+        List<Husk> targets = new ArrayList<>();
+        for (int g = 0; g < groups.length; g++) {
+            ServantType[] picks = groups[g];
+            int group = g;
+            step(g == 0 ? 65 : 30, () -> server(sl -> {
+                actors.forEach(ServantEntity::discard);
+                targets.forEach(Husk::discard);
+                actors.clear();
+                targets.clear();
+                for (int i = 0; i < picks.length; i++) {
+                    ServantEntity actor = picks[i].entityType().create(sl);
+                    Husk target = EntityType.HUSK.create(sl);
+                    if (actor == null || target == null) throw new IllegalStateException("Combo actor creation failed for " + picks[i].id);
+                    // side-on to the camera, each facing its own target
+                    double ax = x + (i - 1.5) * 4.2 - 1;
+                    actor.moveTo(ax, groundY, z, -90, 0);
+                    actor.setYBodyRot(-90);
+                    actor.setYHeadRot(-90);
+                    actor.devStripAi();
+                    actor.setInvulnerable(true);
+                    target.moveTo(ax + 2.4, groundY, z, 90, 0);
+                    target.setNoAi(true);
+                    target.setInvulnerable(true);
+                    target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, 2000, 0, false, false));
+                    target.setInvisible(true);
+                    target.setSilent(true);
+                    if (!sl.addFreshEntity(actor) || !sl.addFreshEntity(target)) throw new IllegalStateException("Combo actors rejected");
+                    actor.setTarget(target);
+                    actors.add(actor);
+                    targets.add(target);
+                }
+                LOG.info("[AutoTest] Combo group {}: {}", group, actors.stream().map(a -> a.servantType().id).toList());
+            }));
+            camera(0, x, z, 0, 1.3, 9.0, 0, 1.0, 0);
+            int[][] beats = {{3, 2, 2}, {3, 2, 2}, {6, 2, 3}};
+            for (int k = 1; k <= 3; k++) {
+                String name = "attack" + k;
+                step(30, () -> server(sl -> {
+                    for (int i = 0; i < actors.size(); i++) {
+                        ServantEntity actor = actors.get(i);
+                        if (actor.currentAction() != null) actor.endAction();
+                        actor.moveTo(actor.getX(), groundY, z, -90, 0);
+                        actor.setYBodyRot(-90);
+                        var action = actor.actionList().stream().filter(a -> a.name.equals(name)).findFirst().orElseThrow();
+                        if (!actor.startAction(action, targets.get(i))) throw new IllegalStateException(actor.servantType().id + " refused " + name);
+                    }
+                }));
+                String tag = "combo_g" + g + "_" + name;
+                shot(beats[k - 1][0], tag + "_a_wind");
+                shot(beats[k - 1][1], tag + "_b_blow");
+                shot(beats[k - 1][2], tag + "_c_follow");
+            }
+        }
+        step(30, () -> server(sl -> {
+            actors.forEach(ServantEntity::discard);
+            targets.forEach(Husk::discard);
+            LOG.info("[AutoTest] Every fighting style threw its combo");
+        }));
     }
 
     /** The same Servants drawn with a flat outer layer and with it built from voxels, from the front, the side and behind. */
