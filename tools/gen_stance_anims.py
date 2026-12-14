@@ -171,6 +171,82 @@ def flinch(style):
     return n, tracks
 
 
+# ======================================================================================== after the foe falls
+# A flourish to finish the fight, then the closing pose held a moment before the guard returns.
+VICTORY = {
+    # the blade flicked clean in a wide stroke and lowered at the side, a glance back over the shoulder
+    "sword": ({"arm_r": (-60, -20, -64), "torso": (-2, -14, 0)},
+              {"torso": (-2, 10, 0), "head": (-6, -12, 0), "arm_r": (8, 0, -22), "arm_l": (6, 0, 8),
+               "leg_r": (4, 0, -6), "leg_l": (-4, 0, 6)}),
+    # the spear spun overhead and stood upright beside, the free hand on the hip
+    "spear": ({"arm_r": (-160, 20, -20), "torso": (-6, 0, 0)},
+              {"torso": (-4, 0, 0), "head": (-12, 0, 0), "arm_r": (-84, 0, -14), "arm_l": (16, -20, 30),
+               "leg_r": (2, 0, -9), "leg_l": (-2, 0, 9)}),
+    # a last straight punch, then the fist raised high
+    "fists": ({"arm_r": (-90, 0, 0), "torso": (6, -20, 0)},
+              {"torso": (-6, 0, 0), "head": (-14, 0, 0), "arm_r": (-165, 0, -12), "arm_l": (10, 0, 14),
+               "leg_r": (2, 0, -8), "leg_l": (-2, 0, 8)}),
+    # blades swept out wide, then down low again with them held back along the forearms
+    "knives": ({"arm_r": (-20, 0, -72), "arm_l": (-20, 0, 72), "torso": (6, 0, 0)},
+               {"torso": (22, 0, 0), "head": (-20, 0, 0), "arm_r": (14, 0, -26), "arm_l": (14, 0, 26),
+                "leg_r": (-14, 0, -10), "leg_l": (-14, 0, 10)}),
+    # a sweep of the hand to close the circuit, then one palm lifted at the shoulder
+    "magecraft": ({"arm_r": (-74, 40, 10), "torso": (0, 12, 0)},
+                  {"torso": (-4, 10, 0), "head": (-8, -10, 0), "arm_r": (-62, -30, -22), "arm_l": (-30, -18, 12),
+                   "leg_r": (2, 0, -4), "leg_l": (-4, 0, 3)}),
+    # the bow raised once and lowered, the draw hand on the hip
+    "bow": ({"arm_l": (-90, 0, 10), "torso": (0, -14, 0)},
+            {"torso": (0, -10, 0), "head": (-6, 10, 0), "arm_l": (-20, 0, 14), "arm_r": (16, 20, -30),
+             "leg_r": (4, 0, -5), "leg_l": (-4, 0, 5)}),
+}
+VICTORY_LENGTH = 2.0
+
+
+def triumph(style):
+    n = VICTORY_LENGTH
+    flourish, pose = VICTORY[style]
+    tracks = OrderedDict()
+    low = -2 if style == "knives" else -0.4
+    tracks["hips"] = OrderedDict(position=keyed([(0, (0, 0, 0)), (0.12, (0, -0.6, 0)), (0.3, (0, low, 0)),
+                                                  (0.85, (0, low, 0)), (1, (0, 0, 0))], n))
+    for bone in ("torso", "head", "arm_r", "arm_l", "leg_r", "leg_l"):
+        p = pose[bone]
+        f = flourish.get(bone, tuple(c * 0.5 for c in p))
+        out = OrderedDict()
+        for t, vec, e in ((0, (0, 0, 0), B), (0.12, f, "easeoutquad"), (0.3, p, "easeoutexpo"), (0.85, p, "easeinoutsine"),
+                          (1, (0, 0, 0), B)):
+            k, fr = frame(t, n, vec, e)
+            out[k] = fr
+        tracks[bone] = OrderedDict(rotation=out)
+    return n, tracks
+
+
+# ======================================================================================== falling: the last blow
+FALL_LENGTH = 1.5
+
+
+def fall(style):
+    """Struck, the knees give, and the Servant sinks to one knee with the head bowed while the body turns to light."""
+    n = FALL_LENGTH
+    struck = {"torso": (-14, 6, 0), "head": (-20, 0, 0), "arm_r": (20, 0, -24), "arm_l": (20, 0, 24),
+              "leg_r": (10, 0, -4), "leg_l": (-6, 0, 4)}
+    knelt = {"torso": (18, 0, 0), "head": (26, 0, 0), "arm_r": (-38, 0, -6), "arm_l": (10, 0, 14),
+             "leg_r": (-64, 0, -6), "leg_l": (50, 0, 6)}
+    slumped = {"torso": (26, 0, 4), "head": (40, 0, -6), "arm_r": (-30, 0, -4), "arm_l": (16, 0, 12),
+               "leg_r": (-64, 0, -6), "leg_l": (50, 0, 6)}
+    tracks = OrderedDict()
+    tracks["hips"] = OrderedDict(position=keyed([(0, (0, 0, 0)), (0.12, (0, -0.6, 0)), (0.45, (0, -6, 0)),
+                                                  (1, (0, -6.2, 0))], n))
+    for bone in struck:
+        out = OrderedDict()
+        for t, vec, e in ((0, (0, 0, 0), B), (0.12, struck[bone], "easeoutexpo"), (0.45, knelt[bone], "easeinquad"),
+                          (1, slumped[bone], "easeoutsine")):
+            k, f = frame(t, n, vec, e)
+            out[k] = f
+        tracks[bone] = OrderedDict(rotation=out)
+    return n, tracks
+
+
 def frame(t, length, vec, ease=B):
     stamp = f"{round(t * length, 3):g}"
     key = stamp if "." in stamp else stamp + ".0"
@@ -276,7 +352,7 @@ def body_of(anim):
 def main():
     with open(os.path.join(ANIMS, TEMPLATE_FROM + ".animation.json"), encoding="utf-8") as fh:
         template = json.load(fh)["animations"]
-    shared = {k: json.dumps(body_of(template[k]), sort_keys=True) for k in ("idle", "walk", "run", "summon", "damage")}
+    shared = {k: json.dumps(body_of(template[k]), sort_keys=True) for k in ("idle", "walk", "run", "summon", "damage", "death", "victory")}
     changed = []
     for path in sorted(glob.glob(os.path.join(ANIMS, "*.animation.json"))):
         sid = os.path.basename(path).replace(".animation.json", "")
@@ -289,7 +365,7 @@ def main():
         anims = data["animations"]
         model = geo_bones(sid)
         touched = False
-        for key in ("idle", "walk", "run", "summon", "damage"):
+        for key in ("idle", "walk", "run", "summon", "damage", "death", "victory"):
             anim = anims.get(key)
             if anim is None:
                 continue
@@ -304,6 +380,10 @@ def main():
                 length, tracks = arrival(style)
             elif key == "damage":
                 length, tracks = flinch(style)
+            elif key == "death":
+                length, tracks = fall(style)
+            elif key == "victory":
+                length, tracks = triumph(style)
             else:
                 length, tracks = gait(key, style)
             bones = OrderedDict()
@@ -315,7 +395,7 @@ def main():
                 if b not in BODY:
                     bones[b] = retime(tr, length)
             out = OrderedDict()
-            if key not in ("summon", "damage"):
+            if key not in ("summon", "damage", "death", "victory"):
                 out["loop"] = True
             out["animation_length"] = length
             out["bones"] = bones
@@ -325,7 +405,7 @@ def main():
             with open(path, "wb") as fh:
                 fh.write(dump_like(raw, data).encode("utf-8"))
             changed.append(sid)
-    print(f"{len(changed)} Servants given stances, gaits, arrivals and flinches")
+    print(f"{len(changed)} Servants given stances, gaits, arrivals, flinches, falls and victories")
 
 
 if __name__ == "__main__":

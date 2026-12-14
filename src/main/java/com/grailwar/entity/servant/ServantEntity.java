@@ -106,6 +106,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     @Nullable private ServerBossEvent bossEvent;
     private int empoweredTicks;
     private int lastFlinch = -100;
+    /** When a worthy foe fell to this Servant: the closing pose follows once the technique has finished. */
+    private int victoryAt = -1;
     protected final ServantAction summonAction;
     private final ServantAction advanceAttack;
     private final ServantAction flankAttack;
@@ -830,6 +832,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         // a flinch plays over the stance and the stride, and any technique plays over the flinch
         AnimationController<ServantEntity> hurt = new AnimationController<>(this, "hurt", 1, s -> PlayState.STOP);
         hurt.triggerableAnim("damage", RawAnimation.begin().thenPlay("damage"));
+        hurt.triggerableAnim("death", RawAnimation.begin().thenPlayAndHold("death"));
+        hurt.triggerableAnim("victory", RawAnimation.begin().thenPlay("victory"));
         controllers.add(hurt);
         AnimationController<ServantEntity> action = new AnimationController<>(this, "action", 2, s -> PlayState.STOP);
         for (ServantAction a : actions) action.triggerableAnim(a.name, RawAnimation.begin().thenPlay(a.name));
@@ -1038,6 +1042,11 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             if (e.getIntValue() > 0) e.setValue(e.getIntValue() - 1);
         });
         tickAction();
+        if (victoryAt >= 0 && tickCount >= victoryAt && current == null) {
+            victoryAt = -1;
+            LivingEntity t = getTarget();
+            if (t == null || !t.isAlive()) triggerAnim("hurt", "victory");
+        }
         Maneuvers.react(this);
         tickDirectControl();
         tickRivalConversation();
@@ -1542,6 +1551,9 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     public void die(DamageSource src) {
         if (!level().isClientSide) {
             if (current != null) endAction();
+            // whatever it was doing stops, and the Servant sinks to one knee as it turns to light
+            stopTriggeredAnim("action", null);
+            triggerAnim("hurt", "death");
             if (isContracted()) {
                 ServerPlayer owner = getOwnerPlayer();
                 if (owner != null && !(src.is(GWDamage.RULE_BREAKER) && MasterManager.severContract(this))) {
@@ -1555,6 +1567,15 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             sound(GWSounds.DEMATERIALIZE, 1.5f, 0.8f);
         }
         super.die(src);
+    }
+
+    @Override
+    public boolean killedEntity(ServerLevel level, LivingEntity victim) {
+        // a Servant or a Master brought down: the fight ends on a flourish, not on a blank stare
+        if (victim instanceof ServantEntity || victim instanceof com.grailwar.entity.master.MasterEntity || victim.getMaxHealth() >= 80) {
+            victoryAt = tickCount + 8;
+        }
+        return super.killedEntity(level, victim);
     }
 
     @Override

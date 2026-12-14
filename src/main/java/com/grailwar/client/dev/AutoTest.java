@@ -2423,9 +2423,42 @@ public final class AutoTest {
             step(1, () -> server(sl -> LOG.info("[AutoTest] Stance {} speeds: {}", gait, actors.stream()
                     .map(a -> a.servantType().id + "=" + String.format("%.2f", a.getDeltaMovement().horizontalDistance())).toList())));
         }
-        step(10, () -> server(sl -> {
-            actors.forEach(ServantEntity::discard);
-            LOG.info("[AutoTest] Every style stood, walked and ran");
+        // standing over a fallen foe: each brings down a tough husk of its own
+        step(10, place);
+        camera(0, x, z, 0, 1.2, 6.2, 0, 1.0, 0);
+        step(20, () -> server(sl -> {
+            for (ServantEntity a : actors) {
+                var foe = EntityType.HUSK.create(sl);
+                if (foe == null) throw new IllegalStateException("Could not place a foe");
+                foe.moveTo(a.getX() - 1.5, groundY, a.getZ() - 1.5, 0, 0);
+                foe.setNoAi(true);
+                foe.setInvisible(true);
+                foe.setSilent(true);
+                var hp = foe.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                if (hp != null) hp.setBaseValue(100);
+                foe.setHealth(100);
+                sl.addFreshEntity(foe);
+                foe.hurt(sl.damageSources().mobAttack(a), 9999f);
+            }
+        }));
+        shot(14, "stance_victory_a_flourish");
+        shot(14, "stance_victory_b_pose");
+        // the last blow: back in a row, and every one of them falls at once
+        step(40, place);
+        step(20, () -> server(sl -> {
+            for (ServantEntity a : actors) {
+                a.setInvulnerable(false);
+                a.hurt(sl.damageSources().generic(), 9999f);
+            }
+        }));
+        shot(4, "stance_fall_a_struck");
+        shot(6, "stance_fall_b_kneel");
+        shot(12, "stance_fall_c_fade");
+        step(16, () -> server(sl -> {
+            long left = actors.stream().filter(a -> !a.isRemoved()).count();
+            if (left > 0) throw new IllegalStateException(left + " fallen Servants never faded away");
+            actors.clear();
+            LOG.info("[AutoTest] Every style stood, walked, ran and fell");
         }));
     }
 
