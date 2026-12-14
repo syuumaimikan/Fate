@@ -1,5 +1,17 @@
 package com.grailwar.client.vfx;
 
+import com.grailwar.client.render.Draw;
+import net.minecraft.util.RandomSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.client.Minecraft;
+import com.mojang.math.Axis;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Block;
 import com.grailwar.client.render.GWRenderTypes;
 import com.grailwar.net.VfxPayload;
 import com.grailwar.vfx.VfxMath;
@@ -249,6 +261,87 @@ final class PhantasmFx {
                 double height = 0.2 + Math.min(rise * (0.12 + (i % 5) * 0.035), 14 + (i % 7) * 2.5);
                 Vec3 at = c.add(Math.cos(a) * dist, height - 0.25, Math.sin(a) * dist);
                 billboard(glow, m, at, 0.55f, 0, argb(p.color2(), fade * 0.45f));
+            }
+        }
+    }
+
+    // ===================================================================== flying chunks of the real terrain
+    /**
+     * pos=crater · a=radius · b=launch power · d=chunk count · color, color2, variant = block state ids. Chunks of the
+     * blasted blocks are thrown up and out, tumble, bounce once off the ground and shrink away.
+     */
+    static final class BlockDebris extends Effects.Effect {
+        private final BlockState[] states;
+        private final Vec3[] start, velocity, spin;
+        private final float[] size;
+        private final int count;
+        private final ClientLevel world;
+
+        BlockDebris(VfxPayload p, ClientLevel level) {
+            super(p, level);
+            world = level;
+            states = new BlockState[]{Block.stateById(p.color()), Block.stateById(p.color2()), Block.stateById(p.variant())};
+            count = Mth.clamp((int) p.d(), 4, 80);
+            start = new Vec3[count];
+            velocity = new Vec3[count];
+            spin = new Vec3[count];
+            size = new float[count];
+            RandomSource r = RandomSource.create(seed);
+            float power = Math.max(0.6f, p.b());
+            for (int i = 0; i < count; i++) {
+                double a = r.nextDouble() * Mth.TWO_PI;
+                double dist = Math.sqrt(r.nextDouble()) * p.a() * 0.7;
+                start[i] = new Vec3(Math.cos(a) * dist, 0.2 + r.nextDouble() * 0.8, Math.sin(a) * dist);
+                double out = (0.12 + r.nextDouble() * 0.32) * power;
+                velocity[i] = new Vec3(Math.cos(a) * out, (0.45 + r.nextDouble() * 0.75) * power, Math.sin(a) * out);
+                spin[i] = new Vec3(r.nextDouble() - 0.5, r.nextDouble() - 0.5, r.nextDouble() - 0.5).scale(40);
+                size[i] = (float) (i % 7 == 0 ? 0.75 + r.nextDouble() * 0.35 : 0.28 + r.nextDouble() * 0.32);
+            }
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            Minecraft mc = Minecraft.getInstance();
+            BlockRenderDispatcher blocks = mc.getBlockRenderer();
+            float time = time(pt);
+            Vec3 c = origin(pt);
+            PoseStack pose = new PoseStack();
+            pose.last().pose().set(ctx.m());
+            // the view rotation lives in the pose, so the normals need it too or faces are lit from the wrong side
+            pose.last().normal().set(new org.joml.Matrix3f(ctx.m()).normal());
+            for (int i = 0; i < count; i++) {
+                BlockState state = states[i % 3];
+                if (state.isAir() || state.getRenderShape() != RenderShape.MODEL) continue;
+                // ballistic arc with one damped bounce off the launch plane
+                double g = 0.075;
+                Vec3 v = velocity[i];
+                double tHit = (v.y + Math.sqrt(v.y * v.y + 2 * g * start[i].y)) / g;
+                double x, y, z;
+                if (time < tHit) {
+                    x = start[i].x + v.x * time;
+                    y = start[i].y + v.y * time - 0.5 * g * time * time;
+                    z = start[i].z + v.z * time;
+                } else {
+                    double tb = time - tHit, vy = v.y * 0.32;
+                    x = start[i].x + v.x * (tHit + tb * 0.45);
+                    y = Math.max(0, vy * tb - 0.5 * g * tb * tb);
+                    z = start[i].z + v.z * (tHit + tb * 0.45);
+                }
+                float shrink = Mth.clamp((life - time) / 16f, 0, 1);
+                float s = size[i] * shrink;
+                if (s < 0.03f) continue;
+                Vec3 at = c.add(x, y, z);
+                pose.pushPose();
+                pose.translate(at.x - Draw.cam.x, at.y - Draw.cam.y, at.z - Draw.cam.z);
+                float roll = time < tHit ? time : (float) (tHit + (time - tHit) * 0.2);
+                pose.mulPose(Axis.XP.rotationDegrees((float) spin[i].x * roll));
+                pose.mulPose(Axis.YP.rotationDegrees((float) spin[i].y * roll));
+                pose.mulPose(Axis.ZP.rotationDegrees((float) spin[i].z * roll));
+                pose.scale(s, s, s);
+                pose.translate(-0.5, -0.5, -0.5);
+                int light = LevelRenderer.getLightColor(world, BlockPos.containing(at));
+                blocks.renderSingleBlock(state, pose, ctx.buffers(), light, OverlayTexture.NO_OVERLAY);
+                pose.popPose();
             }
         }
     }

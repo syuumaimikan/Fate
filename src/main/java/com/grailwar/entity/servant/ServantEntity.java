@@ -1289,21 +1289,17 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         return hits;
     }
 
-    /** Breaks soft blocks around a point (only when the config and mobGriefing allow it). */
+    /**
+     * Blasts a crater at a point, snapped down to the ground beneath it (see {@link com.grailwar.world.Terrain}; the
+     * server config, mobGriefing and claim mods decide whether it happens). maxBlocks is kept for old callers.
+     */
     public void carve(Vec3 c, double radius, int maxBlocks) {
-        if (!GWConfig.NP_BLOCK_DAMAGE.get() || !(level() instanceof ServerLevel sl)) return;
-        if (!sl.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return;
-        int r = (int) Math.ceil(radius);
-        BlockPos center = BlockPos.containing(c);
-        int n = 0;
-        for (BlockPos bp : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
-            if (n >= maxBlocks) break;
-            if (bp.distToCenterSqr(c) > radius * radius) continue;
-            var st = sl.getBlockState(bp);
-            if (st.isAir() || st.getDestroySpeed(sl, bp) < 0 || st.getDestroySpeed(sl, bp) > 30) continue;
-            sl.removeBlock(bp, false);
-            n++;
-        }
+        carve(c, radius, com.grailwar.world.Terrain.Theme.RUBBLE);
+    }
+
+    public void carve(Vec3 c, double radius, com.grailwar.world.Terrain.Theme theme) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        com.grailwar.world.Terrain.crater(sl, this, com.grailwar.world.Terrain.surface(sl, c), radius, theme);
     }
 
     public void dashTo(Vec3 dest, double maxSpeed) {

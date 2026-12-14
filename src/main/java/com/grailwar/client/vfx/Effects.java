@@ -1,5 +1,7 @@
 package com.grailwar.client.vfx;
 
+import com.grailwar.GWConfig;
+
 import com.grailwar.client.gui.ScreenFx;
 import com.grailwar.client.render.Draw;
 import com.grailwar.client.render.GWRenderTypes;
@@ -106,6 +108,7 @@ public final class Effects {
             case CELESTIAL_CROSS -> new PhantasmFx.CelestialCross(p, level);
             case TREASURY_LATTICE -> new PhantasmFx.TreasuryLattice(p, level);
             case TORII -> new PhantasmFx.Torii(p, level);
+            case BLOCK_DEBRIS -> GWConfig.BLOCK_DEBRIS.get() ? new PhantasmFx.BlockDebris(p, level) : null;
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);

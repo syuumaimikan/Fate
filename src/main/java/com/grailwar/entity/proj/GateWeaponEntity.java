@@ -213,6 +213,10 @@ public class GateWeaponEntity extends Projectile {
                 }
             }
             Vfx.of(VfxKind.CALADBOLG_BLAST, p).a(6).life(36).range(96).send(level());
+            if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                com.grailwar.world.Terrain.crater(sl, getOwner(), com.grailwar.world.Terrain.surface(sl, p), 4.2,
+                        com.grailwar.world.Terrain.Theme.GLASS);
+            }
             // The space around the blast twists violet for a moment.
             Vfx.of(VfxKind.MACH_RINGS, p.add(0, -2, 0)).dir(new Vec3(0, 7, 0)).a(7.5f).b(4).colors(0xFF9A3AE0, 0xFFFFB0F0).life(22).range(96).send(level());
             Vfx.atmosphere(level(), p, 0xFF10041A, 0xFF8A2A7A, 0xFFE070E0, 0.5f, 0.4f, 0, 0, 46);
@@ -223,6 +227,11 @@ public class GateWeaponEntity extends Projectile {
             Vfx.shake(level(), p, 0.74f, 38, 13);
             level().playSound(null, p.x, p.y, p.z, GWSounds.EXPLOSION.get(), SoundSource.HOSTILE, 1.85f, 0.86f);
             return;
+        }
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl && random.nextInt(3) == 0) {
+            // every third treasure that lands pocks the ground, so a barrage leaves a field of small craters
+            com.grailwar.world.Terrain.crater(sl, getOwner(), com.grailwar.world.Terrain.surface(sl, p), 1.6,
+                    com.grailwar.world.Terrain.Theme.RUBBLE);
         }
         Vfx.burst(level(), p, Vfx.P_SPARK, 12, 0.35f, 0.16f, lightColor(), 12);
         Vfx.of(VfxKind.SHOCKWAVE, p.add(0, 0.1, 0)).a(2.2f).b(1).color(lightColor()).life(10).send(level());

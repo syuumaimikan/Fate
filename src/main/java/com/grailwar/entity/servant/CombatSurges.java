@@ -1,5 +1,7 @@
 package com.grailwar.entity.servant;
 
+import com.grailwar.world.Terrain;
+
 import com.grailwar.core.ServantType;
 import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
@@ -296,5 +298,32 @@ final class CombatSurges {
         Vfx.impactFrame(level, at, stage.ink(), 6);
         Vfx.speedlines(level, at, 0.9f, 0xFFFFFFFF, 12);
         Vfx.fovPunch(level, at, 0.14f, 12);
+        Scar scar = scar(type);
+        if (scar.radius() > 0 && level instanceof net.minecraft.server.level.ServerLevel sl) {
+            Terrain.crater(sl, actor, Terrain.surface(sl, target.position()), scar.radius(), scar.theme());
+        }
+    }
+
+    /** How big a crater each Noble Phantasm leaves where it first lands, and what the rim turns into. */
+    record Scar(double radius, Terrain.Theme theme) {}
+
+    static Scar scar(ServantType type) {
+        return switch (type) {
+            case GILGAMESH -> new Scar(9, Terrain.Theme.SHADOW);
+            case KARNA -> new Scar(8.5, Terrain.Theme.MOLTEN);
+            case ARTHUR, LORD_LOGRES -> new Scar(7, Terrain.Theme.GLASS);
+            case ARTORIA_ALTER, ANGRA_MAINYU, SAKURA_ALTER -> new Scar(7, Terrain.Theme.SHADOW);
+            case GAWAIN, SIEGFRIED, RICHARD, TOUKO_AOZAKI -> new Scar(6.5, Terrain.Theme.MOLTEN);
+            case ENKIDU, ISKANDAR, ALTERA, ALCIDES, MEDUSA, MORDRED, ARCUEID, HUMBABA -> new Scar(6.5, Terrain.Theme.RUBBLE);
+            case AOKO -> new Scar(7.5, Terrain.Theme.GLASS);
+            case ORION, CIEL -> new Scar(5, Terrain.Theme.FROST);
+            case HERACLES, LANCELOT_SABER, LANCELOT_BERSERKER, ACHILLES, ASTOLFO, FRAN, VLAD_APOCRYPHA,
+                 SEMIRAMIS, HIPPOLYTA, ZELRETCH, ARAYA_SOUREN, PALE_RIDER -> new Scar(5, Terrain.Theme.RUBBLE);
+            case GILLES, PRELATI, ZOUKEN, ALICE_KUONJI, MEDEA -> new Scar(4.5, Terrain.Theme.SHADOW);
+            case CU_CHULAINN, DIARMUID, EMIYA, EMIYA_ASSASSIN, ROBIN_HOOD, NERO, DUMAS, TAIGA, SHINJI,
+                 SOUJUUROU, WATCHER, KIREI_ASSASSIN -> new Scar(3.5, Terrain.Theme.RUBBLE);
+            // assassins' precise kills, support and healing phantasms leave the ground alone
+            default -> new Scar(0, Terrain.Theme.RUBBLE);
+        };
     }
 }

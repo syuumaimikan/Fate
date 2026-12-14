@@ -1,5 +1,7 @@
 package com.grailwar.client.dev;
 
+import com.grailwar.GWConfig;
+
 import com.grailwar.GrailWar;
 import com.grailwar.block.SummoningCircleBlockEntity;
 import com.grailwar.client.screen.GrailScreen;
@@ -298,6 +300,10 @@ public final class AutoTest {
         }
         if (ONLY.equals("tamamo-review")) {
             tamamoReview();
+            return;
+        }
+        if (ONLY.equals("terrain-review")) {
+            terrainReview();
             return;
         }
         if (ONLY.equals("cutin-review")) {
@@ -1684,6 +1690,44 @@ public final class AutoTest {
             }));
         }
         step(2, () -> LOG.info("[NpGallery] Filmed every Noble Phantasm"));
+    }
+
+    /**
+     * Karna's spear and Excalibur's beam blast a crater and a trench with flying block debris and a themed rim; the
+     * damage is remembered and grows back once the restore delay passes.
+     */
+    private static void terrainReview() {
+        int x = 32, z = 32;
+        step(5, () -> server(sl -> {
+            GWConfig.TERRAIN_RESTORE_SECONDS.set(600);
+            run(sl, "gamerule mobGriefing true");
+            run(sl, "time set 6000");
+        }));
+        camera(0, x, z, 16, 9, 2, 0, 0, 10);
+        canonCast(ServantType.KARNA, "np", x, z, 12);
+        shot(42, "terrain_karna_blast");
+        shot(14, "terrain_karna_debris");
+        step(30, () -> server(sl -> {
+            int pending = com.grailwar.world.Terrain.Scars.get(sl).pending();
+            if (pending < 40) throw new IllegalStateException("Karna's spear left no crater (" + pending + " blocks)");
+            LOG.info("[TerrainReview] Karna crater removed {} blocks", pending);
+        }));
+        camera(0, x, z, -14, 12, -6, 0, 0, 22);
+        canonCast(ServantType.ARTHUR, "np", x, z, 30);
+        shot(76, "terrain_excalibur_trench");
+        shot(24, "terrain_excalibur_after");
+        step(40, () -> server(sl -> {
+            if (servant != null) servant.endAction();
+            GWConfig.TERRAIN_RESTORE_SECONDS.set(2);
+        }));
+        step(140, () -> server(sl -> {
+            int pending = com.grailwar.world.Terrain.Scars.get(sl).pending();
+            if (pending > 0) throw new IllegalStateException("Terrain did not grow back (" + pending + " left)");
+            LOG.info("[TerrainReview] Craters and trench grew back");
+        }));
+        camera(0, x, z, 16, 9, 2, 0, 0, 10);
+        shot(4, "terrain_restored");
+        step(2, () -> server(sl -> GWConfig.TERRAIN_RESTORE_SECONDS.set(45)));
     }
 
     /** The Noble Phantasm cut-in sweeping in, holding with the servant inside, and leaving, across three heroes. */

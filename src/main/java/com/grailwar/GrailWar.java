@@ -30,7 +30,8 @@ public class GrailWar {
         ModStructures.STRUCTURES.register(modBus);
         modBus.addListener(GWNetwork::register);
         modBus.addListener(GWEntities::registerAttributes);
-        container.registerConfig(ModConfig.Type.COMMON, GWConfig.SPEC);
+        container.registerConfig(ModConfig.Type.SERVER, GWConfig.SERVER_SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, GWConfig.CLIENT_SPEC);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) com.grailwar.client.GWConfigScreen.register(container);
     }
 
