@@ -3272,7 +3272,7 @@ public final class AutoTest {
         // every recipe loads
         step(2, () -> server(sl -> {
             String[] names = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
-                    "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
+                    "contender", "contender_round", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
             for (String n : names) {
                 if (sl.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", n)).isEmpty()) {
                     throw new IllegalStateException("Missing recipe " + n);
@@ -3404,6 +3404,44 @@ public final class AutoTest {
             if (through >= plain) throw new IllegalStateException("The Azoth dagger saved no mana");
         }));
 
+        // the Contender: a plain round, then the same gun in the hands of an origin of severing and binding
+        for (int k = 0; k < 2; k++) {
+            final boolean origin = k == 1;
+            step(4, () -> server(sl -> {
+                ServerPlayer p = player(sl);
+                p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 4);
+                dummies(sl, x, z);
+                magusFor(p, origin ? com.grailwar.magus.Spell.ORIGIN_BULLET : com.grailwar.magus.Spell.GANDR);
+                p.getInventory().clearContent();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.CONTENDER.get()));
+                p.getInventory().add(new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.CONTENDER_ROUND.get(), 3));
+                p.getCooldowns().removeCooldown(com.grailwar.registry.GWItems.CONTENDER.get());
+                p.getMainHandItem().use(sl, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                int rounds = p.getInventory().countItem(com.grailwar.registry.GWItems.CONTENDER_ROUND.get());
+                if (rounds != 2) throw new IllegalStateException("The Contender used " + (3 - rounds) + " rounds for one shot");
+            }));
+            shot(1, origin ? "provisions_contender_origin" : "provisions_contender");
+            step(10, () -> server(sl -> {
+                float dealt = dummyDamage();
+                LOG.info("[Provisions] The Contender's {} dealt {}", origin ? "Origin Bullet" : "round", String.format("%.1f", dealt));
+                if (dealt < 8) throw new IllegalStateException("The Contender missed");
+                // a husk has no circuits: the Origin Bullet hits it softer than a plain round, so the two are told apart
+                if (!origin) contenderPlain[0] = dealt;
+                else if (dealt >= contenderPlain[0] - 2) throw new IllegalStateException("The origin of severing and binding changed nothing");
+            }));
+        }
+        step(2, () -> server(sl -> {
+            // out of rounds: a dry click and nothing fired
+            ServerPlayer p = player(sl);
+            p.getInventory().clearContent();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.CONTENDER.get()));
+            p.getCooldowns().removeCooldown(com.grailwar.registry.GWItems.CONTENDER.get());
+            int before = sl.getEntitiesOfClass(com.grailwar.entity.proj.SpellBoltEntity.class, p.getBoundingBox().inflate(6)).size();
+            p.getMainHandItem().use(sl, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            int after = sl.getEntitiesOfClass(com.grailwar.entity.proj.SpellBoltEntity.class, p.getBoundingBox().inflate(6)).size();
+            if (after > before) throw new IllegalStateException("The empty Contender still fired");
+        }));
+
         // the tiger shinai sends people flying
         step(10, () -> server(sl -> {
             ServerPlayer p = player(sl);
@@ -3428,6 +3466,7 @@ public final class AutoTest {
     }
 
     private static final double[] start3 = new double[1];
+    private static final float[] contenderPlain = new float[1];
 
     // =================================================================== structures of the open world
     private static void wilds() {

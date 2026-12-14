@@ -415,6 +415,8 @@ def worldgen():
             item("kings_wine", 3), item("minecraft:diamond", 2, (1, 2)), item("minecraft:emerald", 3, (1, 4)),
             item("minecraft:gold_ingot", 4, (2, 5)), item("seal_ink", 2), item("spirit_origin", 1), item("emiya_bento", 2)]},
         {"rolls": 1, "entries": [item("minecraft:book", 3, (1, 3)), item("minecraft:white_wool", 2, (2, 6))]},
+        # the case the magus killer left behind in the castle
+        {"rolls": 1, "entries": [item("contender", 1), item("contender_round", 3, (2, 5)), {"type": "minecraft:empty", "weight": 4}]},
     ]})
     write_json(DATA / "loot_table/chests/magus_workshop.json", {"type": "minecraft:chest", "pools": [
         {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 2}, "entries": [

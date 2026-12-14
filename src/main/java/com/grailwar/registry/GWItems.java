@@ -160,6 +160,9 @@ public final class GWItems {
     public static final DeferredItem<Item> AZOTH_SWORD = ITEMS.register("azoth_sword",
             () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.AZOTH_SWORD));
     public static final DeferredItem<Item> BLACK_KEY = ITEMS.register("black_key", com.grailwar.item.BlackKeyItem::new);
+    public static final DeferredItem<Item> CONTENDER = ITEMS.register("contender", com.grailwar.item.ContenderItem::new);
+    public static final DeferredItem<Item> CONTENDER_ROUND = ITEMS.register("contender_round",
+            () -> new Item(new Item.Properties().stacksTo(32)));
     public static final DeferredItem<Item> KANSHOU_BAKUYA = ITEMS.register("kanshou_bakuya",
             () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.KANSHOU_BAKUYA));
     public static final DeferredItem<Item> NANAYA_KNIFE = ITEMS.register("nanaya_knife",

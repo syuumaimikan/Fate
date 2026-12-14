@@ -297,6 +297,44 @@ def tiger_shinai():
     return img
 
 
+def contender():
+    """A single-shot break-action pistol: a long blued barrel, the frame with its exposed hammer, a walnut grip."""
+    img = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(img)
+    # the long barrel, flat-sided, running up to the muzzle at the top right
+    d.line([(11, 17), (29, 2)], fill="#0e1014", width=4)
+    d.line([(12, 16), (28, 3)], fill="#3a4250", width=1)
+    d.line([(13, 17), (29, 4)], fill="#22262e", width=1)
+    d.point([(29, 2), (30, 3)], fill="#000000")
+    # a small front sight near the muzzle
+    d.point([(26, 3), (27, 2)], fill="#6a7280")
+    # the frame and the exposed hammer
+    d.polygon([(8, 17), (13, 13), (16, 16), (11, 21)], fill="#1a1d24", outline="#0a0b0e")
+    d.line([(9, 15), (7, 13)], fill="#2a2e38", width=2)
+    d.point([(6, 12)], fill="#4a5060")
+    # trigger guard and trigger
+    d.arc([(11, 19), (17, 25)], 200, 20, fill="#1a1d24")
+    d.line([(13, 20), (13, 22)], fill="#3a4250")
+    # the walnut grip, angled down and back, with a little checkering
+    d.polygon([(8, 18), (11, 21), (6, 29), (2, 27)], fill="#6a3a1c", outline="#2a160a")
+    for x, y in [(6, 22), (5, 24), (7, 24), (4, 26), (6, 26)]:
+        d.point([(x, y)], fill="#4a2810")
+    d.line([(3, 27), (6, 29)], fill="#1a1d24")
+    return img
+
+
+def contender_round():
+    """A long rifle cartridge: brass case, a copper-jacketed point."""
+    img = Image.new("RGBA", (16, 16))
+    d = ImageDraw.Draw(img)
+    d.line([(3, 13), (10, 6)], fill="#c8962a", width=3)
+    d.line([(4, 12), (10, 6)], fill="#f2cf6a", width=1)
+    d.line([(10, 6), (12, 4)], fill="#a8582a", width=2)
+    d.point([(13, 3)], fill="#d07a40")
+    d.line([(2, 13), (4, 15)], fill="#8a6418", width=1)
+    return img
+
+
 DISPLAY = {
     "kanshou": lambda: single_falchion(KANSHOU),
     "bakuya": lambda: single_falchion(BAKUYA),
@@ -308,6 +346,7 @@ WEAPONS = {
     "kanshou_bakuya": kanshou_bakuya,
     "nanaya_knife": nanaya_knife,
     "tiger_shinai": tiger_shinai,
+    "contender": contender,
 }
 
 
@@ -325,6 +364,8 @@ def main():
     for name, draw in WEAPONS.items():
         draw().save(os.path.join(TEX, f"{name}.png"))
         model(name, "minecraft:item/handheld")
+    contender_round().save(os.path.join(TEX, "contender_round.png"))
+    model("contender_round", "minecraft:item/generated")
     for name, draw in DISPLAY.items():
         draw().save(os.path.join(TEX, f"{name}.png"))
         model(name, "minecraft:item/handheld")
