@@ -46,7 +46,7 @@ public enum Bloodline {
             List.of(Element.FIRE, Element.EARTH), List.of(Spell.BLACK_KEYS, Spell.BAPTISM_RITE)),
     /** The thousand-year clan that broke from the Clock Tower: golems and bronze arms. */
     YGGDMILLENNIA("yggdmillennia", 4, 22, 32, 3, 0xFF6A8A3A,
-            List.of(Element.EARTH, Element.FIRE), List.of(Spell.BRONZE_LINK)),
+            List.of(Element.EARTH, Element.FIRE), List.of(Spell.BRONZE_LINK, Spell.GOLEM)),
     /** A Japanese house of black magic. */
     SAJYOU("sajyou", 3, 30, 40, 4, 0xFF8A1A2A,
             List.of(Element.EARTH, Element.WATER), List.of(Spell.CURSE, Spell.GANDR)),

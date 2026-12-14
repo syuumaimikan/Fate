@@ -49,6 +49,13 @@ public final class MagusManager {
         @Nullable Vec3 fieldCenter;
         float fieldRadius;
         final List<Zone> zones = new ArrayList<>();
+        /** A familiar left to watch a place, and when it last reported each thing it saw. */
+        @Nullable Vec3 watchPost;
+        long watchUntil;
+        final Map<UUID, Long> watchSeen = new HashMap<>();
+        /** The golem raised by the crest, while it holds together. */
+        @Nullable UUID golem;
+        long golemUntil;
     }
 
     /** A patch of ground a craft keeps working on: a worm swarm. */
@@ -79,7 +86,9 @@ public final class MagusManager {
         md.setBirth(line, circuits, quality, element, origin);
         md.setMana(md.maxMana());
         List<Spell> known = known(md);
-        if (!known.isEmpty()) md.setSelectedSpell(known.get(known.size() > 6 ? 6 : 0).ordinal());
+        // the house's own craft is in hand first, if it has one
+        if (!known.isEmpty()) md.setSelectedSpell(known.stream().filter(s -> s.kind != Spell.Kind.COMMON).findFirst()
+                .orElse(known.get(0)).ordinal());
         if (announce) announce(p, md);
     }
 

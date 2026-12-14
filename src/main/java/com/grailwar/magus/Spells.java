@@ -279,12 +279,105 @@ final class Spells {
                 p.sendSystemMessage(Component.translatable("grailwar.spell.unlimited_blade_works.open").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
                 sound(p, GWSounds.WIND_BURST, 1.4f, 0.6f);
             }
+            case FAMILIAR -> familiar(p, md, pw, alt, a, now);
+            case GOLEM -> golem(p, md, pw, a, now);
             default -> {
             }
         }
     }
 
     // ---------------------------------------------------------------- the crafts with more to them
+    /**
+     * A familiar sent out over the land: every Servant it finds that is not the caster's own is marked and reported
+     * with its class, bearing and distance. Crouching leaves the familiar behind to keep watch over the spot instead.
+     */
+    private static void familiar(ServerPlayer p, MasterData md, float pw, boolean alt, MagusManager.Active a, long now) {
+        Level level = p.level();
+        Vfx.burst(level, MagusManager.hand(p), Vfx.P_FEATHER, 14, 0.18f, 0.25f, Spell.FAMILIAR.color, 30);
+        Vfx.of(VfxKind.SPIRAL, MagusManager.hand(p)).dir(new Vec3(0, 6, 0)).a(0.5f).b(3).color(Spell.FAMILIAR.color).life(24)
+                .variant(Vfx.P_FEATHER).send(level);
+        sound(p, GWSounds.WINGS, 0.9f, 1.5f);
+        if (alt) {
+            a.watchPost = p.position();
+            a.watchUntil = now + (long) (2400 + 1200 * pw);
+            a.watchSeen.clear();
+            Vfx.circle(level, p.position().add(0, 0.05, 0), UP, 1.2f, Spell.FAMILIAR.color, 40, Vfx.TEX_RUNE, 1f);
+            p.displayClientMessage(Component.translatable("grailwar.spell.familiar.posted").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        double range = 64 + 24 * pw;
+        List<ServantEntity> found = level.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(range),
+                e -> e.isAlive() && !p.getUUID().equals(e.getOwnerUUID()));
+        found.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(p)));
+        if (found.isEmpty()) {
+            p.displayClientMessage(Component.translatable("grailwar.spell.familiar.none").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        int glow = (int) (200 + 60 * pw);
+        Component list = Component.empty();
+        for (int i = 0; i < found.size(); i++) {
+            ServantEntity e = found.get(i);
+            e.addEffect(new MobEffectInstance(MobEffects.GLOWING, glow, 0, false, false));
+            if (i >= 5) continue;
+            if (i > 0) list = list.copy().append(Component.literal(" / "));
+            list = list.copy().append(sighting(p.position(), e));
+        }
+        p.sendSystemMessage(Component.translatable("grailwar.spell.familiar.found", found.size(), list).withStyle(ChatFormatting.AQUA));
+    }
+
+    /** "Lancer, northeast, 42 m": what a familiar says about a Servant it has seen from where it stands. */
+    private static Component sighting(Vec3 from, ServantEntity e) {
+        Vec3 d = e.position().subtract(from);
+        // Minecraft's north is -z; eight points of the compass, clockwise from north
+        double deg = Math.toDegrees(Math.atan2(d.x, -d.z));
+        int point = (int) Math.round(((deg % 360) + 360) % 360 / 45.0) % 8;
+        String[] names = {"n", "ne", "e", "se", "s", "sw", "w", "nw"};
+        Component cls = e.servantType().servantClass.displayName();
+        Component who = e.isRogue() ? Component.translatable("grailwar.spell.familiar.stray", cls) : cls;
+        return Component.translatable("grailwar.spell.familiar.sighting", who,
+                Component.translatable("grailwar.compass." + names[point]), Math.round(Math.sqrt(d.x * d.x + d.z * d.z)));
+    }
+
+    /**
+     * The Yggdmillennia's alchemy: earth and stone kneaded into a golem that guards the caster until its form gives
+     * out. A new golem takes the place of the old.
+     */
+    private static void golem(ServerPlayer p, MasterData md, float pw, MagusManager.Active a, long now) {
+        if (!(p.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        dismissGolem(level, a);
+        Vec3 look = p.getLookAngle().multiply(1, 0, 1).normalize();
+        Vec3 at = p.position().add(look.scale(2.5));
+        var golem = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(level);
+        if (golem == null) return;
+        golem.setPlayerCreated(true);
+        golem.moveTo(at.x, p.getY(), at.z, p.getYRot(), 0);
+        golem.setCustomName(Component.translatable("grailwar.spell.golem.name", p.getName()));
+        var health = golem.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (health != null) health.setBaseValue(60 + 30 * pw);
+        golem.setHealth(golem.getMaxHealth());
+        level.addFreshEntity(golem);
+        a.golem = golem.getUUID();
+        a.golemUntil = now + (long) (1200 + 400 * pw);
+        // the alchemical circle, and the earth heaving up into a body
+        Vfx.circle(level, at.add(0, 0.05, 0), UP, 2.2f, Spell.GOLEM.color, 40, Vfx.TEX_CASTER, 1.2f);
+        Vfx.of(VfxKind.GROUND_CRACK, at.add(0, 0.05, 0)).a(2.6f).color(0xFF6A5A3A).life(60).send(level);
+        Vfx.of(VfxKind.PILLAR, at).a(1f).b(3.2f).colors(Spell.GOLEM.color, 0xFFE8D8B0).life(20).send(level);
+        Vfx.burst(level, at.add(0, 1, 0), Vfx.P_SHARD, 26, 0.25f, 0.35f, 0xFF7A6A4A, 30);
+        Vfx.shake(level, at, 0.3f, 12, 10);
+        sound(p, GWSounds.SLAM, 0.9f, 0.7f);
+        p.displayClientMessage(Component.translatable("grailwar.spell.golem.risen").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    /** The golem crumbles back into the earth it was made from. */
+    private static void dismissGolem(net.minecraft.server.level.ServerLevel level, MagusManager.Active a) {
+        if (a.golem == null) return;
+        if (level.getEntity(a.golem) instanceof LivingEntity g && g.isAlive()) {
+            Vfx.burst(level, g.position().add(0, 1.2, 0), Vfx.P_SHARD, 30, 0.3f, 0.3f, 0xFF7A6A4A, 30);
+            Vfx.of(VfxKind.SHOCKWAVE, g.position().add(0, 0.1, 0)).a(2.5f).b(1).color(0xFF7A6A4A).life(12).variant(1).send(level);
+            g.discard();
+        }
+        a.golem = null;
+    }
     private static void analysis(ServerPlayer p, MasterData md, float pw) {
         Level level = p.level();
         int lit = 0;
@@ -438,6 +531,38 @@ final class Spells {
                     }
                     Vfx.burst(level, z.center().add(0, 0.3, 0), Vfx.P_CURSED_MUD, 6, 0.12f, 0.25f, 0xFF3A2A3A, 20);
                 }
+            }
+        }
+        if (a.watchPost != null) {
+            if (now >= a.watchUntil) {
+                a.watchPost = null;
+                p.displayClientMessage(Component.translatable("grailwar.spell.familiar.returned").withStyle(ChatFormatting.GRAY), true);
+            } else if (p.tickCount % 20 == 0) {
+                // the familiar left on watch reports anything that comes near, once in a while for each
+                Vec3 post = a.watchPost;
+                for (ServantEntity e : level.getEntitiesOfClass(ServantEntity.class, new net.minecraft.world.phys.AABB(post, post).inflate(24),
+                        e -> e.isAlive() && !p.getUUID().equals(e.getOwnerUUID()))) {
+                    Long last = a.watchSeen.get(e.getUUID());
+                    if (last != null && now - last < 600) continue;
+                    a.watchSeen.put(e.getUUID(), now);
+                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false));
+                    p.sendSystemMessage(Component.translatable("grailwar.spell.familiar.alert", sighting(post, e)).withStyle(ChatFormatting.YELLOW));
+                    p.level().playSound(null, p.blockPosition(), GWSounds.WINGS.get(), SoundSource.PLAYERS, 0.6f, 1.8f);
+                }
+            }
+        }
+        if (a.golem != null && p.tickCount % 10 == 0 && level instanceof net.minecraft.server.level.ServerLevel sl) {
+            if (!(sl.getEntity(a.golem) instanceof net.minecraft.world.entity.animal.IronGolem g) || !g.isAlive()) {
+                a.golem = null;
+            } else if (now >= a.golemUntil) {
+                dismissGolem(sl, a);
+                p.displayClientMessage(Component.translatable("grailwar.spell.golem.crumbled").withStyle(ChatFormatting.GRAY), true);
+            } else {
+                // it fights what threatens its maker, and otherwise keeps close
+                LivingEntity foe = nearestFoe(p, 20);
+                if (foe != null && (g.getTarget() == null || !g.getTarget().isAlive())) g.setTarget(foe);
+                if (g.getTarget() == null && g.distanceToSqr(p) > 10 * 10) g.getNavigation().moveTo(p, 1.0);
+                if (g.distanceToSqr(p) > 48 * 48) g.teleportTo(p.getX(), p.getY(), p.getZ());
             }
         }
         if (now < a.ubwUntil) {

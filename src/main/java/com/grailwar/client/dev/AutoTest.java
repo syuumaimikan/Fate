@@ -2873,7 +2873,9 @@ public final class AutoTest {
         order.add(com.grailwar.magus.Spell.UNLIMITED_BLADE_WORKS);
         java.util.Set<com.grailwar.magus.Spell> harmless = java.util.EnumSet.of(com.grailwar.magus.Spell.REINFORCEMENT, com.grailwar.magus.Spell.ANALYSIS,
                 com.grailwar.magus.Spell.HEALING, com.grailwar.magus.Spell.SUGGESTION, com.grailwar.magus.Spell.BOUNDED_FIELD,
-                com.grailwar.magus.Spell.TIME_ALTER, com.grailwar.magus.Spell.MYSTIC_EYES, com.grailwar.magus.Spell.PROJECTION);
+                com.grailwar.magus.Spell.TIME_ALTER, com.grailwar.magus.Spell.MYSTIC_EYES, com.grailwar.magus.Spell.PROJECTION,
+                com.grailwar.magus.Spell.FAMILIAR, com.grailwar.magus.Spell.GOLEM);
+        ServantEntity[] scouted = new ServantEntity[1];
         for (var spell : order) {
             boolean[] alts = spell == com.grailwar.magus.Spell.PROJECTION ? new boolean[]{false, true} : new boolean[]{false};
             for (boolean alt : alts) {
@@ -2886,6 +2888,17 @@ public final class AutoTest {
                     magusFor(p, spell);
                     if (spell == com.grailwar.magus.Spell.JEWEL) p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 2));
                     dummies(sl, x, z);
+                    if (spell == com.grailwar.magus.Spell.FAMILIAR) {
+                        // a stray Servant out of sight for the familiar to find
+                        var stray = ServantType.HERACLES.entityType().create(sl);
+                        if (stray == null) throw new IllegalStateException("Could not place a Servant for the familiar");
+                        stray.moveTo(x + 30.5, groundY, z - 25.5, 0, 0);
+                        stray.devStripAi();
+                        stray.setInvulnerable(true);
+                        stray.setRogue(true);
+                        sl.addFreshEntity(stray);
+                        scouted[0] = stray;
+                    }
                     if (!com.grailwar.magus.MagusManager.cast(p, spell, alt)) throw new IllegalStateException("Could not cast " + spell.id);
                     if (spell.chant == 0 && (alt || java.util.EnumSet.of(com.grailwar.magus.Spell.GANDR, com.grailwar.magus.Spell.JEWEL,
                             com.grailwar.magus.Spell.RUNE_FIRE, com.grailwar.magus.Spell.MAGIC_BULLET, com.grailwar.magus.Spell.BLACK_KEYS,
@@ -2908,6 +2921,20 @@ public final class AutoTest {
                     LOG.info("[Magecraft] {}{} dealt {} to the dummies", spell.id, alt ? " (alt)" : "", String.format("%.1f", dealt));
                     boolean shouldHurt = !harmless.contains(spell) || alt || spell == com.grailwar.magus.Spell.MYSTIC_EYES;
                     if (shouldHurt && dealt <= 0.5f) silent.add(spell.id + (alt ? "_alt" : ""));
+                    if (spell == com.grailwar.magus.Spell.FAMILIAR) {
+                        ServantEntity stray = scouted[0];
+                        boolean marked = stray != null && stray.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING);
+                        if (stray != null) stray.discard();
+                        if (!marked) throw new IllegalStateException("The familiar did not find the Servant 39 blocks away");
+                        LOG.info("[Magecraft] The familiar found and marked a Servant 39 blocks away");
+                    }
+                    if (spell == com.grailwar.magus.Spell.GOLEM) {
+                        ServerPlayer p = player(sl);
+                        var golems = sl.getEntitiesOfClass(net.minecraft.world.entity.animal.IronGolem.class, p.getBoundingBox().inflate(12));
+                        if (golems.isEmpty()) throw new IllegalStateException("The golem craft raised nothing");
+                        LOG.info("[Magecraft] The golem rose with {} health", (int) golems.get(0).getMaxHealth());
+                        golems.forEach(net.minecraft.world.entity.Entity::discard);
+                    }
                     if (spell == com.grailwar.magus.Spell.PROJECTION && !alt) {
                         ServerPlayer p = player(sl);
                         boolean held = false;

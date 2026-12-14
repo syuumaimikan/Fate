@@ -39,7 +39,12 @@ public enum Spell {
     SHADOW_BIND("shadow_bind", Kind.ORIGIN, 26, 240, 0, 0xFF3A1A5A),
 
     // ---------------------------------------------------------------- Reality Marble
-    UNLIMITED_BLADE_WORKS("unlimited_blade_works", Kind.MARBLE, 100, 3600, 40, 0xFFE07A3A);
+    UNLIMITED_BLADE_WORKS("unlimited_blade_works", Kind.MARBLE, 100, 3600, 40, 0xFFE07A3A),
+
+    // ---------------------------------------------------------------- added later: kept at the end so the crafts above
+    // keep their places (the wheel's selection is saved by position); the wheel still lists them by kind
+    FAMILIAR("familiar", Kind.COMMON, 10, 300, 0, 0xFF8AA6C8),
+    GOLEM("golem", Kind.FAMILY, 45, 1200, 20, 0xFF9A8A6A);
 
     public enum Kind { COMMON, FAMILY, ORIGIN, MARBLE }
 
