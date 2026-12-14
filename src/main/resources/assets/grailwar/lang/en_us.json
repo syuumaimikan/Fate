@@ -119,6 +119,10 @@
   "grailwar.configuration.commandSealRegenTicks.tooltip": "Ticks for one Command Seal to regenerate (24000 = one Minecraft day). 0 disables regeneration.",
   "grailwar.configuration.flashIntensity": "Screen Flash",
   "grailwar.configuration.flashIntensity.tooltip": "Screen flash intensity multiplier.",
+  "grailwar.configuration.phantasmGrading": "Noble Phantasm Sky and Grading",
+  "grailwar.configuration.phantasmGrading.tooltip": "Recolor the sky and apply full-screen color grading, radial blur and chromatic aberration during Noble Phantasms.",
+  "grailwar.configuration.impactFrames": "Impact Frames",
+  "grailwar.configuration.impactFrames.tooltip": "Show brief high-contrast ink frames when a Noble Phantasm lands (at most two flashes per second).",
   "grailwar.configuration.noblePhantasmBlockDamage": "Noble Phantasms Carve Terrain",
   "grailwar.configuration.noblePhantasmBlockDamage.tooltip": "Allow Noble Phantasms to carve terrain. Also requires the mobGriefing gamerule.",
   "grailwar.configuration.rogueHealthMultiplier": "Rogue Servant Health",
@@ -1424,5 +1428,14 @@
   "grailwar.skill.kawakami_gensai.2": "Peerless Draw",
   "grailwar.skill.kawakami_gensai.2.desc": "Sheathes the blade to empower the next Noble Phantasm.",
   "grailwar.skill.kawakami_gensai.3": "Viper's Eyes",
-  "grailwar.skill.kawakami_gensai.3.desc": "Charges NP and slows nearby enemies."
+  "grailwar.skill.kawakami_gensai.3.desc": "Charges NP and slows nearby enemies.",
+  "grailwar.district.name.fuyuki": "Fuyuki City",
+  "grailwar.district.name.snowfield": "Snowfield",
+  "grailwar.district.start": "Building %s: %s tiles, %s x %s blocks, corner %s %s %s",
+  "grailwar.district.progress": "%s: %s%% placed",
+  "grailwar.district.done": "%s is complete. Travel with /grailwar district goto %s <landmark>",
+  "grailwar.district.busy": "Another district is still being built.",
+  "grailwar.district.unknown": "Unknown district: %s",
+  "grailwar.district.not_placed": "%s has not been built in this dimension.",
+  "grailwar.district.unknown_landmark": "Unknown landmark: %s"
 }

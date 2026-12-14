@@ -54,10 +54,12 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 /locate structure grailwar:snowfield_outpost
 ```
 
-冬木市とスノーフィールドの地区はテンプレートとして配置できます。冬木市のテンプレートは256×224ブロックで、配置には広い平坦地が必要です。
+冬木市は640×576ブロック（ほぼ1ブロック＝1m）の街で、管理者権限のコマンドで建設します。90枚のタイルを1ティックずつ置くので、完成まで数十秒かかります。座標を省くと、自分の立ち位置が冬木大橋の西詰めになるように配置されます。完成後は名所へ移動できます。スノーフィールドの地区はテンプレートとして配置できます。
 
 ```mcfunction
-/place template grailwar:fuyuki_city ~ ~-5 ~
+/grailwar district fuyuki
+/grailwar district fuyuki <北西角のx y z>
+/grailwar district goto fuyuki emiya_residence
 /place template grailwar:snowfield_city ~ ~-5 ~
 /place template grailwar:ryuudou_temple ~ ~-3 ~
 ```

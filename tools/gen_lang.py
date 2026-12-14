@@ -69,6 +69,12 @@ for key, (en, ja, en_tip, ja_tip) in {
                       "Show cinematic letterbox bars during Noble Phantasms.", "宝具の発動中に映画のような上下の黒帯を表示する。"),
     "screenShake": ("Screen Shake", "画面の揺れ", "Camera shake intensity multiplier.", "カメラの揺れの強さの倍率。"),
     "flashIntensity": ("Screen Flash", "画面の閃光", "Screen flash intensity multiplier.", "画面の閃光の強さの倍率。"),
+    "phantasmGrading": ("Noble Phantasm Sky and Grading", "宝具の空と色調",
+                        "Recolor the sky and apply full-screen color grading, radial blur and chromatic aberration during Noble Phantasms.",
+                        "宝具の発動中に空の色を変え、画面全体の色調補正・放射ブラー・色収差をかける。"),
+    "impactFrames": ("Impact Frames", "インパクトフレーム",
+                     "Show brief high-contrast ink frames when a Noble Phantasm lands (at most two flashes per second).",
+                     "宝具の着弾時に一瞬だけ高コントラストのインク調の画面を表示する（明滅は1秒に2回まで）。"),
 }.items():
     t(f"grailwar.configuration.{key}", en, ja)
     t(f"grailwar.configuration.{key}.tooltip", en_tip, ja_tip)
@@ -536,6 +542,18 @@ SUBS = {
 }
 for k, (en, ja) in SUBS.items():
     t(f"subtitles.grailwar.{k}", en, ja)
+
+# ------------------------------------------------------------------ districts (tools/gen_cities.py)
+t("grailwar.district.name.fuyuki", "Fuyuki City", "冬木市")
+t("grailwar.district.name.snowfield", "Snowfield", "スノーフィールド")
+t("grailwar.district.start", "Building %s: %s tiles, %s x %s blocks, corner %s %s %s", "%sを建設中：%s タイル、%s×%s ブロック、角 %s %s %s")
+t("grailwar.district.progress", "%s: %s%% placed", "%s：%s%% 完了")
+t("grailwar.district.done", "%s is complete. Travel with /grailwar district goto %s <landmark>", "%sの建設が完了した。/grailwar district goto %s <名所> で移動できる")
+t("grailwar.district.busy", "Another district is still being built.", "別の街を建設中だ。")
+t("grailwar.district.unknown", "Unknown district: %s", "不明な街：%s")
+t("grailwar.district.not_placed", "%s has not been built in this dimension.", "%sはこのディメンションにまだ建設されていない。")
+t("grailwar.district.unknown_landmark", "Unknown landmark: %s", "不明な名所：%s")
+
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

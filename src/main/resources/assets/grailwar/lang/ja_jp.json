@@ -127,6 +127,10 @@
   "grailwar.configuration.commandSealRegenTicks.tooltip": "聖約紋が一画再生するまでのtick数（24000 = マインクラフトの1日）。0で再生しない。",
   "grailwar.configuration.flashIntensity": "画面の閃光",
   "grailwar.configuration.flashIntensity.tooltip": "画面の閃光の強さの倍率。",
+  "grailwar.configuration.phantasmGrading": "宝具の空と色調",
+  "grailwar.configuration.phantasmGrading.tooltip": "宝具の発動中に空の色を変え、画面全体の色調補正・放射ブラー・色収差をかける。",
+  "grailwar.configuration.impactFrames": "インパクトフレーム",
+  "grailwar.configuration.impactFrames.tooltip": "宝具の着弾時に一瞬だけ高コントラストのインク調の画面を表示する（明滅は1秒に2回まで）。",
   "grailwar.configuration.noblePhantasmBlockDamage": "宝具による地形破壊",
   "grailwar.configuration.noblePhantasmBlockDamage.tooltip": "宝具が地形を削れるようにする。ゲームルール mobGriefing も有効である必要がある。",
   "grailwar.configuration.rogueHealthMultiplier": "はぐれサーヴァントの体力",
@@ -1532,5 +1536,14 @@
   "grailwar.skill.kawakami_gensai.2": "抜刀無二",
   "grailwar.skill.kawakami_gensai.2.desc": "納刀体勢を取り、次の宝具を強化する。",
   "grailwar.skill.kawakami_gensai.3": "蝮蛇の眼",
-  "grailwar.skill.kawakami_gensai.3.desc": "NPを増やし、近くの敵の動きを鈍らせる。"
+  "grailwar.skill.kawakami_gensai.3.desc": "NPを増やし、近くの敵の動きを鈍らせる。",
+  "grailwar.district.name.fuyuki": "冬木市",
+  "grailwar.district.name.snowfield": "スノーフィールド",
+  "grailwar.district.start": "%sを建設中：%s タイル、%s×%s ブロック、角 %s %s %s",
+  "grailwar.district.progress": "%s：%s%% 完了",
+  "grailwar.district.done": "%sの建設が完了した。/grailwar district goto %s <名所> で移動できる",
+  "grailwar.district.busy": "別の街を建設中だ。",
+  "grailwar.district.unknown": "不明な街：%s",
+  "grailwar.district.not_placed": "%sはこのディメンションにまだ建設されていない。",
+  "grailwar.district.unknown_landmark": "不明な名所：%s"
 }

@@ -25,6 +25,7 @@ import com.grailwar.net.GWNetwork.ServantCommand;
 import com.grailwar.registry.GWBlocks;
 import com.grailwar.registry.GWEntities;
 import com.grailwar.registry.GWItems;
+import com.grailwar.structure.DistrictPlacer;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -697,27 +698,7 @@ public final class AutoTest {
             LOG.info("[AutoTest] Workshop advanced from automatons through runestones to Beowulf");
         }));
 
-        BlockPos fuyuki = new BlockPos(4, -64, 133);
-        camera(0, fuyuki.getX(), fuyuki.getZ(), 79, 71, 147, 99, 4, 65);
-        step(65, () -> server(sl -> {
-            run(sl, "time set noon");
-            placeTemplate(sl, "fuyuki_city", fuyuki);
-            if (!sl.getBlockState(fuyuki.offset(61, 3, 50)).is(Blocks.WATER)
-                    || !sl.getBlockState(fuyuki.offset(61, 5, 49)).is(Blocks.GRAY_CONCRETE)
-                    || !sl.getBlockState(fuyuki.offset(192, 3, 120)).is(Blocks.WATER)
-                    || !sl.getBlockState(fuyuki.offset(7, 5, 155)).is(Blocks.WHITE_TERRACOTTA)) {
-                throw new IllegalStateException("Fuyuki bridge, eastern docks or southern neighborhood did not place");
-            }
-            LOG.info("[AutoTest] Fuyuki bridge, river and both banks placed");
-        }));
-        step(0, () -> Minecraft.getInstance().options.hideGui = true);
-        shot(34, "fuyuki_expanded_overview");
-        camera(0, fuyuki.getX(), fuyuki.getZ(), 153, 39, 149, 181, 3, 94);
-        shot(16, "fuyuki_waterfront");
-        camera(0, fuyuki.getX(), fuyuki.getZ(), 60, 25, 73, 64, 5, 47);
-        shot(12, "fuyuki_bridge");
-        step(0, () -> Minecraft.getInstance().options.hideGui = false);
-        BlockPos leyline = fuyuki.offset(22, 5, 85);
+        BlockPos leyline = fuyukiDistrict();
         camera(1, leyline.getX(), leyline.getZ(), 1, 2, 3, 0, 0.5, 0);
         step(12, () -> server(sl -> useMarker(sl, leyline, GWBlocks.LEYLINE_ANCHOR.get())));
         step(112, () -> server(sl -> {
@@ -736,6 +717,7 @@ public final class AutoTest {
             }
             LOG.info("[AutoTest] Leyline claimed, bounded field built and severed");
         }));
+        step(0, () -> groundY = -60);
 
         BlockPos snowfield = new BlockPos(300, -64, 133);
         camera(0, snowfield.getX(), snowfield.getZ(), 60, 47, 110, 70, 8, 57);
@@ -2947,19 +2929,97 @@ public final class AutoTest {
     }
 
     private static void fuyukiExpansionReview() {
-        BlockPos origin = new BlockPos(4, -64, 133);
-        camera(0, origin.getX(), origin.getZ(), 145, 30, 204, 145, 5, 180);
-        step(65, () -> server(sl -> {
-            placeTemplate(sl, "fuyuki_city", origin);
-            if (!sl.getBlockState(origin.offset(7, 5, 171)).is(Blocks.WHITE_TERRACOTTA)
-                    || !sl.getBlockState(origin.offset(90, 4, 187)).is(Blocks.GRAY_CONCRETE)
-                    || !sl.getBlockState(origin.offset(216, 5, 90)).is(Blocks.LIGHT_GRAY_CONCRETE)
-                    || !sl.getBlockState(origin.offset(210, 4, 170)).is(Blocks.GRAY_CONCRETE)) {
-                throw new IllegalStateException("Expanded Fuyuki streets or buildings were not placed");
+        fuyukiDistrict();
+    }
+
+    /** District corner for the enlarged Fuyuki; y keeps the river bed above the flat world's bedrock. */
+    private static final BlockPos FUYUKI_DISTRICT = new BlockPos(1024, -53, 1024);
+
+    /**
+     * Builds the tiled Fuyuki district through /grailwar district, checks its landmarks and photographs each ward.
+     * Returns the Emiya storehouse leyline anchor; groundY is left at the district's street level.
+     */
+    private static BlockPos fuyukiDistrict() {
+        BlockPos o = FUYUKI_DISTRICT;
+        DistrictPlacer.Manifest map = DistrictPlacer.manifest(Minecraft.getInstance().getSingleplayerServer(), "fuyuki");
+        if (map == null) throw new IllegalStateException("Fuyuki district manifest missing");
+        int[] before = new int[1];
+        step(0, () -> groundY = o.getY() + 1);
+        camera(0, o.getX(), o.getZ(), 286, 30, 200, 330, 0, 200);
+        step(20, () -> {
+            before[0] = DistrictPlacer.finishedCount();
+            server(sl -> {
+                run(sl, "time set noon");
+                run(sl, "grailwar district fuyuki " + o.getX() + " " + o.getY() + " " + o.getZ());
+                if (!DistrictPlacer.busy()) throw new IllegalStateException("Fuyuki district placement did not start");
+            });
+        });
+        waitUntil(() -> DistrictPlacer.finishedCount() > before[0], 12000, "Fuyuki district");
+        step(5, () -> server(sl -> {
+            BlockPos origin = DistrictPlacer.Sites.get(sl).origin("fuyuki");
+            if (!o.equals(origin)) throw new IllegalStateException("Fuyuki district origin was " + origin);
+            for (String key : List.of("leyline_emiya", "leyline_ryuudou", "leyline_church")) {
+                if (!sl.getBlockState(map.landmark(o, key)).is(GWBlocks.LEYLINE_ANCHOR.get())) {
+                    throw new IllegalStateException("Fuyuki leyline anchor missing: " + key);
+                }
             }
-            LOG.info("[AutoTest] Expanded Fuyuki south and east districts placed");
+            // river channel, bridge deck over it, temple stairway and the harbour quay
+            if (!sl.getBlockState(o.offset(328, -4, 100)).is(Blocks.WATER)
+                    || sl.getBlockState(o.offset(328, 0, 200)).isAir()
+                    || !sl.getBlockState(o.offset(640 - 30, -4, 300)).is(Blocks.WATER)
+                    || !(sl.getBlockState(map.landmark(o, "fuyuki_bridge").below()).isSolid())) {
+                throw new IllegalStateException("Fuyuki river, bridge or sea did not place");
+            }
+            LOG.info("[AutoTest] Fuyuki district placed: {} landmarks verified", map.landmarks().size());
         }));
-        shot(120, "fuyuki_south_expansion");
+        step(0, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = true;
+            mc.options.renderDistance().set(20);
+        });
+        String[][] views = {
+                // name, eye x/y/z, look x/y/z (district grid; y above street level)
+                {"fuyuki_overview", "330", "185", "640", "330", "0", "300"},
+                {"fuyuki_bridge", "250", "38", "262", "330", "14", "200"},
+                {"fuyuki_ryuudou_temple", "95", "75", "250", "95", "32", "120"},
+                {"fuyuki_tohsaka_matou", "185", "45", "190", "255", "6", "100"},
+                {"fuyuki_academy", "100", "55", "372", "90", "0", "262"},
+                {"fuyuki_arcade", "208", "4", "265.5", "290", "3", "265.5"},
+                {"fuyuki_street", "210", "2.6", "336.5", "120", "2", "336.5"},
+                {"fuyuki_emiya_residence", "64", "32", "600", "64", "0", "512"},
+                {"fuyuki_shinto_station", "395", "42", "235", "452", "14", "155"},
+                {"fuyuki_shinto_towers", "420", "70", "262", "495", "45", "90"},
+                {"fuyuki_central_park", "450", "62", "505", "450", "0", "405"},
+                {"fuyuki_church", "530", "42", "150", "569", "24", "55"},
+                {"fuyuki_harbour", "555", "55", "330", "615", "8", "412"},
+        };
+        for (String[] v : views) {
+            double[] c = new double[6];
+            for (int i = 0; i < 6; i++) c[i] = Double.parseDouble(v[i + 1]);
+            camera(0, o.getX(), o.getZ(), c[0], c[1], c[2], c[3], c[4], c[5]);
+            shot(v[0].equals("fuyuki_overview") ? 260 : 120, v[0]);
+        }
+        step(0, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = false;
+            mc.options.renderDistance().set(12);
+        });
+        return map.landmark(o, "leyline_emiya");
+    }
+
+    /** Holds the script until the condition holds (checked every tick), or gives up after maxTicks. */
+    private static void waitUntil(java.util.function.BooleanSupplier done, int maxTicks, String what) {
+        int[] left = {maxTicks};
+        Runnable[] check = new Runnable[1];
+        check[0] = () -> {
+            if (done.getAsBoolean()) return;
+            if (--left[0] <= 0) {
+                LOG.error("[AutoTest] timed out waiting for {}", what);
+                return;
+            }
+            QUEUE.addFirst(new Step(1, check[0]));
+        };
+        step(1, check[0]);
     }
 
     private static void startDuel() {
