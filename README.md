@@ -2,6 +2,8 @@
 
 Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModです。サーヴァントの召喚、契約、令呪、スキル、宝具、魔術、霊脈の争奪を実装しています。
 
+![カルナの宝具が地面をえぐる](docs/images/hero_vasavi_shakti.jpg)
+
 ## 動作環境
 
 - Minecraft 1.21.1
@@ -41,7 +43,43 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 
 有珠はしゃがみながらスキル1・2または宝具を発動すると、別のプロイを使用できます。
 
-宝具を発動すると、空と霧の色がその宝具の色に変わり、サーヴァントが色の帯の中を横切るカットインが入ります。解放の瞬間には集中線、画面を走る斬撃、視野の伸縮が入り、着弾時には一瞬だけインク調の画面になります。明滅が苦手な場合は、Modの設定で「宝具の空と色調」「インパクトフレーム」「宝具カットイン」をそれぞれオフにできます。インク調の画面は1秒に2回までに制限しています。
+宝具を発動すると、空と霧の色がその宝具の色に変わり、カットインが入ります。カットインでは一本の光の線から暗い帯が開き、右にサーヴァントの目元のアップ、左にクラス・真名・二つ名が流れ込みます。カットインが出るのは、そのサーヴァントのマスターと、28ブロック以内にいるプレイヤーだけです。解放の瞬間には集中線、画面を走る斬撃、視野の伸縮が入り、着弾時には一瞬だけインク調の画面になります。明滅が苦手な場合は、Modの設定で「宝具の空と色調」「インパクトフレーム」「宝具カットイン」をそれぞれオフにできます。インク調の画面は1秒に2回までに制限しています。
+
+| | |
+| --- | --- |
+| ![宝具カットイン](docs/images/cutin.jpg) | ![空中庭園](docs/images/np_semiramis.jpg) |
+| ![無限の剣製](docs/images/np_ubw.jpg) | ![エクスカリバーの溝](docs/images/terrain_excalibur.jpg) |
+
+### 魔法使いの夜
+
+蒼崎青子、久遠寺有珠、蒼崎橙子の魔術は原作の描写をもとにしています。
+
+- 青子：魔術を使うたびに右腕の魔術刻印が光ります。スナップは青い曳光弾の3連射、ドローは回転するルーンをまとった重い一発です。スターマインは空で本物の花火のように弾け、地面に残った罠も踏まれると花火として打ち上がります。マジックブローは4重に圧縮した一撃で、着弾点が溶けたクレーターになります。宝具を使うと背後に巨大な時計が開き、針が逆回りしてから白い花畑が吹き抜け、スーパー青子に変わります。アースライト・スターボウは射線上の地面をガラス化した溝に変えます。
+- 有珠：通常攻撃では童謡の黒つぐみを2〜4羽放ちます。ディドル・ディドルは青いガラスの猫鈴を宙に鳴らし、夜を深くします。月の油フラット・スナークは空を緑の月光に染め、ワンダースナッチは白い霧で空を覆って赤い爪で引き裂きます。
+- 橙子：太陽のルーンを地面一面に刻み、柱と日輪を立てます。宝具では、倒した魔術師から奪った魔術刻印が蝶の羽と花の形で背後に開きます。
+
+| | |
+| --- | --- |
+| ![スターマイン](docs/images/aoko_starmine.jpg) | ![第五魔法](docs/images/aoko_fifth_magic.jpg) |
+| ![アースライト・スターボウ](docs/images/aoko_starbow.jpg) | ![ディドル・ディドル](docs/images/alice_diddle.jpg) |
+| ![橙子の魔術刻印](docs/images/touko_crests.jpg) | |
+
+## 地形破壊
+
+強力な宝具は地面にクレーターや溝を作ります。エクスカリバーは射線に沿ってガラス化した溝を、カルナは溶岩の縁がついたクレーターを、ギルガメッシュは影の焼け跡を残します。飛び散るブロックは本物のブロックの見た目で描画されます。
+
+壊れた地形は既定では45秒後に下から元に戻り、ワールドを保存して閉じても復元の予定は残ります。チェストなどのブロックエンティティ、岩盤、黒曜石ほど硬いブロック、水や溶岩の源は壊しません。ゲームルール `mobGriefing` がオフのワールドや、他のModがモブによる破壊を止めている場合も地形は壊れません。
+
+## 設定とマルチプレイ
+
+設定はModの設定画面から変更できます。サーバーの設定はワールドごとに `serverconfig/grailwar-server.toml` に保存され、マルチプレイでは全員に同じ値が適用されます。画面演出の設定はプレイヤーごとに `config/grailwar-client.toml` に保存されます。以前の `grailwar-common.toml` は使われなくなりました。
+
+| 種類 | 項目 |
+| --- | --- |
+| サーバー（ワールドごと） | 宝具による地形破壊、クレーターの大きさ、地形の復元（秒、0で復元しない）、焦土の縁、1回の破壊ブロック数、プレイヤーへのサーヴァントのダメージ、はぐれサーヴァントの体力と出現確率、令呪の再生時間、サーヴァントの再現界時間 |
+| クライアント（プレイヤーごと） | シネマティックバー、画面の揺れ、画面の閃光、宝具の空と色調、インパクトフレーム、宝具カットイン、ブロックの破片 |
+
+専用サーバーでも動作します。地形破壊はサーバーで処理されて全員に同じ形で見え、破片や画面演出は各プレイヤーの設定に従います。
 
 ## 場所と構造物
 
@@ -64,8 +102,17 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 /grailwar district goto fuyuki emiya_residence
 /grailwar district snowfield
 /grailwar district goto snowfield desert_scar
+/grailwar district misaki_park
+/grailwar district goto misaki_park ferris_wheel
 /place template grailwar:ryuudou_temple ~ ~-3 ~
 ```
+
+三咲の遊園地は256×256ブロックの廃遊園地です。城門、日輪のルーンを刻んだレンガ広場と時計塔、高さ約56mの観覧車、宙返りとらせんのあるコースター、メリーゴーラウンド、コーヒーカップ、フリーフォール、お化け屋敷、ガラスの迷路のミラーハウスがあります。名所は `spawn`、`plaza`、`ferris_wheel`、`roller_coaster`、`carousel`、`teacups`、`drop_tower`、`haunted_house`、`mirror_house`、`park_echo`、`mirror_echo` です。
+
+| | |
+| --- | --- |
+| ![三咲の遊園地](docs/images/misaki_park.jpg) | ![夜の観覧車](docs/images/misaki_night.jpg) |
+| ![冬木市](docs/images/fuyuki.jpg) | |
 
 遊園地の標識やスノーフィールドの観測標から、専用のイベントを開始できます。建物、演出、魔術の一部はMinecraftのゲームプレイに合わせた縮尺・挙動です。
 
@@ -79,7 +126,7 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 .\gradlew.bat runServer
 ```
 
-実機でのアクション確認には `.\gradlew.bat runAutotest -Ponly=audit -PautotestDir=build/audit` を使えます。宝具の演出を1体ずつ撮影するには `-Ponly=np-gallery`（一部だけなら `-Ponly=np-gallery:arthur,karna`）を使います。地区の構造物データは `python tools/gen_locations.py`、柳洞寺は `python tools/gen_ryuudou.py` で生成できます。
+`.\gradlew.bat runGameTestServer` は、全サーヴァントの全アクションを試験用の闘技場で自動実行し、例外が出ないことと標的にダメージが入ることを確かめます。実機でのアクション確認には `.\gradlew.bat runAutotest -Ponly=audit -PautotestDir=build/audit` を使えます。`cutin-review`（カットイン）、`terrain-review`（地形破壊と復元）、`mahoyo-magic`（青子と有珠の魔術）、`misaki-park`（遊園地）なども同じ方法で撮影できます。宝具の演出を1体ずつ撮影するには `-Ponly=np-gallery`（一部だけなら `-Ponly=np-gallery:arthur,karna`）を使います。地区の構造物データは `python tools/gen_locations.py`、柳洞寺は `python tools/gen_ryuudou.py` で生成できます。
 
 ## ライセンスとクレジット
 
