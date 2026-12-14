@@ -268,6 +268,10 @@ public final class AutoTest {
             comboSuite();
             return;
         }
+        if (ONLY.equals("skill-poses")) {
+            skillPoseSuite();
+            return;
+        }
         if (ONLY.equals("voxels")) {
             voxelSuite();
             return;
@@ -2273,6 +2277,119 @@ public final class AutoTest {
             targets.forEach(Husk::discard);
             LOG.info("[AutoTest] Every fighting style threw its combo");
         }));
+    }
+
+    /**
+     * Each skill's and Noble Phantasm's motion, played without its effects. Every Servant in a row is started early or
+     * late so that all of them reach the decisive frame of their own motion on the same tick, and the row is shot just
+     * before, on and after it.
+     */
+    private static void skillPoseSuite() {
+        ServantType[][] skillRows = {
+                {ServantType.ARTHUR, ServantType.KARNA, ServantType.MASH, ServantType.JACK, ServantType.GILGAMESH},
+                {ServantType.ALCIDES, ServantType.NERO, ServantType.SHIKI_TOHNO, ServantType.ENKIDU, ServantType.SEMIRAMIS},
+                {ServantType.ISKANDAR, ServantType.HASSAN_TRUE, ServantType.TOUKO_AOZAKI, ServantType.FRAN, ServantType.ASTOLFO}};
+        ServantType[][] npRows = {
+                {ServantType.ARTHUR, ServantType.SIEGFRIED, ServantType.MASH, ServantType.ASSASSIN_ALAMUT, ServantType.ALCIDES},
+                {ServantType.GILGAMESH, ServantType.ARCUEID, ServantType.OBERON, ServantType.HASSAN_TRUE, ServantType.NERO}};
+        double x = 24, z = 24;
+        List<ServantEntity> actors = new ArrayList<>();
+        List<Object[]> rows = new ArrayList<>();
+        for (ServantType[] r : skillRows) rows.add(new Object[]{r, new String[]{"skill1", "skill2", "skill3"}});
+        for (ServantType[] r : npRows) rows.add(new Object[]{r, new String[]{"np"}});
+        for (int g = 0; g < rows.size(); g++) {
+            ServantType[] picks = (ServantType[]) rows.get(g)[0];
+            String[] keys = (String[]) rows.get(g)[1];
+            int group = g;
+            step(g == 0 ? 65 : 20, () -> server(sl -> {
+                actors.forEach(ServantEntity::discard);
+                actors.clear();
+                for (int i = 0; i < picks.length; i++) {
+                    ServantEntity actor = picks[i].entityType().create(sl);
+                    if (actor == null) throw new IllegalStateException("Pose actor creation failed for " + picks[i].id);
+                    // three-quarters toward the camera, so arms thrown forward and arms raised both read
+                    actor.moveTo(x + (i - 2) * 2.1, groundY, z, -40, 0);
+                    actor.setYBodyRot(-40);
+                    actor.setYHeadRot(-40);
+                    actor.devStripAi();
+                    actor.setInvulnerable(true);
+                    if (!sl.addFreshEntity(actor)) throw new IllegalStateException("Pose actor rejected");
+                    actors.add(actor);
+                }
+                LOG.info("[AutoTest] Pose row {}: {}", group, actors.stream().map(a -> a.servantType().id).toList());
+            }));
+            camera(0, x, z, 0, 1.2, 5.6, 0, 1.0, 0);
+            for (String key : keys) {
+                // when each actor must start so all reach their decisive frame together
+                int[][] timing = new int[picks.length][];
+                int release = 0, longest = 0;
+                for (int i = 0; i < picks.length; i++) {
+                    timing[i] = animTiming(picks[i], key);
+                    release = Math.max(release, timing[i][0]);
+                    longest = Math.max(longest, timing[i][1] - timing[i][0]);
+                }
+                boolean np = key.equals("np");
+                int before = np ? 14 : 4, after = np ? 10 : 5;
+                java.util.TreeMap<Integer, List<Runnable>> timeline = new java.util.TreeMap<>();
+                for (int i = 0; i < picks.length; i++) {
+                    int index = i;
+                    timeline.computeIfAbsent(release - timing[i][0], k -> new ArrayList<>()).add(() -> server(sl ->
+                            actors.get(index).triggerAnim("action", key)));
+                }
+                String tag = "pose_g" + g + "_" + key;
+                timeline.computeIfAbsent(Math.max(0, release - before) + 1, k -> new ArrayList<>()).add(() -> shotNow(tag + "_a_before"));
+                timeline.computeIfAbsent(release + 1, k -> new ArrayList<>()).add(() -> shotNow(tag + "_b_release"));
+                timeline.computeIfAbsent(release + after + 1, k -> new ArrayList<>()).add(() -> shotNow(tag + "_c_after"));
+                int at = 0;
+                boolean first = true;
+                for (var e : timeline.entrySet()) {
+                    List<Runnable> todo = e.getValue();
+                    step(first ? 20 : e.getKey() - at, () -> todo.forEach(Runnable::run));
+                    at = e.getKey();
+                    first = false;
+                }
+                step(longest + 8, () -> {});
+            }
+        }
+        step(10, () -> server(sl -> {
+            actors.forEach(ServantEntity::discard);
+            LOG.info("[AutoTest] Every skill pose was captured");
+        }));
+    }
+
+    private static void shotNow(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        Screenshot.grab(mc.gameDirectory, "gwtest/" + name + ".png", mc.getMainRenderTarget(), c -> {});
+        LOG.info("[Shot] {}", name);
+        shotIndex++;
+    }
+
+    /** {decisive tick, length in ticks} of a Servant's animation, read from its animation file. */
+    private static int[] animTiming(ServantType type, String anim) {
+        var file = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", "animations/entity/" + type.id + ".animation.json");
+        try (var reader = Minecraft.getInstance().getResourceManager().openAsReader(file)) {
+            var root = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+            var a = root.getAsJsonObject("animations").getAsJsonObject(anim);
+            double length = a.has("animation_length") ? a.get("animation_length").getAsDouble() : 0;
+            double release = -1;
+            var bones = a.getAsJsonObject("bones");
+            for (String bone : new String[]{"arm_r", "torso", "arm_l"}) {
+                if (!bones.has(bone) || !bones.getAsJsonObject(bone).has("rotation") || !bones.getAsJsonObject(bone).get("rotation").isJsonObject()) continue;
+                for (var e : bones.getAsJsonObject(bone).getAsJsonObject("rotation").entrySet()) {
+                    double time = Double.parseDouble(e.getKey());
+                    length = Math.max(length, time);
+                    if (release < 0 && e.getValue().isJsonObject() && e.getValue().getAsJsonObject().has("easing")
+                            && e.getValue().getAsJsonObject().get("easing").getAsString().equals("easeoutexpo")) {
+                        release = time;
+                    }
+                }
+                if (release >= 0) break;
+            }
+            if (release < 0) release = length * 0.45;
+            return new int[]{(int) Math.round(release * 20), (int) Math.ceil(length * 20)};
+        } catch (Exception ex) {
+            throw new IllegalStateException("Could not read the " + anim + " animation of " + type.id, ex);
+        }
     }
 
     /** The same Servants drawn with a flat outer layer and with it built from voxels, from the front, the side and behind. */
