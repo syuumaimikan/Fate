@@ -93,6 +93,14 @@ WARDROBES = {
     "watcher": W("#282934", "#82748a", "#36323f", "#292632", "#796978", "robe", "none", "", "mask", "#716977"),
     "tsubaki": W("#332a31", "#685266", "#e5dce2", "#958da4", "#ded0dd", "split", "bob", "", "neckline"),
     "zelretch": W("#c8c3bd", "#9b574f", "#383440", "#302d3a", "#963e57", "coat", "short", "prism", "beard"),
+    # Fate/Grand Order: Lostbelt 6, the Ordeal Call chapters and the planet's last apostle
+    "lilith": W("#2d2433", "#d8406e", "#2a2030", "#1b1520", "#e56aa2", "split", "long", "scissors", "bat_wings"),
+    "metatron_jeanne": W("#efdc9a", "#f0c24a", "#f4f1e8", "#d9cfb4", "#e9bd4f", "plate_dress", "braid", "flag", "seraph"),
+    "u_olga_marie": W("#e9e6ef", "#d9a24a", "#f2f0f6", "#2a2c3c", "#ff8a4c", "split", "long", "", "alien_horn"),
+    "nemo_noah": W("#bfe3ef", "#3f8fd2", "#f3f5f7", "#20365a", "#e6c463", "coat", "waves", "trident", "captain"),
+    "oberon": W("#e9ebf3", "#5a7ed8", "#eef0f6", "#1b1e38", "#c8a65a", "coat", "waves", "", "fairy_king"),
+    "castoria": W("#e8c96e", "#3f9d74", "#f3f0e6", "#2c4f8c", "#64a8dc", "robe", "tail", "selection_staff", "hood_down"),
+    "morgan": W("#dfe2f2", "#5b86d6", "#1e1b30", "#121024", "#8aa8e8", "robe", "long", "spear", "queen"),
 }
 
 
@@ -277,6 +285,40 @@ def equipment(m, d, edge, dark):
 
     x = -m.arm_x
     w = m["weapon_r"]
+    if gear == "scissors":
+        # a pair of shears taller than she is: two blades on one pivot, ring handles at the hand
+        blade = Mat("#d9d6df", "metal", light="#fbf6ff", dark="#5c5866", trim="#e56aa2", trim_w=1)
+        grip = Mat("#e56aa2", "metal", dark="#7a2448")
+        w.cube([x - 0.5, 9.4, -3], [1, 1, 6], grip, inflate=0.05)
+        for k, sign in enumerate((-1, 1)):
+            w.cube([x - 0.75, 9.5, -22], [2, 1, 20], blade, inflate=-0.12, rotation=[0, sign * 6, 0], pivot=[x, 10, -2.5])
+            w.cube([x - 1.6 + k * 1.7, 9.2, -1.0], [2, 2, 2], grip, inflate=-0.25)
+        w.cube([x - 0.5, 9.3, -3.1], [1, 2, 1], Mat("#f6c0dc", "gem", glow=True), inflate=-0.1)
+        fate.trail(m, "weapon_r", (x, 10, -4), (x, 10, -22))
+        return
+    if gear == "trident":
+        shaft = Mat("#e8ecf2", "metal", dark="#6c7890")
+        gold = Mat(d.trim, "metal")
+        w.cube([x - 0.5, 9.45, -3], [1, 1, 6], dark, inflate=0.05)
+        w.cube([x - 0.5, 9.55, -24], [1, 1, 32], shaft, inflate=-0.17)
+        w.cube([x - 2.0, 9.5, -25], [4, 1, 1], gold, inflate=-0.1)
+        for px_ in (-1.6, -0.5, 0.6):
+            w.cube([x + px_, 9.5, -30], [1, 1, 5], Mat("#9fe3ff", "gem", glow=True), inflate=-0.18)
+        fate.trail(m, "weapon_r", (x, 10, -4), (x, 10, -30))
+        return
+    if gear == "selection_staff":
+        # the staff that chose her: long, white and gold, a ring at the head holding a blue star
+        shaft = Mat("#f1ece0", "wood", dark="#9d8f73")
+        gold = Mat("#e8c45a", "metal")
+        w.cube([x - 0.5, 9.45, -3], [1, 1, 6], dark, inflate=0.05)
+        w.cube([x - 0.5, 9.55, -25], [1, 1, 33], shaft, inflate=-0.15)
+        w.cube([x - 1.5, 9.4, -30], [3, 1, 1], gold, inflate=-0.05)
+        w.cube([x - 1.5, 9.4, -27], [3, 1, 1], gold, inflate=-0.05)
+        w.cube([x - 2.0, 9.4, -29.5], [1, 1, 3], gold, inflate=-0.05)
+        w.cube([x + 1.0, 9.4, -29.5], [1, 1, 3], gold, inflate=-0.05)
+        w.cube([x - 0.5, 9.3, -29], [1, 1, 1], Mat("#6fc8ff", "gem", glow=True), inflate=0.15)
+        fate.trail(m, "weapon_r", (x, 10, -4), (x, 10, -30))
+        return
     if gear in ("dagger", "mace", "quill", "labrys", "flag"):
         length = {"dagger": 7, "mace": 15, "quill": 12, "labrys": 17, "flag": 19}[gear]
         w.cube([x - 0.5, 9.5, -length], [1, 1, length + 3], edge, inflate=-0.06)
@@ -312,6 +354,84 @@ def equipment(m, d, edge, dark):
             hand.cube([x - 7, 8.6, -3.6], [14, 3, 1], edge, inflate=-0.08)
 
 
+def extras(m, d):
+    """The new FGO heroes' signature parts: wings, halo, horn, caps, crowns and the hood at rest.
+
+    Authored in player-rig space (head 24-32, torso 12-24 with its back at z=2), because these heroes wear the
+    player rig and only these accessory bones keep their own cubes (see player_skins.ACCESSORY_BONES)."""
+    import math
+    mark = d.detail
+    if mark not in ("bat_wings", "seraph", "alien_horn", "captain", "fairy_king", "hood_down", "queen"):
+        return
+    hw = m.bone("headwear", "head", pivot=(0, 24, 0))
+    if mark == "bat_wings":
+        wings = m.bone("wings", "torso", pivot=(0, 21, 2.2))
+        membrane = Mat("#2a1f2e", "leather", trim="#e56aa2", trim_w=1)
+        spar = Mat("#3a2b3f", "leather")
+        for sign in (-1, 1):
+            x0 = sign * 0.5 - (6 if sign < 0 else 0)
+            wings.cube([x0, 15, 2.3], [6, 6, 1], membrane, inflate=-0.3, rotation=[0, sign * 28, sign * -14], pivot=[sign * 0.5, 21, 2.3])
+            wings.cube([sign * 0.5 - (7 if sign < 0 else 0), 20.5, 2.2], [7, 1, 1], spar, inflate=-0.2,
+                       rotation=[0, sign * 28, sign * -14], pivot=[sign * 0.5, 21, 2.3])
+        hw.cube([1.8, 31.2, -2.2], [3, 2, 2], Mat("#e56aa2", "cloth"), inflate=-0.1, rotation=[0, 0, 18], pivot=[2.8, 32, -1])
+    if mark == "seraph":
+        gold = Mat("#ffe08a", "gem", glow=True)
+        halo = m.bone("halo", "head", pivot=(0, 34.5, 0))
+        for i in range(12):
+            a = i * math.pi / 6
+            halo.cube([math.cos(a) * 4.2 - 0.5, 34.2, math.sin(a) * 4.2 - 0.5], [1, 1, 1], gold, inflate=-0.1)
+        wings = m.bone("wings", "torso", pivot=(0, 21, 2.3))
+        plume = Mat("#fbf7ec", "cloth", glow=True, trim="#f0c24a", trim_w=1)
+        eye = pixel_art(["....", ".ee.", "....", "....", ".ee.", "...."], {"e": "#f0c24a"}, glow_keys="e")
+        for sign in (-1, 1):
+            for tilt, length in ((58, 14), (28, 17), (-4, 12)):
+                wings.cube([sign * 0.8 - 1, 21, 2.3], [2, length, 1], plume, inflate=-0.08,
+                           rotation=[16, sign * 22, sign * -tilt], pivot=[sign * 0.8, 21, 2.5], faces={"back": eye})
+    if mark == "alien_horn":
+        hw.cube([1.0, 31.6, -4.2], [1, 3, 1], Mat("#f4ecff", "gem", glow=True), inflate=-0.02,
+                rotation=[-28, 0, -16], pivot=[1.5, 31.6, -3.8])
+        orbit = m.bone("orbit", "torso", pivot=(0, 18, 5))
+        for i in range(12):
+            a = i * math.pi / 6
+            col = ("#ff8a4c", "#62c3ff", "#9a7bff", "#7be09a")[i % 4]
+            orbit.cube([math.cos(a) * 6.5 - 0.5, 18 + math.sin(a) * 6.5 - 0.5, 4.6], [1, 1, 1], Mat(col, "gem", glow=True))
+    if mark == "captain":
+        hw.cube([-4.6, 31.8, -4.6], [9, 2, 9], Mat("#20365a", "cloth", trim="#e6c463", trim_w=1), inflate=0.05)
+        hw.cube([-4.75, 31.6, -4.75], [9, 1, 9], Mat("#f3f5f7", "cloth"), inflate=0.12)
+        hw.cube([-4.0, 31.3, -6.2], [8, 1, 2], Mat("#141c2c", "leather"), inflate=-0.1)
+        hw.cube([-0.5, 32.2, -5.1], [1, 1, 1], Mat("#e6c463", "gem", glow=True), inflate=0.05)
+        cape = m.bone("cape", "torso", pivot=(0, 23, 2.3))
+        cape.cube([-4.4, 6, 2.3], [9, 17, 1], Mat("#20365a", "cloth", trim="#e6c463", trim_w=1), rotation=[10, 0, 0], pivot=[0, 23, 2.3])
+    if mark == "fairy_king":
+        gold = Mat("#d8b862", "metal")
+        hw.cube([-4.6, 32.1, -4.6], [9, 1, 9], gold, inflate=-0.05)
+        for sign in (-1, 0, 1):
+            hw.cube([sign * 2.8 - 0.5, 32.8, -4.6], [1, 2, 1], gold, inflate=-0.1, rotation=[0, 0, -sign * 12], pivot=[sign * 2.8, 33, -4.6])
+        wings = m.bone("wings", "torso", pivot=(0, 21, 2.3))
+        film = Mat("#cfe6ff", "glow", glow=True, glow_alpha=170, trim="#7fb2ff", trim_w=1)
+        for sign in (-1, 1):
+            for tilt, length in ((42, 13), (-12, 10)):
+                wings.cube([sign * 0.6 - 1.5, 21, 2.6], [3, length, 1], film, inflate=-0.35,
+                           rotation=[12, sign * 30, sign * -tilt], pivot=[sign * 0.6, 21, 2.7])
+        cape = m.bone("cape", "torso", pivot=(0, 23, 2.3))
+        cape.cube([-4.4, 3, 2.3], [9, 20, 1], Mat("#1b1e38", "cloth", trim="#c8a65a", trim_w=1), rotation=[12, 0, 0], pivot=[0, 23, 2.3])
+    if mark == "hood_down":
+        hw.cube([-4.6, 22.4, 1.4], [9, 3, 4], Mat("#f3f0e6", "cloth", trim="#64a8dc", trim_w=1), inflate=0.08)
+        hw.cube([-0.5, 32.3, -1.4], [1, 3, 1], Mat(d.hair, "hair"), inflate=-0.15, rotation=[-22, 0, 25], pivot=[0, 32.3, -1])
+        cape = m.bone("cape", "torso", pivot=(0, 23, 2.3))
+        cape.cube([-4.4, 5, 2.3], [9, 18, 1], Mat("#f3f0e6", "cloth", trim="#2c4f8c", trim_w=1), rotation=[11, 0, 0], pivot=[0, 23, 2.3])
+    if mark == "queen":
+        silver = Mat("#c9cfe6", "metal")
+        hw.cube([-4.6, 32.1, -4.6], [9, 1, 9], silver, inflate=-0.05)
+        for sign in (-1, 1):
+            hw.cube([sign * 2.6 - 0.5, 32.8, -4.5], [1, 4, 1], silver, inflate=-0.1, rotation=[0, 0, -sign * 18], pivot=[sign * 2.6, 33, -4.5])
+        hw.cube([-0.5, 32.8, -4.7], [1, 3, 1], Mat("#8aa8e8", "gem", glow=True), inflate=-0.02)
+        veil = m.bone("veil", "head", pivot=(0, 32, 4.4))
+        veil.cube([-4.6, 17, 4.4], [9, 15, 1], Mat("#121024", "cloth", trim="#8aa8e8", trim_w=1), rotation=[8, 0, 0], pivot=[0, 32, 4.4])
+        cape = m.bone("cape", "torso", pivot=(0, 23, 2.3))
+        cape.cube([-4.8, 1, 2.4], [10, 22, 1], Mat("#1e1b30", "cloth", trim="#8aa8e8", trim_w=1), rotation=[9, 0, 0], pivot=[0, 23, 2.4])
+
+
 def wardrobe_model(character, d):
     broad = character in ("heracles", "iskandar", "alcides", "lancelot_berserker", "araya_souren")
     slim = d.silhouette in ("robe", "split", "plate_dress", "kimono") and not broad
@@ -332,6 +452,7 @@ def wardrobe_model(character, d):
     outfit(m, d, top, dark, edge)
     embellish(m, d, top, dark, edge)
     equipment(m, d, edge, dark)
+    extras(m, d)
     m.save()
 
 
@@ -543,6 +664,16 @@ def update_animation(character):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+# heroes whose clips are borrowed from a hero with the same build and weapon
+ANIMATION_SOURCE = {
+    "lord_logres": "arthur", "kawakami_gensai": "kojiro",
+    "lilith": "mordred", "metatron_jeanne": "jeanne", "u_olga_marie": "aoko", "nemo_noah": "achilles",
+    "oberon": "zelretch", "castoria": "medea", "morgan": "vlad_apocrypha",
+}
+
+# extra clips a hero's own moves need, copied from one of its borrowed clips
+CLIP_ALIASES = {"lilith": {"apple": "attack2"}}
+
 SPECIALIZED = {
     "gilgamesh": fate.gilgamesh, "enkidu": snowfield.enkidu, "arthur": fate.arthur,
     "pale_rider": pale_rider, "humbaba": humbaba,
@@ -609,9 +740,15 @@ if __name__ == "__main__":
             karna_variants()
         if character == "mordred":
             mordred_variants()
-        if character in ("lord_logres", "kawakami_gensai"):
+        if character in ANIMATION_SOURCE:
             animation = RES / f"animations/entity/{character}.animation.json"
             if not animation.exists():
-                source = "arthur" if character == "lord_logres" else "kojiro"
+                source = ANIMATION_SOURCE[character]
                 animation.write_text((RES / f"animations/entity/{source}.animation.json").read_text(encoding="utf-8"), encoding="utf-8")
+        if character in CLIP_ALIASES:
+            animation = RES / f"animations/entity/{character}.animation.json"
+            clips = json.loads(animation.read_text(encoding="utf-8"))
+            for alias, source in CLIP_ALIASES[character].items():
+                clips["animations"][alias] = clips["animations"][source]
+            animation.write_text(json.dumps(clips, indent=2) + "\n", encoding="utf-8")
         update_animation(character)

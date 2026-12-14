@@ -1751,6 +1751,23 @@ public final class AutoTest {
                 new Take(ServantType.TOUKO_AOZAKI, "np", 8, new double[]{7, 3, -2, 0, 1.4, 5}, 24, 32, 46, 54),
                 new Take(ServantType.TSUBAKI, "np", 6, new double[]{10, 6, -8, 0, 1, 2}, 34, 42, 61),
                 new Take(ServantType.ROBIN_HOOD, "np", 10, new double[]{8, 3.5, -2, 0, 1.5, 6}, 16, 25, 37),
+                // batch 5: the Grand Order arrivals, a close look at each, then the phantasm
+                new Take(ServantType.LILITH, "attack1", 4, new double[]{2.6, 1.9, 3.2, 0, 1.3, 0}, 3),
+                new Take(ServantType.LILITH, "np", 7, new double[]{8, 3, 1, 0, 1.4, 4}, 4, 9, 14, 22, 30, 42, 50, 60),
+                new Take(ServantType.METATRON_JEANNE, "attack1", 4, new double[]{2.6, 1.9, 3.2, 0, 1.3, 0}, 3),
+                new Take(ServantType.METATRON_JEANNE, "skill3", 6, new double[]{9, 4, 8, 0, 3, 0}, 20),
+                new Take(ServantType.METATRON_JEANNE, "np", 8, new double[]{16, 5, -12, 0, 6, 2}, 24, 40, 54, 64),
+                new Take(ServantType.METATRON_JEANNE, "np", 8, new double[]{2, 4, 16, 0, 8, -4}, 30, 44),
+                new Take(ServantType.U_OLGA_MARIE, "attack1", 4, new double[]{3.6, 2.6, 4.4, 0, 1.9, 0}, 3),
+                new Take(ServantType.U_OLGA_MARIE, "np", 10, new double[]{22, 8, -10, 0, 9, 5}, 20, 50, 80, 90, 100),
+                new Take(ServantType.NEMO_NOAH, "attack1", 4, new double[]{2.6, 1.9, 3.2, 0, 1.3, 0}, 3),
+                new Take(ServantType.NEMO_NOAH, "np", 8, new double[]{24, 9, 4, 0, 2, 6}, 20, 44, 60, 80, 100),
+                new Take(ServantType.OBERON, "attack1", 4, new double[]{2.6, 1.9, 3.2, 0, 1.3, 0}, 3),
+                new Take(ServantType.OBERON, "np", 8, new double[]{12, 9, -6, 0, 0, 6}, 14, 36, 56, 66, 80),
+                new Take(ServantType.CASTORIA, "attack1", 4, new double[]{2.6, 1.9, 3.2, 0, 1.3, 0}, 3),
+                new Take(ServantType.CASTORIA, "np", 8, new double[]{14, 10, -10, 0, 1, 2}, 20, 40, 60, 80),
+                new Take(ServantType.MORGAN, "attack1", 4, new double[]{2.6, 1.9, 3.2, 0, 1.3, 0}, 3),
+                new Take(ServantType.MORGAN, "np", 8, new double[]{34, 10, -9, 0, 8, -9}, 30, 50, 60, 76, 104),
         };
         for (Take take : takes) {
             if (!wanted.isEmpty() && !wanted.contains(take.type().id)) continue;
@@ -3877,6 +3894,7 @@ public final class AutoTest {
         step(delay, () -> {
             Minecraft mc = Minecraft.getInstance();
             Screenshot.grab(mc.gameDirectory, "gwtest/" + name + ".png", mc.getMainRenderTarget(), c -> {});
+            if (mc.player != null) LOG.info("[Shot] {} eye {}", name, mc.player.getEyePosition());
             shotIndex++;
         });
     }

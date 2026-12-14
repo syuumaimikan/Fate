@@ -69,6 +69,13 @@ package com.grailwar.vfx;
  * KICKSHAW_PARADE  pos=field centre dir=caster to centre a=field radius color=phantom color2=lamps (Flat Snark's revived rides)
  * TSUBAME_CAGE     pos=target dir=swordsman to target a=reach color=edge color2=core; variant 1 = the swallow in flight
  * RULE_BREAKER     pos=victim dir=caster to victim a=radius color=contract color2=prism (the bonds shattering)
+ * LILITH_SHEARS    pos=target centre dir=Lilith to target a=blade length color=edge color2=steel (open, tremble, snap shut)
+ * METATRON_SERAPH  pos=angel centre dir=facing a=scale color=gold color2=white (72 wings, eyes, halo and crown)
+ * CHALDEAS_GLOBE   pos=globe centre a=radius color=ocean color2=lights variant 1 = cracks open at the end
+ * NOAH_ARK         pos=start dir=start to end a=hull length color=hull light color2=water; variant 1 = covenant rainbow
+ * VORTIGERN_ABYSS  pos=ground centre a=radius color=rim glow color2=moth dust (the pit, its turning teeth, falling moths)
+ * AVALON_BELL      pos=ground centre a=radius color=gold color2=blue (star of hope, bell rings, flowers, the sword)
+ * LORDLESS_CAMELOT pos=castle base dir=facing a=scale color=stone color2=glow; variant 1 = holy spear from pos along dir
  * </pre>
  */
 public enum VfxKind {
@@ -80,7 +87,9 @@ public enum VfxKind {
     ENKIDU_GARDEN, EA_DRAW, ENKIDU_LANCE, ZABANIYA_HAND, CALADBOLG_DRAW, SEA_FIEND, COMBAT_SURGE, PHOTON_RAY, SOLAR_SPEAR, HANGING_GARDENS, CAMELOT_GATE, GOLDEN_THEATER, TAMAMO_MIRROR, ACHILLES_CHARIOT, ORION_MOON, ORION_HEARTS, VLAD_STAKE, IONIOI_FIELD, GOD_HAND_REVIVE, ARCUEID_MOON_FIELD, CIEL_SCRIPTURE, ASTOLFO_HORN, ASTOLFO_BOOK, JEANNE_BANNER, DEATH_LINES, AOKO_STAR_FIELD, KARNA_SOLAR_GROUND, GENSAI_MOON_FIELD, YEW_TREE, EA_PRESSURE, VAULT_CANOPY, EXCALIBUR_CHARGE, CALADBOLG_BLAST, KARNA_SOLAR_IMPACT,
     // Noble Phantasm staging (see PhantasmDirector / PhantasmFx)
     NP_ATMOSPHERE, IMPACT_FRAME, SPEEDLINES, FOV_PUNCH, LENS_STREAK, SUN_WHEEL, SKY_PILLAR, MACH_RINGS, DEBRIS_LIFT,
-    MOLTEN_FIELD, BLUEPRINT_GRID, FIRE_SWEEP, TORRENT, CELESTIAL_CROSS, TREASURY_LATTICE, SCREEN_SLASH, TORII, NP_CUT_IN, BLOCK_DEBRIS, CLOCK_DIAL, CREST_WINGS, MAGIC_CREST, GLASS_BELL, STAR_SHELL, KICKSHAW_PARADE, TSUBAME_CAGE, RULE_BREAKER;
+    MOLTEN_FIELD, BLUEPRINT_GRID, FIRE_SWEEP, TORRENT, CELESTIAL_CROSS, TREASURY_LATTICE, SCREEN_SLASH, TORII, NP_CUT_IN, BLOCK_DEBRIS, CLOCK_DIAL, CREST_WINGS, MAGIC_CREST, GLASS_BELL, STAR_SHELL, KICKSHAW_PARADE, TSUBAME_CAGE, RULE_BREAKER,
+    // Fate/Grand Order heroes (see GrandOrderScenes)
+    LILITH_SHEARS, METATRON_SERAPH, CHALDEAS_GLOBE, NOAH_ARK, VORTIGERN_ABYSS, AVALON_BELL, LORDLESS_CAMELOT;
 
     private static final VfxKind[] VALUES = values();
 

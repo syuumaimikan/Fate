@@ -877,6 +877,57 @@ def s_glass_bell():
     return reverb(a * 0.5 + fit(tap, sec) * 0.3, 2.0, 0.35)
 
 
+def s_flood():
+    """a flood coming: a wall of rushing water swelling up, a deep surge under it, spray thrown off its crest"""
+    sec = 3.2
+    n = len(white(sec))
+    t = np.arange(n) / SR
+    swell = np.clip(t / 1.1, 0, 1) ** 1.6 * np.exp(-np.clip(t - 1.6, 0, None) * 1.3)
+    rush = bandpass(white(sec), 900, 1400) * 0.55 + bandpass(white(sec), 2600, 2200) * 0.25
+    surge = lowpass(white(sec), 160) * 3.0
+    spray = np.zeros(n)
+    rng = np.random.default_rng(11)
+    for _ in range(26):
+        at = int(rng.uniform(0.5, 2.6) * SR)
+        burst = highpass(white(0.12), 3000) * env_exp(0.12, 0.03)
+        end = min(n, at + len(burst))
+        spray[at:end] += burst[:end - at] * rng.uniform(0.15, 0.4)
+    x = (rush + surge) * swell + spray * swell
+    return reverb(tilt(x, 120, 0.5), 1.8, 0.3)
+
+
+def s_bell_toll():
+    """one toll of a great bell: struck once, its hum and nominal ringing on long after the clang
+    (inharmonic partials, no detuned pairs, so it does not trill)"""
+    sec = 4.6
+    f = 174.0
+    ratios = [0.5, 1.0, 1.19, 1.5, 2.0, 2.52, 2.67, 3.01, 4.0]
+    amps = [0.55, 0.7, 0.45, 0.25, 0.6, 0.18, 0.22, 0.12, 0.08]
+    decays = [3.6, 2.8, 2.0, 1.5, 1.8, 0.9, 0.8, 0.5, 0.35]
+    ring = partials(sec, [f * r for r in ratios], amps, decays, 0.0)
+    strike = fit(highpass(white(0.02), 1800) * env_exp(0.02, 0.004) * 0.6, 0.12) + body(0.12, 520, 300, 0.04) * 0.25
+    return reverb(ring * 0.55 + fit(strike, sec), 2.6, 0.4)
+
+
+def s_shears():
+    """great shears: steel sliding on steel as they open, then the snap of the blades meeting"""
+    sec = 0.9
+    n = len(white(sec))
+    t = np.arange(n) / SR
+    slide_env = np.clip(t / 0.05, 0, 1) * np.clip((0.42 - t) / 0.12, 0, 1)
+    scrape = np.zeros(n)
+    for fc in (2400, 3600, 5200):
+        scrape += bandpass(white(sec), fc, 500)
+    scrape *= slide_env * 0.35
+    snap = np.zeros(n)
+    at = int(0.46 * SR)
+    hit = crack(0.03, 2000, 9000) * 0.9
+    tone = partials(0.4, [3150, 4870, 6620], [1, 0.6, 0.35], [0.16, 0.1, 0.07], 0.0) * 0.45
+    snap[at:at + len(hit)] += hit
+    snap[at:at + len(tone)] += tone[:n - at]
+    return reverb(scrape + snap, 0.8, 0.2)
+
+
 # name -> (subtitle id, [generators])
 SOUNDS = {
     "summon.chant": ("summon_chant", [s_chant]),
@@ -941,6 +992,9 @@ SOUNDS = {
     "gunshot": ("gunshot", [lambda: s_gunshot(0), lambda: s_gunshot(1), lambda: s_gunshot(2)]),
     "clock.accel": ("clock_accel", [s_clock]),
     "glass_bell": ("glass_bell", [s_glass_bell]),
+    "flood": ("flood", [s_flood]),
+    "bell_toll": ("bell_toll", [s_bell_toll]),
+    "shears": ("shears", [s_shears]),
 }
 
 # where each sound's files live, for the ones whose folder is not simply their dotted name
@@ -951,6 +1005,7 @@ PATHS = {
     "magic": ["magic/magic"], "impact.big": ["impact/big"], "np.release": ["np/release"],
     "gunshot": ["combat/gunshot_1", "combat/gunshot_2", "combat/gunshot_3"], "clock.accel": ["magic/clock_accel"],
     "glass_bell": ["magic/glass_bell"],
+    "flood": ["np/flood"], "bell_toll": ["magic/bell_toll"], "shears": ["combat/shears"],
 }
 
 

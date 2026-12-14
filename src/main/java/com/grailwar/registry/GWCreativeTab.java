@@ -35,6 +35,13 @@ public final class GWCreativeTab {
                 out.accept(GWItems.CATALYST_PALE_RIDER.get());
                 out.accept(GWItems.CATALYST_LORD_LOGRES.get());
                 out.accept(GWItems.CATALYST_KAWAKAMI_GENSAI.get());
+                out.accept(GWItems.CATALYST_LILITH.get());
+                out.accept(GWItems.CATALYST_METATRON_JEANNE.get());
+                out.accept(GWItems.CATALYST_U_OLGA_MARIE.get());
+                out.accept(GWItems.CATALYST_NEMO_NOAH.get());
+                out.accept(GWItems.CATALYST_OBERON.get());
+                out.accept(GWItems.CATALYST_CASTORIA.get());
+                out.accept(GWItems.CATALYST_MORGAN.get());
                 out.accept(GWItems.SPIRIT_ORIGIN.get());
                 out.accept(GWItems.GRAIL_FRAGMENT.get());
                 out.accept(GWItems.COUNTERFEIT_SHARD.get());

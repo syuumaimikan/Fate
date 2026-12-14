@@ -95,6 +95,13 @@ public final class Effects {
             case KARNA_SOLAR_GROUND -> new NoblePhantasms.KarnaSolarGround(p, level);
             case KARNA_SOLAR_IMPACT -> new NoblePhantasms.KarnaSolarImpact(p, level);
             case GENSAI_MOON_FIELD -> new NoblePhantasms.GensaiMoonField(p, level);
+            case LILITH_SHEARS -> new GrandOrderScenes.LilithShears(p, level);
+            case METATRON_SERAPH -> new GrandOrderScenes.MetatronSeraph(p, level);
+            case CHALDEAS_GLOBE -> new GrandOrderScenes.ChaldeasGlobe(p, level);
+            case NOAH_ARK -> new GrandOrderScenes.NoahArk(p, level);
+            case VORTIGERN_ABYSS -> new GrandOrderScenes.VortigernAbyss(p, level);
+            case AVALON_BELL -> new GrandOrderScenes.AvalonBell(p, level);
+            case LORDLESS_CAMELOT -> new GrandOrderScenes.LordlessCamelot(p, level);
             case YEW_TREE -> new NoblePhantasms.YewTree(p, level);
             case LENS_STREAK -> new PhantasmFx.LensStreak(p, level);
             case SUN_WHEEL -> new PhantasmFx.SunWheel(p, level);

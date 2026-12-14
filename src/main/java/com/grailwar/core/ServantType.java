@@ -153,7 +153,21 @@ public enum ServantType {
     LORD_LOGRES("lord_logres", ServantClass.SABER, () -> GWEntities.LORD_LOGRES.get(), () -> GWItems.CATALYST_LORD_LOGRES.get(),
             0xFFFFD966, 0xFF5EB9FF, 205, 16, 12, 0.34, "B", "B", "A", "EX", "C", "A+++"),
     KAWAKAMI_GENSAI("kawakami_gensai", ServantClass.ASSASSIN, () -> GWEntities.KAWAKAMI_GENSAI.get(), () -> GWItems.CATALYST_KAWAKAMI_GENSAI.get(),
-            0xFF6BCBFF, 0xFFCB3359, 145, 14, 7, 0.39, "C", "C", "A+", "C", "C", "-");
+            0xFF6BCBFF, 0xFFCB3359, 145, 14, 7, 0.39, "C", "C", "A+", "C", "C", "-"),
+    LILITH("lilith", ServantClass.BERSERKER, () -> GWEntities.LILITH.get(), () -> GWItems.CATALYST_LILITH.get(),
+            0xFFE56AA2, 0xFF2A1F2E, 195, 15, 8, 0.38, "C", "D", "A", "B", "E", "B++"),
+    METATRON_JEANNE("metatron_jeanne", ServantClass.RULER, () -> GWEntities.METATRON_JEANNE.get(), () -> GWItems.CATALYST_METATRON_JEANNE.get(),
+            0xFFFFE08A, 0xFFFBF7EC, 235, 15, 14, 0.32, "B", "A", "B", "A+", "C", "EX"),
+    U_OLGA_MARIE("u_olga_marie", ServantClass.UNBEAST, () -> GWEntities.U_OLGA_MARIE.get(), () -> GWItems.CATALYST_U_OLGA_MARIE.get(),
+            0xFF9A7BFF, 0xFFFF8A4C, 290, 17, 13, 0.30, "A", "A", "C", "EX", "E", "EX"),
+    NEMO_NOAH("nemo_noah", ServantClass.RIDER, () -> GWEntities.NEMO_NOAH.get(), () -> GWItems.CATALYST_NEMO_NOAH.get(),
+            0xFF62C3FF, 0xFFE6C463, 210, 14, 11, 0.34, "B", "C", "C", "C", "A+", "A+"),
+    OBERON("oberon", ServantClass.PRETENDER, () -> GWEntities.OBERON.get(), () -> GWItems.CATALYST_OBERON.get(),
+            0xFFCFE6FF, 0xFF1B1E38, 185, 12, 9, 0.35, "D", "C", "A", "B", "A", "EX"),
+    CASTORIA("castoria", ServantClass.CASTER, () -> GWEntities.CASTORIA.get(), () -> GWItems.CATALYST_CASTORIA.get(),
+            0xFF64A8DC, 0xFFE8C45A, 175, 11, 9, 0.33, "C", "D", "B", "A", "B", "A"),
+    MORGAN("morgan", ServantClass.BERSERKER, () -> GWEntities.MORGAN.get(), () -> GWItems.CATALYST_MORGAN.get(),
+            0xFF8AA8E8, 0xFF121024, 245, 17, 12, 0.32, "B", "A", "C", "EX", "C", "EX");
 
     public final String id;
     public final ServantClass servantClass;
@@ -210,6 +224,7 @@ public enum ServantType {
             case TSUBAKI -> 1.0f;
             case ZELRETCH -> 1.1f;
             case ARAYA_SOUREN -> 1.2f;
+            case U_OLGA_MARIE -> 1.45f;
             default -> 1f;
         };
     }
@@ -250,7 +265,8 @@ public enum ServantType {
     /** Whether this servant originates from Fate/Grand Order. */
     public boolean fateGO() {
         return switch (this) {
-            case MASH, ORION, LORD_LOGRES, KAWAKAMI_GENSAI -> true;
+            case MASH, ORION, LORD_LOGRES, KAWAKAMI_GENSAI,
+                 LILITH, METATRON_JEANNE, U_OLGA_MARIE, NEMO_NOAH, OBERON, CASTORIA, MORGAN -> true;
             default -> false;
         };
     }

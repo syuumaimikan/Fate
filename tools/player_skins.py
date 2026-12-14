@@ -235,6 +235,10 @@ def translate(point, offset):
     return [round(value + change, 4) for value, change in zip(point, offset)]
 
 
+# Accessory bones that keep their own cubes on the player rig (authored in player-rig space).
+ACCESSORY_BONES = ("headwear", "wings", "halo", "orbit", "cape", "veil")
+
+
 def use_player_rig(resources, name, appearance):
     path = resources / f"geo/entity/{name}.geo.json"
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -254,7 +258,10 @@ def use_player_rig(resources, name, appearance):
         elif bone.get("parent") in translations:
             translations[bone_name] = translations[bone["parent"]]
 
-        if bone_name in translations:
+        if bone_name in ACCESSORY_BONES and appearance.detail in (
+                "bat_wings", "seraph", "alien_horn", "captain", "fairy_king", "hood_down", "queen"):
+            equipment_cubes.extend(bone.get("cubes", []))
+        elif bone_name in translations:
             offset = translations[bone_name]
             bone["pivot"] = translate(bone["pivot"], offset)
             for cube in bone.get("cubes", []):

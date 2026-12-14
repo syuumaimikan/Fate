@@ -86,6 +86,13 @@ final class CombatSurges {
             case ZELRETCH -> new Appearance(0xFFC986DD, 0xFFB4F1EE, 0);
             case LORD_LOGRES -> new Appearance(0xFFFFD86A, 0xFFFFF8D6, 1);
             case KAWAKAMI_GENSAI -> new Appearance(0xFF62CEFF, 0xFFF1FCFF, 1);
+            case LILITH -> new Appearance(0xFFE56AA2, 0xFF3A1030, 2);
+            case METATRON_JEANNE -> new Appearance(0xFFFFE08A, 0xFFFFFFFF, 1);
+            case U_OLGA_MARIE -> new Appearance(0xFF9A7BFF, 0xFFFF8A4C, 0);
+            case NEMO_NOAH -> new Appearance(0xFF62C3FF, 0xFFE6C463, 2);
+            case OBERON -> new Appearance(0xFFCFE6FF, 0xFF6A5ACD, 2);
+            case CASTORIA -> new Appearance(0xFF64A8DC, 0xFFFFF0B0, 0);
+            case MORGAN -> new Appearance(0xFF8AA8E8, 0xFF2A1A4A, 1);
         };
     }
 
@@ -161,6 +168,13 @@ final class CombatSurges {
             case ZELRETCH -> new Stage(0xFF0A0614, 0xFF8A4AB0, 0xFFB4F1EE, 0, Vfx.INK_VIOLET);
             case LORD_LOGRES -> new Stage(0xFF1A2A5A, 0xFFFFD870, 0xFFFFF8D6, 12, Vfx.INK_GOLD);
             case KAWAKAMI_GENSAI -> new Stage(0xFF02081A, 0xFF3A9AE0, 0xFFF1FCFF, 0, Vfx.INK_CYAN);
+            case LILITH -> new Stage(0xFF080208, 0xFF5A1038, 0xFFE56AA2, 0, Vfx.INK_CRIMSON);
+            case METATRON_JEANNE -> new Stage(0xFF120E08, 0xFF8A6A2A, 0xFFD8B870, 0, Vfx.INK_GOLD);
+            case U_OLGA_MARIE -> new Stage(0xFF02020A, 0xFF3A2A8A, 0xFFFF8A4C, 0, Vfx.INK_VIOLET);
+            case NEMO_NOAH -> new Stage(0xFF0A1626, 0xFF4A7AA8, 0xFFDDE8F2, 0, Vfx.INK_CYAN);
+            case OBERON -> new Stage(0xFF000004, 0xFF1A1E48, 0xFF8FA8FF, 0, Vfx.INK_MONO);
+            case CASTORIA -> new Stage(0xFF2A4A8A, 0xFFFFE6A0, 0xFFFFFFFF, 10, Vfx.INK_GOLD);
+            case MORGAN -> new Stage(0xFF04040E, 0xFF3A4A8A, 0xFFC9D6FF, 0, Vfx.INK_CYAN);
             default -> {
                 Appearance a = appearance(type);
                 yield new Stage(0xFF08080C, a.primary(), a.accent(), 0, Vfx.INK_MONO);
@@ -314,6 +328,11 @@ final class CombatSurges {
     static Scar scar(ServantType type) {
         return switch (type) {
             case GILGAMESH -> new Scar(9, Terrain.Theme.SHADOW);
+            case U_OLGA_MARIE -> new Scar(9, Terrain.Theme.MOLTEN);
+            case MORGAN -> new Scar(8, Terrain.Theme.FROST);
+            case METATRON_JEANNE -> new Scar(7.5, Terrain.Theme.GLASS);
+            case NEMO_NOAH, OBERON -> new Scar(6, Terrain.Theme.RUBBLE);
+            case LILITH -> new Scar(4, Terrain.Theme.SHADOW);
             case KARNA -> new Scar(8.5, Terrain.Theme.MOLTEN);
             case ARTHUR, LORD_LOGRES -> new Scar(7, Terrain.Theme.GLASS);
             case ARTORIA_ALTER, ANGRA_MAINYU, SAKURA_ALTER -> new Scar(7, Terrain.Theme.SHADOW);

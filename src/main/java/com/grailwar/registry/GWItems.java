@@ -104,6 +104,13 @@ public final class GWItems {
     public static final DeferredItem<Item> CATALYST_ZELRETCH = catalyst("catalyst_zelretch", ServantTypeRef.ZELRETCH);
     public static final DeferredItem<Item> CATALYST_LORD_LOGRES = catalyst("catalyst_lord_logres", ServantTypeRef.LORD_LOGRES);
     public static final DeferredItem<Item> CATALYST_KAWAKAMI_GENSAI = catalyst("catalyst_kawakami_gensai", ServantTypeRef.KAWAKAMI_GENSAI);
+    public static final DeferredItem<Item> CATALYST_LILITH = catalyst("catalyst_lilith", ServantTypeRef.LILITH);
+    public static final DeferredItem<Item> CATALYST_METATRON_JEANNE = catalyst("catalyst_metatron_jeanne", ServantTypeRef.METATRON_JEANNE);
+    public static final DeferredItem<Item> CATALYST_U_OLGA_MARIE = catalyst("catalyst_u_olga_marie", ServantTypeRef.U_OLGA_MARIE);
+    public static final DeferredItem<Item> CATALYST_NEMO_NOAH = catalyst("catalyst_nemo_noah", ServantTypeRef.NEMO_NOAH);
+    public static final DeferredItem<Item> CATALYST_OBERON = catalyst("catalyst_oberon", ServantTypeRef.OBERON);
+    public static final DeferredItem<Item> CATALYST_CASTORIA = catalyst("catalyst_castoria", ServantTypeRef.CASTORIA);
+    public static final DeferredItem<Item> CATALYST_MORGAN = catalyst("catalyst_morgan", ServantTypeRef.MORGAN);
 
     public static final DeferredItem<Item> SPIRIT_ORIGIN = ITEMS.register("spirit_origin",
             () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
@@ -203,6 +210,13 @@ public final class GWItems {
         egg(ServantType.ZELRETCH, 0x00BFFF, 0xFF00FF);
         egg(ServantType.LORD_LOGRES, 0xE7D6B0, 0xD2A532);
         egg(ServantType.KAWAKAMI_GENSAI, 0x232637, 0xC54A59);
+        egg(ServantType.LILITH, 0x2A1F2E, 0xE56AA2);
+        egg(ServantType.METATRON_JEANNE, 0xF4F1E8, 0xF0C24A);
+        egg(ServantType.U_OLGA_MARIE, 0xF2F0F6, 0x9A7BFF);
+        egg(ServantType.NEMO_NOAH, 0x20365A, 0x62C3FF);
+        egg(ServantType.OBERON, 0x1B1E38, 0xCFE6FF);
+        egg(ServantType.CASTORIA, 0xF3F0E6, 0x64A8DC);
+        egg(ServantType.MORGAN, 0x121024, 0x8AA8E8);
     }
 
     private static void egg(ServantType type, int bg, int fg) {
@@ -239,7 +253,9 @@ public final class GWItems {
         // Mahoyo / KnK (Additional)
         ALICE_KUONJI("alice_kuonji"), TOUKO_AOZAKI("touko_aozaki"), SOUJUUROU("soujuurou"), ARAYA_SOUREN("araya_souren"),
         // Fate/strange Fake (Additional)
-        TSUBAKI("tsubaki"), ZELRETCH("zelretch"), LORD_LOGRES("lord_logres"), KAWAKAMI_GENSAI("kawakami_gensai");
+        TSUBAKI("tsubaki"), ZELRETCH("zelretch"), LORD_LOGRES("lord_logres"), KAWAKAMI_GENSAI("kawakami_gensai"),
+        // Fate/Grand Order (Lostbelt 6, the Ordeal Call chapters, Arcade)
+        LILITH("lilith"), METATRON_JEANNE("metatron_jeanne"), U_OLGA_MARIE("u_olga_marie"), NEMO_NOAH("nemo_noah"), OBERON("oberon"), CASTORIA("castoria"), MORGAN("morgan");
         final String id;
 
         ServantTypeRef(String id) {

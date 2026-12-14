@@ -1528,6 +1528,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             case SHIELDER -> BossEvent.BossBarColor.GREEN;
             case RULER -> BossEvent.BossBarColor.YELLOW;
             case EXECUTOR -> BossEvent.BossBarColor.WHITE;
+            case UNBEAST -> BossEvent.BossBarColor.WHITE;
             default -> BossEvent.BossBarColor.PINK;
         };
     }

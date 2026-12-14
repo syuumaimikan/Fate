@@ -13,7 +13,9 @@ public enum ServantClass {
     SHIELDER("shielder", 0xFF4682B4, 0xFFFFFFFF),
     RULER("ruler", 0xFFFFF8DC, 0xFFFFD700),
     EXECUTOR("executor", 0xFF8B0000, 0xFFFFFFFF),
-    AVENGER("avenger", 0xFF8B008B, 0xFFD700FF);
+    AVENGER("avenger", 0xFF8B008B, 0xFFD700FF),
+    PRETENDER("pretender", 0xFF6A5ACD, 0xFFE0D8FF),
+    UNBEAST("unbeast", 0xFFB8B4D0, 0xFFFF8A4C);
 
     public final String id;
     public final int color;

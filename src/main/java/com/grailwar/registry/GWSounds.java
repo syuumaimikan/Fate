@@ -72,6 +72,9 @@ public final class GWSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GUNSHOT = reg("gunshot");
     public static final DeferredHolder<SoundEvent, SoundEvent> CLOCK_ACCEL = reg("clock.accel");
     public static final DeferredHolder<SoundEvent, SoundEvent> GLASS_BELL = reg("glass_bell");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLOOD = reg("flood");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELL_TOLL = reg("bell_toll");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHEARS = reg("shears");
 
     // the original score (tools/gen_music.py), chosen by GWMusic on the client
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BATTLE = reg("music.battle");

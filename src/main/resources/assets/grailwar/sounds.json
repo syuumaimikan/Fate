@@ -418,5 +418,23 @@
     "stream": true
    }
   ]
+ },
+ "bell_toll": {
+  "subtitle": "subtitles.grailwar.bell_toll",
+  "sounds": [
+   "grailwar:magic/bell_toll"
+  ]
+ },
+ "shears": {
+  "subtitle": "subtitles.grailwar.shears",
+  "sounds": [
+   "grailwar:combat/shears"
+  ]
+ },
+ "flood": {
+  "subtitle": "subtitles.grailwar.flood",
+  "sounds": [
+   "grailwar:np/flood"
+  ]
  }
 }
