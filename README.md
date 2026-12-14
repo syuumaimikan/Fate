@@ -112,7 +112,7 @@ Minecraftで聖杯戦争と型月作品の戦闘を楽しむNeoForge向けModで
 | | |
 | --- | --- |
 | ![三咲の遊園地](docs/images/misaki_park.jpg) | ![夜の観覧車](docs/images/misaki_night.jpg) |
-| ![冬木市](docs/images/fuyuki.jpg) | |
+| ![冬木市](docs/images/fuyuki.jpg) | ![スノーフィールド](docs/images/snowfield.jpg) |
 
 遊園地の標識やスノーフィールドの観測標から、専用のイベントを開始できます。建物、演出、魔術の一部はMinecraftのゲームプレイに合わせた縮尺・挙動です。
 

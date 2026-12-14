@@ -600,7 +600,8 @@ def misaki_worldgen():
 
 
 if __name__ == "__main__":
-    # Fuyuki City is now the tiled district from tools/gen_cities.py; fuyuki() is kept only for reference.
-    for location in (snowfield, park, workshop, fuyuki_observatory, snowfield_church):
+    # Fuyuki City and Snowfield are now tiled districts from tools/gen_cities.py; fuyuki() and snowfield() are kept
+    # only for reference.
+    for location in (park, workshop, fuyuki_observatory, snowfield_church):
         location()
     misaki_worldgen()

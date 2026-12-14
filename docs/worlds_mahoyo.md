@@ -2,12 +2,12 @@
 
 NeoForge 1.21.1 の空き地に、管理者権限で以下のテンプレートを配置できる。地点はテンプレートの北西角。地面を含む範囲にブロックを置くので、建築済みのワールドでは対象範囲を確認する。
 
-冬木市だけは64×64のタイル90枚に分かれた地区で、`/grailwar district fuyuki` がサーバーティックごとに1タイルずつ処理する。地表から上を空にして地面の下の穴を埋め、テンプレートを置き、最後にフェンス・板ガラス・塀・階段の接続を整える。川底と港の水深のため、地表は北西角の高さ（ワールドの下限より11ブロック以上上）になる。座標を省くと、実行者の位置が冬木大橋の西詰めになる。完成した位置はディメンションごとに保存され、`/grailwar district goto fuyuki <名所>` で移動できる。名所は `spawn`、`fuyuki_bridge`、`emiya_residence`、`tohsaka_residence`、`matou_residence`、`homurahara_academy`、`miyama_shopping_street`、`ryuudou_temple`、`shinto_station`、`shinto_towers`、`shinto_mall`、`central_park`、`fuyuki_church`、`fuyuki_port`、`fuyuki_hospital` など。地区は `tools/gen_cities.py` で生成する（`--preview <png>` で上面図を出力）。
+冬木市（64×64のタイル90枚）とスノーフィールド（110枚）はタイルに分かれた地区で、`/grailwar district fuyuki` や `/grailwar district snowfield` がサーバーティックごとに1タイルずつ処理する。地表から上を空にして地面の下の穴を埋め、テンプレートを置き、最後にフェンス・板ガラス・塀・階段の接続を整える。川底や湖底の深さのため、地表は北西角の高さ（ワールドの下限より11ブロック以上上）になる。座標を省くと、実行者の位置が冬木では冬木大橋の西詰め、スノーフィールドでは中央大通りと大通りの交差点になる。完成した位置はディメンションごとに保存され、`/grailwar district goto <地区> <名所>` で移動できる。冬木の名所は `spawn`、`fuyuki_bridge`、`emiya_residence`、`tohsaka_residence`、`matou_residence`、`homurahara_academy`、`miyama_shopping_street`、`ryuudou_temple`、`shinto_station`、`shinto_towers`、`shinto_mall`、`central_park`、`fuyuki_church`、`fuyuki_port`、`fuyuki_hospital` など。スノーフィールドの名所は `snowfield_downtown`、`grand_hotel`、`city_hall`、`police_hq`、`snowfield_hospital`、`casino_strip`、`city_church`、`high_school`、`snowfield_lake`、`forest_lodge`、`northern_canyon`、`desert_motel`、`desert_scar` など。地区は `tools/gen_cities.py <fuyuki|snowfield>` で生成する（`--preview <png>` で上面図を出力）。
 
 | 場所 | 配置コマンド | 平面の大きさ |
 |---|---|---|
 | 冬木市 | `/grailwar district fuyuki [北西角]` | 640×576 |
-| スノーフィールド | `/place template grailwar:snowfield_city ~ ~-5 ~` | 142×124 |
+| スノーフィールド | `/grailwar district snowfield [北西角]` | 704×640 |
 | 三咲の遊園地とミラーハウス | `/place template grailwar:misaki_amusement_park ~ ~-3 ~` | 116×118 |
 | 橙子の工房 | `/place template grailwar:misaki_puppet_workshop ~ ~-3 ~` | 46×38 |
 
@@ -16,7 +16,7 @@ NeoForge 1.21.1 の空き地に、管理者権限で以下のテンプレート�
 ## 街と戦闘
 
 - **冬木市**。幅72ブロックの未遠川が街を分け、西の深山町には円蔵山の山門・本堂・五重塔を持つ柳洞寺、武家屋敷の衛宮邸（道場・土蔵・池）、高台の遠坂邸、蔦に覆われた間桐邸、4階建て校舎と時計塔・体育館・弓道場・プールのある穂群原学園、ガラス屋根の商店街、住宅街・アパート・神社・コンビニがある。赤いアーチの冬木大橋を渡ると新都で、高架線の新都駅と駅前ロータリー、高層ビル街、ショッピングセンター、中央公園、丘の上の教会と墓地、総合病院、団地、コンテナヤードとガントリークレーン・貨物船・灯台の冬木港が並ぶ。建物はほぼ1ブロック＝1mの縮尺で、地理は資料に沿っているが、個々の建物は原作の背景美術を写したものではなくオリジナルのデザイン。日本語と英語の看板がある。[劇場版『Heaven’s Feel』公式](https://www.fate-sn.com/1st/story-chara/) [冬木市の地理資料](https://www.tmdict.com/ja/fu.fuyuki-city) [冬木市の地名と区画](https://typemoon.wiki.cre.jp/wiki/%E5%86%AC%E6%9C%A8%E5%B8%82)
-- **スノーフィールド**。中央の街路、病院と警察署、カジノ街を歩ける。北に渓谷、西に森、東に湖沼、南に砂漠を置いた。砂漠の観測標を右クリックするとギルガメッシュとエルキドゥの戦闘の残響を再生する。二つの光が衝突し、金色の柱、空の輪、地面の衝撃が順に出る。[原作小説の地理描写](https://dengekibunko.jp/novecomi/novel/16818622171253245777/16818622171253670848.html) [『Whispers of Dawn』公式映像](https://www.youtube.com/watch?v=EpLKseoUV6Q&t=364s) [衝突の映像](https://www.youtube.com/watch?v=I-ypQw7v3_4&t=98s)
+- **スノーフィールド**。砂漠と森に囲まれた米国西部の新興都市。中央大通りとスノーフィールド大通りが交わる中心街に高層ビル群とグランドホテル、市庁舎、市警察本部、中央病院があり、南のカジノ街にはネオンのカジノとリゾートタワーが並ぶ。周囲には住宅街（板張りの家と日干し煉瓦風の家）、伝道所風の教会と墓地、高校とフットボール場、ショッピングプラザ、倉庫と給水塔、貨物線がある。北は赤い岩の渓谷、西は針葉樹の森（ロッジ、ストーンサークル、火の見櫓）、東は湖と湿地（マリーナ、木道）、南は砂漠（ガソリンスタンド、ダイナー、モーテル、岩山）。建物はほぼ1ブロック＝1mで、地理は資料に沿っているが、個々の建物はオリジナルのデザイン。霊脈の支点は警察本部、病院、カジノ、森のストーンサークルの4か所。南の砂漠の傷跡にある観測標を右クリックするとギルガメッシュとエルキドゥの戦闘の残響を再生する。二つの光が衝突し、金色の柱、空の輪、地面の衝撃が順に出る。[原作小説の地理描写](https://dengekibunko.jp/novecomi/novel/16818622171253245777/16818622171253670848.html) [『Whispers of Dawn』公式映像](https://www.youtube.com/watch?v=EpLKseoUV6Q&t=364s) [衝突の映像](https://www.youtube.com/watch?v=I-ypQw7v3_4&t=98s)
 - **遊園地戦**。広場の緑の「遊園地の残響」を素手で右クリックすると、青子が月を見破る。魔弾を止めた氷が、霧を集める層と魔力を砲身に戻す層の働きで徐々に削られ、最後の魔弾が月を貫く。残った人形の攻撃と、砕けた月から落ちる緑色の油を避ける。油が落ちる場所は地面の術式で確認できる。広場から東へ進むとコースター、振り子塔、バンパーカー棟がある。[原作ゲームの遊園地戦 21:05](https://www.youtube.com/watch?v=6PSfF8X0J00&t=1265s) [原作第5章の場面](https://tri-hermes.org/Novels/Mahoyo/Chapter5-II.html) [劇場版最終予告 1:06](https://www.youtube.com/watch?v=k1jyM2kSBzA&t=66s)
 - **青子人形戦と工房戦**。遊園地南側のミラーハウスで、青い「鏡の間の残響」を調べると青子人形と戦う。工房では茶色の「工房の残響」を調べ、人形二体、ルーン石三つ、黄金のベオウルフの順に倒す。工房の床が発光したら離れる。[青子人形戦 2:44](https://www.youtube.com/watch?v=2q6PZ4kcsgk&t=164s) [橙子戦 3:07](https://www.youtube.com/watch?v=VVxOMH2RRis&t=187s) [原作ゲームの章別資料](https://tsukikan.com/mahoyo/story)
 - **霊地・結界**。支点を素手で右クリックし、支点の近くに約5秒留まると掌握できる。敵対プレイヤーが近くにいると進行が戻る。所有者側がアメジストの欠片を使うと、60秒の侵入検知結界が張られる。敵対者は支点にハサミを3回使うと切断できる。所有者は1回で解除できる。掌握中のマスターには近くにいる間、魔力回復が加わる。支点はアメジストの欠片、銅インゴット、磨かれた深層岩で作れる。
@@ -39,9 +39,9 @@ NeoForge 1.21.1 の空き地に、管理者権限で以下のテンプレート�
 
 ## 実機確認
 
-`gradlew runAutotest -Ponly=locations -PautotestDir=build/location-release` はテスト用ワールドでテンプレートと冬木市の地区を配置する。遊園地戦の開始と完了、有珠の月の油とワンダースナッチの命中、冬木市の3つの霊脈支点・川・橋・海と各地区の空撮、人形戦と工房戦の進行、霊地の掌握と結界の構築・解除を確認し、`screenshots/gwtest` に画像を保存する。
+`gradlew runAutotest -Ponly=locations -PautotestDir=build/location-release` はテスト用ワールドでテンプレートと冬木市の地区を配置する。遊園地戦の開始と完了、有珠の月の油とワンダースナッチの命中、冬木市の3つの霊脈支点・川・橋・海、スノーフィールドの4つの霊脈支点・湖・砂漠の傷跡と各地区の空撮、人形戦と工房戦の進行、霊地の掌握と結界の構築・解除を確認し、`screenshots/gwtest` に画像を保存する。
 
-`-Ponly=fuyuki-expansion` にすると冬木市の建設と撮影だけを行う。テンプレートの生成元は `tools/gen_locations.py`（冬木市は `tools/gen_cities.py`）、使い魔とマーカーの生成元は `tools/gen_mahoyo_assets.py`。
+`-Ponly=fuyuki-expansion` にすると冬木市、`-Ponly=snowfield-district` にするとスノーフィールドの建設と撮影だけを行う。テンプレートの生成元は `tools/gen_locations.py`（冬木市とスノーフィールドは `tools/gen_cities.py`）、使い魔とマーカーの生成元は `tools/gen_mahoyo_assets.py`。
 
 ## 投擲と騎乗の宝具
 

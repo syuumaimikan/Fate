@@ -576,6 +576,10 @@ public final class AutoTest {
     }
 
     private static void locationsSuite() {
+        step(0, () -> {
+            Minecraft.getInstance().options.pauseOnLostFocus = false;
+            unpause();
+        });
         step(5, () -> server(sl -> {
             BlockPos observatory = new BlockPos(220, -63, 10);
             BlockPos church = new BlockPos(270, -63, 10);
@@ -3166,7 +3170,12 @@ public final class AutoTest {
         if (map == null) throw new IllegalStateException(name + " district manifest missing");
         int[] spawn = map.landmarks().get("spawn");
         int[] before = new int[1];
-        step(0, () -> groundY = o.getY() + 1);
+        step(0, () -> {
+            groundY = o.getY() + 1;
+            // a paused integrated server stops ticking, which would stall the placement and the leyline checks
+            Minecraft.getInstance().options.pauseOnLostFocus = false;
+            unpause();
+        });
         camera(0, o.getX(), o.getZ(), spawn[0], 30, spawn[2], spawn[0] + 40, 0, spawn[2]);
         step(20, () -> {
             before[0] = DistrictPlacer.finishedCount();
@@ -3196,7 +3205,7 @@ public final class AutoTest {
         step(0, () -> {
             Minecraft mc = Minecraft.getInstance();
             mc.options.hideGui = true;
-            mc.options.renderDistance().set(20);
+            farView(20);
         });
         for (int k = 0; k < views.length; k++) {
             String[] v = views[k];
@@ -3208,8 +3217,15 @@ public final class AutoTest {
         step(0, () -> {
             Minecraft mc = Minecraft.getInstance();
             mc.options.hideGui = false;
-            mc.options.renderDistance().set(12);
+            farView(12);
         });
+    }
+
+    /** Sets the render distance and tells the server, which otherwise keeps sending chunks for the old distance. */
+    private static void farView(int chunks) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.options.renderDistance().set(chunks);
+        mc.options.broadcastOptions();
     }
 
     /** Enlarged Fuyuki: returns the Emiya storehouse leyline anchor. */
@@ -3253,9 +3269,38 @@ public final class AutoTest {
             if (!sl.getBlockState(scar).is(GWBlocks.SNOWFIELD_MARKER.get()) || !sl.getBlockState(lake).is(Blocks.WATER)) {
                 throw new IllegalStateException("Snowfield scar marker or lake missing");
             }
+            // every landmark is reachable with goto and leaves the player standing in the open
+            ServerPlayer p = player(sl);
+            var source = p.createCommandSourceStack().withSuppressedOutput().withPermission(4);
+            var dispatcher = sl.getServer().getCommands().getDispatcher();
+            try {
+                for (String key : map.landmarks().keySet()) {
+                    BlockPos mark = map.landmark(o, key);
+                    if (dispatcher.execute("grailwar district goto snowfield " + key, source) != 1) {
+                        throw new IllegalStateException("goto snowfield " + key + " failed");
+                    }
+                    BlockPos feet = p.blockPosition();
+                    if (feet.getX() != mark.getX() || feet.getZ() != mark.getZ()
+                            || feet.getY() < mark.getY() || feet.getY() > mark.getY() + 3
+                            || !sl.getBlockState(feet).getCollisionShape(sl, feet).isEmpty()
+                            || !sl.getBlockState(feet.above()).getCollisionShape(sl, feet.above()).isEmpty()) {
+                        throw new IllegalStateException("goto snowfield " + key + " left the player at " + feet);
+                    }
+                }
+                if (dispatcher.execute("grailwar district goto snowfield no_such_place", source) != 0) {
+                    throw new IllegalStateException("goto accepted an unknown landmark");
+                }
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new IllegalStateException("goto command rejected: " + e.getMessage());
+            }
+            LOG.info("[AutoTest] snowfield goto reached all {} landmarks", map.landmarks().size());
         }));
+        // let the far blocks load around the overview eye before the first shot
+        step(0, () -> farView(20));
+        camera(0, o.getX(), o.getZ(), 352, 150, 470, 340, 0, 250);
+        step(300, () -> {});
         districtViews(o, new String[][]{
-                {"snowfield_overview", "340", "105", "610", "340", "0", "330"},
+                {"snowfield_overview", "352", "150", "470", "340", "0", "250"},
                 {"snowfield_downtown", "470", "70", "380", "300", "40", "240"},
                 {"snowfield_grand_hotel", "475", "60", "170", "405", "70", "230"},
                 {"snowfield_police", "276", "30", "286", "276", "8", "335"},
@@ -3278,11 +3323,18 @@ public final class AutoTest {
         return scar;
     }
 
+    /** Closes the pause menu that opens when the test window loses focus. */
+    private static void unpause() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) mc.setScreen(null);
+    }
+
     /** Holds the script until the condition holds (checked every tick), or gives up after maxTicks. */
     private static void waitUntil(java.util.function.BooleanSupplier done, int maxTicks, String what) {
         int[] left = {maxTicks};
         Runnable[] check = new Runnable[1];
         check[0] = () -> {
+            unpause();
             if (done.getAsBoolean()) return;
             if (--left[0] <= 0) {
                 LOG.error("[AutoTest] timed out waiting for {}", what);
