@@ -221,6 +221,72 @@ def triumph(style):
     return n, tracks
 
 
+# ======================================================================================== something to do at rest
+# A gesture each style makes now and then while nothing is happening, so a Servant never stands like a statue.
+# Each is a list of (time, {bone: rotation}) keys between the rest pose at 0 and 1; bones left out stay at rest.
+# (On the left arm a positive turn about Y brings the hand inward; the right arm mirrors it with a negative turn.)
+FIDGET = {
+    # the blade brought up before the eyes and turned once in the light
+    "sword": [(0.2, {"arm_r": (-84, -24, 0), "head": (-4, -8, 0), "torso": (0, -6, 0)}),
+              (0.42, {"arm_r": (-88, -34, -12), "head": (-6, -10, 0), "torso": (0, -6, 0)}),
+              (0.62, {"arm_r": (-84, -18, 8), "head": (-4, -6, 0), "torso": (0, -4, 0)}),
+              (0.8, {"arm_r": (-30, 0, -6)})],
+    # the spear spun round in front of the body and stood upright again
+    "spear": [(0.14, {"arm_r": (-110, -30, -16), "torso": (0, -6, 0)}),
+              (0.28, {"arm_r": (-120, 30, -24), "torso": (0, 6, 0)}),
+              (0.42, {"arm_r": (-110, -30, -16), "torso": (0, -6, 0)}),
+              (0.56, {"arm_r": (-120, 30, -24), "torso": (0, 6, 0)}),
+              (0.72, {"arm_r": (-86, 0, -12), "head": (-6, 0, 0)})],
+    # a long stretch with both arms overhead, then the neck rolled side to side
+    "fists": [(0.28, {"arm_r": (-170, 0, -14), "arm_l": (-170, 0, 14), "torso": (-8, 0, 0), "head": (-12, 0, 0)}),
+              (0.44, {"arm_r": (-176, 0, -10), "arm_l": (-176, 0, 10), "torso": (-10, 0, 0), "head": (-14, 0, 0)}),
+              (0.6, {"head": (6, 0, 16)}),
+              (0.74, {"head": (6, 0, -16)}),
+              (0.86, {"head": (2, 0, 0)})],
+    # a blade spun idly in the fingers, the eyes on it
+    "knives": [(0.12, {"arm_r": (-40, -10, -30), "head": (10, -12, 0)}),
+               (0.22, {"arm_r": (-44, -10, -12), "head": (10, -12, 0)}),
+               (0.32, {"arm_r": (-40, -10, -30), "head": (10, -12, 0)}),
+               (0.42, {"arm_r": (-44, -10, -12), "head": (10, -12, 0)}),
+               (0.52, {"arm_r": (-40, -10, -30), "head": (10, -12, 0)}),
+               (0.66, {"arm_r": (-30, 0, -20), "head": (0, 0, 0)})],
+    # a hand run back through the hair, then a glance at the open palm
+    "magecraft": [(0.22, {"arm_r": (-150, -10, -34), "head": (-8, 6, 0), "torso": (-2, 0, 0)}),
+                  (0.4, {"arm_r": (-140, 0, -30), "head": (-10, 10, 4)}),
+                  (0.62, {"arm_r": (-62, -26, 0), "head": (14, -10, 0)}),
+                  (0.82, {"arm_r": (-50, -20, 0), "head": (10, -8, 0)})],
+    # the bow raised and the string drawn half-way to test it, then let down slowly
+    "bow": [(0.2, {"arm_l": (-88, 0, 8), "arm_r": (-88, -30, 0), "head": (0, 20, 0), "torso": (0, 20, 0)}),
+            (0.45, {"arm_l": (-90, 0, 8), "arm_r": (-90, -46, 0), "head": (0, 22, 0), "torso": (0, 22, 0)}),
+            (0.62, {"arm_l": (-80, 0, 8), "arm_r": (-60, -20, 0), "head": (0, 14, 0), "torso": (0, 14, 0)}),
+            (0.82, {"arm_l": (-30, 0, 10)})],
+}
+FIDGET_LENGTH = 2.4
+
+
+def fidget(style):
+    n = FIDGET_LENGTH
+    keys = FIDGET[style]
+    bones = sorted({b for _, pose in keys for b in pose})
+    tracks = OrderedDict()
+    for bone in ("torso", "head", "arm_r", "arm_l", "leg_r", "leg_l"):
+        if bone not in bones:
+            continue
+        out = OrderedDict()
+        last = (0, 0, 0)
+        k, f = frame(0, n, last, B)
+        out[k] = f
+        for t, pose in keys:
+            v = pose.get(bone, last)
+            k, f = frame(t, n, v, "easeinoutsine")
+            out[k] = f
+            last = v
+        k, f = frame(1, n, (0, 0, 0), "easeinoutsine")
+        out[k] = f
+        tracks[bone] = OrderedDict(rotation=out)
+    return n, tracks
+
+
 # ======================================================================================== eating what the Master offers
 EAT_LENGTH = 1.6
 
@@ -443,6 +509,34 @@ def main():
     print(f"{len(changed)} Servants given stances, gaits, arrivals, flinches, falls and victories")
     fed = add_eating()
     print(f"{fed} Servants can eat what their Master offers")
+    rested = add_fidgets()
+    print(f"{rested} Servants have something to do at rest")
+
+
+# the hand-made rigs keep their own stances but join in the gestures, each with the style its weapon suggests
+FIDGET_EXTRA = {"emiya": "sword", "cu_chulainn": "spear", "medusa": "knives", "medea": "magecraft", "kojiro": "sword",
+                "hassan": "knives", "heracles": "fists", "kawakami_gensai": "sword", "castoria": "magecraft"}
+
+
+def add_fidgets():
+    done = 0
+    for sid, style in sorted({**STYLE, **FIDGET_EXTRA}.items()):
+        path = os.path.join(ANIMS, sid + ".animation.json")
+        model = geo_bones(sid)
+        if not os.path.exists(path) or not {"torso", "head", "arm_l", "arm_r"} <= model:
+            continue
+        with open(path, "rb") as fh:
+            raw = fh.read().decode("utf-8")
+        data = json.loads(raw, object_pairs_hook=OrderedDict)
+        length, tracks = fidget(style)
+        out = OrderedDict()
+        out["animation_length"] = length
+        out["bones"] = OrderedDict((b, tr) for b, tr in tracks.items() if b in model)
+        data["animations"]["fidget"] = out
+        with open(path, "wb") as fh:
+            fh.write(dump_like(raw, data).encode("utf-8"))
+        done += 1
+    return done
 
 
 def add_eating():

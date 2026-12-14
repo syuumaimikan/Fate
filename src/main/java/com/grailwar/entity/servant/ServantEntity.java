@@ -112,6 +112,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     private ItemStack eating = ItemStack.EMPTY;
     private int eatTicks;
     private int lastMeal = -100000;
+    /** When the Servant, idle and at peace, next does something with its hands. */
+    private int nextFidget = 400;
     protected final ServantAction summonAction;
     private final ServantAction advanceAttack;
     private final ServantAction flankAttack;
@@ -839,6 +841,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         hurt.triggerableAnim("death", RawAnimation.begin().thenPlayAndHold("death"));
         hurt.triggerableAnim("victory", RawAnimation.begin().thenPlay("victory"));
         hurt.triggerableAnim("eat", RawAnimation.begin().thenPlay("eat"));
+        hurt.triggerableAnim("fidget", RawAnimation.begin().thenPlay("fidget"));
         controllers.add(hurt);
         AnimationController<ServantEntity> action = new AnimationController<>(this, "action", 2, s -> PlayState.STOP);
         for (ServantAction a : actions) action.triggerableAnim(a.name, RawAnimation.begin().thenPlay(a.name));
@@ -1054,6 +1057,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         });
         tickAction();
         tickMeal();
+        tickFidget();
         if (victoryAt >= 0 && tickCount >= victoryAt && current == null) {
             victoryAt = -1;
             LivingEntity t = getTarget();
@@ -1538,6 +1542,21 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     private static final java.util.Set<String> FAVOURITE_LINES = java.util.Set.of("artoria_alter", "iskandar", "gilgamesh", "nero", "ciel",
             "kirei_assassin", "emiya", "taiga");
 
+    /**
+     * Left standing with nothing to do, a Servant does what people do: turns its blade in the light, spins its spear,
+     * stretches, plays with a knife, pushes back its hair or tests its bowstring. Never in a fight, never on the move.
+     */
+    private void tickFidget() {
+        if (tickCount < nextFidget) return;
+        boolean still = getDeltaMovement().horizontalDistanceSqr() < 1.0e-4 && getNavigation().isDone();
+        if (current != null || eatTicks > 0 || getTarget() != null || combatTicks < 200 || !still || servantType() == ServantType.PALE_RIDER) {
+            nextFidget = tickCount + 100;
+            return;
+        }
+        triggerAnim("hurt", "fidget");
+        nextFidget = tickCount + 500 + random.nextInt(700);
+    }
+
     /** Is this one of the Servant's favourites? A few of them are well known for what they like at the table. */
     private boolean favourite(ItemStack meal) {
         ServantType t = servantType();
@@ -1662,6 +1681,11 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             Vfx.of(VfxKind.PILLAR, position()).a(0.8f).b(6).colors(0xFFFFE9A0, 0xFFFFFFFF).life(50).send(level());
             Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_GLOW, 60, 0.25f, 0.25f, 0xFFFFE9A0, 50);
             sound(GWSounds.DEMATERIALIZE, 1.5f, 0.8f);
+            // the moment a Heroic Spirit falls stops the world for a beat: an ink frame, a jolt, the edges drawn in
+            Vfx.impactFrame(level(), position().add(0, 1, 0), Vfx.INK_GOLD, 5);
+            Vfx.shake(level(), position(), 0.6f, 32, 14);
+            Vfx.speedlines(level(), position().add(0, 1, 0), 0.8f, 0xFFFFE9A0, 14);
+            sound(GWSounds.BIG_IMPACT, 1.2f, 0.7f);
         }
         super.die(src);
     }

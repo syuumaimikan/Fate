@@ -2390,6 +2390,12 @@ public final class AutoTest {
         camera(0, x, z, 0, 1.2, 6.2, 0, 1.0, 0);
         shot(30, "stance_idle_a");
         shot(30, "stance_idle_b");
+        // something to do at rest
+        step(10, () -> server(sl -> actors.forEach(a -> a.triggerAnim("hurt", "fidget"))));
+        shot(10, "stance_fidget_a");
+        shot(10, "stance_fidget_b");
+        shot(10, "stance_fidget_c");
+        step(40, () -> {});
         // the pose each style strikes on arriving at its summoning
         step(10, () -> server(sl -> actors.forEach(a -> a.triggerAnim("action", "summon"))));
         shot(10, "stance_summon_a_crouch");
