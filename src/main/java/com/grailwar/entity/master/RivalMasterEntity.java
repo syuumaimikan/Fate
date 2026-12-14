@@ -58,7 +58,9 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
         ILLYA("illya", ServantType.HERACLES, 32, 0.82f, 12, 20, 0xFFE8E4F2),
         KIREI("kirei", ServantType.GILGAMESH, 70, 1f, 1.5, 5, 0xFFB8A06A),
         SAKURA("sakura", ServantType.MEDUSA, 40, 1f, 8, 14, 0xFF7A3A9A),
-        WAVER("waver", ServantType.ISKANDAR, 30, 1f, 14, 22, 0xFF5A7AAA);
+        WAVER("waver", ServantType.ISKANDAR, 30, 1f, 14, 22, 0xFF5A7AAA),
+        KUZUKI("kuzuki", ServantType.MEDEA, 60, 1f, 1.2, 4, 0xFF8A6AB8),
+        KAYNETH("kayneth", ServantType.DIARMUID, 45, 1f, 8, 16, 0xFFC8CCD8);
 
         public final String id;
         public final ServantType servant;
@@ -210,6 +212,8 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
         int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(spot.x), (int) Math.floor(spot.z));
         m.moveTo(spot.x, Math.abs(y - at.y) < 4 ? y : at.y, spot.z, yaw, 0);
         m.setRival(r);
+        // the teacher has no Command Seals: Caster's true Master was gone before she found him
+        if (r == Rival.KUZUKI) m.seals = 0;
         m.servantId = s.getUUID();
         s.bindRival(m.getUUID(), r.id);
         sl.addFreshEntity(s);
@@ -373,6 +377,38 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
                 bolt(hand, aim, SpellBoltEntity.BULLET, 2.5f, 2.2f, 0xFF8AB0E0, 0);
                 sound(GWSounds.MAGIC_BOLT, 0.8f, 1.3f);
                 castCd = 40;
+            }
+            case KUZUKI -> {
+                if (d < 3) {
+                    // a fist that bends like a snake around the guard, hardened by his Servant's craft
+                    t.invulnerableTime = 0;
+                    if (t.hurt(GWDamage.source(level(), GWDamage.PHYSICAL, this, this), 6)) {
+                        Vec3 push = t.position().subtract(position()).multiply(1, 0, 1).normalize();
+                        t.knockback(0.5, -push.x, -push.z);
+                        t.hurtMarked = true;
+                    }
+                    Vec3 at = t.position().add(0, t.getBbHeight() * 0.6, 0);
+                    Vfx.slash(level(), at, aim.cross(new Vec3(0, 1, 0)).normalize(), 0.9f, 140, random.nextInt(360), 0xFF8A6AB8, 0xFFF0E8FF, 6);
+                    Vfx.burst(level(), at, Vfx.P_SPARK, 6, 0.12f, 0.15f, 0xFFB8A0E8, 8);
+                    sound(GWSounds.SWING, 1f, 1.5f);
+                    castCd = 18;
+                } else {
+                    castTicks = 0;
+                    setState(CASTING, false);
+                }
+            }
+            case KAYNETH -> {
+                // the mercury of the lord's mystic code lashes out as a blade
+                Vec3 at = t.position().add(0, t.getBbHeight() * 0.5, 0);
+                for (LivingEntity e : MagusManager.foesNear(this, at, 1.8)) {
+                    e.invulnerableTime = 0;
+                    e.hurt(GWDamage.source(level(), GWDamage.MAGECRAFT, this, this), 5);
+                }
+                Vec3 from = position().add(0, 1, 0);
+                Vfx.of(VfxKind.BEAM, from).dir(at.subtract(from)).a(0.12f).b(3).c(0).colors(0xFFC8CCD8, 0xFFFFFFFF).life(8).variant(2).send(level());
+                Vfx.slash(level(), at, aim.cross(new Vec3(0, 1, 0)).normalize(), 1.4f, 160, random.nextInt(360), 0xFFC8CCD8, 0xFFFFFFFF, 8);
+                sound(GWSounds.SHING, 1f, 0.8f);
+                castCd = 45;
             }
         }
     }

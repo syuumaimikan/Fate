@@ -2495,24 +2495,26 @@ public final class AutoTest {
             p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 20 * 600, 0, false, false));
             var values = com.grailwar.entity.master.RivalMasterEntity.Rival.values();
             for (int i = 0; i < values.length; i++) {
-                var m = com.grailwar.entity.master.RivalMasterEntity.spawnPair(sl, values[i], new Vec3(x - 8 + i * 4, groundY, z - 2), 0);
+                var m = com.grailwar.entity.master.RivalMasterEntity.spawnPair(sl, values[i], new Vec3(x - 12 + i * 4, groundY, z - 2), 0);
                 if (m == null) throw new IllegalStateException("No pair for " + values[i]);
                 m.setNoAi(true);
                 ServantEntity sv = m.servant();
                 if (sv == null || !sv.boundToRival()) throw new IllegalStateException(values[i] + " came without a bound Servant");
                 sv.devStripAi();
-                m.moveTo(x - 8 + i * 4 + 1.2, groundY, z + 1.2, 0, 0);
+                if (values[i] == com.grailwar.entity.master.RivalMasterEntity.Rival.KUZUKI && m.seals() != 0)
+                    throw new IllegalStateException("Kuzuki came with Command Seals");
+                m.moveTo(x - 12 + i * 4 + 1.2, groundY, z + 1.2, 0, 0);
                 m.setYHeadRot(0);
                 m.setYBodyRot(0);
-                sv.moveTo(x - 8 + i * 4 - 0.4, groundY, z + 0.4, 0, 0);
+                sv.moveTo(x - 12 + i * 4 - 0.4, groundY, z + 0.4, 0, 0);
                 sv.setYHeadRot(0);
                 sv.setYBodyRot(0);
                 row.add(m);
             }
-            LOG.info("[Rivals] Five Masters stand with their Servants");
+            LOG.info("[Rivals] {} Masters stand with their Servants", values.length);
         }));
         step(10, () -> mc.options.hideGui = true);
-        camera(0, x, z, 0, 2.2, 9.5, 0, 1.4, 0);
+        camera(0, x, z, 0, 3.0, 14.5, 0, 1.2, 0);
         shot(20, "rival_a_lineup");
         step(4, () -> server(sl -> {
             for (var m : row) {

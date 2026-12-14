@@ -33,6 +33,10 @@ LOOKS = {
     "sakura": Look("#5d4a80", "#7c5ca8", "#ece6dc", "#5a3a36", "#c83048", "suit", "long", "tie"),
     # the young magus from the Clock Tower: dark hair to the shoulders, white shirt and a dark tie
     "waver": Look("#2c2a33", "#4d5d6a", "#e9e7e2", "#3b3631", "#2f3f6a", "suit", "bob", "tie"),
+    # the quiet teacher: short black hair, glasses, a dark olive suit
+    "kuzuki": Look("#25252a", "#3a3a40", "#434b3a", "#2e3428", "#b8b8a8", "suit", "short", "glasses", "#e6cdb8"),
+    # the lord of the Clock Tower: swept-back blond hair, a long navy coat edged in pale gold
+    "kayneth": Look("#d8c07a", "#5a7aa8", "#2c3a6a", "#24283a", "#d8d0b0", "coat", "short", "", "#f0d8c8"),
 }
 
 
