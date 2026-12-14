@@ -1814,6 +1814,11 @@ public final class AutoTest {
         shot(12, "cutin_gilgamesh_hold");
         canonCast(ServantType.TAMAMO, "np", x, z, 7);
         shot(12, "cutin_tamamo_hold");
+        // differently built heroes, so the eye-line framing holds for tall, short and hatted models alike
+        for (ServantType type : new ServantType[]{ServantType.HERACLES, ServantType.JACK, ServantType.AOKO, ServantType.ISKANDAR}) {
+            canonCast(type, "np", x, z, 7);
+            shot(12, "cutin_" + type.id + "_hold");
+        }
     }
 
     private static void tamamoReview() {

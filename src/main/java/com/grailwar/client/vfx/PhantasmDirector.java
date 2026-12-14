@@ -135,7 +135,12 @@ public final class PhantasmDirector {
                 while (CUTS.size() > 3) CUTS.remove(0);
             }
             case NP_CUT_IN -> {
-                if (!GWConfig.NP_CUT_INS.get() || player.position().distanceTo(at) > 72 || p.entity() < 0) return;
+                if (!GWConfig.NP_CUT_INS.get() || p.entity() < 0) return;
+                // the cut-in is for the hero's own master; anyone else sees it only from close by, so a rival's
+                // phantasm across the field does not black out the middle of the screen mid-fight
+                boolean mine = player.level().getEntity(p.entity()) instanceof com.grailwar.entity.servant.ServantEntity s
+                        && player.getUUID().equals(s.getOwnerUUID());
+                if (!mine && player.position().distanceTo(at) > 28) return;
                 cutIn = new CutIn(p.entity(), p.color(), p.color2(), Math.max(16, p.duration()), new int[1]);
             }
             case FOV_PUNCH -> {
@@ -406,74 +411,147 @@ public final class PhantasmDirector {
      * The cut-in: a slanted band in the phantasm's colours sweeps in from the right with streaks racing through it,
      * the servant drifts across it in three-quarter view, and the band leaves to the left.
      */
+    /**
+     * The Noble Phantasm cut-in: a dark strip opens out of a single line of light across the lower middle of the
+     * screen, the servant's eyes in close-up on its right and their class, true name and epithet on its left, with
+     * speed lines and a sheen running through it, then it shuts back into the line and is gone.
+     */
     private static void drawCutIn(GuiGraphics graphics, CutIn cut, float pt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.level.getEntity(cut.entity()) instanceof LivingEntity servant)) return;
         float time = cut.age()[0] + pt;
         float life = cut.life();
         int w = graphics.guiWidth(), h = graphics.guiHeight();
-        float enter = Draw.easeOut(time / 5f);
-        float exit = Draw.easeInOut((time - (life - 6)) / 6f);
-        float shift = (1 - enter) * w * 1.1f - exit * w * 1.1f;
-        float alpha = Mth.clamp(Math.min(time / 2f, (life - time) / 3f), 0, 1);
-        float cy = h * 0.6f, half = h * 0.15f, slant = h * 0.08f;
+        float open = Draw.easeOut(Mth.clamp(time / 4f, 0, 1));
+        float shut = Mth.clamp((time - (life - 5)) / 5f, 0, 1);
+        float aperture = open * (1 - shut * shut);
+        float fade = 1 - shut;
+        float cy = h * 0.6f, full = h * 0.105f, half = Math.max(0.5f, full * aperture);
+        int accent = cut.color() | 0xFF000000, deep = cut.deep() | 0xFF000000;
+        int bright = mix(accent, 0xFFFFFFFF, 0.45f);
         Matrix4f m = graphics.pose().last().pose();
+        Tesselator tess = Tesselator.getInstance();
+        float enter = Draw.easeOut(Mth.clamp(time / 6f, 0, 1));
+        float faceX = w * (0.75f - 0.07f * enter - 0.03f * Mth.clamp(time / life, 0, 1));
+
+        // the world above and below falls into shadow; the strip itself is near-black tinted with the stage's sky
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        int a = Math.round(alpha * 235) << 24;
-        int top = a | (cut.color() & 0xFFFFFF), bottom = a | (cut.deep() & 0xFFFFFF);
-        float x0 = -w * 0.1f + shift, x1 = w * 1.1f + shift;
-        // band body, slanted like the game's cut-in panels
-        buf.addVertex(m, x0 + slant, cy - half, 0).setColor(top);
-        buf.addVertex(m, x0 - slant, cy + half, 0).setColor(bottom);
-        buf.addVertex(m, x1 - slant, cy + half, 0).setColor(bottom);
-        buf.addVertex(m, x1 + slant, cy - half, 0).setColor(top);
-        // white rims
-        int rim = (Math.round(alpha * 255) << 24) | 0xFFFFFF;
-        float r = Math.max(1.5f, h * 0.006f);
-        buf.addVertex(m, x0 + slant, cy - half - r, 0).setColor(rim);
-        buf.addVertex(m, x0 + slant, cy - half, 0).setColor(rim);
-        buf.addVertex(m, x1 + slant, cy - half, 0).setColor(rim);
-        buf.addVertex(m, x1 + slant, cy - half - r, 0).setColor(rim);
-        buf.addVertex(m, x0 - slant, cy + half, 0).setColor(rim);
-        buf.addVertex(m, x0 - slant, cy + half + r, 0).setColor(rim);
-        buf.addVertex(m, x1 - slant, cy + half + r, 0).setColor(rim);
-        buf.addVertex(m, x1 - slant, cy + half, 0).setColor(rim);
-        // streaks racing leftward through the band
+        BufferBuilder buf = tess.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int dim = Math.round(0.45f * aperture * 255) << 24;
+        rect(buf, m, 0, 0, w, cy - half, dim, dim);
+        rect(buf, m, 0, cy + half, w, h, dim, dim);
+        int edge = mix(0xFF050508, deep, 0.3f), core = mix(0xFF050508, mix(deep, accent, 0.35f), 0.5f);
+        rect(buf, m, 0, cy - half, w, cy, edge, core);
+        rect(buf, m, 0, cy, w, cy + half, core, edge);
+        BufferUploader.drawWithShader(buf.buildOrThrow());
+
+        // light inside the strip, additive and clipped to it
+        graphics.enableScissor(0, Mth.floor(cy - half), w, Mth.ceil(cy + half));
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        buf = tess.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        // a soft light behind the face
+        glow(buf, m, faceX, cy, w * 0.3f, full * 1.5f, (Math.round(120 * aperture) << 24) | (accent & 0xFFFFFF));
+        // a screen-tone dot field behind the name, thinning out to the right
+        float dot = Math.max(2f, h * 0.012f);
+        int tone = (Math.round(34 * aperture) << 24) | (bright & 0xFFFFFF);
+        for (float y = cy - full + dot * 0.5f; y < cy + full; y += dot) {
+            boolean odd = Math.round((y - cy) / dot) % 2 != 0;
+            for (float x = odd ? dot * 0.5f : 0; x < w * 0.42f; x += dot) {
+                float r = dot * 0.36f * (1 - x / (w * 0.42f));
+                if (r < 0.25f) break;
+                rect(buf, m, x - r, y - r, x + r, y + r, tone, tone);
+            }
+        }
+        // speed lines in two layers, the near ones long, fast and white
         RandomSource random = RandomSource.create(cut.entity() * 92821L);
-        for (int i = 0; i < 26; i++) {
-            float lane = cy - half + random.nextFloat() * half * 2;
-            float speed = 0.06f + random.nextFloat() * 0.08f;
-            float len = w * (0.08f + random.nextFloat() * 0.22f);
-            float x = ((random.nextFloat() - time * speed) % 1.3f + 1.3f) % 1.3f * w - len * 0.5f + shift;
-            float thick = 0.6f + random.nextFloat() * 1.8f;
-            int streak = (Math.round(alpha * (90 + random.nextInt(120))) << 24) | 0xFFFFFF;
-            buf.addVertex(m, x, lane - thick, 0).setColor(streak & 0x00FFFFFF);
-            buf.addVertex(m, x, lane + thick, 0).setColor(streak & 0x00FFFFFF);
-            buf.addVertex(m, x + len, lane + thick, 0).setColor(streak);
-            buf.addVertex(m, x + len, lane - thick, 0).setColor(streak);
+        for (int i = 0; i < 44; i++) {
+            boolean near = i % 3 == 0;
+            float lane = cy + (random.nextFloat() * 2 - 1) * full;
+            float speed = near ? 0.09f + random.nextFloat() * 0.05f : 0.03f + random.nextFloat() * 0.03f;
+            float len = w * (near ? 0.22f + random.nextFloat() * 0.3f : 0.06f + random.nextFloat() * 0.14f);
+            float x = ((random.nextFloat() - time * speed) % 1.4f + 1.4f) % 1.4f * w * 1.25f - len * 0.6f;
+            float thick = near ? Math.max(0.6f, h * 0.0022f) : Math.max(0.35f, h * 0.0012f);
+            int col = (Math.round((near ? 80 : 36 + random.nextInt(40)) * aperture) << 24) | ((near ? 0xFFFFFF : bright) & 0xFFFFFF);
+            buf.addVertex(m, x, lane - thick, 0).setColor(col);
+            buf.addVertex(m, x, lane + thick, 0).setColor(col);
+            buf.addVertex(m, x + len, lane + thick, 0).setColor(col & 0x00FFFFFF);
+            buf.addVertex(m, x + len, lane - thick, 0).setColor(col & 0x00FFFFFF);
+        }
+        // one slanted sheen sweeping across as the strip opens
+        float sweep = (time - 1) / 9f;
+        if (sweep > 0 && sweep < 1) {
+            float sx = -w * 0.25f + sweep * w * 1.5f, sw = w * 0.07f, lean = full * 0.8f;
+            int glint = (Math.round(70 * (1 - sweep)) << 24) | 0xFFFFFF, clear = 0x00FFFFFF;
+            buf.addVertex(m, sx - sw + lean, cy - full, 0).setColor(clear);
+            buf.addVertex(m, sx - sw - lean, cy + full, 0).setColor(clear);
+            buf.addVertex(m, sx - lean, cy + full, 0).setColor(glint);
+            buf.addVertex(m, sx + lean, cy - full, 0).setColor(glint);
+            buf.addVertex(m, sx + lean, cy - full, 0).setColor(glint);
+            buf.addVertex(m, sx - lean, cy + full, 0).setColor(glint);
+            buf.addVertex(m, sx + sw - lean, cy + full, 0).setColor(clear);
+            buf.addVertex(m, sx + sw + lean, cy - full, 0).setColor(clear);
+        }
+        // the flash of the strip tearing open
+        if (time < 3) {
+            int flash = (Math.round((1 - time / 3f) * 220) << 24) | (bright & 0xFFFFFF);
+            rect(buf, m, 0, cy - half, w, cy + half, flash, flash);
         }
         BufferUploader.drawWithShader(buf.buildOrThrow());
-        RenderSystem.disableBlend();
-        // the servant, drifting right to left inside the band
-        float drift = Mth.lerp(Mth.clamp(time / life, 0, 1), 0.66f, 0.5f);
-        // a bust shot: the figure is drawn about one and a half bands tall, head just under the top rim
-        float sx = w * drift + shift, sy = cy + half * 2.35f;
-        float size = half * 3.2f / Math.max(1.2f, servant.getBbHeight());
-        graphics.enableScissor(0, Math.round(cy - half), w, Math.round(cy + half));
+        RenderSystem.defaultBlendFunc();
+
+        // class, true name and epithet on the left, sliding the opposite way to the face
+        float textIn = Draw.easeOut(Mth.clamp((time - 2) / 8f, 0, 1));
+        int textA = Math.round(255 * textIn * fade);
+        if (textA > 8 && servant instanceof com.grailwar.entity.servant.ServantEntity hero) {
+            com.grailwar.core.ServantType type = hero.servantType();
+            net.minecraft.client.gui.Font font = mc.font;
+            float tx = w * 0.075f - (1 - textIn) * w * 0.05f + time * w * 0.0005f;
+            float big = Math.max(1f, Math.round(full * 0.62f / 9f * 2) / 2f);
+            float nameY = cy - big * 4.5f;
+            float labelY = nameY - 12, epithetY = nameY + big * 9 + 4;
+            int bar = (textA << 24) | (accent & 0xFFFFFF);
+            graphics.fill(Math.round(tx - 7), Math.round(labelY), Math.round(tx - 5), Math.round(epithetY + 9), bar);
+            String label = type.servantClass.displayName().getString().toUpperCase(java.util.Locale.ROOT);
+            graphics.drawString(font, label, Math.round(tx), Math.round(labelY), (textA << 24) | (bright & 0xFFFFFF), false);
+            graphics.pose().pushPose();
+            graphics.pose().translate(tx, nameY, 0);
+            graphics.pose().scale(big, big, 1);
+            graphics.drawString(font, type.trueName(), 0, 0, (textA << 24) | 0xFFFFFF, true);
+            graphics.pose().popPose();
+            if (net.minecraft.client.resources.language.I18n.exists("grailwar.servant." + type.id + ".epithet")) {
+                graphics.drawString(font, type.epithet(), Math.round(tx), Math.round(epithetY), (textA << 24) | 0xC8C8D0, false);
+            }
+            graphics.flush();
+        }
+
+        // the eyes in close-up: the head drawn about one and a half strips tall with the eye line on the strip's
+        // centre, pushing in slowly
+        float push = 1 + 0.07f * Mth.clamp(time / life, 0, 1);
+        // every hero is a human-scale model (eyes 1.72 blocks up, head half a block tall) scaled up for giants, so the
+        // framing follows the model's scale rather than its hitbox
+        float k = servant instanceof com.grailwar.entity.servant.ServantEntity hero ? hero.servantType().modelScale()
+                : Math.max(0.6f, servant.getBbHeight()) / 1.8f;
+        float size = full * 3f * push / (0.486f * k);
+        float eye = 1.72f * k;
+        float sy = cy + eye * size;
+        // the close-up has its own panel on the right, so a raised arm never runs over the name
+        graphics.disableScissor();
+        graphics.enableScissor(Math.round(w * 0.4f), Mth.floor(cy - half), w, Mth.ceil(cy + half));
         float bodyRot = servant.yBodyRot, bodyRotO = servant.yBodyRotO, yRot = servant.getYRot(), xRot = servant.getXRot();
         float head = servant.yHeadRot, headO = servant.yHeadRotO;
         try {
-            servant.yBodyRot = servant.yBodyRotO = 180 + 32;
-            servant.setYRot(180 + 32);
-            servant.setXRot(-4);
-            servant.yHeadRot = servant.yHeadRotO = 180 + 24;
+            servant.yBodyRot = servant.yBodyRotO = 180 + 24;
+            servant.setYRot(180 + 24);
+            servant.setXRot(0);
+            servant.yHeadRot = servant.yHeadRotO = 180 + 16;
+            Quaternionf camera = new Quaternionf();
             Quaternionf pose = new Quaternionf().rotateZ(Mth.PI);
-            Quaternionf camera = new Quaternionf().rotateX(-6 * Mth.DEG_TO_RAD);
-            pose.mul(camera);
-            InventoryScreen.renderEntityInInventory(graphics, sx, sy, size, new Vector3f(), pose, camera, servant);
+            InventoryScreen.renderEntityInInventory(graphics, faceX, sy, size, new Vector3f(), pose, camera, servant);
         } finally {
             servant.yBodyRot = bodyRot;
             servant.yBodyRotO = bodyRotO;
@@ -483,6 +561,51 @@ public final class PhantasmDirector {
             servant.yHeadRotO = headO;
             graphics.disableScissor();
         }
+
+        // rims: a bright rule on each edge, and thin accent rules drawn in from opposite sides
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        buf = tess.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float lw = Math.max(1f, h * 0.0045f);
+        int rule = (Math.round(255 * fade) << 24) | (bright & 0xFFFFFF);
+        rect(buf, m, 0, cy - half - lw, w, cy - half, rule, rule);
+        rect(buf, m, 0, cy + half, w, cy + half + lw, rule, rule);
+        float reach = Draw.easeOut(Mth.clamp((time - 1) / 7f, 0, 1));
+        float gap = lw * 2.6f, thin = Math.max(0.75f, lw * 0.55f);
+        int line = (Math.round(230 * fade) << 24) | (accent & 0xFFFFFF);
+        rect(buf, m, 0, cy - half - gap - thin, w * 0.46f * reach, cy - half - gap, line, line);
+        rect(buf, m, w - w * 0.46f * reach, cy + half + gap, w, cy + half + gap + thin, line, line);
+        // the panel divider in front of the close-up
+        rect(buf, m, w * 0.4f - thin, cy - half, w * 0.4f, cy + half, line & 0x7FFFFFFF, line & 0x7FFFFFFF);
+        BufferUploader.drawWithShader(buf.buildOrThrow());
+        RenderSystem.disableBlend();
+    }
+
+    private static void rect(BufferBuilder buf, Matrix4f m, float x0, float y0, float x1, float y1, int top, int bottom) {
+        buf.addVertex(m, x0, y0, 0).setColor(top);
+        buf.addVertex(m, x0, y1, 0).setColor(bottom);
+        buf.addVertex(m, x1, y1, 0).setColor(bottom);
+        buf.addVertex(m, x1, y0, 0).setColor(top);
+    }
+
+    /** A soft elliptical glow as a fan of degenerate quads: bright at the centre, clear at the rim. */
+    private static void glow(BufferBuilder buf, Matrix4f m, float cx, float cy, float rx, float ry, int color) {
+        int clear = color & 0x00FFFFFF;
+        for (int i = 0; i < 32; i++) {
+            double a0 = i * Math.PI * 2 / 32, a1 = (i + 1) * Math.PI * 2 / 32;
+            buf.addVertex(m, cx, cy, 0).setColor(color);
+            buf.addVertex(m, cx + (float) Math.cos(a0) * rx, cy + (float) Math.sin(a0) * ry, 0).setColor(clear);
+            buf.addVertex(m, cx + (float) Math.cos(a1) * rx, cy + (float) Math.sin(a1) * ry, 0).setColor(clear);
+            buf.addVertex(m, cx, cy, 0).setColor(color);
+        }
+    }
+
+    private static int mix(int a, int b, float t) {
+        int ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF, aa = a >>> 24;
+        int br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF, ba = b >>> 24;
+        return (Math.round(aa + (ba - aa) * t) << 24) | (Math.round(ar + (br - ar) * t) << 16)
+                | (Math.round(ag + (bg - ag) * t) << 8) | Math.round(ab + (bb - ab) * t);
     }
 
     /** Each cut snaps across the screen as a white-hot line, lingers as a coloured scar and fades. */
