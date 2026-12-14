@@ -409,11 +409,15 @@ def s_curse():
 
 
 def s_gate_open():
-    sec = 1.4
-    shimmer = sum(metal(sec, f, inharm=0.25, decay=0.8) for f in (523, 784, 1046, 1318)) * 0.2
-    ripple = bandpass(colored(sec, 0.6), fn_curve([(0, 1200), (sec, 4000)]), 800) * env_ad(sec, 0.08, 0.8)
-    am = 0.6 + 0.4 * np.sin(2 * np.pi * 18 * tt(sec))
-    return reverb(shimmer * am + ripple * 0.4, 1.6, 0.4)
+    """the Gate of Babylon opening: the air ripples like a golden water surface and treasure glints in it.
+    (No regular flutter on a bell chord: that is how a telephone rings.)"""
+    sec = 1.5
+    wander = np.interp(tt(sec), np.linspace(0, sec, 12), rng.uniform(0.5, 1.0, 12))
+    ripple = bandpass(colored(sec, 0.5), fn_curve([(0, 700), (sec * 0.6, 2600), (sec, 3400)]), 1100) * env_ad(sec, 0.12, 1.1) * wander
+    swell = lowpass(colored(sec, 1.5), 400) * env_ad(sec, 0.25, 1.0) * 0.6
+    glints = sparkle(sec, 36, 2400, 7000, rise=0.4, decay=0.12) * 0.35
+    ring = metal(sec, 690, inharm=1.0, decay=0.5, bright=0.6) * env_ad(sec, 0.05, 1.2) * 0.12
+    return reverb(ripple * 0.7 + swell + glints + ring, 1.6, 0.4)
 
 
 def s_gate_fire(v):
@@ -527,10 +531,12 @@ def s_roar():
 
 
 def s_barrier():
+    """a barrier rising: a soft hum lifting under a glassy rush of air and glints (no wavering pure-tone chord)."""
     sec = 1.6
-    tones = sum(osc(np.full(N(sec), f * (1 + 0.004 * np.sin(2 * np.pi * 5 * tt(sec) + i)))) for i, f in enumerate((440, 554, 659, 880)))
-    shim = sparkle(sec, 30, 1800, 3600, decay=0.2) * 0.3
-    return reverb(tones * env_ad(sec, 0.25, 0.8) * 0.25 + shim, 1.8, 0.5)
+    hum = lowpass(osc(curve(sec, [(0, 110), (0.4, 220), (sec, 220)]), "saw"), 900, 2) * env_ad(sec, 0.25, 1.0) * 0.3
+    air = bandpass(colored(sec, 0.6), fn_curve([(0, 1500), (sec, 3200)]), 900) * env_ad(sec, 0.2, 1.0) * 0.4
+    shim = sparkle(sec, 30, 1800, 4200, rise=0.5, decay=0.2) * 0.3
+    return reverb(hum + air + shim, 1.8, 0.45)
 
 
 def s_whoosh(v):
@@ -808,10 +814,11 @@ def s_summon():
 
 
 def s_deny():
-    sec = 0.45
-    buzz = lowpass(osc(np.full(N(sec), 110), "square") + osc(np.full(N(sec), 116.5), "square"), 900, 2)
-    gate = ((tt(sec) % 0.2) < 0.13).astype(float)
-    return buzz * gate * env_ad(sec, 0.005, 0.05) * 0.6
+    """refused: a muted knock and a short falling hum (not a gated buzz, which reads as a busy tone)."""
+    sec = 0.4
+    knock = bandpass(colored(0.12, 0.8), 260, 160) * env_exp(0.12, 0.03)
+    hum = lowpass(osc(curve(sec, [(0, 180), (sec, 110)]), "tri"), 600) * env_ad(sec, 0.01, 0.3) * 0.5
+    return mix(sec, (knock, 1.0), (hum, 0.8, 0.02))
 
 
 def s_throw():
@@ -860,13 +867,14 @@ def s_clock():
 
 
 def s_glass_bell():
-    """a bell of glass and cat's-eye stone: high, clear partials that shimmer as they beat against each other."""
-    sec = 2.8
-    f = 1320
+    """a bell of glass: one clear strike whose inharmonic partials die away at their own rates.
+    (No detuned pairs: their beating made it trill like a telephone.)"""
+    sec = 2.6
+    f = 1100
     ratios = [1, 2.32, 4.25, 6.63, 9.38]
-    a = partials(sec, [f * r for r in ratios], [1, 0.5, 0.3, 0.15, 0.07], [1.6, 1.1, 0.7, 0.4, 0.25], 0.0)
-    b = partials(sec, [f * r * 1.003 for r in ratios], [0.7, 0.35, 0.2, 0.1, 0.05], [1.5, 1.0, 0.6, 0.35, 0.2], 0.0)
-    return reverb((a + b) * 0.5, 2.0, 0.35)
+    a = partials(sec, [f * r for r in ratios], [1, 0.45, 0.25, 0.12, 0.06], [1.4, 0.9, 0.55, 0.3, 0.18], 0.0)
+    tap = highpass(white(0.006), 3000) * env_exp(0.006, 0.001)
+    return reverb(a * 0.5 + fit(tap, sec) * 0.3, 2.0, 0.35)
 
 
 # name -> (subtitle id, [generators])

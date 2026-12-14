@@ -219,11 +219,32 @@ def chime(f0, sec, ratios, decays, amps, vel=0.7, detune=0.0):
 
 
 def music_box(f0, sec, vel=0.6):
-    return chime(f0, sec, [1, 3.98, 9.4, 2.0], [1.1, 0.25, 0.08, 0.5], [1, 0.25, 0.08, 0.15], vel, 0.0015)
+    """a comb tine plucked by a pin: the partials of a clamped steel bar (1, 6.27, 17.55) dying fast above the
+    fundamental, the tick of the pin and the wooden box it sits in. (Pure sine bells read as a phone ringtone.)"""
+    n = N(sec)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for r, d, a in [(1, 1.1, 1.0), (6.267, 0.09, 0.45), (17.55, 0.025, 0.18)]:
+        if f0 * r > 16000:
+            continue
+        out += a * np.sin(2 * np.pi * f0 * r * (1 + rng.uniform(-0.0008, 0.0008)) * t + rng.uniform(0, 6.28)) * np.exp(-t / d)
+    tick = highpass(rng.normal(0, 1, n), 3500) * np.exp(-t / 0.0018) * 0.35
+    x = out + tick
+    box = bandpass(x, 420, 220) * 0.35 + bandpass(x, 1150, 450) * 0.2
+    return (x + box) * vel * np.clip(t / 0.0006, 0, 1)
 
 
 def celesta(f0, sec, vel=0.5):
-    return chime(f0, sec, [1, 2, 3.01, 4.3], [0.9, 0.4, 0.2, 0.1], [1, 0.3, 0.12, 0.05], vel)
+    """steel bars struck by felt hammers over wooden resonators: a round fundamental, faint quick overtones, a soft thump."""
+    n = N(sec)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for r, d, a in [(1, 0.8, 1.0), (2.756, 0.12, 0.12), (5.404, 0.04, 0.05)]:
+        if f0 * r > 16000:
+            continue
+        out += a * np.sin(2 * np.pi * f0 * r * t + rng.uniform(0, 6.28)) * np.exp(-t / d)
+    felt = lowpass(rng.normal(0, 1, n), 900) * np.exp(-t / 0.008) * 0.3
+    return (out + felt) * vel * np.clip(t / 0.003, 0, 1)
 
 
 def tubular_bell(f0, sec, vel=0.7):
