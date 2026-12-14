@@ -1734,14 +1734,21 @@ public final class AutoTest {
         camera(0, x, z, 7, 3.5, 5, 0, 2.2, 0.6);
         canonCast(ServantType.ALICE_KUONJI, "skill1", x, z, 10);
         shot(20, "magic_alice_glass_bell");
-        camera(0, x, z, 16, 6, -6, 0, 6, 10);
+        camera(0, x, z, -26, 14, -22, 0, 22, 18);
         canonCast(ServantType.ALICE_KUONJI, "np", x, z, 12);
-        shot(34, "magic_alice_snark_moon");
-        shot(28, "magic_alice_snark_fall");
-        camera(30, x, z, 10, 5, -6, 0, 3, 8);
+        shot(26, "magic_alice_snark_field");
+        shot(16, "magic_alice_snark_moon");
+        shot(20, "magic_alice_snark_fall");
+        camera(30, x, z, -30, 12, -28, 0, 14, 10);
         canonCast(ServantType.ALICE_KUONJI, "np_wandersnatch", x, z, 9);
-        shot(30, "magic_alice_wandersnatch");
-        shot(14, "magic_alice_wandersnatch_claws");
+        shot(36, "magic_alice_wandersnatch");
+        shot(10, "magic_alice_wandersnatch_claws");
+        // the Thames Troll needs a river: dig one beside Alice, raise the giant, then fill it back in
+        step(20, () -> server(sl -> run(sl, "fill " + (x - 9) + " " + ((int) groundY - 3) + " " + (z - 6) + " " + (x - 3) + " " + ((int) groundY - 1) + " " + (z + 14) + " water")));
+        camera(0, x, z, -14, 6, -10, 0, 5, 3);
+        canonCast(ServantType.ALICE_KUONJI, "skill3", x, z, 10);
+        shot(36, "magic_alice_thames_troll");
+        step(20, () -> server(sl -> run(sl, "fill " + (x - 9) + " " + ((int) groundY - 3) + " " + (z - 6) + " " + (x - 3) + " " + ((int) groundY - 1) + " " + (z + 14) + " grass_block")));
         step(30, () -> server(sl -> run(sl, "time set 6000")));
     }
 

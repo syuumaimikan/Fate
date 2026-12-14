@@ -456,14 +456,21 @@ final class FateScenes {
         @Override
         void tick(ClientLevel level) {
             if (age < 4 || age > life - 10 || age % 4 != 0) return;
-            for (int i = 0; i < 8; i++) {
+            double s = scale();
+            int puffs = (int) Math.round(8 * Math.min(5, s * s));
+            for (int i = 0; i < puffs; i++) {
                 double angle = rand.nextDouble() * Math.PI * 2;
-                double distance = rand.nextDouble() * p.a() * 0.88;
-                Vec3 puff = pos.add(Math.cos(angle) * distance, 0.5 + rand.nextDouble() * 2.4,
+                double distance = Math.sqrt(rand.nextDouble()) * p.a() * 0.92;
+                Vec3 puff = pos.add(Math.cos(angle) * distance, 0.5 + rand.nextDouble() * 2.4 * s,
                         Math.sin(angle) * distance);
-                VfxManager.spawn(level, VfxManager.options(Vfx.P_SMOKE, 0x7AC8BFCB, 1.45f, 26),
+                VfxManager.spawn(level, VfxManager.options(Vfx.P_SMOKE, 0x7AC8BFCB, (float) (1.45f * Math.min(3, s)), 36),
                         puff, new Vec3(Math.cos(angle) * 0.055, 0.019, Math.sin(angle) * 0.055));
             }
+        }
+
+        /** c: how many times the hound's own size it stands, so the Wandersnatch can loom out of a city's worth of fog. */
+        private double scale() {
+            return p.c() > 0 ? p.c() : 1;
         }
 
         @Override
@@ -471,46 +478,47 @@ final class FateScenes {
             float time = time(pt);
             float fade = envelope(t(pt), 0.17f, 0.24f);
             Vec3 c = origin(pt);
+            double s = scale();
             if (time >= 12 && time <= life - 12) {
                 Vec3 sideways = UP.cross(normal()).normalize();
-                Vec3 front = normal().scale(-0.13);
+                Vec3 front = normal().scale(-0.13 * s);
                 double rise = easeOut((time - 12) / 26) * Math.min(1, (life - time - 12) / 13);
-                Vec3 foot = c.add(0, 1, 0);
-                Vec3 neck = c.add(0, 6.8 * rise + 0.8, 0);
+                Vec3 foot = c.add(0, 1 * s, 0);
+                Vec3 neck = c.add(0, (6.8 * rise + 0.8) * s, 0);
                 VertexConsumer shadow = ctx.solid(GWRenderTypes.GLOW);
                 Vec3 center = foot.lerp(neck, 0.46);
-                quad(shadow, ctx.m(), center, sideways.scale(1.65), UP.scale(neck.y - center.y),
+                quad(shadow, ctx.m(), center, sideways.scale(1.65 * s), UP.scale(neck.y - center.y),
                         p.color(), 0.5f, 0.5f, 0.5f, 0.5f);
                 quad(shadow, ctx.m(), center, front.scale(8.3), UP.scale(neck.y - center.y),
                         0xFF231F2A, 0.5f, 0.5f, 0.5f, 0.5f);
                 for (int sign : new int[] {-1, 1}) {
-                    Vec3 side = sideways.scale(sign);
-                    Vec3 shoulder = neck.add(side.scale(2.15)).add(0, -1.5, 0);
-                    Vec3 ridge = neck.add(side.scale(5.2 * rise)).add(front.scale(3.1)).add(0, -2.25, 0);
+                    Vec3 side = sideways.scale(sign * s);
+                    Vec3 shoulder = neck.add(side.scale(2.15)).add(0, -1.5 * s, 0);
+                    Vec3 ridge = neck.add(side.scale(5.2 * rise)).add(front.scale(3.1)).add(0, -2.25 * s, 0);
                     Vec3 end = foot.add(side.scale(6.2)).add(front.scale(4.2));
                     fixedQuad(shadow, ctx.m(), foot, neck.add(side.scale(0.72)), shoulder, end, p.color());
                     fixedQuad(shadow, ctx.m(), foot.add(side.scale(2.3)), shoulder, ridge, end, 0xFF27222D);
                     fixedQuad(shadow, ctx.m(), foot.add(side.scale(1.2)).subtract(front.scale(5)), shoulder,
                             ridge.subtract(front.scale(8.8)), end.subtract(front.scale(8.1)), 0xFF1F1C25);
-                    fixedQuad(shadow, ctx.m(), neck, neck.add(side.scale(1.35)).add(0, 0.9, 0),
-                            neck.add(side.scale(1.7)).add(0, 2.2 * rise, 0), neck.add(side.scale(0.65)).add(0, 1.61 * rise, 0), p.color());
+                    fixedQuad(shadow, ctx.m(), neck, neck.add(side.scale(1.35)).add(0, 0.9 * s, 0),
+                            neck.add(side.scale(1.7)).add(0, 2.2 * rise * s, 0), neck.add(side.scale(0.65)).add(0, 1.61 * rise * s, 0), p.color());
                 }
-                quad(shadow, ctx.m(), neck.add(0, 0.36, 0), sideways.scale(1.3), UP.scale(0.57),
+                quad(shadow, ctx.m(), neck.add(0, 0.36 * s, 0), sideways.scale(1.3 * s), UP.scale(0.57 * s),
                         p.color(), 0.5f, 0.5f, 0.5f, 0.5f);
                 VertexConsumer eyes = ctx.add(GWRenderTypes.GLOW);
                 for (int sign : new int[] {-1, 1}) {
-                    Vec3 eye = neck.add(sideways.scale(sign * 0.57)).add(front).add(0, 0.59, 0);
-                    billboard(eyes, ctx.m(), eye, 0.36f, 0, argb(p.color2(), fade));
+                    Vec3 eye = neck.add(sideways.scale(sign * 0.57 * s)).add(front).add(0, 0.59 * s, 0);
+                    billboard(eyes, ctx.m(), eye, (float) (0.36f * s), 0, argb(p.color2(), fade));
                 }
             }
             VertexConsumer mist = ctx.add(GWRenderTypes.GLOW);
             for (int i = 0; i < 23; i++) {
                 double angle = i * 2.399963 + time * 0.023 * (i % 2 == 0 ? 1 : -1);
                 double spread = p.a() * (0.29 + (i % 7) * 0.12);
-                Vec3 puff = c.add(Math.cos(angle) * spread, 0.5 + (i % 4) * 0.83, Math.sin(angle) * spread);
-                billboard(mist, ctx.m(), puff, 1.8f + i % 3 * 0.71f, i * 0.41f, argb(0xFFC2BBC8, fade * 0.19f));
+                Vec3 puff = c.add(Math.cos(angle) * spread, 0.5 + (i % 4) * 0.83 * s, Math.sin(angle) * spread);
+                billboard(mist, ctx.m(), puff, (float) ((1.8f + i % 3 * 0.71f) * s), i * 0.41f, argb(0xFFC2BBC8, fade * 0.19f));
                 if (i % 3 == 0 && time > 38) {
-                    billboard(mist, ctx.m(), puff.add(0, 1.0, 0), 0.33f, time * 0.13f, argb(p.color2(), fade * 0.85f));
+                    billboard(mist, ctx.m(), puff.add(0, 1.0 * s, 0), (float) (0.33f * s), time * 0.13f, argb(p.color2(), fade * 0.85f));
                 }
             }
         }

@@ -349,10 +349,11 @@ final class PhantasmFx {
             Vec3 up = new Vec3(Math.sin(swing), Math.cos(swing), 0), ex = new Vec3(Math.cos(swing), -Math.sin(swing), 0), ez = new Vec3(0, 0, 1);
             Vec3 c = pivot.subtract(up.scale(r * 2.2));
             Matrix4f m = ctx.m();
-            int glass = argb(p.color(), k * 0.75f), glint = argb(p.color2(), k), faint = argb(p.color(), k * 0.25f);
+            float whole = Mth.clamp((life - 12 - time) / 2f, 0, 1);
+            int glass = argb(p.color(), k * 0.75f * whole), glint = argb(p.color2(), k * whole), faint = argb(p.color(), k * 0.25f * whole);
             VertexConsumer fill = ctx.add(GWRenderTypes.GLOW);
-            billboard(fill, m, c, r * 2.8f, 0, argb(p.color(), k * 0.45f));
-            billboard(fill, m, c.add(up.scale(r * 0.45)).add(ex.scale(-r * 0.4)), r * 0.7f, 0, argb(p.color2(), k * 0.6f));
+            billboard(fill, m, c, r * 2.8f, 0, argb(p.color(), k * 0.45f * whole));
+            billboard(fill, m, c.add(up.scale(r * 0.45)).add(ex.scale(-r * 0.4)), r * 0.7f, 0, argb(p.color2(), k * 0.6f * whole));
             VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
             // the glass sphere as latitude and longitude rings
             for (int lat = 1; lat < 6; lat++) {
@@ -372,6 +373,18 @@ final class PhantasmFx {
             ribbon(light, m, c.subtract(up.scale(r * 0.25)), c.subtract(up.scale(r * 0.98)), r * 0.07f, r * 0.04f, 0, 1, glint, glass);
             ring(light, m, c.add(up.scale(r * 1.18)), ex, up, r * 0.18f, r * 0.26f, 24, glint, glass);
             ribbon(light, m, c.add(up.scale(r * 1.4)), pivot, r * 0.03f, r * 0.03f, 0, 1, faint, faint);
+            // the bell is good for one ringing: in its last moments it bursts into glass
+            float shatter = time - (life - 12);
+            if (shatter > 0) {
+                RandomSource random = RandomSource.create(seed);
+                VertexConsumer shards = ctx.add(GWRenderTypes.BEAM);
+                for (int i = 0; i < 26; i++) {
+                    Vec3 d = new Vec3(random.nextFloat() - 0.5, random.nextFloat() * 0.8 - 0.2, random.nextFloat() - 0.5).normalize();
+                    Vec3 at = c.add(d.scale(r * (1 + shatter * 0.35))).add(0, -0.012 * shatter * shatter, 0);
+                    Vec3 tail = at.subtract(d.scale(r * 0.35));
+                    ribbon(shards, m, tail, at, r * 0.02f, r * 0.08f, 0, 1, argb(p.color(), 0), argb(p.color2(), (1 - shatter / 12f)));
+                }
+            }
             // a ring of sound over the ground at each swing's peak
             VertexConsumer wave = ctx.add(GWRenderTypes.SHOCKWAVE);
             Vec3 ground = origin(pt).subtract(0, p.b(), 0).add(0, 0.06, 0);
@@ -423,6 +436,92 @@ final class PhantasmFx {
                 ribbon(light, m, tail.lerp(head, 0.6), head, width * 0.2f, width * 0.55f, 0, 1, argb(p.color2(), 0), argb(p.color2(), a));
             }
             if (time < 6) billboard(ctx.add(GWRenderTypes.FLARE), m, c, p.a() * 0.6f * (1 - time / 6f), 0, argb(p.color2(), 1 - time / 6f));
+        }
+    }
+
+    /**
+     * Flat Snark's bounded field bringing the scrapped rides back as Kickshaws: a phantom Ferris wheel heaves itself up
+     * behind the field and turns, and carousel horses on their poles gallop round it, rising and falling, in the green
+     * of the false moon.
+     */
+    static final class KickshawParade extends Effects.Effect {
+        KickshawParade(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float rise = easeOut(Mth.clamp(time / 24f, 0, 1));
+            float fade = Mth.clamp((life - time) / 14f, 0, 1);
+            float k = rise * fade;
+            if (k < 0.01f) return;
+            Vec3 c = origin(pt);
+            float r = p.a();
+            Vec3 toward = normal();
+            Vec3 flat = new Vec3(toward.x, 0, toward.z);
+            flat = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
+            Vec3 side = new Vec3(-flat.z, 0, flat.x);
+            Matrix4f m = ctx.m();
+            int ghost = argb(p.color(), k * 0.85f), dim = argb(p.color(), k * 0.3f), lamp = argb(p.color2(), k);
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            // the wheel stands on the far side of the field, rising out of the ground
+            float wr = r * 0.5f;
+            Vec3 hub = c.add(flat.scale(r * 1.05)).add(0, wr + 1 - (1 - rise) * (wr * 2 + 2), 0);
+            double turn = time * 0.012;
+            ring(light, m, hub, side, UP, wr * 0.97f, wr, 96, ghost, dim);
+            ring(light, m, hub, side, UP, wr * 0.62f, wr * 0.64f, 64, dim, ghost);
+            Vec3 lastGondola = null;
+            for (int i = 0; i < 16; i++) {
+                double a = turn + i * Math.PI / 8;
+                Vec3 rim = hub.add(side.scale(Math.cos(a) * wr)).add(0, Math.sin(a) * wr, 0);
+                ribbon(light, m, hub, rim, wr * 0.012f, wr * 0.012f, 0, 1, dim, ghost);
+                Vec3 gondola = rim.add(0, -wr * 0.09, 0);
+                ribbon(light, m, rim, gondola, wr * 0.006f, wr * 0.006f, 0, 1, ghost, ghost);
+                quad(light, m, gondola, side.scale(wr * 0.05), UP.scale(wr * 0.045), argb(p.color2(), k * 0.5f));
+                lastGondola = gondola;
+            }
+            // the A-frame legs
+            for (int sgn : new int[]{-1, 1}) {
+                Vec3 foot = c.add(flat.scale(r * 1.05)).add(side.scale(sgn * wr * 0.55)).add(flat.scale(sgn * 0.0));
+                ribbon(light, m, foot, hub, wr * 0.02f, wr * 0.015f, 0, 1, dim, ghost);
+            }
+            // carousel horses galloping round the field on their poles: lit outlines first, then their dark coats
+            Vec3[] hips = new Vec3[10], headings = new Vec3[10];
+            for (int i = 0; i < 10; i++) {
+                double a = time * 0.035 + i * Math.PI / 5;
+                Vec3 at = c.add(Math.cos(a) * r * 0.78, 0, Math.sin(a) * r * 0.78);
+                headings[i] = new Vec3(-Math.sin(a), 0, Math.cos(a));
+                hips[i] = at.add(0, 1.6 + Math.sin(time * 0.25 + i * 1.7) * 0.7, 0);
+                ribbon(light, m, at, at.add(0, 4.6, 0), 0.06f, 0.06f, 0, 1, lamp, ghost);
+                horse(light, m, hips[i], headings[i], 1.5f, ghost, lamp, time + i * 3);
+            }
+            VertexConsumer body = ctx.alpha(GWRenderTypes.GLOW);
+            int coat = argb(0xFF0E2A1E, k * 0.85f);
+            for (int i = 0; i < 10; i++) {
+                Vec3 mid = hips[i].add(headings[i].scale(0.55 * 1.5)).add(0, 0.08, 0);
+                quad(body, m, mid, headings[i].scale(0.75 * 1.5), UP.scale(0.32 * 1.5), coat, 0.5f, 0.5f, 0.5f, 0.5f);
+            }
+            if (lastGondola != null) billboard(ctx.add(GWRenderTypes.GLOW), m, hub, wr * 0.5f, 0, argb(p.color2(), k * 0.35f));
+        }
+
+        /** A carousel horse's lit outline in profile: back, neck and head, legs mid-gallop, tail. */
+        private static void horse(VertexConsumer light, Matrix4f m, Vec3 hip, Vec3 fwd, float s, int rim, int lamp, float t) {
+            Vec3 chest = hip.add(fwd.scale(1.1 * s)).add(0, 0.15 * s, 0);
+            ribbon(light, m, hip.add(0, 0.3 * s, 0), chest.add(0, 0.3 * s, 0), 0.08f * s, 0.08f * s, 0, 1, rim, rim);
+            Vec3 poll = chest.add(fwd.scale(0.35 * s)).add(0, 0.85 * s, 0);
+            Vec3 nose = poll.add(fwd.scale(0.55 * s)).add(0, -0.25 * s, 0);
+            ribbon(light, m, chest, poll, 0.34f * s, 0.2f * s, 0, 1, rim, rim);
+            ribbon(light, m, poll, nose, 0.2f * s, 0.12f * s, 0, 1, rim, lamp);
+            double gallop = Math.sin(t * 0.5);
+            for (int leg = 0; leg < 4; leg++) {
+                Vec3 top = leg < 2 ? chest.add(fwd.scale(-0.1 * s)) : hip.add(fwd.scale(0.05 * s));
+                double swing = (leg % 2 == 0 ? 1 : -1) * gallop * 0.45 + (leg < 2 ? 0.4 : -0.35);
+                Vec3 knee = top.add(fwd.scale(Math.sin(swing) * 0.45 * s)).add(0, -0.45 * s, 0);
+                Vec3 hoof = knee.add(fwd.scale((leg < 2 ? 0.25 : -0.2) * s)).add(0, -0.4 * s, 0);
+                ribbon(light, m, top, knee, 0.1f * s, 0.08f * s, 0, 1, rim, rim);
+                ribbon(light, m, knee, hoof, 0.07f * s, 0.06f * s, 0, 1, rim, lamp);
+            }
+            Vec3 tail = hip.add(fwd.scale(-0.25 * s));
+            ribbon(light, m, tail, tail.add(fwd.scale(-0.55 * s)).add(0, -0.45 * s, 0), 0.16f * s, 0.05f * s, 0, 1, rim, lamp);
         }
     }
 

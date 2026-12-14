@@ -113,6 +113,7 @@ public final class Effects {
             case MAGIC_CREST -> new PhantasmFx.MagicCrest(p, level);
             case GLASS_BELL -> new PhantasmFx.GlassBell(p, level);
             case STAR_SHELL -> new PhantasmFx.StarShell(p, level);
+            case KICKSHAW_PARADE -> new PhantasmFx.KickshawParade(p, level);
             case BLOCK_DEBRIS -> GWConfig.BLOCK_DEBRIS.get() ? new PhantasmFx.BlockDebris(p, level) : null;
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
@@ -441,15 +442,17 @@ public final class Effects {
 
         private void moon(VfxManager.Ctx ctx, float pt, float alpha) {
             Vec3 center = origin(pt);
+            // c: how many times its usual size the crescent and its oil swirls are drawn, for a moon cast over the sky
+            double s = p.c() > 0 ? p.c() : 1;
             VertexConsumer shadow = ctx.alpha(GWRenderTypes.GLOW);
-            billboard(shadow, ctx.m(), center, 3.5f, 0, withAlpha(0x092024, alpha * 0.82f));
+            billboard(shadow, ctx.m(), center, (float) (3.5f * s), 0, withAlpha(0x092024, alpha * 0.82f));
             VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
             Vec3 last = null;
             for (int i = 0; i <= 28; i++) {
                 double angle = Math.PI * (0.48 + 1.20 * i / 28);
-                Vec3 next = center.add(camRight.scale(Math.cos(angle) * 1.76)).add(camUp.scale(Math.sin(angle) * 1.76));
+                Vec3 next = center.add(camRight.scale(Math.cos(angle) * 1.76 * s)).add(camUp.scale(Math.sin(angle) * 1.76 * s));
                 if (last != null) {
-                    float width = (float) (0.085 + Math.sin(Math.PI * i / 28) * 0.36);
+                    float width = (float) ((0.085 + Math.sin(Math.PI * i / 28) * 0.36) * s);
                     int color = argb(p.color2(), alpha);
                     ribbon(light, ctx.m(), last, next, width, width, 0, 1, color, color);
                 }
@@ -460,15 +463,15 @@ public final class Effects {
                 last = null;
                 for (int i = 0; i <= 25; i++) {
                     double angle = rotation + i * 0.115;
-                    double r = 2.2 + i * 0.18;
+                    double r = (2.2 + i * 0.18) * s;
                     Vec3 next = center.add(camRight.scale(Math.cos(angle) * r)).add(camUp.scale(Math.sin(angle) * r * 0.86))
-                            .add(camLook.scale(-0.22 * layer));
+                            .add(camLook.scale(-0.22 * layer * s));
                     int tint = argb(p.color(), alpha * (1 - i / 29f) * 0.72f);
-                    if (last != null) ribbon(light, ctx.m(), last, next, 0.45f, 0.43f, 0, 1, tint, tint);
+                    if (last != null) ribbon(light, ctx.m(), last, next, (float) (0.45f * s), (float) (0.43f * s), 0, 1, tint, tint);
                     last = next;
                 }
             }
-            billboard(ctx.add(GWRenderTypes.GLOW), ctx.m(), center, 3.15f, 0, argb(p.color(), alpha * 0.48f));
+            billboard(ctx.add(GWRenderTypes.GLOW), ctx.m(), center, (float) (3.15f * s), 0, argb(p.color(), alpha * 0.48f));
         }
     }
 
