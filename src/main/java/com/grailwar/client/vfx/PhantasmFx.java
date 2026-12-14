@@ -265,6 +265,134 @@ final class PhantasmFx {
         }
     }
 
+    // ===================================================================== Aoko's clock of the Fifth Magic
+    /**
+     * pos=center · dir=face normal · a=radius · b=backward turns · color=rim · color2=core. A vast dial of light whose
+     * hands race backwards and then slow to a stop, ringed by hour marks and a turning band of runes: time itself
+     * being wound back for the Blue.
+     */
+    static final class ClockDial extends Effects.Effect {
+        ClockDial(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float grow = easeOut(time / 14f);
+            float fade = Mth.clamp((life - time) / 16f, 0, 1);
+            float k = grow * fade;
+            if (k < 0.01f) return;
+            Vec3 c = origin(pt);
+            Vec3[] basis = VfxMath.basis(normal());
+            Vec3 e1 = basis[0], e2 = basis[1];
+            float r = p.a() * (0.35f + 0.65f * grow);
+            Matrix4f m = ctx.m();
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            int rim = argb(p.color(), k * 0.95f), core = argb(p.color2(), k), dim = argb(p.color(), k * 0.25f);
+            ring(light, m, c, e1, e2, r * 0.96f, r, 96, core, rim);
+            ring(light, m, c, e1, e2, r * 0.88f, r * 0.9f, 96, rim, dim);
+            ring(light, m, c, e1, e2, r * 0.18f, r * 0.21f, 48, core, rim);
+            // sixty minute marks and twelve long hour marks
+            for (int i = 0; i < 60; i++) {
+                double a = i * Math.PI / 30;
+                Vec3 d = e1.scale(Math.cos(a)).add(e2.scale(Math.sin(a)));
+                boolean hour = i % 5 == 0;
+                ribbon(light, m, c.add(d.scale(r * (hour ? 0.74f : 0.84f))), c.add(d.scale(r * 0.88f)),
+                        r * (hour ? 0.022f : 0.008f), r * (hour ? 0.022f : 0.008f), 0, 1, hour ? core : rim, rim);
+            }
+            // the hands race backwards and settle: an ease-out on the total sweep
+            float turns = Math.max(1, p.b());
+            float sweep = (float) (-easeOut(Math.min(1, time / (life * 0.7f))) * turns * Math.PI * 2);
+            double minute = Math.PI / 2 + sweep * 12, hourA = Math.PI / 2 + sweep;
+            Vec3 dm = e1.scale(Math.cos(minute)).add(e2.scale(Math.sin(minute)));
+            Vec3 dh = e1.scale(Math.cos(hourA)).add(e2.scale(Math.sin(hourA)));
+            ribbon(light, m, c.subtract(dm.scale(r * 0.08f)), c.add(dm.scale(r * 0.8f)), r * 0.03f, r * 0.012f, 0, 1, core, rim);
+            ribbon(light, m, c.subtract(dh.scale(r * 0.06f)), c.add(dh.scale(r * 0.52f)), r * 0.05f, r * 0.02f, 0, 1, core, rim);
+            // a band of runes turning against the hands
+            VertexConsumer runes = ctx.add(GWRenderTypes.CIRCLES[2]);
+            double spin = time * 0.03;
+            Vec3 r1 = e1.scale(Math.cos(spin)).add(e2.scale(Math.sin(spin)));
+            Vec3 r2 = e1.scale(-Math.sin(spin)).add(e2.scale(Math.cos(spin)));
+            quad(runes, m, c, r1.scale(r * 0.7f), r2.scale(r * 0.7f), argb(p.color(), k * 0.8f));
+            quad(runes, m, c, r2.scale(r * 1.28f), r1.scale(-r * 1.28f), argb(p.color(), k * 0.35f));
+            VertexConsumer glow = ctx.add(GWRenderTypes.GLOW);
+            quad(glow, m, c, e1.scale(r * 0.3f), e2.scale(r * 0.3f), core);
+            quad(glow, m, c, e1.scale(r * 1.6f), e2.scale(r * 1.6f), argb(p.color(), k * 0.22f));
+        }
+    }
+
+    // ===================================================================== Touko's trophy crests
+    /**
+     * pos · entity=wearer · dir=facing · a=span · color=wings · color2=glyphs. The magic crests taken from beaten magi
+     * open behind her as two pairs of butterfly wings veined with light, with flower-shaped crests drifting around them.
+     */
+    static final class CrestWings extends Effects.Effect {
+        CrestWings(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float grow = easeOut(time / 12f);
+            float fade = Mth.clamp((life - time) / 14f, 0, 1);
+            float k = grow * fade;
+            if (k < 0.01f) return;
+            Vec3 face = normal();
+            Vec3 flat = new Vec3(face.x, 0, face.z);
+            flat = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
+            Vec3 side = new Vec3(-flat.z, 0, flat.x), up = new Vec3(0, 1, 0);
+            Vec3 c = origin(pt).add(0, 1.45, 0).subtract(flat.scale(0.55));
+            float span = p.a() * grow;
+            Matrix4f m = ctx.m();
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            int wing = argb(p.color(), k * 0.55f), vein = argb(p.color2(), k * 0.95f), edge = argb(p.color(), 0);
+            float flap = (float) Math.sin(time * 0.22) * 0.25f;
+            for (int s = -1; s <= 1; s += 2) {
+                for (int pair = 0; pair < 2; pair++) {
+                    // upper wings sweep up and out, lower wings droop; each is a fan of veins with a soft membrane
+                    double base = pair == 0 ? 0.55 : -0.5;
+                    double len = span * (pair == 0 ? 1.0 : 0.72);
+                    Vec3 back = flat.scale(-(0.25 + flap * 0.4));
+                    for (int v = 0; v < 7; v++) {
+                        double a = base + (v - 3) * 0.16;
+                        Vec3 dir = side.scale(s * Math.cos(a)).add(up.scale(Math.sin(a))).add(back).normalize();
+                        Vec3 tip = c.add(dir.scale(len * (0.75 + 0.25 * Math.cos((v - 3) * 0.45))));
+                        ribbon(light, m, c, tip, 0.05f, 0.015f, 0, 1, vein, argb(p.color2(), k * 0.3f));
+                        if (v < 6) {
+                            double a2 = base + (v - 2) * 0.16;
+                            Vec3 dir2 = side.scale(s * Math.cos(a2)).add(up.scale(Math.sin(a2))).add(back).normalize();
+                            Vec3 tip2 = c.add(dir2.scale(len * (0.75 + 0.25 * Math.cos((v - 2) * 0.45))));
+                            v(light, m, c, 0, 0, wing);
+                            v(light, m, tip, 0, 1, edge);
+                            v(light, m, tip2, 1, 1, edge);
+                            v(light, m, c, 1, 0, wing);
+                        }
+                    }
+                    // a crest eye on each wing
+                    double a = base;
+                    Vec3 dir = side.scale(s * Math.cos(a)).add(up.scale(Math.sin(a))).add(back).normalize();
+                    Vec3 eye = c.add(dir.scale(len * 0.6));
+                    ring(light, m, eye, side, up, (float) len * 0.08f, (float) len * 0.11f, 24, vein, wing);
+                }
+            }
+            // flower crests drifting in a slow orbit: petals first on the beam buffer, then their rune hearts
+            Vec3[] flowers = new Vec3[6];
+            float sz = span * 0.13f;
+            for (int i = 0; i < 6; i++) {
+                double a = time * 0.025 + i * Math.PI / 3;
+                flowers[i] = c.add(side.scale(Math.cos(a) * span * 1.15)).add(up.scale(Math.sin(a) * span * 0.6 + 0.3))
+                        .subtract(flat.scale(0.4));
+            }
+            for (Vec3 at : flowers) {
+                for (int petal = 0; petal < 5; petal++) {
+                    double pa = petal * Math.PI * 2 / 5 + time * 0.05;
+                    Vec3 pd = side.scale(Math.cos(pa)).add(up.scale(Math.sin(pa)));
+                    ribbon(light, m, at, at.add(pd.scale(sz * 1.5)), sz * 0.5f, 0.01f, 0, 1, wing, edge);
+                }
+            }
+            VertexConsumer runes = ctx.add(GWRenderTypes.CIRCLES[2]);
+            for (Vec3 at : flowers) quad(runes, m, at, side.scale(sz), up.scale(sz), argb(p.color2(), k * 0.85f));
+        }
+    }
+
     // ===================================================================== flying chunks of the real terrain
     /**
      * pos=crater · a=radius · b=launch power · d=chunk count · color, color2, variant = block state ids. Chunks of the
@@ -429,6 +557,21 @@ final class PhantasmFx {
             VertexConsumer wave = ctx.add(GWRenderTypes.SHOCKWAVE);
             ring(wave, m, c, new Vec3(1, 0, 0), new Vec3(0, 0, 1), Math.max(0, r - 1.6f), r + 0.4f, 72,
                     argb(p.color(), 0), argb(p.color2(), fade * (1 - spread * 0.6f)));
+            if (p.variant() == 1) {
+                // variant 1, Touko's sun runes: a glyph carved at every crossing the wave has passed, pulsing
+                VertexConsumer runes = ctx.add(GWRenderTypes.CIRCLES[2]);
+                Vec3 ex = new Vec3(1, 0, 0), ez = new Vec3(0, 0, 1);
+                for (int i = -n; i <= n; i++) {
+                    for (int j = -n; j <= n; j++) {
+                        double d = Math.sqrt(i * i + j * j) * step;
+                        if (d > r) continue;
+                        float pulse = 0.55f + 0.45f * (float) Math.sin(time * 0.35 - d * 0.6);
+                        float sz = step * 0.42f;
+                        quad(runes, m, c.add(i * step, 0.01, j * step), ex.scale(sz), ez.scale(sz), argb(p.color2(), fade * pulse));
+                    }
+                }
+                return;
+            }
             // holographic blades rising at grid crossings inside the wave
             VertexConsumer blades = ctx.add(GWRenderTypes.BEAM);
             for (int i = 0; i < 40; i++) {

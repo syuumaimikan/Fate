@@ -1551,6 +1551,7 @@
   "grailwar.skill.kawakami_gensai.2.desc": "納刀体勢を取り、次の宝具を強化する。",
   "grailwar.skill.kawakami_gensai.3": "蝮蛇の眼",
   "grailwar.skill.kawakami_gensai.3.desc": "NPを増やし、近くの敵の動きを鈍らせる。",
+  "grailwar.district.name.misaki_park": "三咲の遊園地",
   "grailwar.district.name.fuyuki": "冬木市",
   "grailwar.district.name.snowfield": "スノーフィールド",
   "grailwar.district.start": "%sを建設中：%s タイル、%s×%s ブロック、角 %s %s %s",

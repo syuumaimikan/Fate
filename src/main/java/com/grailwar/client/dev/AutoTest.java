@@ -302,6 +302,14 @@ public final class AutoTest {
             tamamoReview();
             return;
         }
+        if (ONLY.equals("mahoyo-moves")) {
+            mahoyoMoves();
+            return;
+        }
+        if (ONLY.equals("misaki-park")) {
+            misakiPark();
+            return;
+        }
         if (ONLY.equals("terrain-review")) {
             terrainReview();
             return;
@@ -1690,6 +1698,70 @@ public final class AutoTest {
             }));
         }
         step(2, () -> LOG.info("[NpGallery] Filmed every Noble Phantasm"));
+    }
+
+    /** Aoko's Magic Blow, Fifth Magic and Super Aoko volley; Alice's Diddle Diddle at night; Touko's sun runes and crests. */
+    private static void mahoyoMoves() {
+        int x = 32, z = 32;
+        step(5, () -> server(sl -> run(sl, "time set 6000")));
+        camera(0, x, z, 13, 6, 6, 0, 1.5, 9);
+        canonCast(ServantType.AOKO, "skill3", x, z, 14);
+        shot(14, "mahoyo_magic_blow_chant");
+        shot(11, "mahoyo_magic_blow_release");
+        shot(8, "mahoyo_magic_blow_crater");
+        camera(20, x, z, 6, 4, 9, 0, 2.2, 0);
+        canonCast(ServantType.AOKO, "np", x, z, 8);
+        shot(16, "mahoyo_fifth_magic_clock");
+        shot(15, "mahoyo_fifth_magic_flowers");
+        step(40, () -> server(sl -> {
+            var attack = servant.actionList().stream().filter(a -> a.name.equals("attack2")).findFirst().orElseThrow();
+            servant.endAction();
+            if (!servant.startAction(attack, dummy)) throw new IllegalStateException("Super Aoko could not attack");
+        }));
+        camera(0, x, z, 9, 3.5, -5, 0, 2, 4);
+        shot(7, "mahoyo_super_volley");
+        camera(30, x, z, 14, 9, -4, 0, 0, 6);
+        canonCast(ServantType.TOUKO_AOZAKI, "skill3", x, z, 6);
+        shot(20, "mahoyo_sun_runes");
+        shot(5, "mahoyo_sun_rune_pillar");
+        camera(20, x, z, -2, 3.2, -7, 0, 2, 0);
+        canonCast(ServantType.TOUKO_AOZAKI, "np", x, z, 6);
+        shot(40, "mahoyo_crest_wings");
+        step(30, () -> server(sl -> run(sl, "time set 18000")));
+        camera(0, x, z, 12, 7, 10, 0, 1, 0);
+        canonCast(ServantType.ALICE_KUONJI, "skill1", x, z, 8);
+        shot(14, "mahoyo_diddle_diddle");
+        shot(20, "mahoyo_diddle_night");
+    }
+
+    private static final BlockPos MISAKI_PARK = new BlockPos(3072, -53, 1024);
+
+    /** Builds the full-scale amusement park, checks both echoes, and photographs it by day and by night. */
+    private static void misakiPark() {
+        BlockPos o = MISAKI_PARK;
+        var map = buildDistrict("misaki_park", o, List.of(), sl -> {
+            var m = DistrictPlacer.manifest(sl.getServer(), "misaki_park");
+            if (!sl.getBlockState(m.landmark(o, "park_echo")).is(GWBlocks.PARK_MARKER.get())) {
+                throw new IllegalStateException("Park echo missing from the plaza");
+            }
+            if (!sl.getBlockState(m.landmark(o, "mirror_echo")).is(GWBlocks.MIRROR_MARKER.get())) {
+                throw new IllegalStateException("Mirror echo missing from the mirror house");
+            }
+        });
+        districtViews(o, new String[][]{
+                {"misaki_gate", "128", "8", "-14", "128", "8", "30"},
+                {"misaki_overview", "16", "72", "16", "150", "0", "140"},
+                {"misaki_plaza", "128", "16", "134", "128", "4", "90"},
+                {"misaki_ferris", "146", "16", "52", "196", "30", "70"},
+                {"misaki_coaster", "196", "34", "196", "238", "14", "176"},
+                {"misaki_carousel", "92", "10", "112", "62", "6", "92"},
+                {"misaki_haunted_mirror", "96", "26", "98", "48", "6", "120"},
+        });
+        step(5, () -> server(sl -> run(sl, "time set 18000")));
+        districtViews(o, new String[][]{
+                {"misaki_night_plaza", "128", "16", "134", "128", "10", "90"},
+                {"misaki_night_ferris", "150", "12", "40", "196", "30", "70"},
+        });
     }
 
     /**

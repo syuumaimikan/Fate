@@ -1443,6 +1443,7 @@
   "grailwar.skill.kawakami_gensai.2.desc": "Sheathes the blade to empower the next Noble Phantasm.",
   "grailwar.skill.kawakami_gensai.3": "Viper's Eyes",
   "grailwar.skill.kawakami_gensai.3.desc": "Charges NP and slows nearby enemies.",
+  "grailwar.district.name.misaki_park": "Misaki Amusement Park",
   "grailwar.district.name.fuyuki": "Fuyuki City",
   "grailwar.district.name.snowfield": "Snowfield",
   "grailwar.district.start": "Building %s: %s tiles, %s x %s blocks, corner %s %s %s",

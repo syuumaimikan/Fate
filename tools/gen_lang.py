@@ -564,6 +564,7 @@ for k, (en, ja) in SUBS.items():
     t(f"subtitles.grailwar.{k}", en, ja)
 
 # ------------------------------------------------------------------ districts (tools/gen_cities.py)
+t("grailwar.district.name.misaki_park", "Misaki Amusement Park", "三咲の遊園地")
 t("grailwar.district.name.fuyuki", "Fuyuki City", "冬木市")
 t("grailwar.district.name.snowfield", "Snowfield", "スノーフィールド")
 t("grailwar.district.start", "Building %s: %s tiles, %s x %s blocks, corner %s %s %s", "%sを建設中：%s タイル、%s×%s ブロック、角 %s %s %s")

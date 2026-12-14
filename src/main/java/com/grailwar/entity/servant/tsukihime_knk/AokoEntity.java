@@ -41,7 +41,8 @@ public class AokoEntity extends ServantEntity {
         if (t == 1) sound(GWSounds.MAGIC_CAST, 1.1f, 1.2f);
         if (t == 3 && tg != null) {
             Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
-            shootMagicBullet(d, 1.65f, MagicBoltEntity.SNAP, 1.0f);
+            if (isSuperAoko()) volley(tg, 4, MagicBoltEntity.SNAP, 0.7f);
+            else shootMagicBullet(d, 1.65f, MagicBoltEntity.SNAP, 1.0f);
         }
     });
     private final ServantAction atk2 = act("attack2", 12).rooted().cooldown(2).cooldownKey("ranged").onTick((t, tg) -> {
@@ -52,6 +53,7 @@ public class AokoEntity extends ServantEntity {
                 Vec3 d2 = new Vec3(d.x + offset * d.z, d.y, d.z - offset * d.x).normalize();
                 shootMagicBullet(d2, 1.5f, MagicBoltEntity.SNAP, 0.8f);
             }
+            if (isSuperAoko()) volley(tg, 6, MagicBoltEntity.SNAP, 0.55f);
         }
     });
     private final ServantAction atk3 = act("attack3", 16).rooted().cooldown(8).cooldownKey("ranged").onTick((t, tg) -> {
@@ -59,10 +61,31 @@ public class AokoEntity extends ServantEntity {
         if (t == 6 && tg != null) {
             Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.5, 0)).normalize();
             shootMagicBullet(d, 2.0f, MagicBoltEntity.DRAW, 2.0f);
+            if (isSuperAoko()) volley(tg, 6, MagicBoltEntity.DRAW, 0.8f);
             Vfx.of(VfxKind.BEAM, local(0.31, 1.4, 0.6)).dir(d.scale(5)).a(0.13f).b(2).colors(MAGIC_BLUE, BLUE_CORE).life(7).variant(2).send(level());
             sound(GWSounds.LASER, 1.5f, 1.2f);
         }
     });
+
+    /**
+     * Super Aoko no longer loads one shot at a time: bullets wait in circles fanned out behind her shoulders and fire
+     * together, each circle flaring as its round leaves.
+     */
+    private void volley(LivingEntity tg, int count, int kind, float damageMult) {
+        Vec3 aim = tg.position().add(0, tg.getBbHeight() * 0.5, 0);
+        for (int i = 0; i < count; i++) {
+            double a = Math.PI * (0.15 + 0.7 * i / Math.max(1, count - 1));
+            Vec3 from = local(Math.cos(a) * 1.7, 1.5 + Math.sin(a) * 1.3, -0.4);
+            Vec3 d = aim.subtract(from).normalize();
+            Vfx.of(VfxKind.MAGIC_CIRCLE_3D, from).dir(d).a(0.55f).b(2).c(0.5f).colors(MAGIC_BLUE, BLUE_CORE)
+                    .life(12).variant(Vfx.TEX_RUNE).send(level());
+            var bolt = new MagicBoltEntity(level(), this, kind, magicPower() * damageMult);
+            bolt.setPos(from);
+            bolt.shoot(d, kind == MagicBoltEntity.DRAW ? 2.0f : 1.8f);
+            level().addFreshEntity(bolt);
+        }
+        sound(GWSounds.CHIME_ECHO, 0.9f, 1.6f);
+    }
 
     private void shootMagicBullet(Vec3 dir, float speed, int kind, float damageMult) {
         var bolt = new MagicBoltEntity(level(), this, kind, magicPower() * damageMult);
@@ -127,12 +150,31 @@ public class AokoEntity extends ServantEntity {
             Vec3 start = local(0.31, 1.4, 0.65);
             Vec3 end = level().clip(new ClipContext(start, start.add(aimDir().scale(24)), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, this)).getLocation();
-            Vfx.of(VfxKind.BEAM, start).dir(end.subtract(start)).a(0.42f).b(2).colors(MAGIC_BLUE, BLUE_CORE).life(13).variant(2).send(level());
-            for (LivingEntity e : enemiesInCapsule(start, end, 1.35)) {
+            Vfx.of(VfxKind.BEAM, start).dir(end.subtract(start)).a(0.9f).b(3).colors(MAGIC_BLUE, BLUE_CORE).life(16).variant(2).range(96).send(level());
+            Vfx.of(VfxKind.MACH_RINGS, start).dir(end.subtract(start)).a(2.2f).b(5).colors(MAGIC_BLUE, BLUE_CORE).life(16).range(96).send(level());
+            for (LivingEntity e : enemiesInCapsule(start, end, 1.6)) {
                 strike(e, magicPower() * 3.3f, magicSource(null), 0.8, true);
+            }
+            // the compressed charge bursts where the lane ends: three-thousand-degree flame and a ten-ton blow
+            for (LivingEntity e : enemiesNear(end, 4.5)) {
+                e.invulnerableTime = 0;
+                strike(e, magicPower() * 1.6f, magicSource(null), 1.6, true);
+            }
+            Vfx.shockwave(level(), end, 9f, BLUE_CORE, 22, true);
+            Vfx.of(VfxKind.FIRE_SWEEP, end).a(8f).b(1).colors(0xFF3A8CFF, 0xFFE8F8FF).life(26).range(96).send(level());
+            Vfx.burst(level(), end, Vfx.P_SHARD, 40, 0.9f, 0.5f, BLUE_CORE, 26);
+            Vfx.impactFrame(level(), end, Vfx.INK_CYAN, 5);
+            Vfx.fovPunch(level(), end, 0.16f, 12);
+            Vfx.speedlines(level(), start, 1f, 0xFFDFF4FF, 14);
+            Vfx.screenSlash(level(), start, 1, -12, MAGIC_BLUE, 9);
+            Vfx.shake(level(), end, 0.8f, 40, 14);
+            if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                com.grailwar.world.Terrain.crater(sl, this, com.grailwar.world.Terrain.surface(sl, end), 4.5,
+                        com.grailwar.world.Terrain.Theme.MOLTEN);
             }
             releaseBlue(2.4f, 14);
             sound(GWSounds.LASER, 1.6f, 1.25f);
+            sound(GWSounds.EXPLOSION, 2.2f, 0.9f);
         }
     });
 
@@ -238,6 +280,8 @@ public class AokoEntity extends ServantEntity {
             sound(GWSounds.NP_CHARGE, 3f, 0.5f);
             gatherBlue(28, 2.65f);
             Vfx.circle(level(), position().add(0, 0.04, 0), new Vec3(0, 1, 0), 3.2f, 0x903BA6FF, 31, Vfx.TEX_RUNE, -2f);
+            Vfx.of(VfxKind.CLOCK_DIAL, position().add(0, 2.6, 0).subtract(forward().scale(2.4))).dir(forward())
+                    .a(4.8f).b(3).colors(0xFF7FC8FF, 0xFFF4FBFF).life(62).follow(this).range(96).send(level());
         }
         if (t == 25) speak("grailwar.speech.aoko.np2");
         if (t == 28) {
@@ -247,6 +291,12 @@ public class AokoEntity extends ServantEntity {
             Vfx.of(VfxKind.SPIRAL, position().add(0, 0.1, 0)).dir(new Vec3(0, 3.5, 0))
                     .a(0.8f).b(4).color(BLUE_CORE).life(22).variant(Vfx.P_GLOW).send(level());
             Vfx.flare(level(), position().add(0, 1.2, 0), 1.4f, BLUE_CORE, 8);
+            // the ten years arrive as a spring meadow of white flowers blown outward
+            Vfx.burst(level(), position().add(0, 1.0, 0), Vfx.P_PETAL, 90, 0.75f, 0.42f, 0xFFF8FBFF, 60);
+            Vfx.shockwave(level(), position().add(0, 0.1, 0), 12f, 0xFFDFF2FF, 26, true);
+            Vfx.impactFrame(level(), position(), Vfx.INK_CYAN, 5);
+            Vfx.fovPunch(level(), position(), -0.18f, 18);
+            sound(GWSounds.CHIME_ECHO, 2f, 0.6f);
         }
     }
 

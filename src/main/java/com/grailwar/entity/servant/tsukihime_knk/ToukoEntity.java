@@ -86,8 +86,18 @@ public class ToukoEntity extends ServantEntity {
             speak("grailwar.speech.touko.solar");
             sound(GWSounds.MAGIC_CAST, 1.1f, 0.82f);
         }
-        if (t == 12) Vfx.circle(level(), at, UP, 4.6f, 0xBDDC7E31, 34, Vfx.TEX_RUNE, 0.2f);
+        if (t == 12) {
+            Vfx.circle(level(), at, UP, 4.6f, 0xBDDC7E31, 34, Vfx.TEX_RUNE, 0.2f);
+            // the sun rune is carved over and over into the ground: a carpet of golden glyphs spreads out
+            Vfx.of(VfxKind.BLUEPRINT_GRID, at).a(13f).b(0).colors(0xFFFFB648, 0xFFFFF2C0).life(40).variant(1).range(96).send(level());
+        }
+        if (t == 22) {
+            Vfx.of(VfxKind.SUN_WHEEL, at.add(0, 6, 0)).dir(UP).a(4.2f).colors(GOLD, 0xFFFF8A2A).life(26).range(96).send(level());
+        }
         if (t != 24) return;
+        Vfx.of(VfxKind.SKY_PILLAR, at).a(3.2f).b(60).colors(0xFFFFC85A, 0xFFFFF4D8).life(20).variant(0).range(96).send(level());
+        Vfx.impactFrame(level(), at, Vfx.INK_GOLD, 5);
+        Vfx.fovPunch(level(), at, 0.12f, 12);
         Vfx.burst(level(), at.add(0, 0.22, 0), Vfx.P_EMBER, 22, 0.23f, 0.16f, GOLD, 22);
         Vfx.shockwave(level(), at, 5.5f, 0xC9FF9A4E, 19, false);
         for (LivingEntity enemy : enemiesNear(at, 5.5)) {
@@ -100,6 +110,9 @@ public class ToukoEntity extends ServantEntity {
     private final ServantAction beowulf = act("np", 86).rooted().cinematic().onTick((t, target) -> {
         if (t == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.touko_aozaki", AMBER, GOLD, 74);
+            // the crests taken from beaten magi open behind her as butterfly wings and flowers
+            Vfx.of(VfxKind.CREST_WINGS, position()).dir(forward()).a(3.4f).colors(0xFFFF9A48, 0xFFFFE6A8)
+                    .life(86).follow(this).range(96).send(level());
             Vfx.circle(level(), local(0, 0.07, 2.8), UP, 2.2f, 0xB0DBAD55, 45, Vfx.TEX_RUNE, -1);
             sound(GWSounds.ENUMA_PRESSURE, 0.9f, 1.42f);
         }

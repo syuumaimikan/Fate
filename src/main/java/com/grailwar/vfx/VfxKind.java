@@ -61,6 +61,8 @@ package com.grailwar.vfx;
  * TORII            pos=base dir=facing a=height color=lacquer color2=glow
  * NP_CUT_IN        pos entity=servant color=band color2=deep band duration=ticks
  * BLOCK_DEBRIS     pos=crater a=radius b=launch power d=chunks color,color2,variant=block state ids
+ * CLOCK_DIAL       pos dir=face normal a=radius b=turns color=rim color2=core (Aoko's Fifth Magic)
+ * CREST_WINGS      pos entity=wearer dir=facing a=span color=wings color2=glyphs (Touko's trophy crests)
  * </pre>
  */
 public enum VfxKind {
@@ -72,7 +74,7 @@ public enum VfxKind {
     ENKIDU_GARDEN, EA_DRAW, ENKIDU_LANCE, ZABANIYA_HAND, CALADBOLG_DRAW, SEA_FIEND, COMBAT_SURGE, PHOTON_RAY, SOLAR_SPEAR, HANGING_GARDENS, CAMELOT_GATE, GOLDEN_THEATER, TAMAMO_MIRROR, ACHILLES_CHARIOT, ORION_MOON, ORION_HEARTS, VLAD_STAKE, IONIOI_FIELD, GOD_HAND_REVIVE, ARCUEID_MOON_FIELD, CIEL_SCRIPTURE, ASTOLFO_HORN, ASTOLFO_BOOK, JEANNE_BANNER, DEATH_LINES, AOKO_STAR_FIELD, KARNA_SOLAR_GROUND, GENSAI_MOON_FIELD, YEW_TREE, EA_PRESSURE, VAULT_CANOPY, EXCALIBUR_CHARGE, CALADBOLG_BLAST, KARNA_SOLAR_IMPACT,
     // Noble Phantasm staging (see PhantasmDirector / PhantasmFx)
     NP_ATMOSPHERE, IMPACT_FRAME, SPEEDLINES, FOV_PUNCH, LENS_STREAK, SUN_WHEEL, SKY_PILLAR, MACH_RINGS, DEBRIS_LIFT,
-    MOLTEN_FIELD, BLUEPRINT_GRID, FIRE_SWEEP, TORRENT, CELESTIAL_CROSS, TREASURY_LATTICE, SCREEN_SLASH, TORII, NP_CUT_IN, BLOCK_DEBRIS;
+    MOLTEN_FIELD, BLUEPRINT_GRID, FIRE_SWEEP, TORRENT, CELESTIAL_CROSS, TREASURY_LATTICE, SCREEN_SLASH, TORII, NP_CUT_IN, BLOCK_DEBRIS, CLOCK_DIAL, CREST_WINGS;
 
     private static final VfxKind[] VALUES = values();
 

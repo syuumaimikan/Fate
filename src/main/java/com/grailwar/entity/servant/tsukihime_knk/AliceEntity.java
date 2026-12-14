@@ -74,6 +74,14 @@ public class AliceEntity extends ServantEntity {
         Vfx.shockwave(level(), bell, dark ? 11 : 2.3f, 0x803692C1, 30, false);
         if (dark) {
             for (var enemy : enemiesNear(bell, 11)) enemy.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120));
+            // the glass cat bell rings under the ground and the night itself deepens: the sky drops to ink and violet
+            Vfx.atmosphere(level(), bell, 0xFF02030C, 0xFF1A1440, 0xFF5A3A9A, 0.85f, 0.6f, 0, 0, 240);
+            for (int ring = 0; ring < 3; ring++) {
+                Vfx.of(VfxKind.SHOCKWAVE, bell.add(0, 0.1 + ring * 0.05, 0)).a(7 + ring * 6).b(1).color(0xFF8FC6FF)
+                        .life(26 + ring * 8).variant(1).range(96).send(level());
+            }
+            Vfx.burst(level(), bell.add(0, 0.4, 0), Vfx.P_GLOW, 40, 0.5f, 0.2f, 0xFFB8DCFF, 40);
+            Vfx.impactFrame(level(), bell, Vfx.INK_VIOLET, 4);
         } else {
             speak("grailwar.speech.alice.diddle_light");
         }
