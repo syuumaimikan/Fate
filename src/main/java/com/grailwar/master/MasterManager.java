@@ -76,6 +76,7 @@ public final class MasterManager {
             }
         }
 
+        md.tickReserve();
         if (md.respawnCooldown() > 0) {
             md.setRespawnCooldown(md.respawnCooldown() - 1);
             if (md.respawnCooldown() == 0) {
@@ -144,7 +145,22 @@ public final class MasterManager {
     public static ServantEntity contract(ServerPlayer p, ServantType type, Vec3 pos, boolean falseContract) {
         MasterData md = data(p);
         ServantEntity old = findServant(p);
+        if (md.servant() != null && md.servant() != type && md.contractCount() < MasterData.MAX_CONTRACTS) {
+            // a second summoning does not cut the first contract: that Servant steps back and waits in reserve
+            if (old != null) {
+                if (p.getVehicle() == old) p.stopRiding();
+                md.setSnapshot(old.saveSnapshot());
+                dissolveFx(old);
+            }
+            md.shelveActive();
+        }
         if (old != null) old.discard();
+        for (int i = 0; i < md.reserve().size(); i++) {
+            if (md.reserve().get(i).type() == type) {
+                md.dropReserve(i);
+                break;
+            }
+        }
         boolean first = !md.isMaster();
         md.bind(type);
         if (first || md.seals() == 0) md.setSeals(MasterData.MAX_SEALS);
@@ -188,6 +204,12 @@ public final class MasterManager {
         }
         md.releaseContract();
         p.displayClientMessage(Component.translatable("grailwar.msg.contract_released").withStyle(ChatFormatting.GRAY), false);
+        if (!md.reserve().isEmpty() && md.activate(0)) {
+            // the next Servant in reserve answers instead
+            ServantEntity next = md.respawnCooldown() <= 0 ? materialize(p, true) : null;
+            sync(p, md, next);
+            return;
+        }
         sync(p, md, null);
     }
 
@@ -644,7 +666,8 @@ public final class MasterManager {
         if (!level.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(96), ServantEntity::isRogue).isEmpty() && forced == null) return null;
         List<ServantType> pool = new ArrayList<>(List.of(ServantType.values()));
         MasterData md = data(p);
-        if (md.servant() != null) pool.remove(md.servant());
+        // strays the Master could still bind come first: Heroic Spirits already under contract don't appear again
+        if (pool.stream().anyMatch(t -> !md.holds(t))) pool.removeIf(md::holds);
         ServantType type = forced != null ? forced : pool.get(p.getRandom().nextInt(pool.size()));
         double ang = p.getRandom().nextDouble() * Math.PI * 2;
         double dist = forced != null ? 10 : 26 + p.getRandom().nextDouble() * 12;
@@ -678,62 +701,83 @@ public final class MasterManager {
         return e;
     }
 
-    @SuppressWarnings("unused")
     // ======================================================================= contract rogue servant
     public static void contractRogue(ServerPlayer p, int servantId) {
-        ServantEntity target = (ServantEntity) p.level().getEntity(servantId);
-        if (target == null || !target.isAlive() || !target.isRogue()) {
+        contractRogue(p, servantId, false);
+    }
+
+    /**
+     * Offers a contract to a Servant without a Master. It accepts once it has been beaten down to half its health (three
+     * quarters when the offer is written on a Contract), or at any health for a catalyst of its own, a Spirit Origin, or a
+     * Counterfeit Grail Shard if it is a False Servant. A Servant already bound to this Master steps back into spirit form
+     * and waits in reserve, so every stray Servant met can be kept; {@link #switchServant} calls one back.
+     *
+     * @param writ the offer is made with a Contract (longer reach, lower bar)
+     * @return true if the contract was made
+     */
+    public static boolean contractRogue(ServerPlayer p, int servantId, boolean writ) {
+        if (!(p.level().getEntity(servantId) instanceof ServantEntity target) || !target.isAlive() || !target.isRogue()
+                || target.isSceneActor()) {
             p.displayClientMessage(Component.translatable("grailwar.msg.no_rogue_target").withStyle(ChatFormatting.GRAY), true);
-            return;
+            return false;
         }
-        if (target.distanceToSqr(p) > 64 * 64) {
+        double reach = writ ? com.grailwar.item.ContractItem.RANGE + 2 : 8;
+        if (target.distanceToSqr(p) > reach * reach) {
             p.displayClientMessage(Component.translatable("grailwar.msg.rogue_too_far").withStyle(ChatFormatting.GRAY), true);
-            return;
+            return false;
         }
         if (target.isContracted()) {
             p.displayClientMessage(Component.translatable("grailwar.msg.rogue_already_contracted").withStyle(ChatFormatting.GRAY), true);
-            return;
+            return false;
         }
-
         MasterData md = data(p);
-        if (md.hasServant()) {
-            p.displayClientMessage(Component.translatable("grailwar.msg.already_have_servant").withStyle(ChatFormatting.GRAY), true);
-            return;
-        }
-
-        // Consume a catalyst or counterfeit shard based on servant type
-        ItemStack catalyst = findCatalystInInventory(p, target.servantType());
-        if (catalyst == null) {
-            // Fallback: require a Counterfeit Grail Shard for False servants, Spirit Origin for True
-            if (target.isFalseServant()) {
-                catalyst = findItem(p, GWItems.COUNTERFEIT_SHARD.get());
-                if (catalyst == null) {
-                    p.displayClientMessage(Component.translatable("grailwar.msg.need_counterfeit_shard").withStyle(ChatFormatting.RED), true);
-                    return;
-                }
-            } else {
-                catalyst = findItem(p, GWItems.SPIRIT_ORIGIN.get());
-                if (catalyst == null) {
-                    p.displayClientMessage(Component.translatable("grailwar.msg.need_spirit_origin").withStyle(ChatFormatting.RED), true);
-                    return;
-                }
-            }
-        }
-
-        // Remove the catalyst
-        catalyst.shrink(1);
-
-        // Establish contract
         ServantType type = target.servantType();
+        if (md.holds(type)) {
+            p.displayClientMessage(Component.translatable("grailwar.msg.rogue_same_spirit", type.trueName()).withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        if (md.contractCount() >= MasterData.MAX_CONTRACTS) {
+            p.displayClientMessage(Component.translatable("grailwar.msg.contracts_full").withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+
+        float bar = writ ? 0.75f : 0.5f;
+        boolean subdued = p.isCreative() || target.getHealth() <= target.getMaxHealth() * bar;
+        ItemStack offering = subdued ? null : offeringFor(p, target);
+        if (!subdued && offering == null) {
+            // a Servant still at its strength answers an offer of chains with its weapon
+            p.displayClientMessage(Component.translatable("grailwar.msg.rogue_refuses", type.servantClass.displayName(), Math.round(bar * 100))
+                    .withStyle(ChatFormatting.RED), true);
+            Vfx.burst(p.level(), target.position().add(0, target.getBbHeight() * 0.6, 0), Vfx.P_SPARK, 14, 0.25f, 0.14f, 0xFFE02838, 12);
+            if (!p.isCreative()) target.setTarget(p);
+            return false;
+        }
+        if (offering != null) offering.shrink(1);
+
+        // whoever served until now steps back into spirit form and waits in reserve
+        ServantType previous = md.servant();
+        if (previous != null) {
+            ServantEntity old = findServant(p);
+            if (old != null) {
+                if (p.getVehicle() == old) p.stopRiding();
+                md.setSnapshot(old.saveSnapshot());
+                dissolveFx(old);
+                old.discard();
+            }
+            md.shelveActive();
+        }
+
         boolean first = !md.isMaster();
         md.bind(type);
         if (first || md.seals() == 0) md.setSeals(MasterData.MAX_SEALS);
-        md.setMana(md.maxMana());
+        md.setMana(Math.max(md.mana(), md.maxMana() * 0.5f));
 
-        // Transfer ownership
         target.setOwnerUUID(p.getUUID());
         target.setStance(md.stance());
-        target.setFlag(ServantEntity.F_ROGUE, false);
+        target.endRogueVigor();
+        target.setTarget(null);
+        target.setLastHurtByMob(null);
+        target.endAction();
         if (target.isFalseServant()) target.setFalseServant(true);
         target.onContracted();
 
@@ -741,25 +785,79 @@ public final class MasterManager {
         md.setSpirit(false);
         md.setSnapshot(target.saveSnapshot());
 
-        // Visual effects
+        // the pact: a thread of light from the Master's hand, a circle under the Servant, a seal burning onto the hand
         int c = type.color;
         Vfx.of(VfxKind.PILLAR, target.position()).a(1.2f).b(5).colors(c, 0xFFFFFFFF).life(30).send(p.level());
         Vfx.of(VfxKind.CIRCLE, target.position().add(0, 0.05, 0)).a(2.5f).b(6).d(5).colors(c, 0xFFFFFFFF).life(30).variant(Vfx.TEX_SUMMON).send(p.level());
         Vfx.of(VfxKind.LIGHTNING, p.position().add(0, 1.2, 0)).dir(target.position().add(0, 1.2, 0).subtract(p.position().add(0, 1.2, 0))).a(0.12f).b(0.6f).color(c).life(12).variant(2).send(p.level());
         Vfx.of(VfxKind.SHOCKWAVE, target.position().add(0, 0.2, 0)).a(8).b(1).color(c).life(18).variant(1).send(p.level());
+        Vfx.circle(p.level(), p.position().add(0, 0.05, 0), new Vec3(0, 1, 0), 1.4f, SEAL_RED, 26, Vfx.TEX_RUNE, 2f);
         target.sound(GWSounds.MATERIALIZE, 1.5f, 1f);
+        p.level().playSound(null, p.blockPosition(), GWSounds.SEAL.get(), SoundSource.PLAYERS, 0.7f, 1.2f);
+        com.grailwar.dialogue.ServantDialogueSystem.speak(target, com.grailwar.dialogue.ServantDialogueSystem.DialogueTrigger.SPAWN, null, java.util.Map.of());
 
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("grailwar.title.contracted", type.servantClass.displayName())
                 .withStyle(s -> s.withColor(type.color & 0xFFFFFF))));
         p.connection.send(new ClientboundSetSubtitleTextPacket(type.trueName().copy().withStyle(ChatFormatting.GRAY)));
 
+        if (previous != null) {
+            p.displayClientMessage(Component.translatable("grailwar.msg.servant_shelved", previous.servantClass.displayName(), md.reserve().size())
+                    .withStyle(ChatFormatting.GOLD), false);
+        }
         if (first) {
             p.displayClientMessage(Component.translatable("grailwar.msg.war_begins").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), false);
             p.displayClientMessage(Component.translatable("grailwar.msg.seals_granted").withStyle(ChatFormatting.RED), false);
         }
-
         sync(p, md, target);
+        return true;
+    }
+
+    /** What the Master holds that would win this Servant over at full strength, or null. */
+    @Nullable
+    private static ItemStack offeringFor(ServerPlayer p, ServantEntity target) {
+        ItemStack catalyst = findCatalystInInventory(p, target.servantType());
+        if (catalyst != null) return catalyst;
+        return target.isFalseServant() ? findItem(p, GWItems.COUNTERFEIT_SHARD.get()) : findItem(p, GWItems.SPIRIT_ORIGIN.get());
+    }
+
+    /**
+     * Calls back the servant waiting at {@code index} in reserve; the one active now steps back into spirit form and
+     * takes the last place in the reserve.
+     */
+    public static boolean switchServant(ServerPlayer p, int index) {
+        MasterData md = data(p);
+        if (index < 0 || index >= md.reserve().size()) return false;
+        ServantEntity current = findServant(p);
+        if (current != null) {
+            if (current.isCinematic()) {
+                p.displayClientMessage(Component.translatable("grailwar.msg.switch_busy").withStyle(ChatFormatting.GRAY), true);
+                return false;
+            }
+            if (p.getVehicle() == current) p.stopRiding();
+            md.setSnapshot(current.saveSnapshot());
+            dissolveFx(current);
+            current.discard();
+        }
+        md.setSpirit(true);
+        md.shelveActive();
+        md.activate(index);
+        ServantType type = md.servant();
+        if (type == null) return false;
+        ServantEntity called = null;
+        if (md.respawnCooldown() <= 0) {
+            called = materialize(p, true);
+        } else {
+            md.setSpirit(false);
+            p.displayClientMessage(Component.translatable("grailwar.msg.switch_recovering", type.servantClass.displayName(),
+                    md.respawnCooldown() / 20).withStyle(ChatFormatting.GRAY), false);
+        }
+        p.displayClientMessage(Component.translatable("grailwar.msg.servant_switched", type.servantClass.displayName(), type.trueName())
+                .withStyle(s -> s.withColor(type.color & 0xFFFFFF)), true);
+        if (called != null) com.grailwar.dialogue.ServantDialogueSystem.speak(called,
+                com.grailwar.dialogue.ServantDialogueSystem.DialogueTrigger.SPAWN, null, java.util.Map.of());
+        sync(p, md, called);
+        return true;
     }
 
     @Nullable

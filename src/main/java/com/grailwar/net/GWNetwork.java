@@ -36,6 +36,9 @@ public final class GWNetwork {
         r.playToServer(ContractRogue.TYPE, ContractRogue.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) MasterManager.contractRogue(sp, p.servantId());
         }));
+        r.playToServer(SwitchServant.TYPE, SwitchServant.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) MasterManager.switchServant(sp, p.index());
+        }));
     }
 
     // ------------------------------------------------------------------ payloads
@@ -96,6 +99,17 @@ public final class GWNetwork {
     }
 
     /** Client -> server: attempt to contract with a rogue servant. */
+    /** Call back the Servant waiting at this place in the Master's reserve. */
+    public record SwitchServant(int index) implements CustomPacketPayload {
+        public static final Type<SwitchServant> TYPE = new Type<>(GrailWar.id("switch_servant"));
+        public static final StreamCodec<ByteBuf, SwitchServant> CODEC = ByteBufCodecs.VAR_INT.map(SwitchServant::new, SwitchServant::index);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public record ContractRogue(int servantId) implements CustomPacketPayload {
         public static final Type<ContractRogue> TYPE = new Type<>(GrailWar.id("contract_rogue"));
         public static final StreamCodec<ByteBuf, ContractRogue> CODEC = ByteBufCodecs.VAR_INT.map(ContractRogue::new, ContractRogue::servantId);

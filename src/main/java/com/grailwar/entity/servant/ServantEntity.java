@@ -212,6 +212,11 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     /** Dev tooling (autotest): removes all goals so actions can be driven deterministically. */
+    /** Test hook: puts a move on cooldown as if it had just been used. */
+    public void devCooldown(String key, int ticks) {
+        cooldowns.put(key, ticks);
+    }
+
     public void devStripAi() {
         goalSelector.removeAllGoals(g -> true);
         targetSelector.removeAllGoals(g -> true);
@@ -844,6 +849,35 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     protected void onBecomeRogue() {}
+
+    /** A rogue's extra health ends with its new contract; the share of wounds it carried stays. */
+    public void endRogueVigor() {
+        var attr = Objects.requireNonNull(getAttribute(Attributes.MAX_HEALTH));
+        double base = servantType().maxHealth;
+        if (attr.getBaseValue() > base) {
+            float share = getHealth() / Math.max(1, getMaxHealth());
+            attr.setBaseValue(base);
+            setHealth(Math.max(1, share * getMaxHealth()));
+        }
+    }
+
+    /** Part of a staged scene (an event duel): not a Servant anyone can bind. */
+    public boolean isSceneActor() {
+        return sceneActor;
+    }
+
+    /** Sneak and use a stray Servant to offer it a contract (see {@link com.grailwar.master.MasterManager#contractRogue}). */
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (hand == net.minecraft.world.InteractionHand.MAIN_HAND && player.isShiftKeyDown() && isRogue() && !sceneActor && isAlive()) {
+            if (player instanceof ServerPlayer sp) {
+                com.grailwar.master.MasterManager.contractRogue(sp, getId(),
+                        player.getMainHandItem().is(com.grailwar.registry.GWItems.CONTRACT_ITEM.get()));
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        return super.mobInteract(player, hand);
+    }
 
     /** Bound by a False contract (Counterfeit Grail Shard) or roaming as a False Servant: counterfeit light, real blades. */
     public boolean isFalseServant() {

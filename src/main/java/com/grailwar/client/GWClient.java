@@ -64,6 +64,7 @@ public final class GWClient {
         e.register(Keys.SPIRIT);
         e.register(Keys.SEALS);
         e.register(Keys.POSSESS);
+        e.register(Keys.ROSTER);
         for (var k : Keys.SKILLS) e.register(k);
     }
 

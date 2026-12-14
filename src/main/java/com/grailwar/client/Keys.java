@@ -24,6 +24,7 @@ public final class Keys {
     public static final KeyMapping STANCE = new KeyMapping("key.grailwar.stance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
     public static final KeyMapping SPIRIT = new KeyMapping("key.grailwar.spirit", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
     public static final KeyMapping SEALS = new KeyMapping("key.grailwar.seals", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
+    public static final KeyMapping ROSTER = new KeyMapping("key.grailwar.roster", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
     public static final KeyMapping POSSESS = new KeyMapping("key.grailwar.possess", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
     /** Skill orders (Alt+1..3 by default, so the hotbar keys stay free). While possessing, plain 1..3 work too. */
     public static final KeyMapping[] SKILLS = new KeyMapping[3];
@@ -50,6 +51,9 @@ public final class Keys {
         while (SPIRIT.consumeClick()) send(GWNetwork.ServantCommand.SPIRIT_FORM, -1);
         while (SEALS.consumeClick()) {
             if (mc.screen == null) mc.setScreen(new SealScreen());
+        }
+        while (ROSTER.consumeClick()) {
+            if (mc.screen == null) mc.setScreen(new com.grailwar.client.screen.RosterScreen());
         }
     }
 

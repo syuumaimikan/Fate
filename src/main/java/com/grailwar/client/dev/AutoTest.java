@@ -244,6 +244,10 @@ public final class AutoTest {
             medeaReview();
             return;
         }
+        if (ONLY.equals("rogue-contracts")) {
+            rogueContracts();
+            return;
+        }
         if (ONLY.equals("medea-contract-review")) {
             medeaContractReview();
             return;
@@ -2427,6 +2431,104 @@ public final class AutoTest {
         shot(12, "emiya_aias_bloom");
     }
 
+    /**
+     * Every Servant type, met as a stray, refuses a contract at full strength, accepts once beaten below half, and waits
+     * in reserve when the next one is bound; switching, release and a save round trip keep the roster intact.
+     */
+    private static void rogueContracts() {
+        int x = 20, z = 20;
+        Minecraft mc = Minecraft.getInstance();
+        camera(0, x, z, 0, 3.2, 7, 0, 1.4, 0);
+        java.util.List<ServantType> bound = new java.util.ArrayList<>();
+        step(30, () -> server(sl -> {
+            ServerPlayer owner = player(sl);
+            if (owner == null) throw new IllegalStateException("Missing master");
+            owner.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            owner.teleportTo(x + 0.5, groundY, z + 0.5);
+            var md = com.grailwar.master.MasterManager.data(owner);
+            if (md.hasServant()) com.grailwar.master.MasterManager.releaseContract(owner);
+            ServantEntity first = com.grailwar.master.MasterManager.spawnRogueNear(owner, ServantType.ARTHUR);
+            if (first == null) throw new IllegalStateException("Could not call a stray Saber");
+            first.moveTo(x + 0.5, groundY, z + 3.5, 180, 0);
+            first.devStripAi();
+            if (com.grailwar.master.MasterManager.contractRogue(owner, first.getId(), false) || first.isContracted() || !first.isRogue())
+                throw new IllegalStateException("A stray at full strength accepted a contract");
+            first.setHealth(first.getMaxHealth() * 0.4f);
+            if (!com.grailwar.master.MasterManager.contractRogue(owner, first.getId(), false))
+                throw new IllegalStateException("A beaten stray refused the contract");
+            if (!owner.getUUID().equals(first.getOwnerUUID()) || first.isRogue()
+                    || Math.abs(first.getMaxHealth() - ServantType.ARTHUR.maxHealth) > 0.01f)
+                throw new IllegalStateException("The contracted stray kept a rogue's state or health");
+            bound.add(ServantType.ARTHUR);
+        }));
+        step(10, () -> server(sl -> {
+            ServerPlayer owner = player(sl);
+            int refused = 0;
+            for (ServantType type : ServantType.values()) {
+                if (type == ServantType.ARTHUR) continue;
+                ServantEntity stray = com.grailwar.master.MasterManager.spawnRogueNear(owner, type);
+                if (stray == null) {
+                    LOG.warn("[RogueContracts] {} could not appear as a stray", type.id);
+                    refused++;
+                    continue;
+                }
+                stray.moveTo(x + 0.5, groundY, z + 3.5, 180, 0);
+                stray.devStripAi();
+                stray.setHealth(stray.getMaxHealth() * 0.4f);
+                if (!com.grailwar.master.MasterManager.contractRogue(owner, stray.getId(), false)) {
+                    LOG.warn("[RogueContracts] {} refused a beaten contract", type.id);
+                    refused++;
+                    stray.discard();
+                    continue;
+                }
+                bound.add(type);
+            }
+            var md = com.grailwar.master.MasterManager.data(owner);
+            if (refused > 0) throw new IllegalStateException(refused + " Servant types could not be contracted as strays");
+            if (md.contractCount() != ServantType.values().length || md.reserve().size() != ServantType.values().length - 1)
+                throw new IllegalStateException("Roster holds " + md.contractCount() + " of " + ServantType.values().length);
+            var again = com.grailwar.master.MasterManager.spawnRogueNear(owner, ServantType.MEDUSA);
+            again.setHealth(1);
+            if (com.grailwar.master.MasterManager.contractRogue(owner, again.getId(), false))
+                throw new IllegalStateException("The same Heroic Spirit was bound twice");
+            again.discard();
+            LOG.info("[RogueContracts] All {} Servant types were contracted as strays", bound.size());
+        }));
+        step(20, () -> server(sl -> {
+            ServerPlayer owner = player(sl);
+            var md = com.grailwar.master.MasterManager.data(owner);
+            ServantType last = md.servant();
+            if (!com.grailwar.master.MasterManager.switchServant(owner, 0))
+                throw new IllegalStateException("Could not call back the first Servant");
+            ServantEntity now = com.grailwar.master.MasterManager.findServant(owner);
+            if (md.servant() != ServantType.ARTHUR || now == null || now.servantType() != ServantType.ARTHUR
+                    || md.reserve().get(md.reserve().size() - 1).type() != last || md.contractCount() != ServantType.values().length)
+                throw new IllegalStateException("Switching lost or misplaced a Servant");
+            var restored = new com.grailwar.master.MasterData();
+            restored.deserializeNBT(sl.registryAccess(), md.serializeNBT(sl.registryAccess()));
+            if (restored.reserve().size() != md.reserve().size() || restored.servant() != md.servant())
+                throw new IllegalStateException("The reserve did not survive saving");
+            LOG.info("[RogueContracts] Switching and saving kept all {} contracts", md.contractCount());
+        }));
+        step(20, () -> mc.options.hideGui = false);
+        step(2, () -> mc.setScreen(new com.grailwar.client.screen.RosterScreen()));
+        shot(12, "roster_screen");
+        step(2, () -> {
+            mc.setScreen(null);
+            mc.options.hideGui = true;
+        });
+        step(4, () -> server(sl -> {
+            ServerPlayer owner = player(sl);
+            var md = com.grailwar.master.MasterManager.data(owner);
+            int before = md.contractCount();
+            com.grailwar.master.MasterManager.releaseContract(owner);
+            if (md.contractCount() != before - 1 || md.servant() == null)
+                throw new IllegalStateException("Releasing one contract did not hand over to the reserve");
+            LOG.info("[RogueContracts] Release handed over to {}", md.servant().id);
+        }));
+        shot(30, "roster_after_release");
+    }
+
     private static void medeaContractReview() {
         int x = 13, z = 49;
         ServantEntity[] victim = new ServantEntity[1];
@@ -2492,19 +2594,28 @@ public final class AutoTest {
             servant.setDeltaMovement(0, 0, 0);
             victim[0].moveTo(x, groundY, z + 3, 180, 0);
             victim[0].setDeltaMovement(0, 0, 0);
-            victim[0].setHealth(1);
             victim[0].invulnerableTime = 0;
+            // Avalon already spent: otherwise it rightly turns the killing blow aside
+            victim[0].devCooldown("skill3", 2400);
             servant.setTarget(victim[0]);
             victim[0].setTarget(servant);
             servant.setNp(100);
             if (!servant.releaseNoblePhantasmNow(victim[0])) throw new IllegalStateException("Lethal Rule Breaker could not start");
         }));
-        step(30, () -> server(sl -> {
+        // after the barrage of divine words, just before the dagger: one more wound and it falls
+        step(19, () -> server(sl -> {
+            victim[0].setHealth(1);
+            victim[0].invulnerableTime = 0;
+        }));
+        step(11, () -> server(sl -> {
             ServerPlayer owner = player(sl);
             var md = com.grailwar.master.MasterManager.data(owner);
             if (victim[0].isAlive() || victim[0].isRogue() || victim[0].getOwnerUUID() != null
                     || md.hasServant() || md.servantUuid() != null || !md.isSpirit() || md.respawnCooldown() != 0)
-                throw new IllegalStateException("Lethal Rule Breaker left a contract or rogue corpse");
+                throw new IllegalStateException("Lethal Rule Breaker left a contract or rogue corpse: alive=" + victim[0].isAlive()
+                        + " rogue=" + victim[0].isRogue() + " owner=" + victim[0].getOwnerUUID() + " hasServant=" + md.hasServant()
+                        + " uuid=" + md.servantUuid() + " spirit=" + md.isSpirit() + " respawn=" + md.respawnCooldown()
+                        + " hp=" + victim[0].getHealth());
             var restored = new com.grailwar.master.MasterData();
             restored.deserializeNBT(sl.registryAccess(), md.serializeNBT(sl.registryAccess()));
             if (restored.hasServant() || restored.servantUuid() != null || !restored.isSpirit())

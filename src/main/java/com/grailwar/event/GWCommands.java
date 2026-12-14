@@ -31,6 +31,12 @@ public final class GWCommands {
                     MasterManager.releaseContract(p);
                     return 1;
                 }))
+                .then(Commands.literal("servants").executes(GWCommands::servants))
+                .then(Commands.literal("switch")
+                        .then(Commands.argument("number", IntegerArgumentType.integer(1, MasterData.MAX_CONTRACTS)).executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            return MasterManager.switchServant(p, IntegerArgumentType.getInteger(c, "number") - 1) ? 1 : 0;
+                        })))
                 .then(Commands.literal("summon").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("servant", StringArgumentType.word()).suggests(GWCommands::suggestServants)
                                 .executes(c -> {
@@ -144,6 +150,28 @@ public final class GWCommands {
         }
         c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.status", md.seals(), (int) md.mana(), (int) md.maxMana(),
                 md.servant() != null ? md.servant().trueName() : Component.literal("-"), md.bondLevel()).withStyle(ChatFormatting.GOLD), false);
+        return 1;
+    }
+
+    /** Lists the active Servant and every Servant waiting in reserve, numbered for /grailwar switch. */
+    private static int servants(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        MasterData md = MasterManager.data(p);
+        if (md.servant() == null && md.reserve().isEmpty()) {
+            c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.no_servants").withStyle(ChatFormatting.GRAY), false);
+            return 0;
+        }
+        if (md.servant() != null) {
+            ServantType t = md.servant();
+            c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.servants.active", t.servantClass.displayName(), t.trueName())
+                    .withStyle(ChatFormatting.GOLD), false);
+        }
+        for (int i = 0; i < md.reserve().size(); i++) {
+            MasterData.Reserve r = md.reserve().get(i);
+            int n = i + 1;
+            c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.servants.waiting", n, r.type().servantClass.displayName(), r.type().trueName())
+                    .withStyle(ChatFormatting.YELLOW), false);
+        }
         return 1;
     }
 
