@@ -56,6 +56,8 @@ public final class MagusManager {
         /** The golem raised by the crest, while it holds together. */
         @Nullable UUID golem;
         long golemUntil;
+        /** For the Average One: which of the five elements the next elemental craft takes. */
+        int fiveIdx;
     }
 
     /** A patch of ground a craft keeps working on: a worm swarm. */
@@ -134,6 +136,12 @@ public final class MagusManager {
         if (o == Origin.NOTHINGNESS) add(out, Spell.MYSTIC_EYES);
         if (o == Origin.ABSORPTION) add(out, Spell.DRAIN);
         if (md.element() == Element.IMAGINARY) add(out, Spell.SHADOW_BIND);
+        // the five great elements: a magus works best in their own, and the Average One in all of them
+        switch (md.element()) {
+            case FIRE, WATER, EARTH, WIND, ETHER, AVERAGE_ONE -> add(out, Spell.ELEMENTAL);
+            default -> {
+            }
+        }
         if (marbleOpen(md)) add(out, Spell.UNLIMITED_BLADE_WORKS);
         return out;
     }
@@ -272,6 +280,8 @@ public final class MagusManager {
     public static boolean hostile(@Nullable LivingEntity caster, Entity e, boolean area) {
         if (!(e instanceof LivingEntity le) || !le.isAlive() || e == caster || e.isSpectator() || e instanceof ArmorStand) return false;
         if (caster == null) return true;
+        // a rival Master's craft is meant for the other side of the war, the player included
+        if (caster instanceof com.grailwar.entity.master.RivalMasterEntity rm) return rm.isFoe(e);
         if (e instanceof ServantEntity s && caster.getUUID().equals(s.getOwnerUUID())) return false;
         if (e instanceof OwnableEntity o && caster.getUUID().equals(o.getOwnerUUID())) return false;
         if (e instanceof Player other) return caster instanceof Player cp && cp.canHarmPlayer(other) && !area;

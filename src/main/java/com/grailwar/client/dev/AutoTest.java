@@ -280,6 +280,10 @@ public final class AutoTest {
             mealSuite();
             return;
         }
+        if (ONLY.equals("rivals")) {
+            rivalSuite();
+            return;
+        }
         if (ONLY.equals("voxels")) {
             voxelSuite();
             return;
@@ -2473,6 +2477,202 @@ public final class AutoTest {
     }
 
     /** The Master hands their Servant something to eat: the meal is taken, eaten, and answered with a line. */
+    private static com.grailwar.entity.master.RivalMasterEntity rival;
+
+    /** Rival Masters: the five of them in a row, one fighting, spending a seal, yielding, and one losing their Servant. */
+    private static void rivalSuite() {
+        double x = 60, z = 60;
+        Minecraft mc = Minecraft.getInstance();
+        java.util.List<com.grailwar.entity.master.RivalMasterEntity> row = new java.util.ArrayList<>();
+        step(65, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getAbilities().mayfly = true;
+            p.onUpdateAbilities();
+            run(sl, "time set midnight");
+            run(sl, "gamerule doDaylightCycle false");
+            // the war is fought at night; the camera sees in the dark
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 20 * 600, 0, false, false));
+            var values = com.grailwar.entity.master.RivalMasterEntity.Rival.values();
+            for (int i = 0; i < values.length; i++) {
+                var m = com.grailwar.entity.master.RivalMasterEntity.spawnPair(sl, values[i], new Vec3(x - 8 + i * 4, groundY, z - 2), 0);
+                if (m == null) throw new IllegalStateException("No pair for " + values[i]);
+                m.setNoAi(true);
+                ServantEntity sv = m.servant();
+                if (sv == null || !sv.boundToRival()) throw new IllegalStateException(values[i] + " came without a bound Servant");
+                sv.devStripAi();
+                m.moveTo(x - 8 + i * 4 + 1.2, groundY, z + 1.2, 0, 0);
+                m.setYHeadRot(0);
+                m.setYBodyRot(0);
+                sv.moveTo(x - 8 + i * 4 - 0.4, groundY, z + 0.4, 0, 0);
+                sv.setYHeadRot(0);
+                sv.setYBodyRot(0);
+                row.add(m);
+            }
+            LOG.info("[Rivals] Five Masters stand with their Servants");
+        }));
+        step(10, () -> mc.options.hideGui = true);
+        camera(0, x, z, 0, 2.2, 9.5, 0, 1.4, 0);
+        shot(20, "rival_a_lineup");
+        step(4, () -> server(sl -> {
+            for (var m : row) {
+                ServantEntity sv = m.servant();
+                if (sv != null) sv.discard();
+                m.discard();
+            }
+            row.clear();
+        }));
+
+        // Rin fights: Gandr at the player, a seal for Archer in trouble, and she yields when beaten
+        float[] hp = new float[1];
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            p.teleportTo(sl, x + 0.5, groundY, z + 10.5, 180, 0);
+            // sturdier than a person for the test, so a few volleys of curses cannot end it
+            java.util.Objects.requireNonNull(p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)).setBaseValue(200);
+            p.setHealth(p.getMaxHealth());
+            hp[0] = p.getHealth();
+            rival = com.grailwar.entity.master.RivalMasterEntity.spawnPair(sl, com.grailwar.entity.master.RivalMasterEntity.Rival.RIN,
+                    new Vec3(x + 0.5, groundY, z - 2.5), 0);
+            if (rival == null) throw new IllegalStateException("Rin did not come");
+            ServantEntity sv = rival.servant();
+            sv.devStripAi();
+            rival.setTarget(p);
+        }));
+        // seen from where her curses are headed: the player's own eyes, drawn in close
+        step(30, () -> {
+            server(sl -> {
+                ServerPlayer p = player(sl);
+                if (rival.getTarget() != p) throw new IllegalStateException("Rin lost interest in the player: " + rival.getTarget());
+                lookAt(p, rival.position().add(0, 1.2, 0));
+            });
+            mc.execute(() -> mc.options.fov().set(30));
+        });
+        shot(8, "rival_b_rin_cast_1");
+        step(0, () -> server(sl -> lookAt(player(sl), rival.position().add(0, 1.2, 0))));
+        shot(6, "rival_b_rin_cast_2");
+        step(0, () -> server(sl -> lookAt(player(sl), rival.position().add(0, 1.2, 0))));
+        shot(6, "rival_b_rin_cast_3");
+        step(120, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            float taken = hp[0] - p.getHealth();
+            LOG.info("[Rivals] Rin's craft took {} from the player", String.format("%.1f", taken));
+            if (taken < 1) throw new IllegalStateException("Rin's craft never reached the player");
+            p.setHealth(p.getMaxHealth());
+            // Archer in trouble: the seal is spent
+            ServantEntity sv = rival.servant();
+            sv.setHealth(sv.getMaxHealth() * 0.2f);
+            sv.setTarget(p);
+        }));
+        step(6, () -> server(sl -> {
+            if (rival.seals() != 2) throw new IllegalStateException("Rin kept her seals with Archer at a fifth of his health: " + rival.seals());
+            ServantEntity sv = rival.servant();
+            sv.setTarget(null);
+            // her Servant turns a contract down while she stands
+            ServerPlayer p = player(sl);
+            p.setShiftKeyDown(true);
+            sv.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            p.setShiftKeyDown(false);
+            if (sv.isContracted()) throw new IllegalStateException("Archer took a contract while Rin stood");
+            LOG.info("[Rivals] Rin spent a seal and Archer refused a new Master");
+        }));
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            rival.hurt(sl.damageSources().playerAttack(p), 999);
+            if (!rival.isAlive() || !rival.yielded()) throw new IllegalStateException("Rin did not yield");
+            ServantEntity sv = rival.servant();
+            if (sv != null) throw new IllegalStateException("Rin still held Archer after yielding");
+            lookAt(p, rival.position().add(0, 0.9, 0));
+        }));
+        shot(6, "rival_c_rin_yield");
+        step(0, () -> mc.execute(() -> mc.options.fov().set(70)));
+        step(70, () -> server(sl -> {
+            if (!rival.isRemoved()) throw new IllegalStateException("Rin never left");
+            var strays = sl.getEntitiesOfClass(ServantEntity.class, new net.minecraft.world.phys.AABB(x - 20, groundY - 5, z - 20, x + 20, groundY + 10, z + 20),
+                    sv -> sv.servantType() == com.grailwar.core.ServantType.EMIYA);
+            if (strays.isEmpty() || strays.get(0).boundToRival() || !strays.get(0).isRogue()) throw new IllegalStateException("Archer was not left free");
+            strays.forEach(net.minecraft.world.entity.Entity::discard);
+            LOG.info("[Rivals] Rin yielded and fled, and Archer was left free");
+        }));
+
+        // Kirei loses his Servant and withdraws
+        step(4, () -> server(sl -> {
+            rival = com.grailwar.entity.master.RivalMasterEntity.spawnPair(sl, com.grailwar.entity.master.RivalMasterEntity.Rival.KIREI,
+                    new Vec3(x + 0.5, groundY, z - 2.5), 0);
+            if (rival == null) throw new IllegalStateException("Kirei did not come");
+            rival.servant().devStripAi();
+        }));
+        step(10, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            ServantEntity sv = rival.servant();
+            sv.hurt(sl.damageSources().playerAttack(p), 99999);
+        }));
+        step(100, () -> server(sl -> {
+            if (!rival.isRemoved()) throw new IllegalStateException("Kirei stayed after his Servant fell");
+            LOG.info("[Rivals] Kirei withdrew after Archer fell");
+        }));
+
+        // the Einzbern castle: the girl waits in the courtyard with her giant
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            com.grailwar.world.StructureEncounters.guardian(p);
+            var found = sl.getEntitiesOfClass(com.grailwar.entity.master.RivalMasterEntity.class, p.getBoundingBox().inflate(32));
+            if (found.isEmpty() || found.get(0).rival() != com.grailwar.entity.master.RivalMasterEntity.Rival.ILLYA)
+                throw new IllegalStateException("No Illya in the courtyard");
+            rival = found.get(0);
+            ServantEntity sv = rival.servant();
+            if (sv == null || sv.servantType() != com.grailwar.core.ServantType.HERACLES) throw new IllegalStateException("Illya came without Berserker");
+            sv.devStripAi();
+            rival.setNoAi(true);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            // in front of the pair, where they face, a little to one side
+            Vec3 mid = sv.position().add(rival.position()).scale(0.5);
+            Vec3 fwd = Vec3.directionFromRotation(0, sv.getYRot());
+            Vec3 eye = mid.add(fwd.scale(7)).add(new Vec3(-fwd.z, 0, fwd.x).scale(2)).add(0, 2.2, 0);
+            Vec3 look = mid.add(0, 1.4, 0).subtract(eye);
+            p.teleportTo(sl, eye.x, eye.y - p.getEyeHeight(), eye.z,
+                    (float) (Mth.atan2(look.z, look.x) * Mth.RAD_TO_DEG) - 90f,
+                    (float) -(Mth.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z)) * Mth.RAD_TO_DEG));
+        }));
+        shot(20, "rival_d_illya");
+        step(4, () -> server(sl -> {
+            ServantEntity sv = rival.servant();
+            if (sv != null) sv.discard();
+            rival.discard();
+            LOG.info("[Rivals] Illya stood in the courtyard with Berserker");
+        }));
+
+        // dawn sends Waver home, and Rider with him
+        step(4, () -> server(sl -> {
+            run(sl, "time set 1000");
+            rival = com.grailwar.entity.master.RivalMasterEntity.spawnPair(sl, com.grailwar.entity.master.RivalMasterEntity.Rival.WAVER,
+                    new Vec3(x + 0.5, groundY, z - 2.5), 0);
+            if (rival == null) throw new IllegalStateException("Waver did not come");
+            rival.servant().devStripAi();
+        }));
+        step(220, () -> server(sl -> {
+            if (!rival.isRemoved()) throw new IllegalStateException("Waver stayed past dawn");
+            var riders = sl.getEntitiesOfClass(ServantEntity.class, new net.minecraft.world.phys.AABB(x - 20, groundY - 5, z - 20, x + 20, groundY + 10, z + 20),
+                    sv -> sv.servantType() == com.grailwar.core.ServantType.ISKANDAR);
+            if (!riders.isEmpty()) throw new IllegalStateException("Rider stayed behind at dawn");
+            ServerPlayer p = player(sl);
+            java.util.Objects.requireNonNull(p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)).setBaseValue(20);
+            mc.execute(() -> mc.options.hideGui = false);
+            LOG.info("[Rivals] Rival Masters passed");
+        }));
+    }
+
+    /** Turn a player (the camera) to look at a point. */
+    private static void lookAt(ServerPlayer p, Vec3 at) {
+        Vec3 d = at.subtract(p.getEyePosition());
+        float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+        float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
+        p.connection.teleport(p.getX(), p.getY(), p.getZ(), yaw, pitch);
+    }
+
     private static void mealSuite() {
         double x = 40, z = 40;
         Minecraft mc = Minecraft.getInstance();
@@ -2520,6 +2720,34 @@ public final class AutoTest {
             LOG.info("[AutoTest] Artoria ate the bento: healed {}, bond +{}", (int) healed, (int) bond);
         }));
         shot(2, "meal_c_content");
+        // strawberry ice cream for the girl who never turns it down: a favourite, so twice the bond
+        step(10, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            servant.discard();
+            ServantEntity s = ServantType.SHIKI_RYOUGI.entityType().create(sl);
+            if (s == null) throw new IllegalStateException("Shiki could not be made");
+            s.moveTo(x + 0.5, groundY, z + 0.5, 0, 0);
+            s.devStripAi();
+            if (!sl.addFreshEntity(s)) throw new IllegalStateException("Shiki was refused");
+            s.setOwnerUUID(p.getUUID());
+            MasterManager.data(p).bind(ServantType.SHIKI_RYOUGI);
+            MasterManager.data(p).setServantUuid(s.getUUID());
+            servant = s;
+        }));
+        step(10, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            before[1] = MasterManager.data(p).bond();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.grailwar.registry.GWItems.ICE_CREAM.get(), 1));
+            servant.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (!p.getMainHandItem().isEmpty()) throw new IllegalStateException("The ice cream was not handed over");
+        }));
+        shot(14, "meal_d_shiki");
+        step(30, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            float bond = MasterManager.data(p).bond() - before[1];
+            if (bond < 50) throw new IllegalStateException("Shiki treated the ice cream as an ordinary meal: bond +" + bond);
+            LOG.info("[AutoTest] Shiki ate the strawberry ice cream: bond +{}", (int) bond);
+        }));
         step(10, () -> server(sl -> {
             servant.discard();
             mc.execute(() -> mc.options.hideGui = false);
@@ -3043,6 +3271,31 @@ public final class AutoTest {
                 }));
             }
         }
+        // the elemental craft, once in each of the five elements
+        for (var el : new com.grailwar.magus.Element[]{com.grailwar.magus.Element.FIRE, com.grailwar.magus.Element.WATER,
+                com.grailwar.magus.Element.EARTH, com.grailwar.magus.Element.WIND, com.grailwar.magus.Element.ETHER}) {
+            step(4, () -> server(sl -> {
+                ServerPlayer p = player(sl);
+                com.grailwar.magus.MagusManager.forget(p);
+                p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 6);
+                p.setDeltaMovement(Vec3.ZERO);
+                var md = com.grailwar.master.MasterManager.data(p);
+                md.setBirth(com.grailwar.magus.Bloodline.COMMONER, 20, 3, el, com.grailwar.magus.Origin.DORMANT);
+                md.setMana(md.maxMana());
+                md.setSpellCooldown(com.grailwar.magus.Spell.ELEMENTAL, 0);
+                dummies(sl, x, z);
+                if (!com.grailwar.magus.MagusManager.known(md).contains(com.grailwar.magus.Spell.ELEMENTAL))
+                    throw new IllegalStateException("A magus of " + el.id + " has no elemental craft");
+                if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.ELEMENTAL, false))
+                    throw new IllegalStateException("Could not cast the elemental craft of " + el.id);
+            }));
+            shot(3, "magecraft_elemental_" + el.id);
+            step(16, () -> server(sl -> {
+                float dealt = dummyDamage();
+                LOG.info("[Magecraft] elemental ({}) dealt {} to the dummies", el.id, String.format("%.1f", dealt));
+                if (dealt <= 0.5f) silent.add("elemental_" + el.id);
+            }));
+        }
         step(30, () -> server(sl -> {
             if (!silent.isEmpty()) throw new IllegalStateException("These crafts never touched the dummies: " + silent);
             LOG.info("[Magecraft] Every craft was cast and the harmful ones landed");
@@ -3278,7 +3531,7 @@ public final class AutoTest {
         // every recipe loads
         step(2, () -> server(sl -> {
             String[] names = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
-                    "contender", "contender_round", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
+                    "strawberry_ice_cream", "contender", "contender_round", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
             for (String n : names) {
                 if (sl.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", n)).isEmpty()) {
                     throw new IllegalStateException("Missing recipe " + n);
@@ -3291,18 +3544,19 @@ public final class AutoTest {
             ServerPlayer p = player(sl);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             String[] shown = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
-                    "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
+                    "strawberry_ice_cream", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
             for (int i = 0; i < shown.length; i++) {
                 run(sl, String.format(java.util.Locale.ROOT, "summon item_display %.2f %.1f %d {item:{id:\"grailwar:%s\",count:1},billboard:\"fixed\",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.9f,0.9f,0.9f]},Tags:[\"gw_showcase\"]}",
-                        x - 5.25 + i * 0.95 + 0.5, groundY + 2, z + 4, shown[i]));
+                        x - 5.7 + i * 0.95 + 0.5, groundY + 2, z + 4, shown[i]));
             }
         }));
-        camera(4, x + 0.5, z + 4, 0, 2.1, -5.4, 0, 2, 0);
+        camera(4, x + 0.5, z + 4, 0, 2.1, -5.8, 0, 2, 0);
         shot(6, "provisions_showcase");
         step(2, () -> server(sl -> run(sl, "kill @e[tag=gw_showcase]")));
 
         // eating
-        String[] foods = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki"};
+        String[] foods = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
+                "strawberry_ice_cream"};
         for (String food : foods) {
             step(3, () -> server(sl -> {
                 ServerPlayer p = player(sl);
@@ -3339,6 +3593,9 @@ public final class AutoTest {
                     case "obanyaki" -> {
                         if (!p.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION) || !p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED))
                             throw new IllegalStateException("The oban-yaki did nothing");
+                    }
+                    case "strawberry_ice_cream" -> {
+                        if (!p.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE)) throw new IllegalStateException("The ice cream did not cool");
                     }
                     default -> {
                         if (p.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) == null

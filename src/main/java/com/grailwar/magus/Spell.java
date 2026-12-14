@@ -44,7 +44,8 @@ public enum Spell {
     // ---------------------------------------------------------------- added later: kept at the end so the crafts above
     // keep their places (the wheel's selection is saved by position); the wheel still lists them by kind
     FAMILIAR("familiar", Kind.COMMON, 10, 300, 0, 0xFF8AA6C8),
-    GOLEM("golem", Kind.FAMILY, 45, 1200, 20, 0xFF9A8A6A);
+    GOLEM("golem", Kind.FAMILY, 45, 1200, 20, 0xFF9A8A6A),
+    ELEMENTAL("elemental", Kind.ORIGIN, 14, 50, 0, 0xFFE0C080);
 
     public enum Kind { COMMON, FAMILY, ORIGIN, MARBLE }
 

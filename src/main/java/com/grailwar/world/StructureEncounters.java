@@ -106,11 +106,13 @@ public final class StructureEncounters {
         MasterManager.spawnRogueNear(p, fakes.get(p.getRandom().nextInt(fakes.size())));
     }
 
-    /** The castle's guardian rises in the courtyard. */
+    /** The castle's guardian rises in the courtyard, and the little lady of the house is with him. */
     public static void guardian(ServerPlayer p) {
         if (MasterManager.data(p).holds(ServantType.HERACLES)) return;
         p.displayClientMessage(Component.translatable("grailwar.encounter.einzbern").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), false);
-        MasterManager.spawnRogueNear(p, ServantType.HERACLES);
+        if (com.grailwar.war.RivalMasters.appear(p, com.grailwar.entity.master.RivalMasterEntity.Rival.ILLYA, 12) == null) {
+            MasterManager.spawnRogueNear(p, ServantType.HERACLES);
+        }
     }
 
     /** Structures whose encounter has already happened, by the chunk their structure starts in. */

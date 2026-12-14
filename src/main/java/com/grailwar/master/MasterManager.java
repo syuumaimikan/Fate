@@ -109,6 +109,7 @@ public final class MasterManager {
         if (chance > 0 && md.isMaster() && p.tickCount % 1200 == 600 && p.level().isNight() && p.getRandom().nextDouble() < chance) {
             spawnRogueNear(p, null);
         }
+        com.grailwar.war.RivalMasters.tick(p, md);
     }
 
     public static void sync(ServerPlayer p, MasterData md, @Nullable ServantEntity s) {
@@ -537,7 +538,8 @@ public final class MasterManager {
         if (s != null && com.grailwar.combat.NPClashSystem.sealPush(s)) {
             p.displayClientMessage(Component.translatable("grailwar.combat.struggle.seal").withStyle(ChatFormatting.RED), true);
         }
-        String lineKey = "grailwar.seal.order." + order + ".line";
+        String[] names = {"come", "unleash", "empower", "restore"};
+        String lineKey = "grailwar.seal.order." + (order >= 0 && order < names.length ? names[order] : "come") + ".line";
         p.server.getPlayerList().getPlayers().stream().filter(o -> o.level() == p.level() && o.distanceToSqr(p) < 48 * 48)
                 .forEach(o -> o.displayClientMessage(Component.translatable("grailwar.seal.chant", p.getDisplayName(),
                         Component.translatable("grailwar.seal.ordinal." + sealIndex), Component.translatable(lineKey)).withStyle(ChatFormatting.RED), false));

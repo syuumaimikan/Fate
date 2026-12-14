@@ -56,6 +56,7 @@ public final class GWCreativeTab {
                 out.accept(GWItems.KINGS_WINE.get());
                 out.accept(GWItems.HAMBURGER.get());
                 out.accept(GWItems.OBANYAKI.get());
+                out.accept(GWItems.ICE_CREAM.get());
                 out.accept(GWItems.SPIRIT_ORIGIN.get());
                 out.accept(GWItems.GRAIL_FRAGMENT.get());
                 out.accept(GWItems.COUNTERFEIT_SHARD.get());

@@ -281,6 +281,7 @@ final class Spells {
             }
             case FAMILIAR -> familiar(p, md, pw, alt, a, now);
             case GOLEM -> golem(p, md, pw, a, now);
+            case ELEMENTAL -> elemental(p, md, pw, a);
             default -> {
             }
         }
@@ -323,6 +324,93 @@ final class Spells {
             list = list.copy().append(sighting(p.position(), e));
         }
         p.sendSystemMessage(Component.translatable("grailwar.spell.familiar.found", found.size(), list).withStyle(ChatFormatting.AQUA));
+    }
+
+    private static final Element[] FIVE = {Element.FIRE, Element.WATER, Element.EARTH, Element.WIND, Element.ETHER};
+
+    /**
+     * Magecraft of the caster's own element. Fire is thrown and bursts; water is a jet that cuts and shoves; earth
+     * erupts in spikes under the target; wind throws everything ahead back; ether is a seeking shot of pure mana. The
+     * Average One has all five and turns to the next with every cast.
+     */
+    private static void elemental(ServerPlayer p, MasterData md, float pw, MagusManager.Active a) {
+        Element own = md.element();
+        Element el = own;
+        if (own == Element.AVERAGE_ONE) {
+            el = FIVE[Math.floorMod(a.fiveIdx++, FIVE.length)];
+            int c = el.color & 0xFFFFFF;
+            p.displayClientMessage(Component.translatable("grailwar.spell.elemental.turn", el.displayName()).withStyle(st -> st.withColor(c)), true);
+        }
+        Level level = p.level();
+        Vec3 look = p.getLookAngle();
+        Vec3 hand = MagusManager.hand(p);
+        switch (el) {
+            case FIRE -> {
+                bolt(p, SpellBoltEntity.RUNE, 6 + 4 * pw, pw, 0xFFFF6A28, 1.7f, 0).maxAge(30);
+                Vfx.burst(level, hand, Vfx.P_FLAME, 12, 0.12f, 0.2f, 0xFFFF7A30, 12);
+                sound(p, GWSounds.EXPLOSION, 0.4f, 1.7f);
+            }
+            case WATER -> {
+                double reach = 12 + 2 * pw;
+                Vec3 from = p.getEyePosition();
+                Vec3 end = from.add(look.scale(reach));
+                var hit = level.clip(new net.minecraft.world.level.ClipContext(from, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+                if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) end = hit.getLocation();
+                Vec3 mid = from.add(end).scale(0.5);
+                double half = from.distanceTo(end) / 2 + 1;
+                for (LivingEntity e : MagusManager.foesNear(p, mid, half)) {
+                    if (distanceToSegment(e.getBoundingBox().getCenter(), from, end) > 1.3 + e.getBbWidth() / 2) continue;
+                    e.invulnerableTime = 0;
+                    e.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), 5 + 4.5f * pw);
+                    e.clearFire();
+                    e.knockback(1.2, -look.x, -look.z);
+                    e.hurtMarked = true;
+                }
+                Vfx.of(VfxKind.TORRENT, hand).dir(end.subtract(hand)).a(0.45f).colors(0xFF4AA8FF, 0xFFE0F4FF).life(12).send(level);
+                Vfx.burst(level, end, Vfx.P_GLOW, 14, 0.25f, 0.2f, 0xFF8AD0FF, 14);
+                sound(p, GWSounds.FLOOD, 0.7f, 1.5f);
+            }
+            case EARTH -> {
+                Vec3 at = aimPoint(p, 20);
+                for (LivingEntity e : MagusManager.foesNear(p, at, 2.8)) {
+                    e.invulnerableTime = 0;
+                    e.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), 6 + 4 * pw);
+                    e.setDeltaMovement(e.getDeltaMovement().add(0, 0.7, 0));
+                    e.hurtMarked = true;
+                }
+                Vfx.of(VfxKind.SPIKE, at).a(1.6f).b(2.2f).c(3).colors(0xFF8A7A5A, 0x00000000).life(30).send(level);
+                Vfx.of(VfxKind.GROUND_CRACK, at.add(0, 0.05, 0)).a(2.6f).color(0xFF6A5A3A).life(50).send(level);
+                Vfx.shake(level, at, 0.25f, 14, 8);
+                sound(p, GWSounds.EARTH, 0.9f, 1.1f);
+            }
+            case WIND -> {
+                Vec3 flat = look.multiply(1, 0, 1).normalize();
+                for (LivingEntity e : MagusManager.foesNear(p, p.position().add(flat.scale(3)), 4.5)) {
+                    Vec3 to = e.position().subtract(p.position()).multiply(1, 0, 1);
+                    if (to.lengthSqr() > 0.01 && to.normalize().dot(flat) < 0.3) continue;
+                    e.invulnerableTime = 0;
+                    e.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), 2 + 2 * pw);
+                    e.setDeltaMovement(e.getDeltaMovement().add(flat.scale(1.6 + 0.4 * pw)).add(0, 0.35, 0));
+                    e.hurtMarked = true;
+                }
+                Vfx.of(VfxKind.MACH_RINGS, hand).dir(look).a(1.2f).b(3).colors(0xFFD8F4E8, 0xFFFFFFFF).life(12).send(level);
+                Vfx.burst(level, hand.add(look.scale(2)), Vfx.P_WIND, 18, 0.4f, 0.25f, 0xFFD8F4E8, 14);
+                sound(p, GWSounds.WIND_BURST, 0.8f, 1.3f);
+            }
+            default -> {
+                LivingEntity t = target(p, 32);
+                bolt(p, SpellBoltEntity.BULLET, 5 + 3.5f * pw, pw, 0xFFB89CFF, 2.2f, 0).homing(t).maxAge(60);
+                Vfx.of(VfxKind.GATHER, hand).a(0.8f).b(2).color(0xFFB89CFF).life(8).variant(Vfx.P_GLOW).send(level);
+                sound(p, GWSounds.MAGIC_BOLT, 0.7f, 1.3f);
+            }
+        }
+    }
+
+    private static double distanceToSegment(Vec3 pt, Vec3 a, Vec3 b) {
+        Vec3 ab = b.subtract(a);
+        double t = ab.lengthSqr() < 1.0e-6 ? 0 : Math.max(0, Math.min(1, pt.subtract(a).dot(ab) / ab.lengthSqr()));
+        return pt.distanceTo(a.add(ab.scale(t)));
     }
 
     /** "Lancer, northeast, 42 m": what a familiar says about a Servant it has seen from where it stands. */

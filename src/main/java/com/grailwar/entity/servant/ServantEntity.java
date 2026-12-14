@@ -939,6 +939,11 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (hand == net.minecraft.world.InteractionHand.MAIN_HAND && player.isShiftKeyDown() && isRogue() && !sceneActor && isAlive()) {
+            if (boundToRival()) {
+                if (player instanceof ServerPlayer sp) sp.displayClientMessage(Component.translatable("grailwar.rival_master.bound",
+                        servantType().servantClass.displayName()).withStyle(net.minecraft.ChatFormatting.RED), true);
+                return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+            }
             if (player instanceof ServerPlayer sp) {
                 com.grailwar.master.MasterManager.contractRogue(sp, getId(),
                         player.getMainHandItem().is(com.grailwar.registry.GWItems.CONTRACT_ITEM.get()));
@@ -1022,6 +1027,9 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     private boolean sceneActor;
+    /** The rival Master this stray fights for, if any: a Servant with a living Master turns contracts down. */
+    @Nullable private UUID rivalMaster;
+    private String rivalId = "";
 
     public void prepareSceneActor() {
         sceneActor = true;
@@ -1540,7 +1548,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     private static final java.util.Set<String> FAVOURITE_LINES = java.util.Set.of("artoria_alter", "iskandar", "gilgamesh", "nero", "ciel",
-            "kirei_assassin", "emiya", "taiga");
+            "kirei_assassin", "emiya", "taiga", "shiki_ryougi", "emiya_assassin");
 
     /**
      * Left standing with nothing to do, a Servant does what people do: turns its blade in the light, spins its spear,
@@ -1570,6 +1578,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (meal.is(GWItems.MAPO_TOFU.get())) return t == ServantType.KIREI_ASSASSIN;
         if (meal.is(GWItems.EMIYA_BENTO.get())) return t == ServantType.EMIYA || t == ServantType.TAIGA;
         if (meal.is(GWItems.OBANYAKI.get())) return t == ServantType.TAIGA;
+        // strawberry, and nothing else, for the girl with the eyes of death
+        if (meal.is(GWItems.ICE_CREAM.get())) return t == ServantType.SHIKI_RYOUGI;
+        // the magus killer ate whatever could be eaten fastest in the car between stakeouts
+        if (meal.is(GWItems.HAMBURGER.get())) return t == ServantType.EMIYA_ASSASSIN;
         return false;
     }
 
@@ -1678,6 +1690,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             } else if (src.getEntity() instanceof ServerPlayer killer) {
                 killer.displayClientMessage(Component.translatable("grailwar.msg.rogue_defeated", servantType().servantClass.displayName()), false);
             }
+            if (rivalMaster != null && level() instanceof ServerLevel sl
+                    && sl.getEntity(rivalMaster) instanceof com.grailwar.entity.master.RivalMasterEntity m) {
+                m.servantFell();
+            }
             Vfx.of(VfxKind.PILLAR, position()).a(0.8f).b(6).colors(0xFFFFE9A0, 0xFFFFFFFF).life(50).send(level());
             Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_GLOW, 60, 0.25f, 0.25f, 0xFFFFE9A0, 50);
             sound(GWSounds.DEMATERIALIZE, 1.5f, 0.8f);
@@ -1693,7 +1709,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     @Override
     public boolean killedEntity(ServerLevel level, LivingEntity victim) {
         // a Servant or a Master brought down: the fight ends on a flourish, not on a blank stare
-        if (victim instanceof ServantEntity || victim instanceof com.grailwar.entity.master.MasterEntity || victim.getMaxHealth() >= 80) {
+        if (victim instanceof ServantEntity || victim instanceof com.grailwar.entity.master.MasterEntity
+                || victim instanceof com.grailwar.entity.master.RivalMasterEntity || victim.getMaxHealth() >= 80) {
             victoryAt = tickCount + 8;
         }
         return super.killedEntity(level, victim);
@@ -1765,6 +1782,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (isFalseServant()) tag.putBoolean("False", true);
         tag.putInt("Lives", lives());
         tag.putInt("Stance", stance().ordinal());
+        if (rivalMaster != null) {
+            tag.putUUID("RivalMaster", rivalMaster);
+            tag.putString("RivalId", rivalId);
+        }
     }
 
     @Override
@@ -1776,6 +1797,40 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (tag.getBoolean("False")) setFlag(F_FALSE, true);
         setLives(tag.getInt("Lives"));
         setStance(Stance.byId(tag.getInt("Stance")));
+        if (tag.hasUUID("RivalMaster")) {
+            rivalMaster = tag.getUUID("RivalMaster");
+            rivalId = tag.getString("RivalId");
+        }
+    }
+
+    // =================================================================== a rival Master's Servant
+    /** Fights for a rival Master: a stray in every other way, but it will not take a new contract while they stand. */
+    public void bindRival(UUID master, String id) {
+        rivalMaster = master;
+        rivalId = id;
+    }
+
+    @Nullable
+    public UUID rivalMaster() {
+        return rivalMaster;
+    }
+
+    public boolean boundToRival() {
+        return rivalMaster != null && level() instanceof ServerLevel sl
+                && sl.getEntity(rivalMaster) instanceof com.grailwar.entity.master.RivalMasterEntity m && m.holdsServant();
+    }
+
+    /** Its Master yielded or fled: now a stray like any other, free to answer a new one. */
+    public void releaseFromRival() {
+        rivalMaster = null;
+        rivalId = "";
+        if (bossEvent != null) bossEvent.setName(Component.translatable(isFalseServant() ? "grailwar.boss.false" : "grailwar.boss.rogue",
+                servantType().servantClass.displayName()));
+        Component msg = Component.translatable("grailwar.rival_master.freed", servantType().servantClass.displayName())
+                .withStyle(net.minecraft.ChatFormatting.GOLD);
+        for (Player p : level().players()) {
+            if (p.distanceToSqr(this) < 64 * 64) p.displayClientMessage(msg, false);
+        }
     }
 
     @Override
@@ -1783,7 +1838,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         super.startSeenByPlayer(p);
         if (isRogue()) {
             if (bossEvent == null) {
-                bossEvent = new ServerBossEvent(Component.translatable(isFalseServant() ? "grailwar.boss.false" : "grailwar.boss.rogue",
+                bossEvent = new ServerBossEvent(rivalMaster != null && !rivalId.isEmpty()
+                        ? Component.translatable("grailwar.boss.rival", Component.translatable("grailwar.rival_master." + rivalId),
+                        servantType().servantClass.displayName())
+                        : Component.translatable(isFalseServant() ? "grailwar.boss.false" : "grailwar.boss.rogue",
                         servantType().servantClass.displayName()),
                         bossColor(), BossEvent.BossBarOverlay.NOTCHED_10);
                 bossEvent.setDarkenScreen(false);

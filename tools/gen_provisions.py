@@ -172,6 +172,26 @@ FOODS = {
         "....oooooooo....",
         "................",
     ], {"o": "#5a3214", "T": "#c9772e", "t": "#a85a20", "k": "#7a3a12", "S": "#f0c27a"}),
+    # a small paper tub of strawberry ice cream with a wooden spoon stuck in, and a strawberry on top
+    "strawberry_ice_cream": ([
+        "................",
+        "............ww..",
+        "...........ww...",
+        "......lgl.ww....",
+        "......rsrww.....",
+        "....pprrrwpp....",
+        "..ppPpprpwpPpp..",
+        ".pPppPpppwppPpp.",
+        ".ppPpppPpppPppp.",
+        "kkkkkkkkkkkkkkkk",
+        ".cCCCCCCCCCCCCc.",
+        ".cbbbbbbbbbbbbc.",
+        "..cCCCCCCCCCCc..",
+        "..cCCCCCCCCCCc..",
+        "...cccccccccc...",
+        "................",
+    ], {"w": "#d8b070", "l": "#3f9a32", "g": "#6cc84a", "r": "#d82a3a", "s": "#ff8090", "p": "#f6b0c8",
+        "P": "#e07898", "k": "#fffaf0", "C": "#fdf3e4", "c": "#b8a890", "b": "#c8283c"}),
 }
 
 

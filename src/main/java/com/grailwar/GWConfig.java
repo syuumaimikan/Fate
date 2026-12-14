@@ -25,6 +25,9 @@ public final class GWConfig {
     public static final ModConfigSpec.DoubleValue ROGUE_SPAWN_CHANCE = S
             .comment("Chance per night-minute that a rogue servant appears near a Master (0 disables).")
             .defineInRange("rogueSpawnChance", 0.02, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue RIVAL_MASTER_CHANCE = S
+            .comment("Chance per night-minute that a rival Master and their Servant come for a Master (0 disables; at most once a day).")
+            .defineInRange("rivalMasterChance", 0.05, 0.0, 1.0);
     public static final ModConfigSpec.BooleanValue TERRAIN_DESTRUCTION = S
             .comment("Let Noble Phantasms blast craters and trenches into the terrain. Blocks with contents (chests,",
                     "furnaces...) and unbreakable or very hard blocks are never touched, and the mobGriefing gamerule",

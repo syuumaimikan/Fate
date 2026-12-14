@@ -126,6 +126,9 @@ public final class GWEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<MagicBoltEntity>> MAGIC_BOLT = ENTITIES.register("magic_bolt",
             () -> EntityType.Builder.<MagicBoltEntity>of(MagicBoltEntity::new, MobCategory.MISC).sized(0.4f, 0.4f)
                     .clientTrackingRange(8).updateInterval(1).build("magic_bolt"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.grailwar.entity.master.RivalMasterEntity>> RIVAL_MASTER = ENTITIES.register("rival_master",
+            () -> EntityType.Builder.<com.grailwar.entity.master.RivalMasterEntity>of(com.grailwar.entity.master.RivalMasterEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f).clientTrackingRange(10).build("rival_master"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.grailwar.entity.proj.SpellBoltEntity>> SPELL_BOLT = ENTITIES.register("spell_bolt",
             () -> EntityType.Builder.<com.grailwar.entity.proj.SpellBoltEntity>of(com.grailwar.entity.proj.SpellBoltEntity::new, MobCategory.MISC)
                     .sized(0.35f, 0.35f).clientTrackingRange(8).updateInterval(1).build("spell_bolt"));
@@ -153,6 +156,7 @@ public final class GWEntities {
 
     public static void registerAttributes(EntityAttributeCreationEvent e) {
         e.put(SHIROU.get(), ShirouEntity.createMasterAttributes().build());
+        e.put(RIVAL_MASTER.get(), com.grailwar.entity.master.RivalMasterEntity.createAttributes().build());
         e.put(LORD_LOGRES.get(), ServantEntity.createAttributes().build());
         e.put(KAWAKAMI_GENSAI.get(), ServantEntity.createAttributes().build());
         e.put(LILITH.get(), ServantEntity.createAttributes().build());

@@ -42,7 +42,9 @@ public class ProvisionItem extends Item {
         /** A drive-through burger: quick, heavy, and exactly what the black king wants. */
         HAMBURGER(8, 0.5f, false, Rarity.COMMON),
         /** A thick round cake of batter and sweet beans from the shop by the shopping street in Miyama. */
-        OBANYAKI(5, 0.6f, false, Rarity.COMMON);
+        OBANYAKI(5, 0.6f, false, Rarity.COMMON),
+        /** A small tub of strawberry ice cream, the one thing a certain girl in a kimono and a leather jacket never refuses. */
+        ICE_CREAM(4, 0.3f, false, Rarity.COMMON);
 
         final int nutrition;
         final float saturation;
@@ -84,6 +86,7 @@ public class ProvisionItem extends Item {
             case HAMBURGER -> b.fast().effect(() -> new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 0), 1f);
             case OBANYAKI -> b.fast().effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 100, 0), 1f)
                     .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 0), 1f);
+            case ICE_CREAM -> b.fast().effect(() -> new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0), 1f);
             default -> {
             }
         }
@@ -138,6 +141,7 @@ public class ProvisionItem extends Item {
             }
             case HAMBURGER -> say(p, "hamburger", ChatFormatting.YELLOW);
             case OBANYAKI -> say(p, "obanyaki", ChatFormatting.GOLD);
+            case ICE_CREAM -> say(p, "ice_cream", ChatFormatting.LIGHT_PURPLE);
         }
     }
 
