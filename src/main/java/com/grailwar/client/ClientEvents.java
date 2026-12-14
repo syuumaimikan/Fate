@@ -45,8 +45,19 @@ public final class ClientEvents {
     }
 
     @SubscribeEvent
+    public static void fogColor(ViewportEvent.ComputeFogColor e) {
+        com.grailwar.client.vfx.PhantasmDirector.fogColor(e);
+    }
+
+    @SubscribeEvent
+    public static void fov(ViewportEvent.ComputeFov e) {
+        com.grailwar.client.vfx.PhantasmDirector.fov(e);
+    }
+
+    @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
         ScreenFx.clear();
+        com.grailwar.client.vfx.PhantasmDirector.clear();
     }
 
     private ClientEvents() {}

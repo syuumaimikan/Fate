@@ -40,6 +40,25 @@ package com.grailwar.vfx;
  * COMBO_FINISHER   pos a=hitCount b=duration c=screenFlash d=hitPause variant=comboType
  * COUNTER_CLASH    pos a=clashPower b=duration c=timeStop d=screenFlash variant=attackerServantId
  * CRITICAL_HIT     pos a=damageMultiplier b=duration c=screenFlash d=numberPopup variant=elementType
+ *
+ * --- Noble Phantasm staging ---
+ * NP_ATMOSPHERE    pos=center color=zenith color2=horizon dir=cloud rgb(0-1) a=grade b=range c=clouds d=sun size variant=sun azimuth
+ * IMPACT_FRAME     pos a=strength b=range variant=ink 0 b&w 1 gold 2 crimson 3 cyan 4 violet 5 blood duration=ticks
+ * SPEEDLINES       pos=focus a=intensity b=range color variant 0 focus 1 screen centre
+ * FOV_PUNCH        pos a=fov delta (negative zooms in) b=range
+ * LENS_STREAK      pos a=length color color2=core entity=follow
+ * SUN_WHEEL        pos dir=plane normal a=radius color color2=flame entity=follow
+ * SKY_PILLAR       pos=ground a=radius b=height color color2=core variant 0 judgement 1 thin
+ * MACH_RINGS       pos dir=axis a=radius b=count color color2
+ * DEBRIS_LIFT      pos a=radius b=count color=rock color2=glow
+ * MOLTEN_FIELD     pos a=radius color color2 variant 0 molten 1 scorched
+ * BLUEPRINT_GRID   pos dir=facing a=radius color color2
+ * FIRE_SWEEP       pos a=radius color color2
+ * TORRENT          pos dir=end-start a=width color color2=trails variant 0 holy 1 dark
+ * CELESTIAL_CROSS  pos dir=facing a=size color color2
+ * TREASURY_LATTICE pos a=size color=lattice color2=orb entity=follow
+ * SCREEN_SLASH     pos a=base angle deg b=line count c=range color color2=core duration=ticks
+ * TORII            pos=base dir=facing a=height color=lacquer color2=glow
  * </pre>
  */
 public enum VfxKind {
@@ -48,7 +67,10 @@ public enum VfxKind {
     TIME_DILATION, CHROMATIC_ABERR, SCREEN_DISTORT, PARTICLE_TRAIL, MAGIC_CIRCLE_3D, REALITY_MARBLE, NP_CINEMATIC,
     COMBO_FINISHER, COUNTER_CLASH, CRITICAL_HIT, VOLUMETRIC_LIGHT, MOON_OIL,
     PROJECTION_WIRES, UBW_FIELD, VAULT_STORM, PLOY_FLOCK, PLOY_EGG, WANDERSNATCH, GRAND_ILLUSION,
-    ENKIDU_GARDEN, EA_DRAW, ENKIDU_LANCE, ZABANIYA_HAND, CALADBOLG_DRAW, SEA_FIEND, COMBAT_SURGE, PHOTON_RAY, SOLAR_SPEAR, HANGING_GARDENS, CAMELOT_GATE, GOLDEN_THEATER, TAMAMO_MIRROR, ACHILLES_CHARIOT, ORION_MOON, ORION_HEARTS, VLAD_STAKE, IONIOI_FIELD, GOD_HAND_REVIVE, ARCUEID_MOON_FIELD, CIEL_SCRIPTURE, ASTOLFO_HORN, ASTOLFO_BOOK, JEANNE_BANNER, DEATH_LINES, AOKO_STAR_FIELD, KARNA_SOLAR_GROUND, GENSAI_MOON_FIELD, YEW_TREE, EA_PRESSURE, VAULT_CANOPY, EXCALIBUR_CHARGE, CALADBOLG_BLAST, KARNA_SOLAR_IMPACT;
+    ENKIDU_GARDEN, EA_DRAW, ENKIDU_LANCE, ZABANIYA_HAND, CALADBOLG_DRAW, SEA_FIEND, COMBAT_SURGE, PHOTON_RAY, SOLAR_SPEAR, HANGING_GARDENS, CAMELOT_GATE, GOLDEN_THEATER, TAMAMO_MIRROR, ACHILLES_CHARIOT, ORION_MOON, ORION_HEARTS, VLAD_STAKE, IONIOI_FIELD, GOD_HAND_REVIVE, ARCUEID_MOON_FIELD, CIEL_SCRIPTURE, ASTOLFO_HORN, ASTOLFO_BOOK, JEANNE_BANNER, DEATH_LINES, AOKO_STAR_FIELD, KARNA_SOLAR_GROUND, GENSAI_MOON_FIELD, YEW_TREE, EA_PRESSURE, VAULT_CANOPY, EXCALIBUR_CHARGE, CALADBOLG_BLAST, KARNA_SOLAR_IMPACT,
+    // Noble Phantasm staging (see PhantasmDirector / PhantasmFx)
+    NP_ATMOSPHERE, IMPACT_FRAME, SPEEDLINES, FOV_PUNCH, LENS_STREAK, SUN_WHEEL, SKY_PILLAR, MACH_RINGS, DEBRIS_LIFT,
+    MOLTEN_FIELD, BLUEPRINT_GRID, FIRE_SWEEP, TORRENT, CELESTIAL_CROSS, TREASURY_LATTICE, SCREEN_SLASH, TORII;
 
     private static final VfxKind[] VALUES = values();
 

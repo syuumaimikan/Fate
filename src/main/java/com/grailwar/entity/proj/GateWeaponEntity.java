@@ -213,6 +213,11 @@ public class GateWeaponEntity extends Projectile {
                 }
             }
             Vfx.of(VfxKind.CALADBOLG_BLAST, p).a(6).life(36).range(96).send(level());
+            // The space around the blast twists violet for a moment.
+            Vfx.of(VfxKind.MACH_RINGS, p.add(0, -2, 0)).dir(new Vec3(0, 7, 0)).a(7.5f).b(4).colors(0xFF9A3AE0, 0xFFFFB0F0).life(22).range(96).send(level());
+            Vfx.atmosphere(level(), p, 0xFF10041A, 0xFF8A2A7A, 0xFFE070E0, 0.5f, 0.4f, 0, 0, 46);
+            Vfx.impactFrame(level(), p, Vfx.INK_VIOLET, 6);
+            Vfx.fovPunch(level(), p, 0.16f, 14);
             Vfx.shockwave(level(), p, 8.4f, 0xC4EB4EBB, 24, true);
             Vfx.burst(level(), p, Vfx.P_EMBER, 36, 0.56f, 0.35f, 0xFFEE51BA, 24);
             Vfx.shake(level(), p, 0.74f, 38, 13);

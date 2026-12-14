@@ -32,6 +32,12 @@ public final class GWConfig {
     public static final ModConfigSpec.DoubleValue FLASH_INTENSITY = B
             .comment("Screen flash intensity multiplier.")
             .defineInRange("flashIntensity", 1.0, 0.0, 1.0);
+    public static final ModConfigSpec.BooleanValue PHANTASM_GRADING = B
+            .comment("Recolor the sky and apply full-screen color grading, radial blur and chromatic aberration during Noble Phantasms.")
+            .define("phantasmGrading", true);
+    public static final ModConfigSpec.BooleanValue IMPACT_FRAMES = B
+            .comment("Show brief high-contrast ink frames when a Noble Phantasm lands (at most two flashes per second).")
+            .define("impactFrames", true);
 
     public static final ModConfigSpec SPEC = B.build();
 

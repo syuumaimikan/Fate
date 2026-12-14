@@ -79,6 +79,9 @@ public class EmiyaEntity extends ServantEntity {
             bolt.aimAt(focus);
             level().addFreshEntity(bolt);
             Vfx.flare(level(), ready, 0.83f, 0xFFA8F7E2, 7);
+            // the silent cyan flash as the spiral arrow leaves the string
+            Vfx.lensStreak(level(), ready, 9, 0xFF6FF0FF, 0xFFFFFFFF, 8);
+            Vfx.speedlines(level(), ready, 0.8f, 0xFFD8FFFF, 10);
             sound(GWSounds.SHOOT, 1.65f, 0.78f);
         }
     });
@@ -165,10 +168,21 @@ public class EmiyaEntity extends ServantEntity {
             sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
             projectionWires(4.8f, 30);
         }
+        if (t == 6) {
+            // The aria lays the blueprint: a cyan grid on the ground, wireframe gears turning overhead.
+            Vfx.of(VfxKind.BLUEPRINT_GRID, position()).dir(forward()).a(14).colors(0xFF5FE8FF, 0xFFE8FFFF).life(34).range(96).send(level());
+        }
         if (t == 27) speak("grailwar.speech.emiya.np2");
+        if (t == 30) {
+            // A wall of flame sweeps outward as the marble overwrites the world.
+            Vfx.of(VfxKind.FIRE_SWEEP, position()).a(27).colors(0xFFFF8A2A, 0xFFFFE08A).life(16).range(96).send(level());
+        }
         if (t == 36) {
             sound(GWSounds.WIND_BURST, 1.9f, 0.66f);
             Vfx.of(VfxKind.UBW_FIELD, position()).a(24).life(109).range(64).send(level());
+            float azimuth = (float) Math.toDegrees(Math.atan2(-forward().z, -forward().x));
+            Vfx.atmosphere(level(), position(), 0xFF2A1208, 0xFFE0863A, 0xFFB45A2C, 0.66f, 0.75f, 11, Math.round(azimuth), 129);
+            Vfx.fovPunch(level(), position(), 0.16f, 18);
             Vfx.shockwave(level(), position().add(0, 0.06, 0), 24, 0xBBFD9455, 18, false);
             swordsProjected = 20;
         }
@@ -179,6 +193,7 @@ public class EmiyaEntity extends ServantEntity {
                 int model = (i + 2) % 4 == 1 ? 3 : 0;
                 projectedBlade(local(i * 1.5, 2.4 + 0.55 * Math.abs(i), -0.8), target, model, 7 + (i + 2) * 2, 0.77f);
             }
+            Vfx.speedlines(level(), getEyePosition(), 0.55f, 0xFFFFE6E0, 12);
         }
     }
 

@@ -202,6 +202,9 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
             Vfx.npTitle(level(), position(), "grailwar.np.karna", SUN_GOLD, DIVINE_RED, 94);
             Vfx.of(VfxKind.SOLAR_SPEAR, local(0.22, 1.15, 0.52)).dir(new Vec3(0, 1, 0)).a(1.2f).b(4.2f)
                     .colors(SUN_GOLD, DIVINE_RED).life(34).variant(0).follow(this).send(level());
+            // The ornate sun wheel that rises behind him for the whole phantasm.
+            Vfx.of(VfxKind.SUN_WHEEL, position().add(0, 2.9, 0).subtract(forward().scale(1.6))).dir(forward())
+                    .a(3.9f).colors(SUN_GOLD, SUN_ORANGE).life(92).follow(this).range(140).send(level());
             sound(GWSounds.NP_CHARGE, 1.85f, 0.73f);
         }
         if (tick == 12) {
@@ -213,6 +216,21 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
             Vfx.burst(level(), position().add(0, 1.2, 0), Vfx.P_SHARD, 46, 0.45f, 0.45f, SUN_GOLD, 24);
             Vfx.of(VfxKind.KARNA_SOLAR_GROUND, position()).a(11).life(42).range(80).send(level());
             Vfx.shockwave(level(), position().add(0, 0.08, 0), 11, 0xCFFF9A35, 20, true);
+            // The ground turns molten, black rock lifts around him and crimson pillars stand on the horizon.
+            Vfx.of(VfxKind.MOLTEN_FIELD, position()).a(15).colors(0xFFFF4A1E, 0xFFFFC46A).life(84).range(140).send(level());
+            Vfx.of(VfxKind.DEBRIS_LIFT, position()).a(13).b(44).colors(0xFF201614, 0xFFFF6A2A).life(80).range(120).send(level());
+            for (int i = 0; i < 5; i++) {
+                double angle = Math.atan2(forward().z, forward().x) + Math.PI + (i - 2) * 0.55;
+                Vec3 far = position().add(Math.cos(angle) * (34 + i % 2 * 9), -1, Math.sin(angle) * (34 + i % 2 * 9));
+                Vfx.of(VfxKind.SKY_PILLAR, far).a(0.9f + i % 2 * 0.4f).b(90).colors(DIVINE_RED, 0xFFFFB0A0)
+                        .life(78).variant(1).range(160).send(level());
+            }
+            Vfx.fovPunch(level(), position(), 0.1f, 18);
+        }
+        if (tick == 26) {
+            // The star at the raised spear's tip before it is thrown.
+            Vfx.lensStreak(level(), local(0.22, 3.1, 0.52), 11, DIVINE_RED, 0xFFFFF4D8, 12);
+            Vfx.of(VfxKind.FLARE, local(0.22, 3.1, 0.52)).a(1.8f).life(10).follow(this).send(level());
         }
         if (tick >= 14 && tick <= 32 && tick % 6 == 2) {
             Vec3 focus = local(0.22, 2.4, 0.52);
@@ -237,10 +255,17 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
             solarImpactTick = tick + Math.max(4, (int) Math.ceil(from.distanceTo(end) / 4.0));
             Vfx.of(VfxKind.SOLAR_SPEAR, from).dir(end.subtract(from)).a(1.65f).b(5.8f)
                     .colors(SUN_GOLD, DIVINE_RED).life(solarImpactTick - tick + 4).variant(1).send(level());
+            Vfx.of(VfxKind.MACH_RINGS, from).dir(end.subtract(from)).a(3.4f).b(8).colors(SUN_ORANGE, 0xFFFFF0D0)
+                    .life(solarImpactTick - tick + 12).range(140).send(level());
             sound(GWSounds.NP_RELEASE, 2.4f, 0.83f);
         }
         if (tick != solarImpactTick) return;
         Vfx.of(VfxKind.KARNA_SOLAR_IMPACT, solarImpact).a(4.5f).life(36).range(128).send(level());
+        // The solar pillar crashing down from the sky, and the caldera it leaves.
+        Vfx.of(VfxKind.SKY_PILLAR, solarImpact).a(4.2f).b(145).colors(SUN_ORANGE, 0xFFFFF4D8).life(48).range(200).send(level());
+        Vfx.of(VfxKind.MOLTEN_FIELD, solarImpact).a(18).colors(0xFFFF4A1E, 0xFFFFD27A).life(110).range(160).send(level());
+        Vfx.impactFrame(level(), solarImpact, Vfx.INK_GOLD, 7);
+        Vfx.fovPunch(level(), solarImpact, 0.2f, 16);
         Vfx.of(VfxKind.RUPTURE, solarImpact).dir(solarImpact.subtract(actionOrigin)).a(6.4f).b(7)
                 .colors(0xFFFFDFC0, DIVINE_RED).life(32).send(level());
         Vfx.shockwave(level(), solarImpact, 12, SUN_ORANGE, 32, true);

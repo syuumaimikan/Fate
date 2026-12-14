@@ -5,7 +5,11 @@ import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** Adds world-space cues at an action's onset, release and first contact. */
 final class CombatSurges {
@@ -82,12 +86,168 @@ final class CombatSurges {
         };
     }
 
+    /**
+     * The world a Noble Phantasm paints around its user: zenith and horizon of the recoloured sky, cloud tint,
+     * size of a low sun or moon (0 for none) and the ink of the impact frame. Taken from each phantasm's
+     * own colours (the FatePhantasms look where that mod covers the hero, the game's Noble Phantasm cut-ins otherwise).
+     */
+    private record Stage(int zenith, int horizon, int cloud, float sun, int ink) {}
+
+    private static Stage stage(ServantType type) {
+        return switch (type) {
+            case ARTHUR -> new Stage(0xFF0E1838, 0xFFFFB04A, 0xFFFFD27A, 0, Vfx.INK_GOLD);
+            case EMIYA -> new Stage(0xFF04101A, 0xFF2A7A90, 0xFF8AE8FF, 0, Vfx.INK_MONO);
+            case CU_CHULAINN -> new Stage(0xFF140406, 0xFFC0141A, 0xFF701010, 0, Vfx.INK_CRIMSON);
+            case MEDUSA -> new Stage(0xFF050A1E, 0xFF4A7FD0, 0xFFA8CCFF, 0, Vfx.INK_MONO);
+            case MEDEA -> new Stage(0xFF120620, 0xFF7A3AB0, 0xFFC890FF, 0, Vfx.INK_VIOLET);
+            case KOJIRO -> new Stage(0xFF040816, 0xFF3A4E7A, 0xFFC8D4F0, 8, Vfx.INK_MONO);
+            case HASSAN -> new Stage(0xFF090307, 0xFF4A1028, 0xFF702040, 0, Vfx.INK_BLOOD);
+            case HERACLES -> new Stage(0xFF180906, 0xFF8A3A1A, 0xFF5A2A20, 0, Vfx.INK_MONO);
+            case GILGAMESH -> new Stage(0xFF1A0606, 0xFFD89A2A, 0xFFB02020, 0, Vfx.INK_GOLD);
+            case ANGRA_MAINYU -> new Stage(0xFF050203, 0xFF5A0A14, 0xFF2A0408, 0, Vfx.INK_BLOOD);
+            case ENKIDU -> new Stage(0xFF06140C, 0xFF7AC070, 0xFFFFD86B, 0, Vfx.INK_GOLD);
+            case RICHARD -> new Stage(0xFF1A0C06, 0xFFFF9A30, 0xFFFFD27A, 0, Vfx.INK_GOLD);
+            case ALCIDES -> new Stage(0xFF080C04, 0xFF5A6A20, 0xFF8A9A40, 0, Vfx.INK_BLOOD);
+            case HIPPOLYTA -> new Stage(0xFF140E26, 0xFFC0A0E0, 0xFFFFD27A, 0, Vfx.INK_GOLD);
+            case DUMAS -> new Stage(0xFF0A1024, 0xFF4A70B0, 0xFFEBCB81, 0, Vfx.INK_MONO);
+            case ASSASSIN_ALAMUT -> new Stage(0xFF0C0A0E, 0xFF6A5A6E, 0xFFA89AA8, 0, Vfx.INK_MONO);
+            case JACK -> new Stage(0xFF0A080A, 0xFF5A4A50, 0xFF8A8088, 0, Vfx.INK_BLOOD);
+            case PALE_RIDER -> new Stage(0xFF0A0E08, 0xFF708060, 0xFFA8B890, 0, Vfx.INK_MONO);
+            case PRELATI -> new Stage(0xFF140820, 0xFF8F4AB0, 0xFFECA8D4, 0, Vfx.INK_VIOLET);
+            case HASSAN_TRUE -> new Stage(0xFF0C0614, 0xFF5A3A80, 0xFFB98AE8, 0, Vfx.INK_VIOLET);
+            case HUMBABA -> new Stage(0xFF061006, 0xFF4A7A40, 0xFFC6D59B, 0, Vfx.INK_MONO);
+            case WATCHER -> new Stage(0xFF0E0E12, 0xFF8A8A92, 0xFFEBDDB2, 0, Vfx.INK_MONO);
+            case ARTORIA_ALTER -> new Stage(0xFF080206, 0xFF6A1030, 0xFF300818, 0, Vfx.INK_CRIMSON);
+            case LANCELOT_BERSERKER -> new Stage(0xFF0A060C, 0xFF5A3A6A, 0xFFC792CF, 0, Vfx.INK_VIOLET);
+            case DIARMUID -> new Stage(0xFF140608, 0xFFC03040, 0xFFFFD86B, 0, Vfx.INK_CRIMSON);
+            case ISKANDAR -> new Stage(0xFF2A6AC8, 0xFFF0D8A0, 0xFFFFFFFF, 9, Vfx.INK_GOLD);
+            case GILLES -> new Stage(0xFF0C0610, 0xFF4A2A5A, 0xFF7AA070, 0, Vfx.INK_VIOLET);
+            case KIREI_ASSASSIN -> new Stage(0xFF100E0C, 0xFF8A7A5A, 0xFFE8C776, 0, Vfx.INK_MONO);
+            case LANCELOT_SABER -> new Stage(0xFF061026, 0xFF5A86D0, 0xFFE3E9FF, 0, Vfx.INK_CYAN);
+            case EMIYA_ASSASSIN -> new Stage(0xFF0C0606, 0xFF6A2A2A, 0xFFFFCB91, 0, Vfx.INK_MONO);
+            case SAKURA_ALTER -> new Stage(0xFF050205, 0xFF4A1028, 0xFF9C5478, 0, Vfx.INK_BLOOD);
+            case TAIGA -> new Stage(0xFF2A1A08, 0xFFE0A050, 0xFFF5D196, 6, Vfx.INK_MONO);
+            case ZOUKEN -> new Stage(0xFF080706, 0xFF4A4038, 0xFFB3A58B, 0, Vfx.INK_MONO);
+            case SHINJI -> new Stage(0xFF0A0E18, 0xFF4A5A7A, 0xFFE2E4D8, 0, Vfx.INK_MONO);
+            case NERO -> new Stage(0xFF2A0610, 0xFFE0A040, 0xFFD74852, 0, Vfx.INK_CRIMSON);
+            case TAMAMO -> new Stage(0xFF2A1030, 0xFFFFA0B0, 0xFFFFD878, 7, Vfx.INK_MONO);
+            case ALTERA -> new Stage(0xFF02040E, 0xFF3AB0E0, 0xFFFFAF9A, 0, Vfx.INK_CYAN);
+            case GAWAIN -> new Stage(0xFF2A4A8A, 0xFFFFC060, 0xFFFFEDB4, 15, Vfx.INK_GOLD);
+            case ROBIN_HOOD -> new Stage(0xFF061008, 0xFF4A8A40, 0xFFD1E49B, 0, Vfx.INK_MONO);
+            case MORDRED -> new Stage(0xFF120406, 0xFFC02030, 0xFFFFB5A9, 0, Vfx.INK_CRIMSON);
+            case JEANNE -> new Stage(0xFF4A70B0, 0xFFFFF0D0, 0xFFFFE4A0, 10, Vfx.INK_GOLD);
+            case SIEGFRIED -> new Stage(0xFF061418, 0xFF50B0C0, 0xFFFFD5A4, 0, Vfx.INK_CYAN);
+            case KARNA -> new Stage(0xFF2A0614, 0xFFFF6A3A, 0xFFFF9A60, 16, Vfx.INK_GOLD);
+            case VLAD_APOCRYPHA -> new Stage(0xFF0A0306, 0xFF8A1A2A, 0xFFD16B70, 0, Vfx.INK_BLOOD);
+            case ACHILLES -> new Stage(0xFF0A2A3A, 0xFF7AD0C0, 0xFFFFD67F, 8, Vfx.INK_GOLD);
+            case ASTOLFO -> new Stage(0xFF3A2A6A, 0xFFFFB0D0, 0xFFBBE8FA, 0, Vfx.INK_MONO);
+            case FRAN -> new Stage(0xFF060C06, 0xFF8AE060, 0xFFE7FFBD, 0, Vfx.INK_CYAN);
+            case SEMIRAMIS -> new Stage(0xFF100618, 0xFF6A3A90, 0xFF8AC070, 0, Vfx.INK_VIOLET);
+            case MASH -> new Stage(0xFF3A6AC0, 0xFFE0ECFF, 0xFFFFE4A5, 9, Vfx.INK_MONO);
+            case ORION -> new Stage(0xFF060A20, 0xFF8AA0E0, 0xFFFFD79B, 0, Vfx.INK_MONO);
+            case ARCUEID -> new Stage(0xFF0A0610, 0xFFB02030, 0xFFFFB874, 0, Vfx.INK_CRIMSON);
+            case SHIKI_TOHNO -> new Stage(0xFF04060E, 0xFF3A4E8A, 0xFFE0777E, 0, Vfx.INK_MONO);
+            case SHIKI_RYOUGI -> new Stage(0xFF060A14, 0xFF5A7AB0, 0xFFF1E8E3, 0, Vfx.INK_MONO);
+            case AOKO -> new Stage(0xFF020618, 0xFF2A6AE0, 0xFFC0F4FF, 0, Vfx.INK_CYAN);
+            case CIEL -> new Stage(0xFF0A1020, 0xFF8AA8C8, 0xFFEAE4C9, 0, Vfx.INK_MONO);
+            case ALICE_KUONJI -> new Stage(0xFF061008, 0xFF4A7A5A, 0xFFE7D695, 0, Vfx.INK_MONO);
+            case TOUKO_AOZAKI -> new Stage(0xFF140806, 0xFFD0794E, 0xFFF4C774, 0, Vfx.INK_MONO);
+            case SOUJUUROU -> new Stage(0xFF0A0C0E, 0xFF6A7A88, 0xFFE7D8AF, 0, Vfx.INK_MONO);
+            case ARAYA_SOUREN -> new Stage(0xFF0C0B08, 0xFF7A7660, 0xFFD5AE6E, 0, Vfx.INK_MONO);
+            case TSUBAKI -> new Stage(0xFF120A14, 0xFFB99BC0, 0xFFF0C8D5, 0, Vfx.INK_MONO);
+            case ZELRETCH -> new Stage(0xFF0A0614, 0xFF8A4AB0, 0xFFB4F1EE, 0, Vfx.INK_VIOLET);
+            case LORD_LOGRES -> new Stage(0xFF1A2A5A, 0xFFFFD870, 0xFFFFF8D6, 12, Vfx.INK_GOLD);
+            case KAWAKAMI_GENSAI -> new Stage(0xFF02081A, 0xFF3A9AE0, 0xFFF1FCFF, 0, Vfx.INK_CYAN);
+            default -> {
+                Appearance a = appearance(type);
+                yield new Stage(0xFF08080C, a.primary(), a.accent(), 0, Vfx.INK_MONO);
+            }
+        };
+    }
+
+    /** Server tick at which each servant's current Noble Phantasm began, and whether its impact has been staged. */
+    private static final Map<ServantEntity, int[]> NP_RUNS = new WeakHashMap<>();
+
+    /** Sky, release and impact staging every Noble Phantasm gets on top of its own effects. */
+    private static void stageNp(ServantEntity actor, ServantAction action, int tick, boolean release) {
+        Stage stage = stage(actor.servantType());
+        Level level = actor.level();
+        if (tick == 0) {
+            NP_RUNS.put(actor, new int[]{actor.tickCount, 0});
+            float azimuth = (float) Math.toDegrees(Math.atan2(-actor.forward().z, -actor.forward().x));
+            Vfx.atmosphere(level, actor.position(), stage.zenith(), stage.horizon(), stage.cloud(), 0.62f, 0.6f,
+                    stage.sun(), Math.round(azimuth), action.duration + 30);
+            Vfx.fovPunch(level, actor.position(), -0.08f, 26);
+        }
+        if (tick == 0) signatureOpening(actor, action, level);
+        if (release) {
+            Vec3 eye = actor.getEyePosition();
+            Vfx.speedlines(level, eye, 1.1f, 0xFFFFFFFF, 18);
+            Vfx.fovPunch(level, eye, -0.2f, 16);
+            Vfx.lensStreak(level, eye.add(actor.forward().scale(1.2)), 14, stage.horizon(), 0xFFFFFFFF, 14);
+            ServantAction.Clash clash = action.clash();
+            signatureRelease(actor, level, clash == null ? 24 : Math.max(8, clash.reach()));
+        }
+    }
+
+    /** Opening beats of the game's Noble Phantasm cut-ins for heroes that do not stage them themselves. */
+    private static void signatureOpening(ServantEntity actor, ServantAction action, Level level) {
+        switch (actor.servantType()) {
+            // the banner raised under a column of heavenly light
+            case JEANNE -> Vfx.of(VfxKind.SKY_PILLAR, actor.position()).a(2.4f).b(120).colors(0xFFFFE4A0, 0xFFFFFFFF)
+                    .life(Math.min(action.duration, 60)).range(200).send(level);
+            // the sword raised into a red lightning column before the swing
+            case MORDRED -> Vfx.of(VfxKind.SKY_PILLAR, actor.position()).a(0.7f).b(60).colors(0xFFE02030, 0xFFFFB5A9)
+                    .life(28).variant(1).follow(actor).range(160).send(level);
+            // the sun gathered on the raised blade
+            case GAWAIN -> Vfx.of(VfxKind.SUN_WHEEL, actor.position().add(0, 3.6, 0)).dir(new Vec3(0, 1, 0)).a(2.2f)
+                    .colors(0xFFFFC453, 0xFFFF7A2A).life(28).follow(actor).range(140).send(level);
+            // aurora rising off the blade before it is swung
+            case SIEGFRIED -> Vfx.of(VfxKind.MOLTEN_FIELD, actor.position()).a(7).colors(0xFF2AA0B0, 0xFFB8FFF4)
+                    .life(48).variant(1).range(120).send(level);
+            // the black blade drinks the light around it
+            case ARTORIA_ALTER -> Vfx.of(VfxKind.DEBRIS_LIFT, actor.position()).a(9).b(30).colors(0xFF100810, 0xFFB0103A)
+                    .life(Math.min(action.duration, 80)).range(120).send(level);
+            default -> {}
+        }
+    }
+
+    /** Release beats of the game's Noble Phantasm cut-ins, aimed along the phantasm's own reach. */
+    private static void signatureRelease(ServantEntity actor, Level level, float reach) {
+        Vec3 from = actor.getEyePosition().add(0, -0.3, 0).add(actor.forward().scale(1.0));
+        Vec3 path = actor.aimDir().scale(reach);
+        switch (actor.servantType()) {
+            case GAWAIN -> river(level, from, path, 3.2f, 0xFFFFB04A, 0xFFFFF0B0, 0);
+            case MORDRED -> river(level, from, path, 2.8f, 0xFFE02030, 0xFFFFB5A9, 1);
+            case SIEGFRIED -> river(level, from, path, 3.0f, 0xFF50D0D0, 0xFFFFD5A4, 0);
+            case ARTORIA_ALTER -> river(level, from, path, 3.6f, 0xFFB0103A, 0xFF6A1030, 1);
+            case LANCELOT_SABER -> river(level, from, path, 2.6f, 0xFF5A86D0, 0xFFE3E9FF, 0);
+            case LORD_LOGRES -> river(level, from, path, 3.4f, 0xFFFFD870, 0xFFFFF8D6, 0);
+            case MEDUSA -> rings(level, from, path, 0xFF9CC8FF, 0xFFFFFFFF);
+            case CU_CHULAINN -> rings(level, from, path, 0xFFB0162A, 0xFFFFA0A8);
+            case ENKIDU -> rings(level, from, path, 0xFFFFD86B, 0xFFC8FFB0);
+            case DIARMUID -> rings(level, from, path, 0xFFD83445, 0xFFFFDB63);
+            default -> {}
+        }
+    }
+
+    private static void river(Level level, Vec3 from, Vec3 path, float width, int color, int trail, int variant) {
+        Vfx.of(VfxKind.TORRENT, from).dir(path).a(width).colors(color, trail).life(28).variant(variant).range(192).send(level);
+        Vfx.of(VfxKind.MACH_RINGS, from).dir(path.scale(0.5)).a(width * 1.6f).b(6).colors(color, 0xFFFFFFFF).life(22).range(160).send(level);
+    }
+
+    private static void rings(Level level, Vec3 from, Vec3 path, int color, int core) {
+        Vfx.of(VfxKind.MACH_RINGS, from).dir(path).a(2.6f).b(7).colors(color, core).life(20).range(140).send(level);
+    }
+
     static void windup(ServantEntity actor, ServantAction action, int tick) {
         boolean charged = action.name.startsWith("np");
         boolean skill = action.name.startsWith("skill");
         if (!charged && !skill) return;
         ServantAction.Clash clash = action.clash();
         boolean release = clash != null && tick == clash.releaseTick();
+        if (charged) NpChoreography.tick(actor, action, tick);
+        if (charged && (tick == 0 || release)) stageNp(actor, action, tick, release);
         if (tick != 0 && !release) return;
         ServantType type = actor.servantType();
         Appearance appearance = appearance(type);
@@ -125,5 +285,14 @@ final class CombatSurges {
         Vfx.of(VfxKind.COMBAT_SURGE, at).dir(approach).a(size + 0.22f * target.getBbWidth())
                 .b(charged ? 2.3f : 1).colors(appearance.primary(), appearance.accent())
                 .life(charged ? 15 : 9).variant(4).range(charged ? 76 : 35).send(actor.level());
+        if (!charged) return;
+        int[] run = NP_RUNS.get(actor);
+        if (run == null || run[1] != 0 || actor.tickCount - run[0] > action.duration + 5) return;
+        run[1] = 1;
+        Stage stage = stage(type);
+        Level level = actor.level();
+        Vfx.impactFrame(level, at, stage.ink(), 6);
+        Vfx.speedlines(level, at, 0.9f, 0xFFFFFFFF, 12);
+        Vfx.fovPunch(level, at, 0.14f, 12);
     }
 }

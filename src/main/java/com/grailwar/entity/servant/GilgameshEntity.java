@@ -80,6 +80,9 @@ public class GilgameshEntity extends ServantEntity {
             Vec3 facing = aim().subtract(position()).multiply(1, 0, 1);
             if (facing.lengthSqr() < 1.0E-4) facing = forward();
             Vfx.of(VfxKind.VAULT_CANOPY, position()).dir(facing.normalize()).life(40).follow(this).range(96).send(level());
+            // The sky behind the opened gates turns to gold.
+            Vfx.atmosphere(level(), position(), 0xFF1A1006, 0xFFE8B040, 0xFFFFE8A0, 0.45f, 0.5f, 0, 0, 44);
+            Vfx.lensStreak(level(), position().add(0, 4, 0).subtract(facing.normalize().scale(2)), 16, GOLD, 0xFFFFF8D8, 12);
         }
         if (t == 11 || t == 19 || t == 27) {
             fireVolley(10, 4, 0.32f);
@@ -198,6 +201,9 @@ public class GilgameshEntity extends ServantEntity {
             // Gate of Babylon opening particles
             Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(8f).b(5).color(RED).life(30).variant(Vfx.P_EMBER).follow(this).send(level());
             Vfx.burst(level(), position().add(0, 2, 0), Vfx.P_EMBER, 24, 0.5f, 0.3f, RED, 25);
+            // A crimson lattice of the treasury folds in on itself into the golden orb Ea is drawn from.
+            Vfx.of(VfxKind.TREASURY_LATTICE, local(0.62, 1.55, 0.6)).a(2.3f).colors(0xFFE0283A, 0xFFFFD86B)
+                    .life(16).follow(this).range(96).send(level());
         }
         if (t == 8) {
             sound(GWSounds.MAGIC_CAST, 2f, 0.8f);
@@ -237,6 +243,10 @@ public class GilgameshEntity extends ServantEntity {
 
             // Reality tear effect
             Vfx.of(VfxKind.SCREEN_DISTORT, origin).a(2f).c(1.5f).d(0.5f).life(25).variant(0).send(level());
+            // The storm that splits the world: a dark crimson torrent, shock rings and the ground torn upward.
+            Vfx.of(VfxKind.TORRENT, origin).dir(heading.scale(110)).a(4.4f).colors(0xFFFF304D, 0xFFFFC0C9).life(34).variant(1).range(192).send(level());
+            Vfx.of(VfxKind.MACH_RINGS, origin).dir(heading.scale(46)).a(7).b(9).colors(0xFFB0102A, 0xFFFFB0B8).life(28).range(192).send(level());
+            Vfx.of(VfxKind.DEBRIS_LIFT, position()).a(16).b(52).colors(0xFF1A1012, 0xFFFF3040).life(64).range(140).send(level());
 
             // Massive shockwave
             Vfx.shockwave(level(), position().add(0, 0.2, 0), 30, 0xFFFF5256, 35, true);
