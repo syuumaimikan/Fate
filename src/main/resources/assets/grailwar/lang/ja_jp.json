@@ -138,6 +138,8 @@
   "grailwar.configuration.npCutIns.tooltip": "宝具の発動時に、色の帯の中をサーヴァントが横切るカットインを表示する。",
   "grailwar.configuration.originalScore": "オリジナルBGM",
   "grailwar.configuration.originalScore.tooltip": "バニラの音楽の代わりにこのMOD独自の楽曲を流す。近くでサーヴァントが戦うと戦闘曲、聖杯戦争中の夜は夜のテーマ、触媒を置いた召喚陣のそばでは召喚の儀、遊園地ではワルツ。音楽の音量スライダーに従う。",
+  "grailwar.configuration.noteBlockSounds": "音ブロックサウンド",
+  "grailwar.configuration.noteBlockSounds.tooltip": "聖杯戦争MODのすべての効果音と楽曲を、音ブロックなどバニラの音を重ねてティック単位で鳴らす。オフにすると合成音源の録音に戻る。",
   "grailwar.configuration.terrainDestruction": "宝具による地形破壊",
   "grailwar.configuration.terrainDestruction.tooltip": "宝具が地面にクレーターや溝を穿つ。中身のあるブロックや非常に硬いブロックは壊さない。mobGriefingや保護系Modでも禁止できる。",
   "grailwar.configuration.terrainScale": "クレーターの大きさ",

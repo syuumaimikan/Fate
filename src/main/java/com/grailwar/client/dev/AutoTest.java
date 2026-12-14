@@ -1789,6 +1789,7 @@ public final class AutoTest {
     /** Walks the score through each situation and checks the director picks the right track and the sound engine plays it. */
     private static void musicSuite() {
         int x = 32, z = 32;
+        noteBlockSounds(x, z);
         step(40, () -> server(sl -> {
             run(sl, "time set 6000");
             run(sl, "weather clear");
@@ -1837,6 +1838,42 @@ public final class AutoTest {
             com.grailwar.war.GrailWarManager.get().syncAll(sl.getServer());
         }));
         step(2, () -> LOG.info("[Music] Every situation chose its track"));
+    }
+
+    /** Every sound has a note-block version that resolves; each one, played here, is swapped for its notes. */
+    private static void noteBlockSounds(int x, int z) {
+        step(2, () -> {
+            var only = java.util.Set.of(com.grailwar.registry.GWSounds.MUSIC_BATTLE.getId().getPath(), com.grailwar.registry.GWSounds.MUSIC_NIGHT.getId().getPath(),
+                    com.grailwar.registry.GWSounds.MUSIC_RITUAL.getId().getPath(), com.grailwar.registry.GWSounds.MUSIC_CARNIVAL.getId().getPath());
+            var problems = com.grailwar.client.sound.NoteSounds.check(Minecraft.getInstance(), only);
+            if (!problems.isEmpty()) throw new IllegalStateException("Note-block sounds: " + String.join("; ", problems));
+            try {
+                com.grailwar.client.sound.NoteSounds.dump(Minecraft.getInstance().gameDirectory.toPath().resolve("notesounds"));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            LOG.info("[Sound] {} note-block effects check out", com.grailwar.client.sound.NoteSounds.book().size());
+        });
+        var events = new java.util.ArrayList<>(com.grailwar.client.sound.NoteSounds.book().keySet());
+        int[] before = new int[1];
+        step(1, () -> before[0] = com.grailwar.client.sound.NoteSounds.replaced());
+        for (int i = 0; i < events.size(); i += 5) {
+            int from = i;
+            step(3, () -> {
+                for (int k = from; k < Math.min(from + 5, events.size()); k++) {
+                    var ev = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT
+                            .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, events.get(k)));
+                    if (ev == null) throw new IllegalStateException("No sound event " + events.get(k));
+                    Minecraft.getInstance().level.playLocalSound(x + 0.5, groundY + 1, z + 0.5, ev,
+                            net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1f, false);
+                }
+            });
+        }
+        step(60, () -> {
+            int swapped = com.grailwar.client.sound.NoteSounds.replaced() - before[0];
+            if (swapped < events.size()) throw new IllegalStateException("Only " + swapped + " of " + events.size() + " sounds were played as notes");
+            LOG.info("[Sound] {} sounds played as note blocks", swapped);
+        });
     }
 
     private static void expectMusic(com.grailwar.client.GWMusic.Track want, String situation) {

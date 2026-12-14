@@ -3,6 +3,9 @@ package com.grailwar.client;
 import com.grailwar.GWConfig;
 import com.grailwar.GrailWar;
 import com.grailwar.block.SummoningCircleBlockEntity;
+import com.grailwar.client.sound.NoteSongs;
+import com.grailwar.client.sound.NoteSounds;
+import com.grailwar.client.sound.Song;
 import com.grailwar.entity.servant.ServantEntity;
 import com.grailwar.registry.GWSounds;
 import com.grailwar.world.MusicZones;
@@ -12,6 +15,7 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.api.distmarker.Dist;
@@ -28,6 +32,8 @@ import java.util.List;
 /**
  * The original score. Chooses a track from what is happening around the player and crossfades between them,
  * holding back the vanilla music while one of ours is playing. Plays on the Music channel, so it follows that slider.
+ * With note-block sounds on (the default) each track is played live on note blocks ({@link NoteSongs}); otherwise the
+ * orchestral recordings stream instead.
  *
  * <ul>
  *   <li>Ritual: a summoning circle close by with a catalyst laid on it, or its ritual underway, and for a while after.</li>
@@ -39,14 +45,17 @@ import java.util.List;
 @EventBusSubscriber(modid = GrailWar.MODID, value = Dist.CLIENT)
 public final class GWMusic {
     public enum Track {
-        NONE(null, 0), NIGHT(GWSounds.MUSIC_NIGHT, 0.85f), CARNIVAL(GWSounds.MUSIC_CARNIVAL, 0.8f),
-        BATTLE(GWSounds.MUSIC_BATTLE, 0.9f), RITUAL(GWSounds.MUSIC_RITUAL, 0.9f);
+        NONE(null, null, 0), NIGHT(GWSounds.MUSIC_NIGHT, NoteSongs::night, 0.85f),
+        CARNIVAL(GWSounds.MUSIC_CARNIVAL, NoteSongs::carnival, 0.8f),
+        BATTLE(GWSounds.MUSIC_BATTLE, NoteSongs::battle, 0.9f), RITUAL(GWSounds.MUSIC_RITUAL, NoteSongs::ritual, 0.9f);
 
         @Nullable final java.util.function.Supplier<SoundEvent> event;
+        @Nullable final java.util.function.Supplier<Song> song;
         final float level;
 
-        Track(@Nullable java.util.function.Supplier<SoundEvent> event, float level) {
+        Track(@Nullable java.util.function.Supplier<SoundEvent> event, @Nullable java.util.function.Supplier<Song> song, float level) {
             this.event = event;
+            this.song = song;
             this.level = level;
         }
     }
@@ -59,8 +68,8 @@ public final class GWMusic {
     /** After our music ends, vanilla's waits this long before it may start again, as it pauses between its own songs. */
     private static final int HANDBACK_QUIET = 600;
     private static int quiet;
-    @Nullable private static Score playing;
-    private static final List<Score> fading = new ArrayList<>();
+    @Nullable private static Playing playing;
+    private static final List<Playing> fading = new ArrayList<>();
 
     public static void setZone(int z) {
         zone = z;
@@ -73,7 +82,7 @@ public final class GWMusic {
 
     /** Whether our track is actually sounding (false with no audio device, or between tracks). */
     public static boolean isPlaying() {
-        return playing != null && Minecraft.getInstance().getSoundManager().isActive(playing);
+        return playing != null && playing.sounding(Minecraft.getInstance());
     }
 
     @SubscribeEvent
@@ -96,9 +105,17 @@ public final class GWMusic {
         // a fight cuts in at once
         if (candidate != want && (candidateAge >= 20 || candidate == Track.BATTLE)) want = candidate;
 
-        Track now = playing == null ? Track.NONE : playing.track;
+        boolean notes = NoteSounds.enabled();
+        Track now = playing == null ? Track.NONE : playing.track();
         // the sound engine drops sounds on /stopsound or a resource reload: start the track again
-        if (playing != null && playing.age > 40 && !mc.getSoundManager().isActive(playing)) {
+        if (playing != null && playing.age() > 40 && !playing.sounding(mc)) {
+            playing = null;
+            now = Track.NONE;
+        }
+        // the sound style was switched: hand over to the same track in the other style
+        if (playing != null && playing.notes() != notes) {
+            playing.fadeOut(20);
+            fading.add(playing);
             playing = null;
             now = Track.NONE;
         }
@@ -109,11 +126,14 @@ public final class GWMusic {
                 playing = null;
             }
             if (want != Track.NONE) {
-                playing = new Score(want, want == Track.BATTLE ? 15 : 60);
-                mc.getSoundManager().play(playing);
+                int in = want == Track.BATTLE ? 15 : 60;
+                playing = notes ? new NoteScore(want, in) : new Score(want, in);
+                playing.begin(mc);
             }
         }
-        fading.removeIf(Score::isStopped);
+        if (playing != null) playing.step(mc);
+        for (Playing p : fading) p.step(mc);
+        fading.removeIf(Playing::done);
         if (playing != null || !fading.isEmpty()) quiet = HANDBACK_QUIET;
         else if (quiet > 0) quiet--;
     }
@@ -133,8 +153,8 @@ public final class GWMusic {
     }
 
     private static void stopAll(Minecraft mc) {
-        if (playing != null) mc.getSoundManager().stop(playing);
-        for (Score s : fading) mc.getSoundManager().stop(s);
+        if (playing != null) playing.halt(mc);
+        for (Playing p : fading) p.halt(mc);
         playing = null;
         fading.clear();
     }
@@ -187,11 +207,39 @@ public final class GWMusic {
 
     // ------------------------------------------------------------------ the playing track
 
-    /** A looping, streamed track whose volume follows a fade envelope (equal-power curve). */
-    static final class Score extends AbstractTickableSoundInstance {
+    /** A track that is playing or fading out, recorded or on note blocks. */
+    interface Playing {
+        Track track();
+
+        /** Whether this is the note-block arrangement. */
+        boolean notes();
+
+        int age();
+
+        void begin(Minecraft mc);
+
+        /** Called every client tick by the director. */
+        void step(Minecraft mc);
+
+        void fadeOut(int ticks);
+
+        boolean sounding(Minecraft mc);
+
+        boolean done();
+
+        void halt(Minecraft mc);
+    }
+
+    /** Fade envelope shared by both kinds of track: an equal-power curve over a linear level. */
+    private static float equalPower(float level) {
+        return (float) Math.sin(level * Math.PI / 2);
+    }
+
+    /** A looping, streamed recording whose volume follows a fade envelope. */
+    static final class Score extends AbstractTickableSoundInstance implements Playing {
         final Track track;
         private float level;
-        private float step;
+        private float rate;
         private boolean out;
         int age;
 
@@ -202,30 +250,148 @@ public final class GWMusic {
             this.delay = 0;
             this.relative = true;
             this.attenuation = Attenuation.NONE;
-            this.step = 1f / Math.max(1, fadeInTicks);
+            this.rate = 1f / Math.max(1, fadeInTicks);
             this.volume = 0.0001f;
         }
 
-        void fadeOut(int ticks) {
+        @Override
+        public void fadeOut(int ticks) {
             out = true;
-            step = Math.max(level, 0.01f) / Math.max(1, ticks);
+            rate = Math.max(level, 0.01f) / Math.max(1, ticks);
         }
 
         @Override
         public void tick() {
             age++;
-            level = out ? level - step : Math.min(1f, level + step);
+            level = out ? level - rate : Math.min(1f, level + rate);
             if (out && level <= 0) {
                 stop();
                 return;
             }
-            float s = (float) Math.sin(level * Math.PI / 2);
-            volume = Math.max(0.0001f, s * track.level);
+            volume = Math.max(0.0001f, equalPower(level) * track.level);
         }
 
         @Override
         public boolean canStartSilent() {
             return true;
+        }
+
+        @Override
+        public Track track() {
+            return track;
+        }
+
+        @Override
+        public boolean notes() {
+            return false;
+        }
+
+        @Override
+        public int age() {
+            return age;
+        }
+
+        @Override
+        public void begin(Minecraft mc) {
+            mc.getSoundManager().play(this);
+        }
+
+        @Override
+        public void step(Minecraft mc) {
+            // the sound engine ticks this one itself
+        }
+
+        @Override
+        public boolean sounding(Minecraft mc) {
+            return mc.getSoundManager().isActive(this);
+        }
+
+        @Override
+        public boolean done() {
+            return isStopped();
+        }
+
+        @Override
+        public void halt(Minecraft mc) {
+            mc.getSoundManager().stop(this);
+        }
+    }
+
+    /**
+     * A track played live on note blocks, one tick at a time, looping. Each note is its own short sound on the Music
+     * channel, placed a little left or right by instrument so that the band spreads across the stereo field.
+     */
+    static final class NoteScore implements Playing {
+        final Track track;
+        private final Song song;
+        private float level, rate;
+        private boolean out, finished;
+        private int pos, age;
+
+        NoteScore(Track track, int fadeInTicks) {
+            this.track = track;
+            this.song = track.song.get();
+            this.rate = 1f / Math.max(1, fadeInTicks);
+        }
+
+        @Override
+        public void step(Minecraft mc) {
+            if (finished || mc.isPaused()) return;
+            age++;
+            level = out ? level - rate : Math.min(1f, level + rate);
+            if (out && level <= 0) {
+                finished = true;
+                return;
+            }
+            float gain = equalPower(level) * track.level;
+            for (Song.Note n : song.at(pos)) {
+                float v = n.vol() * gain;
+                if (v < 0.003f) continue;
+                float pitch = n.inst().tonal() ? n.inst().pitch(n.midi()) * n.pitch() : n.pitch();
+                mc.getSoundManager().play(new NoteSounds.Note(NoteSounds.id(n.inst().sound), SoundSource.MUSIC, v,
+                        Mth.clamp(pitch, 0.5f, 2f), n.inst().pan, 0, -1, true));
+            }
+            pos = (pos + 1) % song.length;
+        }
+
+        @Override
+        public void fadeOut(int ticks) {
+            out = true;
+            rate = Math.max(level, 0.01f) / Math.max(1, ticks);
+        }
+
+        @Override
+        public Track track() {
+            return track;
+        }
+
+        @Override
+        public boolean notes() {
+            return true;
+        }
+
+        @Override
+        public int age() {
+            return age;
+        }
+
+        @Override
+        public void begin(Minecraft mc) {
+        }
+
+        @Override
+        public boolean sounding(Minecraft mc) {
+            return !finished;
+        }
+
+        @Override
+        public boolean done() {
+            return finished;
+        }
+
+        @Override
+        public void halt(Minecraft mc) {
+            finished = true;
         }
     }
 

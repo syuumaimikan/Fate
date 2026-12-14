@@ -130,6 +130,8 @@
   "grailwar.configuration.npCutIns.tooltip": "Slide the servant across a coloured band when a Noble Phantasm begins, like a cut-in.",
   "grailwar.configuration.originalScore": "Original Score",
   "grailwar.configuration.originalScore.tooltip": "Play the mod's own score in place of the vanilla music: battle music when servants fight nearby, a night theme during the Grail War, the summoning ritual at a prepared circle and a waltz in the amusement park. Follows the Music volume slider.",
+  "grailwar.configuration.noteBlockSounds": "Note-Block Sounds",
+  "grailwar.configuration.noteBlockSounds.tooltip": "Play every Grail War sound and the score on note blocks and other vanilla sounds, layered and sequenced tick by tick. Turn off for the synthesized recordings instead.",
   "grailwar.configuration.terrainDestruction": "Noble Phantasm Terrain Destruction",
   "grailwar.configuration.terrainDestruction.tooltip": "Let Noble Phantasms blast craters and trenches into the terrain. Blocks with contents and very hard blocks are never touched; mobGriefing and claim mods can still forbid it.",
   "grailwar.configuration.terrainScale": "Crater Size",

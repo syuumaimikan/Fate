@@ -74,6 +74,11 @@ public final class GWConfig {
                      "during the Grail War, the summoning ritual at a prepared circle and a waltz in the amusement park. Follows the Music volume slider.")
             .define("originalScore", true);
 
+    public static final ModConfigSpec.BooleanValue NOTE_BLOCK_SOUNDS = C
+            .comment("Play every Grail War sound and the score on note blocks and other vanilla sounds, layered and sequenced",
+                     "tick by tick. Turn off for the synthesized recordings instead.")
+            .define("noteBlockSounds", true);
+
     public static final ModConfigSpec CLIENT_SPEC = C.build();
 
     private GWConfig() {}
