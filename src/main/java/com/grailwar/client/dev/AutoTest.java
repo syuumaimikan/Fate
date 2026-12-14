@@ -322,6 +322,10 @@ public final class AutoTest {
             cutInReview();
             return;
         }
+        if (ONLY.equals("np-rework") || ONLY.startsWith("np-rework:")) {
+            npRework(ONLY.contains(":") ? ONLY.substring(ONLY.indexOf(':') + 1) : "");
+            return;
+        }
         if (ONLY.equals("np-gallery") || ONLY.startsWith("np-gallery:")) {
             npGallery(ONLY.contains(":") ? ONLY.substring(ONLY.indexOf(':') + 1) : "");
             return;
@@ -1706,6 +1710,41 @@ public final class AutoTest {
             }));
         }
         step(2, () -> LOG.info("[NpGallery] Filmed every Noble Phantasm"));
+    }
+
+    /** One reworked move filmed from a chosen angle at chosen ticks. */
+    private record Take(ServantType type, String move, int distance, double[] camera, int... ticks) {}
+
+    /** The Noble Phantasms rebuilt for the flashier, more faithful pass, each framed where its key beats can be seen. */
+    private static void npRework(String filter) {
+        int x = 32, z = 32;
+        var wanted = filter.isEmpty() ? java.util.Set.<String>of() : java.util.Set.of(filter.split(","));
+        step(40, () -> server(sl -> {
+            run(sl, "time set 6000");
+            run(sl, "weather clear");
+        }));
+        Take[] takes = {
+                new Take(ServantType.HASSAN, "np", 6, new double[]{6.5, 2.6, 2.5, 0, 1.5, 3}, 22, 30, 41),
+                new Take(ServantType.KOJIRO, "np", 4, new double[]{-5, 2.2, 0.5, 0, 1.5, 3}, 9, 19, 23),
+                new Take(ServantType.MEDEA, "np", 8, new double[]{7.5, 4, -3, 0, 2, 4}, 10, 14, 25, 29),
+                new Take(ServantType.CU_CHULAINN, "np", 9, new double[]{9, 5, -6, 0, 6, 3}, 16, 24, 32, 38),
+                new Take(ServantType.CU_CHULAINN, "np_heart", 4, new double[]{5, 2, 0.5, 0, 1.3, 2.5}, 12, 23, 27),
+        };
+        for (Take take : takes) {
+            if (!wanted.isEmpty() && !wanted.contains(take.type().id)) continue;
+            double[] c = take.camera();
+            camera(2, x, z, c[0], c[1], c[2], c[3], c[4], c[5]);
+            canonCast(take.type(), take.move(), x, z, take.distance());
+            int at = 0;
+            for (int tick : take.ticks()) {
+                shot(Math.max(1, tick - at), "rework_" + take.type().id + "_" + take.move() + "_t" + tick);
+                at = tick;
+            }
+            step(40, () -> server(sl -> {
+                if (servant != null) servant.endAction();
+            }));
+        }
+        step(2, () -> LOG.info("[NpRework] Filmed the reworked Noble Phantasms"));
     }
 
     /** Aoko's Magic Blow, Fifth Magic and Super Aoko volley; Alice's Diddle Diddle at night; Touko's sun runes and crests. */

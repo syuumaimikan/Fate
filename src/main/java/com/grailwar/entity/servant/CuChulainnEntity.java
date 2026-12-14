@@ -117,8 +117,17 @@ public class CuChulainnEntity extends ServantEntity {
         }
     });
 
-    /** Gae Bolg: The spear of piercing death, reverses causality. */
-    private final ServantAction np = act("np", 100).rooted().cinematic().clash(20, 24, 0xFFFF3350).onTick(this::npTick);
+    /**
+     * Gáe Bolg, the soaring spear: he leaps high into the air, hangs at the top of the leap while the spear drinks
+     * in all his mana, and hurls it down; it splits into thirty barbs before it lands.
+     */
+    private final ServantAction np = act("np", 72).rooted().cinematic().noGravity().clash(30, 24, 0xFFFF3350).onTick(this::npTick);
+    /**
+     * Gáe Bolg, the barbed spear that pierces with death: at close range the curse reverses cause and effect. The
+     * thrust is fixed on the heart before it is made, so the spear's path bends round any dodge to arrive there.
+     */
+    private final ServantAction heartThrust = act("np_heart", 52).rooted().cinematic().clash(22, 18, 0xFFFF3350).onTick(this::heartTick);
+    @Nullable private Vec3 fatedHeart;
 
     public CuChulainnEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -161,7 +170,7 @@ public class CuChulainnEntity extends ServantEntity {
     @Override
     protected ServantAction noblePhantasm(@Nullable LivingEntity target) {
         gaeBolgReady = false;
-        return np;
+        return target != null && distanceToSqr(target) < 5.5 * 5.5 ? heartThrust : np;
     }
 
     @Override
@@ -174,19 +183,121 @@ public class CuChulainnEntity extends ServantEntity {
             Vfx.npTitle(level(), position(), "grailwar.np.cu_chulainn", GAE_BOLG_RED, SPEAR_BLUE, 63);
             speak("grailwar.speech.cu.np1");
             sound(GWSounds.NP_CHARGE, 1.4f, 0.82f);
+            Vfx.circle(level(), position().add(0, 0.06, 0), new Vec3(0, 1, 0), 3.2f, 0xC0DC143C, 30, Vfx.TEX_RUNE, 1.4f);
             Vfx.of(VfxKind.GATHER, local(0.42, 1.67, -0.2)).a(1.9f).b(3).colors(GAE_BOLG_RED, 0xFFFFBAAC)
                     .variant(Vfx.P_EMBER).life(19).send(level());
         }
-        if (t == 17) speak("grailwar.speech.cu.np2");
-        if (t != 20) return;
-        Vec3 start = local(0.34, 2.05, 0.75);
-        Vec3 focus = target == null ? aim() : target.getBoundingBox().getCenter();
-        var spear = new com.grailwar.entity.proj.ThrownSpearEntity(level(), this, magicPower() * 4.3f);
-        spear.setPos(start);
-        spear.setHoming(target);
-        spear.shoot(focus.subtract(start), 2.5f);
-        level().addFreshEntity(spear);
-        sound(GWSounds.SHOOT, 2f, 0.66f);
-        Vfx.flare(level(), start, 0.9f, GAE_BOLG_RED, 7);
+        if (t == 6) {
+            sound(GWSounds.WIND_BURST, 1.3f, 0.8f);
+            Vfx.shockwave(level(), position().add(0, 0.06, 0), 4.5f, 0xB0DC143C, 14, true);
+            Vfx.burst(level(), position().add(0, 0.3, 0), Vfx.P_SMOKE, 24, 0.35f, 1.1f, 0x9A6A5A50, 30);
+        }
+        if (t >= 6 && t < 20) {
+            // the leap: high and back, slowing to a stop at the top
+            double k = 1 - (t - 6) / 14.0;
+            Vec3 back = forward().scale(-0.32 * k);
+            move(net.minecraft.world.entity.MoverType.SELF, new Vec3(back.x, 1.15 * k + 0.05, back.z));
+            if (t % 2 == 0) Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_EMBER, 6, 0.1f, 0.18f, GAE_BOLG_RED, 14);
+        }
+        if (t >= 20 && t < 30) {
+            setDeltaMovement(Vec3.ZERO);
+            if (target != null) lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getBoundingBox().getCenter());
+        }
+        if (t == 20) {
+            // hanging at the top of the leap, the spear drinks in everything he has
+            Vec3 tip = local(0.34, 2.05, 0.2);
+            Vfx.of(VfxKind.GATHER, tip).a(4.2f).b(4).colors(GAE_BOLG_RED, 0xFFFFD0D0).variant(Vfx.P_EMBER).life(12).range(128).send(level());
+            Vfx.of(VfxKind.SPIRAL, position().add(0, 1, 0)).dir(new Vec3(0, 2.4, 0)).a(1.6f).b(3).color(GAE_BOLG_RED)
+                    .life(12).variant(Vfx.P_SPARK).range(128).send(level());
+            Vfx.circle(level(), position().add(0, 1, 0), aimDir(), 2.2f, 0xD0DC143C, 14, Vfx.TEX_RUNE, -2.4f);
+            sound(GWSounds.CURSE, 1.4f, 0.6f);
+        }
+        if (t == 25) speak("grailwar.speech.cu.np2");
+        if (t == 30) {
+            Vec3 start = local(0.34, 2.05, 0.75);
+            Vec3 focus = target == null ? aim() : target.getBoundingBox().getCenter();
+            var spear = new com.grailwar.entity.proj.ThrownSpearEntity(level(), this, magicPower() * 4.3f);
+            spear.setPos(start);
+            spear.setHoming(target);
+            spear.shoot(focus.subtract(start), 2.6f);
+            level().addFreshEntity(spear);
+            sound(GWSounds.THROW, 2f, 0.6f);
+            sound(GWSounds.SHOOT, 2f, 0.66f);
+            Vfx.flare(level(), start, 2.2f, GAE_BOLG_RED, 8);
+            Vfx.of(VfxKind.MACH_RINGS, start).dir(focus.subtract(start).normalize().scale(6)).a(1.4f).b(5)
+                    .colors(GAE_BOLG_RED, 0xFFFFD0D0).life(14).range(128).send(level());
+            Vfx.speedlines(level(), focus, 0.9f, 0xFFFFC0C8, 10);
+        }
+        if (t > 30) {
+            // coming back down
+            if (onGround()) {
+                if (getDeltaMovement().y < -0.1 || t == 31) {
+                    Vfx.burst(level(), position().add(0, 0.2, 0), Vfx.P_SMOKE, 16, 0.25f, 0.9f, 0x9A6A5A50, 24);
+                    sound(GWSounds.SLAM, 0.8f, 1.2f);
+                }
+                setDeltaMovement(Vec3.ZERO);
+            } else {
+                move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, -Math.min(1.2, 0.2 + (t - 30) * 0.08), 0));
+                setDeltaMovement(0, -0.5, 0);
+                fallDistance = 0;
+            }
+        }
+    }
+
+    private void heartTick(int t, @Nullable LivingEntity target) {
+        if (t == 0) {
+            Vfx.npTitle(level(), position(), "grailwar.np.cu_chulainn.heart", GAE_BOLG_RED, SPEAR_BLUE, 50);
+            speak("grailwar.speech.cu.heart");
+            sound(GWSounds.CURSE, 1.3f, 0.7f);
+            // the spear held low, its tip almost touching the ground
+            Vfx.of(VfxKind.GATHER, local(0.3, 0.35, 1.3)).a(2.2f).b(3).colors(GAE_BOLG_RED, 0xFFFFC0C0)
+                    .variant(Vfx.P_EMBER).life(20).send(level());
+            Vfx.circle(level(), position().add(0, 0.06, 0), new Vec3(0, 1, 0), 2.6f, 0xC0DC143C, 24, Vfx.TEX_RUNE, -1.6f);
+        }
+        if (t == 8 && target != null && target.isAlive()) {
+            // the result comes first: the heart is marked as pierced before the thrust is made
+            fatedHeart = target.getBoundingBox().getCenter().add(0, 0.25, 0);
+            Vfx.flare(level(), fatedHeart, 1.1f, GAE_BOLG_RED, 30);
+            Vfx.of(VfxKind.BEAM, local(0.3, 0.35, 1.3)).dir(fatedHeart.subtract(local(0.3, 0.35, 1.3)))
+                    .a(0.04f).b(1).colors(GAE_BOLG_RED, 0xFFFFD0D0).life(14).variant(2).send(level());
+            sound(GWSounds.HEARTBEAT, 1.3f, 0.8f);
+        }
+        if (t == 16) {
+            speak("grailwar.speech.cu.np2");
+            sound(GWSounds.HEARTBEAT, 1.5f, 0.9f);
+            Vfx.timeDilation(level(), position(), 0.8f, 8, 0.3f, 0.6f, 0.6f);
+        }
+        if (t != 22) return;
+        Vec3 heart = target != null && target.isAlive() ? target.getBoundingBox().getCenter().add(0, 0.25, 0)
+                : fatedHeart != null ? fatedHeart : local(0, 1.4, 3);
+        Vec3 from = local(0.3, 0.6, 1.0);
+        // the spear's path curls up from the ground and bends to wherever the heart now is
+        Vec3 bend = from.lerp(heart, 0.5).add(dirLocal(0.9, -0.5, 0));
+        Vec3 last = from;
+        for (int i = 1; i <= 5; i++) {
+            double k = i / 5.0;
+            Vec3 next = from.scale((1 - k) * (1 - k)).add(bend.scale(2 * k * (1 - k))).add(heart.scale(k * k));
+            Vfx.of(VfxKind.BEAM, last).dir(next.subtract(last)).a(0.26f).b(3).colors(GAE_BOLG_RED, 0xFFFFE0E0)
+                    .life(10).variant(2).send(level());
+            last = next;
+        }
+        sound(GWSounds.THRUST, 1.8f, 0.7f);
+        sound(GWSounds.RUPTURE, 1.6f, 0.75f);
+        Vfx.flare(level(), heart, 2.4f, GAE_BOLG_RED, 9);
+        Vfx.burst(level(), heart, Vfx.P_SHARD, 34, 0.5f, 0.18f, GAE_BOLG_RED, 22);
+        // the spearhead bursts out through the back
+        Vec3 through = heart.subtract(bend).normalize();
+        Vfx.of(VfxKind.BEAM, heart.subtract(through.scale(0.6))).dir(through.scale(2.6)).a(0.18f).b(3)
+                .colors(GAE_BOLG_RED, 0xFFFFE0E0).life(14).variant(3).send(level());
+        Vfx.impactFrame(level(), heart, Vfx.INK_CRIMSON, 4);
+        Vfx.shake(level(), heart, 0.7f, 32, 10);
+        if (target != null && target.isAlive() && isHostileTo(target) && distanceToSqr(target) < 7 * 7) {
+            // it cannot miss: the heart was pierced before the spear moved
+            target.invulnerableTime = 0;
+            if (strike(target, magicPower() * 4.6f, npSource(), 0.3, true)) {
+                target.addEffect(new MobEffectInstance(com.grailwar.registry.GWEffects.THORN_CURSE, 600, 0));
+            }
+        }
+        fatedHeart = null;
     }
 }

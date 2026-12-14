@@ -525,6 +525,164 @@ final class PhantasmFx {
         }
     }
 
+    /**
+     * Tsubame Gaeshi: three cuts that exist at the same instant, one falling from above, one sweeping round to close
+     * the way out, one slanting across, so there is nowhere left to stand. Each cut lands within a tick of the others,
+     * hangs as a hairline of light, then the air along it splits open and fades. Variant 1 is the swallow the cut was
+     * devised for, a white bird skimming past in the moonlight.
+     */
+    static final class TsubameCage extends Effects.Effect {
+        TsubameCage(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            if (p.variant() == 1) {
+                swallow(ctx, pt);
+                return;
+            }
+            float time = time(pt);
+            float fade = Mth.clamp((life - time) / 8f, 0, 1);
+            Vec3 c = origin(pt);
+            Vec3 toward = normal();
+            Vec3 flat = new Vec3(toward.x, 0, toward.z);
+            flat = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
+            Vec3 side = new Vec3(-flat.z, 0, flat.x);
+            float r = p.a();
+            Matrix4f m = ctx.m();
+            // the three planes of the cage: vertical, horizontal, slanting
+            Vec3[][] planes = {
+                    {UP, side},
+                    {flat, side},
+                    {UP.add(side).normalize(), flat}
+            };
+            double[] starts = {Math.PI * 0.62, Math.PI * 0.15, Math.PI * 1.1};
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            for (int i = 0; i < 3; i++) {
+                Vec3 e1 = planes[i][0], e2 = planes[i][1];
+                // every cut sweeps its arc in barely more than a tick
+                float sweep = easeOut(Mth.clamp((time - i * 0.35f) / 1.4f, 0, 1));
+                double arc = Math.PI * 1.25 * sweep;
+                float open = easeOut(Mth.clamp((time - 3) / 10f, 0, 1));
+                Vec3 last = null, lastIn = null;
+                int segs = 40;
+                for (int k = 0; k <= segs; k++) {
+                    double a = starts[i] - arc * k / segs;
+                    Vec3 d = e1.scale(Math.cos(a)).add(e2.scale(Math.sin(a)));
+                    Vec3 at = c.add(d.scale(r));
+                    Vec3 in = c.add(d.scale(r * (0.35 + 0.25 * open)));
+                    if (last != null) {
+                        float head = (float) k / segs;
+                        // the hairline of the edge, brightest where the cut has just arrived
+                        int edge = argb(p.color2(), fade * (0.55f + 0.45f * head));
+                        ribbon(light, m, last, at, 0.07f * (1 - open * 0.6f), 0.07f * (1 - open * 0.6f), 0, 1, edge, edge);
+                        // the swept fan behind it, the trace of the blade
+                        int trace = argb(p.color(), fade * 0.42f * (1 - open) * head);
+                        ribbon(light, m, lastIn.lerp(last, 0.5), in.lerp(at, 0.5), r * 0.32f, r * 0.32f, 0, 1, trace, trace);
+                    }
+                    last = at;
+                    lastIn = in;
+                }
+            }
+            // the instant all three exist at once
+            if (time < 4) {
+                VertexConsumer glow = ctx.add(GWRenderTypes.FLARE);
+                float k = 1 - time / 4f;
+                billboard(glow, m, c, r * 2.2f * k + 0.5f, 0, argb(p.color2(), k));
+            }
+        }
+
+        private void swallow(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float k = Mth.clamp(time / 3f, 0, 1) * Mth.clamp((life - time) / 3f, 0, 1);
+            if (k < 0.01f) return;
+            Vec3 v = dir;
+            Vec3 fwd = normal();
+            Vec3 at = origin(pt).add(v.scale(time));
+            Vec3 side = fwd.cross(UP);
+            side = side.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : side.normalize();
+            Vec3 up = side.cross(fwd).normalize();
+            Matrix4f m = ctx.m();
+            float flap = (float) Math.sin(time * 1.6) * 0.35f;
+            int white = argb(p.color2(), k), blue = argb(p.color(), k * 0.6f);
+            VertexConsumer body = ctx.add(GWRenderTypes.BEAM);
+            // body, swept wings and the forked tail of a swallow, drawn as strokes of light
+            ribbon(body, m, at.subtract(fwd.scale(0.35)), at.add(fwd.scale(0.3)), 0.11f, 0.05f, 0, 1, white, white);
+            for (int sgn : new int[]{-1, 1}) {
+                Vec3 shoulder = at.add(fwd.scale(0.08));
+                Vec3 elbow = shoulder.add(side.scale(sgn * 0.42)).add(up.scale(flap)).add(fwd.scale(-0.12));
+                Vec3 tip = elbow.add(side.scale(sgn * 0.42)).add(up.scale(flap * 0.6)).add(fwd.scale(-0.4));
+                ribbon(body, m, shoulder, elbow, 0.12f, 0.08f, 0, 1, white, white);
+                ribbon(body, m, elbow, tip, 0.08f, 0.02f, 0, 1, white, blue);
+                Vec3 tail = at.subtract(fwd.scale(0.35));
+                ribbon(body, m, tail, tail.subtract(fwd.scale(0.45)).add(side.scale(sgn * 0.16)), 0.05f, 0.01f, 0, 1, white, blue);
+            }
+            // its wake
+            ribbon(body, m, at.subtract(v.scale(Math.min(time, 6))), at.subtract(fwd.scale(0.3)), 0.0f, 0.08f, 0, 1, argb(p.color(), 0), argb(p.color(), k * 0.5f));
+        }
+    }
+
+    /**
+     * Rule Breaker: the zigzag dagger finds the bonds on its victim, every contract and enchantment drawn as a ring of
+     * glyphs round them, and at the stab the rings crack and burst into shards of rainbow light.
+     */
+    static final class RuleBreaker extends Effects.Effect {
+        RuleBreaker(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        private static int prism(float hue, float alpha) {
+            return argb(Mth.hsvToRgb(hue - (float) Math.floor(hue), 0.65f, 1f) | 0xFF000000, alpha);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float r = p.a();
+            Vec3 c = origin(pt);
+            Matrix4f m = ctx.m();
+            float shatter = Mth.clamp((time - 6) / 14f, 0, 1);
+            float whole = 1 - Mth.clamp((time - 6) / 2f, 0, 1);
+            float appear = easeOut(Mth.clamp(time / 5f, 0, 1));
+            // the bonds themselves: three tilted rings of glyphs round the victim
+            if (whole > 0.01f) {
+                VertexConsumer glyphs = ctx.add(GWRenderTypes.CIRCLES[2]);
+                for (int i = 0; i < 3; i++) {
+                    double tilt = 0.5 + i * 0.6;
+                    Vec3 e1 = new Vec3(Math.cos(i * 2.1), 0, Math.sin(i * 2.1));
+                    Vec3 e2 = UP.scale(Math.cos(tilt)).add(e1.cross(UP).normalize().scale(Math.sin(tilt)));
+                    float rr = r * (0.7f + i * 0.18f) * appear;
+                    quad(glyphs, m, c.add(0, (i - 1) * 0.35, 0), e1.scale(rr), e2.scale(rr), argb(p.color(), whole * 0.9f));
+                }
+            }
+            // the prismatic cracks running over them, then the shards flying off
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            RandomSource random = RandomSource.create(seed);
+            for (int i = 0; i < 18; i++) {
+                Vec3 d = new Vec3(random.nextFloat() - 0.5, random.nextFloat() - 0.5, random.nextFloat() - 0.5).normalize();
+                float hue = i / 18f + time * 0.02f;
+                if (time < 7) {
+                    // zigzag cracks, the shape of the dagger itself
+                    float grow = Mth.clamp((time - 3) / 3f, 0, 1);
+                    Vec3 last = c;
+                    for (int k = 1; k <= 4; k++) {
+                        Vec3 jag = d.add(d.cross(UP).normalize().scale((k % 2 == 0 ? 1 : -1) * 0.3)).normalize();
+                        Vec3 next = c.add(jag.scale(r * 0.25 * k * grow));
+                        ribbon(light, m, last, next, 0.06f, 0.06f, 0, 1, prism(hue, 0.9f), prism(hue + 0.1f, 0.9f));
+                        last = next;
+                    }
+                } else {
+                    Vec3 at = c.add(d.scale(r * (0.6 + shatter * 2.4))).add(0, -shatter * shatter * 1.2, 0);
+                    Vec3 tail = at.subtract(d.scale(r * 0.4 * (1 - shatter)));
+                    ribbon(light, m, tail, at, 0.02f, 0.16f * (1 - shatter), 0, 1, prism(hue, 0), prism(hue, 1 - shatter));
+                }
+            }
+            if (time >= 6 && time < 12) {
+                float k = 1 - (time - 6) / 6f;
+                ring(light, m, c, new Vec3(1, 0, 0), new Vec3(0, 0, 1), r * (1 + (1 - k) * 2.5f), r * (1.1f + (1 - k) * 2.6f), 64,
+                        prism(time * 0.05f, k), prism(time * 0.05f + 0.5f, 0));
+                billboard(ctx.add(GWRenderTypes.FLARE), m, c, r * 2.5f * k, 0, argb(p.color2(), k));
+            }
+        }
+    }
+
     static final class ClockDial extends Effects.Effect {
         ClockDial(VfxPayload p, ClientLevel level) { super(p, level); }
 

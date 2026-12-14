@@ -141,26 +141,58 @@ public class HassanEntity extends ServantEntity {
         return true;
     }
 
+    /**
+     * Zabaniya, Delusional Heartbeat. The bindings fall from Shaytan's arm and it stretches across the gap to touch the
+     * victim's chest; it draws back a replica of the heart made of ether, which beats louder and faster in the
+     * darkness until the hand closes on it, and the real heart bursts with it.
+     */
     private void npTick(int t, @Nullable LivingEntity target) {
         if (t == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.hassan", ZABANIYA_PURPLE, HEART_RED, 70);
             speak("grailwar.speech.hassan.np1");
             sound(GWSounds.CURSE, 1.5f, 0.68f);
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SMOKE, 30, 0.12f, 1.2f, 0xCC120A14, 40);
+            Vfx.of(VfxKind.AURA, position()).a(1.3f).color(0xFF3A0A2A).life(50).follow(this).variant(Vfx.P_SMOKE).send(level());
+        }
+        if (t == 5) {
+            // the cursed arm is unbound
+            Vec3 shoulder = local(0.32, 1.49, 0.05);
+            Vfx.burst(level(), shoulder, Vfx.P_FEATHER, 18, 0.25f, 0.28f, 0xFFCDBFA8, 26);
+            sound(GWSounds.WHOOSH, 1.1f, 0.6f);
         }
         if (t == 9 && canReachHeart(target)) {
             Vec3 hand = local(0.32, 1.49, 0.35);
             heartFocus = target.getBoundingBox().getCenter().add(0, 0.17, 0);
-            Vfx.of(VfxKind.ZABANIYA_HAND, hand).dir(heartFocus.subtract(hand)).colors(ZABANIYA_PURPLE, HEART_RED)
-                    .life(42).send(level());
+            Vfx.of(VfxKind.ZABANIYA_HAND, hand).dir(heartFocus.subtract(hand)).colors(0xFF2A0A24, HEART_RED)
+                    .life(42).range(96).send(level());
+            sound(GWSounds.DIVE, 1.2f, 0.55f);
+        }
+        if (heartFocus != null && (t == 19 || t == 21)) {
+            // the touch: a pale flash over the chest as the heart is copied
+            if (t == 19) Vfx.flare(level(), heartFocus, 1.6f, 0xFFFFE0E4, 6);
+            sound(GWSounds.HEARTBEAT, 1.0f, 0.9f);
+        }
+        if (heartFocus != null && (t == 28 || t == 33 || t == 37 || t == 39)) {
+            float loud = 1.0f + (t - 28) * 0.07f;
+            sound(GWSounds.HEARTBEAT, loud, 0.85f + (t - 28) * 0.02f);
+            Vfx.flash(level(), heartFocus, 0.18f + (t - 28) * 0.012f, 24, HEART_RED, 5);
         }
         if (t == 29 && heartFocus != null) speak("grailwar.speech.hassan.np2");
         if (t != 40 || heartFocus == null) return;
         Vec3 at = local(0.38, 1.78, 0.75);
-        sound(GWSounds.RUPTURE, 1.55f, 0.74f);
-        Vfx.burst(level(), at, Vfx.P_SHARD, 20, 0.31f, 0.16f, HEART_RED, 18);
-        Vfx.flare(level(), at, 0.6f, HEART_RED, 7);
+        sound(GWSounds.RUPTURE, 1.8f, 0.7f);
+        Vfx.burst(level(), at, Vfx.P_SHARD, 26, 0.36f, 0.18f, HEART_RED, 20);
+        Vfx.flare(level(), at, 1.2f, HEART_RED, 7);
+        Vfx.impactFrame(level(), at, Vfx.INK_BLOOD, 5);
         if (canReachHeart(target) && strike(target, target.getMaxHealth() * 0.62f + magicPower() * 2.5f, npSource(), 0.18, true)) {
-            Vfx.flare(level(), target.getBoundingBox().getCenter(), 0.9f, HEART_RED, 8);
+            Vec3 chest = target.getBoundingBox().getCenter().add(0, 0.17, 0);
+            Vfx.flare(level(), chest, 2.2f, HEART_RED, 9);
+            Vfx.burst(level(), chest, Vfx.P_SHARD, 44, 0.55f, 0.2f, 0xFFB00A24, 26);
+            Vfx.burst(level(), chest, Vfx.P_SMOKE, 18, 0.18f, 0.9f, 0xAA5A0A18, 34);
+            Vfx.of(VfxKind.SPIRAL, chest).dir(new Vec3(0, 1, 0)).a(0.9f).b(2).color(HEART_RED).life(14).variant(Vfx.P_EMBER).send(level());
+            Vfx.shockwave(level(), target.position().add(0, 0.06, 0), 4.5f, 0xB0DC143C, 14, false);
+            Vfx.shake(level(), chest, 0.6f, 24, 10);
+            sound(GWSounds.HEARTBEAT, 1.6f, 0.45f);
         }
         heartFocus = null;
     }

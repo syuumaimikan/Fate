@@ -134,20 +134,51 @@ public class KojiroEntity extends ServantEntity {
         return 100;
     }
 
+    /**
+     * Hiken: Tsubame Gaeshi. Under the moon he settles with the long blade laid back at the shoulder, a swallow skims
+     * past, and in the instant the world holds still three cuts arrive together: from above, from the side closing the
+     * way out, and slanting across. The bird and anything else inside the cage is cut in all three places at once.
+     */
     private void npTick(int tick, @Nullable LivingEntity target) {
         if (tick == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.kojiro", TSUBAME_WHITE, SWORD_BLUE, 43);
             speak("grailwar.speech.kojiro.np1");
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(4.5f).b(2).d(10).colors(SWORD_BLUE, SWORD_WHITE)
+                    .life(30).variant(Vfx.TEX_SUMMON).send(level());
         }
-        if (tick == 15) speak("grailwar.speech.kojiro.np2");
+        if (tick == 4) {
+            // the swallow the technique was made to cut, crossing in front of him
+            Vec3 aim = target == null ? local(0, 1.6, 4) : target.getBoundingBox().getCenter().add(0, 0.6, 0);
+            Vec3 across = dirLocal(1, 0, 0);
+            Vec3 from = aim.subtract(across.scale(9)).add(0, 1.4, 0);
+            Vfx.of(VfxKind.TSUBAME_CAGE, from).dir(aim.subtract(from).scale(1 / 14.0)).colors(MIND_EYE_BLUE, TSUBAME_WHITE)
+                    .variant(1).life(14).range(80).send(level());
+            sound(GWSounds.WINGS, 0.9f, 1.6f);
+        }
+        if (tick == 15) {
+            speak("grailwar.speech.kojiro.np2");
+            Vfx.timeDilation(level(), position(), 0.9f, 10, 0.25f, 0.5f, 0.55f);
+        }
         if (tick != 18) return;
-        Vec3 center = local(0, 1.27, 2.3);
-        Vfx.slash(level(), center, dirLocal(0, 1, 0), 3.6f, 150, 14, SWORD_BLUE, TSUBAME_WHITE, 9);
-        Vfx.slash(level(), center, dirLocal(-0.77, 0.63, 0), 3.45f, 145, 132, SWORD_BLUE, TSUBAME_WHITE, 9);
-        Vfx.slash(level(), center, dirLocal(0.77, 0.63, 0), 3.45f, 145, -108, SWORD_BLUE, TSUBAME_WHITE, 9);
+        Vec3 center = target != null && target.isAlive() && distanceToSqr(target) < 6.5 * 6.5
+                ? target.getBoundingBox().getCenter() : local(0, 1.27, 2.6);
+        Vfx.of(VfxKind.TSUBAME_CAGE, center).dir(center.subtract(position())).a(2.6f).colors(MIND_EYE_BLUE, TSUBAME_WHITE)
+                .life(22).range(96).send(level());
+        Vfx.screenSlash(level(), center, 3, 90, TSUBAME_WHITE, 10);
+        Vfx.impactFrame(level(), center, Vfx.INK_MONO, 3);
+        Vfx.burst(level(), center, Vfx.P_FEATHER, 22, 0.32f, 0.3f, TSUBAME_WHITE, 30);
+        Vfx.flare(level(), center, 1.8f, TSUBAME_WHITE, 6);
+        Vfx.shake(level(), center, 0.35f, 24, 6);
         sound(GWSounds.SWING_HEAVY, 1.6f, 1.53f);
-        for (LivingEntity foe : enemiesInArc(5.0, 65, 2.4)) {
-            if (strike(foe, attackDamage() * 5.45f, physicalSource(), 0.44, true)) hitSpark(foe, TSUBAME_WHITE);
+        sound(GWSounds.SHING, 1.4f, 1.2f);
+        sound(GWSounds.SWORD_HIT, 1.2f, 0.8f);
+        for (LivingEntity foe : enemiesNear(center, 3.4)) {
+            if (!hasLineOfSight(foe)) continue;
+            // three cuts at once: each lands as its own blow
+            for (int cut = 0; cut < 3; cut++) {
+                foe.invulnerableTime = 0;
+                if (strike(foe, attackDamage() * 1.85f, physicalSource(), cut == 2 ? 0.44 : 0.05, true)) hitSpark(foe, TSUBAME_WHITE);
+            }
         }
     }
 }

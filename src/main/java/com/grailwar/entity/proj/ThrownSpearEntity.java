@@ -132,6 +132,17 @@ public class ThrownSpearEntity extends Projectile {
         Vfx.burst(level(), c.add(0, 1, 0), Vfx.P_SMOKE, 30, 0.4f, 1.8f, 0xFF4A2020, 50);
         Vfx.flash(level(), c, 0.7f, 48, CRIMSON, 16);
         Vfx.shake(level(), c, 1.4f, 56, 22);
+        // the spear splits into thirty barbs that rain down over everything around the target
+        Vec3 fall = getDeltaMovement().lengthSqr() > 1e-4 ? getDeltaMovement().normalize() : new Vec3(0, -1, 0);
+        for (int i = 0; i < 30; i++) {
+            double a = i * 2.399963;
+            double reach = 6.0 * Math.sqrt((i + 0.5) / 30);
+            Vec3 land = c.add(Math.cos(a) * reach, 0.1, Math.sin(a) * reach);
+            Vec3 from = land.subtract(fall.scale(9 + random.nextDouble() * 4)).add(0, 3, 0);
+            Vfx.of(VfxKind.BEAM, from).dir(land.subtract(from)).a(0.14f).b(2).colors(CRIMSON, 0xFFFFE0E0)
+                    .life(9).variant(2).range(128).send(level());
+        }
+        Vfx.impactFrame(level(), c, Vfx.INK_CRIMSON, 5);
         for (int i = 0; i < 30; i++) {
             double a = i / 30.0 * Math.PI * 2;
             Vec3 d = new Vec3(Math.cos(a), 0.3 + random.nextDouble() * 0.5, Math.sin(a));

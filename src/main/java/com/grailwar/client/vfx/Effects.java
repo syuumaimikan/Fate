@@ -114,6 +114,8 @@ public final class Effects {
             case GLASS_BELL -> new PhantasmFx.GlassBell(p, level);
             case STAR_SHELL -> new PhantasmFx.StarShell(p, level);
             case KICKSHAW_PARADE -> new PhantasmFx.KickshawParade(p, level);
+            case TSUBAME_CAGE -> new PhantasmFx.TsubameCage(p, level);
+            case RULE_BREAKER -> new PhantasmFx.RuleBreaker(p, level);
             case BLOCK_DEBRIS -> GWConfig.BLOCK_DEBRIS.get() ? new PhantasmFx.BlockDebris(p, level) : null;
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);

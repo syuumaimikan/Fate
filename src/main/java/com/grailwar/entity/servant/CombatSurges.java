@@ -1,5 +1,6 @@
 package com.grailwar.entity.servant;
 
+import net.minecraft.util.Mth;
 import com.grailwar.world.Terrain;
 
 import com.grailwar.core.ServantType;
@@ -180,8 +181,11 @@ final class CombatSurges {
             Vfx.atmosphere(level, actor.position(), stage.zenith(), stage.horizon(), stage.cloud(), 0.62f, 0.6f,
                     stage.sun(), Math.round(azimuth), action.duration + 30);
             Vfx.fovPunch(level, actor.position(), -0.08f, 26);
+            // the close-up gets out of the way before the phantasm lands, so the strike itself is always seen
+            ServantAction.Clash clash = action.clash();
+            int landing = clash != null ? clash.releaseTick() - 3 : action.duration / 3;
             Vfx.of(VfxKind.NP_CUT_IN, actor.position()).colors(stage.horizon(), stage.zenith()).follow(actor)
-                    .life(30).range(96).send(level);
+                    .life(Mth.clamp(landing, 16, 30)).range(96).send(level);
         }
         if (tick == 0) signatureOpening(actor, action, level);
         if (release) {
