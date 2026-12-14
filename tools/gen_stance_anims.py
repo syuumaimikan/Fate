@@ -1,0 +1,254 @@
+"""Gives each fighting style its own stance at rest and its own way of walking and running.
+
+Sixty Servants stood with their arms hanging and walked and ran with the same stiff pendulum swing. Each style now
+stands ready in its own way (a swordsman's guard, a lancer's levelled spear, a knife fighter's crouch, a magus at
+ease, an archer with the bow lowered), breathes and glances about, walks with a bob of the hips and a turn of the
+shoulders, and runs leaning into the stride: blade trailing, spear levelled, knife fighters low with their arms
+swept back. Only the body's own bones are replaced; capes, hair and skirts keep their sway. Hand-made stances are
+left alone. Run from the repository root:
+
+    python tools/gen_stance_anims.py
+
+Conventions are those of gen_combo_anims.py.
+"""
+import glob
+import json
+import math
+import os
+from collections import OrderedDict
+
+from gen_combo_anims import ANIMS, FIGHTERS
+from gen_maneuver_anims import dump_like
+
+B = "easeinoutsine"
+BODY = ("hips", "torso", "head", "arm_r", "arm_l", "leg_r", "leg_l")
+STYLE = {sid: style for style, ids in FIGHTERS.items() for sid in ids}
+STYLE["humbaba"] = "fists"
+TEMPLATE_FROM = "achilles"   # a Servant still on the shared stance, to recognise it by
+
+# ======================================================================================== stances at rest
+# (base pose, breathing offset at the top of the breath). Each pose is {bone: (x, y, z)}.
+IDLE = {
+    "sword": {
+        # blade held out in front and a little low, the off hand ready, weight on the back foot
+        "torso": (2, -12, 0), "head": (-2, 10, 0),
+        "arm_r": (-26, 14, -6), "arm_l": (-14, 0, 12),
+        "leg_r": (8, 0, -5), "leg_l": (-10, 0, 4),
+    },
+    "spear": {
+        # the shaft levelled across the body, the leading hand forward on it
+        "torso": (4, -18, 0), "head": (-4, 16, 0),
+        "arm_r": (-14, 8, -8), "arm_l": (-38, 24, 8),
+        "leg_r": (10, 0, -6), "leg_l": (-12, 0, 5),
+    },
+    "fists": {
+        # loose fists held low in front, side-on
+        "torso": (4, -16, 0), "head": (-4, 14, 0),
+        "arm_r": (-34, 18, 6), "arm_l": (-44, -12, -4),
+        "leg_r": (9, 0, -6), "leg_l": (-11, 0, 6),
+    },
+    "knives": {
+        # bent low, blades held out to the sides
+        "torso": (14, 0, 0), "head": (-12, 0, 0),
+        "arm_r": (-26, 0, -22), "arm_l": (-22, 0, 22),
+        "leg_r": (-6, 0, -8), "leg_l": (-6, 0, 8),
+    },
+    "magecraft": {
+        # at ease: one hand lifted a little at the waist, weight on one leg
+        "torso": (-2, 4, 2), "head": (0, -6, -2),
+        "arm_r": (-6, 0, -6), "arm_l": (-30, -18, 12),
+        "leg_r": (2, 0, -4), "leg_l": (-4, 0, 3),
+    },
+    "bow": {
+        # the bow hanging in the left hand, turned half away
+        "torso": (0, -8, 0), "head": (0, 8, 0),
+        "arm_r": (-4, 0, -6), "arm_l": (-14, 0, 8),
+        "leg_r": (4, 0, -5), "leg_l": (-6, 0, 4),
+    },
+}
+BREATH = {"torso": (-2, 0, 0), "head": (1.5, 0, 0), "arm_r": (-3, 0, -1.5), "arm_l": (-3, 0, 1.5)}
+IDLE_LENGTH = 3.2
+
+# ======================================================================================== gaits
+# Each gait: leg swing, arm swing per arm (a fixed angle plus a swing), torso lean and shoulder turn, hip bob.
+GAITS = {
+    "walk": {
+        "length": 1.0, "legs": 34, "lean": 3, "turn": 5, "bob": 1.2, "lift": 0.0, "head": -2,
+        "arms": {
+            "sword": ((-18, 8, -6, 8), (0, 0, 6, 26)),
+            "spear": ((-12, 6, -8, 6), (-30, 20, 8, 8)),
+            "fists": ((0, 0, -4, 28), (0, 0, 4, 28)),
+            "knives": ((-12, 0, -14, 16), (-12, 0, 14, 16)),
+            "magecraft": ((0, 0, -4, 24), (-12, -10, 8, 12)),
+            "bow": ((0, 0, -4, 26), (-14, 0, 8, 6)),
+        },
+    },
+    "run": {
+        "length": 0.8, "legs": 50, "lean": 14, "turn": 9, "bob": 2.8, "lift": 0.4, "head": -12,
+        "arms": {
+            # blade trailing low behind, the free arm pumping
+            "sword": ((34, 6, -14, 8), (0, 0, 8, 50)),
+            # the spear levelled at the hip, both hands on it
+            "spear": ((-14, 10, -8, 6), (-38, 24, 8, 6)),
+            "fists": ((-20, 0, -4, 56), (-20, 0, 4, 56)),
+            # arms swept straight back
+            "knives": ((66, 0, -12, 6), (66, 0, 12, 6)),
+            "magecraft": ((-6, 0, -6, 40), (-6, 0, 6, 40)),
+            "bow": ((-6, 0, -6, 48), (-22, 0, 10, 6)),
+        },
+    },
+}
+RUN_LEAN = {"knives": 30, "spear": 18, "sword": 16}
+
+
+def frame(t, length, vec, ease=B):
+    stamp = f"{round(t * length, 3):g}"
+    key = stamp if "." in stamp else stamp + ".0"
+    f = OrderedDict(vector=[round(v, 2) + 0.0 for v in vec])
+    if ease:
+        f["easing"] = ease
+    return key, f
+
+
+def keyed(points, length, ease=B):
+    """Keyframes at the given points. A gait is sampled finely and played straight through (no easing), so the
+    swing never pauses at a sample; a stance eases between its few poses."""
+    out = OrderedDict()
+    for t, vec in points:
+        k, f = frame(t, length, vec, ease)
+        out[k] = f
+    return out
+
+
+def idle(style):
+    base = IDLE[style]
+    n = IDLE_LENGTH
+    tracks = OrderedDict()
+    # weight settles as the breath fills
+    tracks["hips"] = OrderedDict(position=keyed([(0, (0, 0, 0)), (0.5, (0, -0.4, 0)), (1, (0, 0, 0))], n))
+    for bone in ("torso", "head", "arm_r", "arm_l", "leg_r", "leg_l"):
+        b = base[bone]
+        d = BREATH.get(bone, (0, 0, 0))
+        top = tuple(p + q for p, q in zip(b, d))
+        if bone == "head":
+            # a glance one way and then the other
+            pts = [(0, b), (0.3, (top[0], b[1] + 7, b[2])), (0.5, top), (0.75, (b[0], b[1] - 5, b[2])), (1, b)]
+        else:
+            pts = [(0, b), (0.5, top), (1, b)]
+        tracks[bone] = OrderedDict(rotation=keyed(pts, n))
+    return n, tracks
+
+
+def gait(kind, style):
+    g = GAITS[kind]
+    n = g["length"]
+    lean = RUN_LEAN.get(style, g["lean"]) if kind == "run" else g["lean"]
+    arm_r, arm_l = g["arms"][style]
+    steps = [i / 12 for i in range(13)]
+    tracks = OrderedDict()
+    # lowest when the legs are spread at each footfall, highest as one passes the other
+    tracks["hips"] = OrderedDict(position=keyed(
+        [(t, (0, -g["bob"] * abs(math.cos(2 * math.pi * t)) + g["lift"], 0)) for t in steps], n, None))
+    torso, head, ar, al, lr, ll = [], [], [], [], [], []
+    for t in steps:
+        s = math.cos(2 * math.pi * t)          # +1 with the right leg forward
+        torso.append((t, (lean, g["turn"] * s, 0)))
+        head.append((t, (g["head"] - lean * 0.4, -g["turn"] * 0.8 * s, 0)))
+        # each arm swings against its own leg
+        ar.append((t, (arm_r[0] + arm_r[3] * s, arm_r[1], arm_r[2])))
+        al.append((t, (arm_l[0] - arm_l[3] * s, arm_l[1], arm_l[2])))
+        lr.append((t, (-g["legs"] * s, 0, 0)))
+        ll.append((t, (g["legs"] * s, 0, 0)))
+    for bone, pts in (("torso", torso), ("head", head), ("arm_r", ar), ("arm_l", al), ("leg_r", lr), ("leg_l", ll)):
+        tracks[bone] = OrderedDict(rotation=keyed(pts, n, None))
+    return n, tracks
+
+
+def retime(track, length):
+    """A cape's or hair's own sway, repeated or stretched to fill the new loop."""
+    out = OrderedDict()
+    for channel, frames in track.items():
+        if not isinstance(frames, dict) or not frames:
+            out[channel] = frames
+            continue
+        times = [float(k) for k in frames]
+        src = max(times)
+        if src <= 0:
+            out[channel] = frames
+            continue
+        reps = max(1, round(length / src))
+        per = length / reps
+        keys = OrderedDict()
+        for r in range(reps):
+            for k, v in frames.items():
+                t = r * per + float(k) * per / src
+                stamp = f"{round(t, 3):g}"
+                key = stamp if "." in stamp else stamp + ".0"
+                if key not in keys:
+                    keys[key] = v
+        out[channel] = keys
+    return out
+
+
+def geo_bones(sid):
+    path = os.path.join(os.path.dirname(ANIMS), "..", "geo", "entity", sid + ".geo.json")
+    if not os.path.exists(path):
+        return set()
+    with open(path, encoding="utf-8") as fh:
+        d = json.load(fh)
+    return {b["name"] for g in d["minecraft:geometry"] for b in g.get("bones", [])}
+
+
+def body_of(anim):
+    return {b: anim.get("bones", {}).get(b) for b in BODY}
+
+
+def main():
+    with open(os.path.join(ANIMS, TEMPLATE_FROM + ".animation.json"), encoding="utf-8") as fh:
+        template = json.load(fh)["animations"]
+    shared = {k: json.dumps(body_of(template[k]), sort_keys=True) for k in ("idle", "walk", "run")}
+    changed = []
+    for path in sorted(glob.glob(os.path.join(ANIMS, "*.animation.json"))):
+        sid = os.path.basename(path).replace(".animation.json", "")
+        style = STYLE.get(sid)
+        if not style:
+            continue
+        with open(path, "rb") as fh:
+            raw = fh.read().decode("utf-8")
+        data = json.loads(raw, object_pairs_hook=OrderedDict)
+        anims = data["animations"]
+        model = geo_bones(sid)
+        touched = False
+        for key in ("idle", "walk", "run"):
+            anim = anims.get(key)
+            if anim is None:
+                continue
+            # ours on a rerun: a set length and keyframes written as objects, where the shared stance has bare lists
+            torso = anim.get("bones", {}).get("torso", {}).get("rotation", {})
+            ours = anim.get("animation_length") is not None and isinstance(next(iter(torso.values()), None), dict)
+            if json.dumps(body_of(anim), sort_keys=True) != shared[key] and not ours:
+                continue
+            length, tracks = idle(style) if key == "idle" else gait(key, style)
+            bones = OrderedDict()
+            for b, tr in tracks.items():
+                if b in model:
+                    bones[b] = tr
+            # capes, hair and skirts keep their own sway, fitted to the new loop
+            for b, tr in anim.get("bones", {}).items():
+                if b not in BODY:
+                    bones[b] = retime(tr, length)
+            out = OrderedDict()
+            out["loop"] = True
+            out["animation_length"] = length
+            out["bones"] = bones
+            anims[key] = out
+            touched = True
+        if touched:
+            with open(path, "wb") as fh:
+                fh.write(dump_like(raw, data).encode("utf-8"))
+            changed.append(sid)
+    print(f"{len(changed)} Servants given stances and gaits")
+
+
+if __name__ == "__main__":
+    main()

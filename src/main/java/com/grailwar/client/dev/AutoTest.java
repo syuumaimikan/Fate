@@ -272,6 +272,10 @@ public final class AutoTest {
             skillPoseSuite();
             return;
         }
+        if (ONLY.equals("stances")) {
+            stanceSuite();
+            return;
+        }
         if (ONLY.equals("voxels")) {
             voxelSuite();
             return;
@@ -2354,6 +2358,59 @@ public final class AutoTest {
         step(10, () -> server(sl -> {
             actors.forEach(ServantEntity::discard);
             LOG.info("[AutoTest] Every skill pose was captured");
+        }));
+    }
+
+    /** One Servant of each fighting style standing at rest, then walking and running side-on past the camera. */
+    private static void stanceSuite() {
+        ServantType[] picks = {ServantType.ARTHUR, ServantType.KARNA, ServantType.ARAYA_SOUREN, ServantType.JACK,
+                ServantType.AOKO, ServantType.ROBIN_HOOD};
+        double x = 24, z = 24;
+        List<ServantEntity> actors = new ArrayList<>();
+        Runnable place = () -> server(sl -> {
+            actors.forEach(ServantEntity::discard);
+            actors.clear();
+            for (int i = 0; i < picks.length; i++) {
+                ServantEntity actor = picks[i].entityType().create(sl);
+                if (actor == null) throw new IllegalStateException("Stance actor creation failed for " + picks[i].id);
+                actor.moveTo(x + (i - 2.5) * 2.2, groundY, z, -40, 0);
+                actor.setYBodyRot(-40);
+                actor.setYHeadRot(-40);
+                actor.devStripAi();
+                actor.setInvulnerable(true);
+                if (!sl.addFreshEntity(actor)) throw new IllegalStateException("Stance actor rejected");
+                actors.add(actor);
+            }
+        });
+        step(65, place);
+        camera(0, x, z, 0, 1.2, 6.2, 0, 1.0, 0);
+        shot(30, "stance_idle_a");
+        shot(30, "stance_idle_b");
+        String[] gaits = {"walk", "run"};
+        double[] speeds = {1.0, 2.0};
+        for (int k = 0; k < gaits.length; k++) {
+            double speed = speeds[k];
+            String gait = gaits[k];
+            step(10, () -> server(sl -> {
+                // a column abreast, walking across in front of a raised camera, side-on
+                for (int i = 0; i < actors.size(); i++) {
+                    ServantEntity a = actors.get(i);
+                    a.moveTo(x - 6, groundY, z - 6 + i * 2.4, -90, 0);
+                    a.setYBodyRot(-90);
+                    a.setYHeadRot(-90);
+                    a.getNavigation().moveTo(x + 30, groundY, z - 6 + i * 2.4, speed);
+                }
+            }));
+            camera(0, x, z, -1, 6.5, 13, 1, 0.5, 0);
+            shot(k == 0 ? 34 : 10, "stance_" + gait + "_a");
+            shot(4, "stance_" + gait + "_b");
+            shot(4, "stance_" + gait + "_c");
+            step(1, () -> server(sl -> LOG.info("[AutoTest] Stance {} speeds: {}", gait, actors.stream()
+                    .map(a -> a.servantType().id + "=" + String.format("%.2f", a.getDeltaMovement().horizontalDistance())).toList())));
+        }
+        step(10, () -> server(sl -> {
+            actors.forEach(ServantEntity::discard);
+            LOG.info("[AutoTest] Every style stood, walked and ran");
         }));
     }
 
