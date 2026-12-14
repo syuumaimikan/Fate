@@ -108,6 +108,28 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     protected final ServantAction summonAction;
     private final ServantAction advanceAttack;
     private final ServantAction flankAttack;
+    /** Moves every Servant shares between its own techniques (see {@link Maneuvers}). */
+    final ServantAction dashAction, evadeAction, leapAction, airRaidAction, bindAction;
+    /** The Servant whose blade this one is locked against. */
+    @Nullable ServantEntity bindPartner;
+
+    public int cooldownLeft(String key) {
+        return cooldowns.getInt(key);
+    }
+
+    @Nullable
+    public ServantEntity bindPartnerForTest() {
+        return bindPartner;
+    }
+    /** Where the current maneuver is headed (a point for a dash, a direction for an evade). */
+    @Nullable Vec3 maneuverVec;
+    boolean maneuverRetreat;
+    private int lastStrikeTick = -1000;
+    @Nullable private LivingEntity lastStrikeTarget;
+    private final int[] evaluated = new int[24];
+    private int evaluatedAt;
+    /** Client: recent fast positions, drawn as afterimages: {x, y, z, bodyYaw, gameTime}. */
+    public final java.util.ArrayDeque<double[]> ghosts = new java.util.ArrayDeque<>();
     @Nullable private ServantAction followUp;
     private Footwork footwork = Footwork.STAND;
     private int lastImpactTick = -1;
@@ -131,6 +153,28 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
                 .onTick((tick, target) -> tickFootwork(tick, target, Footwork.ADVANCE)).onEnd(this::clearFootwork);
         flankAttack = act("attack_flank", 10).rooted().cooldown(32).cooldownKey("footwork")
                 .onTick((tick, target) -> tickFootwork(tick, target, Footwork.RIGHT)).onEnd(this::clearFootwork);
+        dashAction = act("dash", 12).rooted().cooldown(70).cooldownKey("dash").onTick((t, tg) -> Maneuvers.dash(this, t, tg));
+        evadeAction = act("evade", 9).rooted().freeFacing().cooldown(46).cooldownKey("evade").onTick((t, tg) -> Maneuvers.evade(this, t, tg));
+        leapAction = act("leap", 26).rooted().cooldown(170).cooldownKey("leap").onTick((t, tg) -> Maneuvers.leap(this, t, tg));
+        airRaidAction = act("air_raid", 30).rooted().cooldown(280).cooldownKey("air_raid").onTick((t, tg) -> Maneuvers.airRaid(this, t, tg));
+        bindAction = act("bind", 24).rooted().onTick((t, tg) -> Maneuvers.bind(this, t, tg)).onEnd(() -> bindPartner = null);
+    }
+
+    /** Untouchable for the next few ticks (dashes and hops). */
+    void grantIFrames(int ticks) {
+        dashIFrames = Math.max(dashIFrames, ticks);
+    }
+
+    /** Whether this Servant landed a blow on {@code t} within the last {@code ticks}. */
+    boolean struckRecently(LivingEntity t, int ticks) {
+        return lastStrikeTarget == t && tickCount - lastStrikeTick <= ticks;
+    }
+
+    /** True the first time an id is seen lately: each shot gets one chance to be dodged, not one per tick. */
+    boolean evaluate(int id) {
+        for (int seen : evaluated) if (seen == id) return false;
+        evaluated[evaluatedAt++ % evaluated.length] = id;
+        return true;
     }
 
     /** Called right after a summoning ritual binds this servant. */
@@ -355,6 +399,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             ServantAction np = prepareNoblePhantasm(target);
             if (np != null) return np;
         }
+        ServantAction maneuver = Maneuvers.choose(this, target, dist);
+        if (maneuver != null) return maneuver;
         ServantAction next = chooseAction(target, dist);
         if (!ready(advanceAttack) || !hasLineOfSight(target)) return next;
         boolean ranged = isRanged() || switch (servantType().servantClass) {
@@ -505,7 +551,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         return out;
     }
 
-    private static boolean isBasic(ServantAction action) {
+    static boolean isBasic(ServantAction action) {
         return action.name.equals("attack1") || action.name.equals("attack2") || action.name.equals("attack3")
                 || action.name.startsWith("shadow_");
     }
@@ -974,6 +1020,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             } else {
                 clientActionTicks++;
             }
+            trackGhosts();
             clientTick();
             return;
         }
@@ -986,6 +1033,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             if (e.getIntValue() > 0) e.setValue(e.getIntValue() - 1);
         });
         tickAction();
+        Maneuvers.react(this);
         tickDirectControl();
         tickRivalConversation();
         combatTicks++;
@@ -1090,6 +1138,15 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
 
     protected void clientTick() {}
 
+    /** Client: remembers where the body was while it moved fast, for the afterimage trail. */
+    private void trackGhosts() {
+        long now = level().getGameTime();
+        while (!ghosts.isEmpty() && now - (long) ghosts.peekFirst()[4] > 6) ghosts.pollFirst();
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
+        double speed2 = dx * dx + dy * dy * 0.5 + dz * dz;
+        if (speed2 > 0.55 * 0.55 && deathTime == 0) ghosts.addLast(new double[]{xo, yo, zo, yBodyRotO, now});
+    }
+
     public void empower(int ticks) {
         empoweredTicks = ticks;
         setFlag(F_EMPOWERED, true);
@@ -1132,6 +1189,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (t instanceof Player) d *= GWConfig.SERVANT_DAMAGE_VS_PLAYERS.get().floatValue();
         boolean ok = t.hurt(src, d);
         if (ok) {
+            lastStrikeTick = tickCount;
+            lastStrikeTarget = t;
             if (knock > 0) {
                 Vec3 away = t.position().subtract(position());
                 t.knockback(knock, -away.x, -away.z);
@@ -1446,6 +1505,15 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         Entity attacker = src.getEntity();
         if (attacker != null && isContracted() && attacker.getUUID().equals(getOwnerUUID())) return false;
         if (attacker instanceof ServantEntity s && !s.isHostileTo(this) && !isHostileTo(s)) return false;
+        // two blows thrown at each other in the same instant meet blade to blade
+        if (attacker instanceof ServantEntity foe && src.getDirectEntity() == foe && current != null && isBasic(current)
+                && foe.currentAction() != null && isBasic(foe.currentAction()) && actionTick <= 8 && isHostileTo(foe)
+                && cooldowns.getInt("blade_clash") <= 0 && foe.cooldowns.getInt("blade_clash") <= 0
+                && forward().dot(foe.position().subtract(position()).multiply(1, 0, 1).normalize()) > 0.35
+                && random.nextFloat() < 0.7f) {
+            Maneuvers.bladeClash(this, foe);
+            return false;
+        }
         if (src.is(DamageTypes.IN_WALL) || src.is(DamageTypes.CRAMMING) || src.is(DamageTypes.DROWN)) amount *= 0.2f;
         amount = modifyIncomingDamage(src, amount);
         if (amount <= 0) return false;

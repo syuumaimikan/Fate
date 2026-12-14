@@ -15,8 +15,23 @@ import software.bernie.geckolib.model.data.EntityModelData;
  * Look tracking owns its own pivot. Authored poses remain on the child head bone.
  */
 public class ServantGeoModel<T extends ServantEntity> extends DefaultedEntityGeoModel<T> {
+    private final ResourceLocation voxelModel;
+    private Boolean hasVoxels;
+
     public ServantGeoModel(ResourceLocation id) {
         super(id, false);
+        this.voxelModel = id.withPath(p -> "geo/entity/voxel/" + p + ".geo.json");
+    }
+
+    /** The model with its hair and outer layer built from voxels, when there is one and it is switched on. */
+    @Override
+    public ResourceLocation getModelResource(T animatable, @javax.annotation.Nullable software.bernie.geckolib.renderer.GeoRenderer<T> renderer) {
+        ResourceLocation flat = super.getModelResource(animatable, renderer);
+        if (!com.grailwar.GWConfig.VOXEL_MODELS.get()) return flat;
+        if (hasVoxels == null) {
+            hasVoxels = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(voxelModel).isPresent();
+        }
+        return hasVoxels ? voxelModel : flat;
     }
 
     @Override

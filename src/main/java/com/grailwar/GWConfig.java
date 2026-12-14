@@ -72,6 +72,9 @@ public final class GWConfig {
     public static final ModConfigSpec.BooleanValue NP_CUT_INS = C
             .comment("Slide the servant across a coloured band when a Noble Phantasm begins, like a cut-in.")
             .define("npCutIns", true);
+    public static final ModConfigSpec.BooleanValue VOXEL_MODELS = C
+            .comment("Build each character's hair and outer layer out of small 3D blocks instead of drawing it flat on the body.")
+            .define("voxelModels", true);
     public static final ModConfigSpec.BooleanValue BLOCK_DEBRIS = C
             .comment("Show flying chunks of the real blocks when a Noble Phantasm blasts the terrain.")
             .define("blockDebris", true);

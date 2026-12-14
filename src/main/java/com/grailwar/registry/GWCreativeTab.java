@@ -42,6 +42,16 @@ public final class GWCreativeTab {
                 out.accept(GWItems.CATALYST_OBERON.get());
                 out.accept(GWItems.CATALYST_CASTORIA.get());
                 out.accept(GWItems.CATALYST_MORGAN.get());
+                out.accept(GWItems.AZOTH_SWORD.get());
+                out.accept(GWItems.BLACK_KEY.get());
+                out.accept(GWItems.KANSHOU_BAKUYA.get());
+                out.accept(GWItems.NANAYA_KNIFE.get());
+                out.accept(GWItems.TIGER_SHINAI.get());
+                out.accept(GWItems.MAPO_TOFU.get());
+                out.accept(GWItems.EMIYA_BENTO.get());
+                out.accept(GWItems.CIEL_CURRY.get());
+                out.accept(GWItems.KOHAKU_MEDICINE.get());
+                out.accept(GWItems.KINGS_WINE.get());
                 out.accept(GWItems.SPIRIT_ORIGIN.get());
                 out.accept(GWItems.GRAIL_FRAGMENT.get());
                 out.accept(GWItems.COUNTERFEIT_SHARD.get());

@@ -56,6 +56,7 @@ public class SpellBoltRenderer extends EntityRenderer<SpellBoltEntity> {
                 billboard(pose, buffers, GWRenderTypes.FLARE, 0.3f + 0.08f * Mth.sin(age), FxDraw.argb(0xFFFFFF, 0.9f), age * 4);
             }
             case SpellBoltEntity.SWORD, SpellBoltEntity.BROKEN_PHANTASM, SpellBoltEntity.BLACK_KEY -> blade(e, pt, pose, buffers, c);
+            case SpellBoltEntity.FALCHION -> falchion(e, pt, pose, buffers);
             case SpellBoltEntity.BULLET, SpellBoltEntity.ORIGIN, SpellBoltEntity.NEEDLE -> {
                 float len = e.kind() == SpellBoltEntity.ORIGIN ? 1.4f : e.kind() == SpellBoltEntity.NEEDLE ? 0.9f : 1.1f;
                 float w = e.kind() == SpellBoltEntity.ORIGIN ? 0.16f : 0.09f;
@@ -97,11 +98,22 @@ public class SpellBoltRenderer extends EntityRenderer<SpellBoltEntity> {
         super.render(e, yaw, pt, pose, buffers, light);
     }
 
+    /** Kanshou and Bakuya spin flat through the air like thrown discs. */
+    private void falchion(SpellBoltEntity e, float pt, PoseStack pose, MultiBufferSource buffers) {
+        ItemStack stack = new ItemStack(e.variant() == 2 ? GWItems.BAKUYA.get() : GWItems.KANSHOU.get());
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees((e.tickCount + pt) * 52f * (e.variant() == 2 ? -1 : 1)));
+        pose.mulPose(Axis.XP.rotationDegrees(90));
+        pose.scale(1.3f, 1.3f, 1.3f);
+        items.renderStatic(stack, ItemDisplayContext.NONE, 0xF000F0, OverlayTexture.NO_OVERLAY, pose, buffers, e.level(), e.getId());
+        pose.popPose();
+    }
+
     /** Projected swords and Black Keys are the blade itself, point first, with a light streak behind. */
     private void blade(SpellBoltEntity e, float pt, PoseStack pose, MultiBufferSource buffers, int c) {
         Vec3 d = dir(e);
         ItemStack stack = switch (e.kind()) {
-            case SpellBoltEntity.BLACK_KEY -> new ItemStack(Items.IRON_SWORD);
+            case SpellBoltEntity.BLACK_KEY -> new ItemStack(GWItems.BLACK_KEY.get());
             default -> new ItemStack(GWItems.PROJECTED_BLADE.get());
         };
         float size = e.kind() == SpellBoltEntity.BLACK_KEY ? 1.1f : e.kind() == SpellBoltEntity.BROKEN_PHANTASM ? 1.6f : 1.4f;

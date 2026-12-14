@@ -152,6 +152,8 @@ public final class GWEvents {
         if (e.getSource().getDirectEntity() instanceof ServerPlayer eyes && e.getSource().getEntity() == eyes
                 && com.grailwar.magus.MagusManager.eyesOpen(eyes) && e.getEntity() != eyes) {
             amount = amount * 2.5f + 4;
+            // the knife that was made for exactly this
+            if (com.grailwar.item.MysticWeaponItem.holding(eyes, com.grailwar.item.MysticWeaponItem.Kind.NANAYA_KNIFE)) amount *= 1.4f;
             var t = e.getEntity();
             com.grailwar.vfx.Vfx.of(com.grailwar.vfx.VfxKind.DEATH_LINES, t.position()).a(t.getBbWidth()).b(t.getBbHeight())
                     .life(16).follow(t).send(t.level());

@@ -56,6 +56,7 @@ public final class MasterManager {
     public static void tick(ServerPlayer p) {
         MasterData md = data(p);
         com.grailwar.magus.MagusManager.tick(p);
+        com.grailwar.world.StructureEncounters.tick(p);
         if (!md.isMaster() && !md.hasServant()) {
             // a magus without a Servant still breathes mana back in through their circuits
             if (md.mana() < md.maxMana()) md.setMana(md.mana() + md.circuitRegen() + md.bonusMana() * 0.0003f);
@@ -421,6 +422,8 @@ public final class MasterManager {
         }
         switch (action) {
             case GWNetwork.ServantCommand.NOBLE_PHANTASM -> {
+                // mid-struggle the key leans the Master's mana into the beam instead
+                if (s != null && com.grailwar.combat.NPClashSystem.push(s, p)) return;
                 if (s == null) {
                     p.displayClientMessage(Component.translatable("grailwar.msg.not_materialized"), true);
                     return;
@@ -531,6 +534,9 @@ public final class MasterManager {
         int sealIndex = md.seals();
         md.setSeals(md.seals() - 1);
         sealFx(p, sealIndex);
+        if (s != null && com.grailwar.combat.NPClashSystem.sealPush(s)) {
+            p.displayClientMessage(Component.translatable("grailwar.combat.struggle.seal").withStyle(ChatFormatting.RED), true);
+        }
         String lineKey = "grailwar.seal.order." + order + ".line";
         p.server.getPlayerList().getPlayers().stream().filter(o -> o.level() == p.level() && o.distanceToSqr(p) < 48 * 48)
                 .forEach(o -> o.displayClientMessage(Component.translatable("grailwar.seal.chant", p.getDisplayName(),

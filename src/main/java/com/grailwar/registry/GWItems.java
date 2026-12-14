@@ -137,6 +137,31 @@ public final class GWItems {
     public static final DeferredItem<Item> GATE_DAGGER = display("gate_dagger");
     public static final DeferredItem<Item> CRIMSON_SPEAR = display("crimson_spear");
     public static final DeferredItem<Item> CALADBOLG_II = display("caladbolg_ii");
+    public static final DeferredItem<Item> KANSHOU = display("kanshou");
+    public static final DeferredItem<Item> BAKUYA = display("bakuya");
+
+    // ---- food and drink from the stories
+    public static final DeferredItem<Item> MAPO_TOFU = ITEMS.register("mapo_tofu",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.MAPO_TOFU));
+    public static final DeferredItem<Item> EMIYA_BENTO = ITEMS.register("emiya_bento",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.EMIYA_BENTO));
+    public static final DeferredItem<Item> CIEL_CURRY = ITEMS.register("ciel_curry",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.CIEL_CURRY));
+    public static final DeferredItem<Item> KOHAKU_MEDICINE = ITEMS.register("kohaku_medicine",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.KOHAKU_MEDICINE));
+    public static final DeferredItem<Item> KINGS_WINE = ITEMS.register("kings_wine",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.KINGS_WINE));
+
+    // ---- weapons a human can carry
+    public static final DeferredItem<Item> AZOTH_SWORD = ITEMS.register("azoth_sword",
+            () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.AZOTH_SWORD));
+    public static final DeferredItem<Item> BLACK_KEY = ITEMS.register("black_key", com.grailwar.item.BlackKeyItem::new);
+    public static final DeferredItem<Item> KANSHOU_BAKUYA = ITEMS.register("kanshou_bakuya",
+            () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.KANSHOU_BAKUYA));
+    public static final DeferredItem<Item> NANAYA_KNIFE = ITEMS.register("nanaya_knife",
+            () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.NANAYA_KNIFE));
+    public static final DeferredItem<Item> TIGER_SHINAI = ITEMS.register("tiger_shinai",
+            () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.TIGER_SHINAI));
 
     public static final Map<ServantType, DeferredItem<Item>> SPAWN_EGGS = new EnumMap<>(ServantType.class);
 

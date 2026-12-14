@@ -252,6 +252,22 @@ public final class AutoTest {
             magecraft();
             return;
         }
+        if (ONLY.equals("maneuvers")) {
+            maneuvers();
+            return;
+        }
+        if (ONLY.equals("provisions")) {
+            provisions();
+            return;
+        }
+        if (ONLY.equals("wilds")) {
+            wilds();
+            return;
+        }
+        if (ONLY.equals("voxels")) {
+            voxelSuite();
+            return;
+        }
         if (ONLY.equals("medea-contract-review")) {
             medeaContractReview();
             return;
@@ -2189,6 +2205,48 @@ public final class AutoTest {
         }
     }
 
+    /** The same Servants drawn with a flat outer layer and with it built from voxels, from the front, the side and behind. */
+    private static void voxelSuite() {
+        ServantType[] picks = {ServantType.ARTHUR, ServantType.HERACLES, ServantType.CU_CHULAINN, ServantType.EMIYA,
+                ServantType.AOKO, ServantType.GILGAMESH, ServantType.MEDUSA, ServantType.ARTORIA_ALTER};
+        double x = 24, z = 24;
+        for (int start = 0; start < picks.length; start += 4) {
+            int first = start;
+            step(start == 0 ? 65 : 8, () -> server(sl -> {
+                rosterPreview.forEach(ServantEntity::discard);
+                rosterPreview.clear();
+                for (int index = first; index < first + 4; index++) {
+                    ServantEntity actor = picks[index].entityType().create(sl);
+                    if (actor == null) throw new IllegalStateException("Preview entity creation failed for " + picks[index].id);
+                    actor.prepareSceneActor();
+                    actor.moveTo(x - 3.3 + (index - first) * 2.2, groundY, z, 0, 0);
+                    if (!sl.addFreshEntity(actor)) throw new IllegalStateException("Preview spawn failed for " + picks[index].id);
+                    rosterPreview.add(actor);
+                }
+            }));
+            for (boolean voxel : new boolean[]{false, true}) {
+                String tag = (voxel ? "voxel" : "flat") + "_" + first;
+                step(2, () -> com.grailwar.GWConfig.VOXEL_MODELS.set(voxel));
+                camera(0, x, z, 0, 1.5, 6.2, 0, 1.0, 0);
+                shot(20, tag + "_a_front");
+                camera(0, x, z, 4.6, 2.3, 4.2, 0, 1.0, 0);
+                shot(10, tag + "_b_side");
+                camera(0, x, z, 0, 1.9, -6.2, 0, 1.0, 0);
+                shot(10, tag + "_c_back");
+                camera(0, x, z, -3.3, 1.75, 1.9, -3.3, 1.55, 0);
+                shot(10, tag + "_d_face");
+            }
+        }
+        step(8, () -> {
+            com.grailwar.GWConfig.VOXEL_MODELS.set(true);
+            server(sl -> {
+                rosterPreview.forEach(ServantEntity::discard);
+                rosterPreview.clear();
+            });
+            LOG.info("[AutoTest] Voxel comparison captured");
+        });
+    }
+
     private static void rosterSuite(ServantType[] types) {
         camera(0, 24, 24, 0, 2, 12, 0, 1, 0);
         for (int start = 0; start < types.length; start += 5) {
@@ -2624,6 +2682,425 @@ public final class AutoTest {
         });
         shot(14, "magecraft_screen");
         step(2, () -> mc.setScreen(null));
+    }
+
+    // =================================================================== shared combat maneuvers
+    private static void maneuvers() {
+        int x = 100, z = 20;
+        Minecraft mc = Minecraft.getInstance();
+        step(30, () -> mc.options.hideGui = true);
+        // --- each maneuver forced once against a dummy, photographed mid-move
+        record Pose(String move, int distance, int[] shots) {}
+        Pose[] poses = {
+                new Pose("dash", 13, new int[]{3, 6}),
+                new Pose("evade", 4, new int[]{2}),
+                new Pose("leap", 9, new int[]{9, 20}),
+                new Pose("air_raid", 2, new int[]{5, 12, 20}),
+        };
+        double[] start = new double[3];
+        float[] peak = new float[2];
+        for (Pose pose : poses) {
+            camera(10, x, z, 9, 3.2, pose.distance() / 2.0, 0, 1.6, pose.distance() / 2.0);
+            canonCast(ServantType.ARTORIA_ALTER, pose.move(), x, z, pose.distance());
+            step(0, () -> server(sl -> {
+                // a dummy without AI cannot be moved at all; this one keeps its body but loses its will
+                dummy.setNoAi(false);
+                dummy.goalSelector.removeAllGoals(g -> true);
+                dummy.targetSelector.removeAllGoals(g -> true);
+                start[0] = servant.getX();
+                start[1] = servant.getZ();
+                start[2] = dummy.getHealth();
+                peak[0] = 0;
+                peak[1] = 0;
+            }));
+            int at = 0;
+            for (int t = 0; t <= 28; t++) {
+                final int tick = t;
+                step(1, () -> server(sl -> {
+                    peak[0] = Math.max(peak[0], (float) (servant.getY() - groundY));
+                    peak[1] = Math.max(peak[1], (float) (dummy.getY() - groundY));
+                }));
+                for (int s : pose.shots()) if (s == t) shot(0, "maneuver_" + pose.move() + "_" + t);
+            }
+            step(2, () -> server(sl -> {
+                double moved = Math.hypot(servant.getX() - start[0], servant.getZ() - start[1]);
+                float dealt = (float) start[2] - dummy.getHealth();
+                LOG.info("[Maneuvers] {}: moved {} blocks, rose {} (target rose {}), dealt {}", pose.move(), String.format("%.1f", moved),
+                        String.format("%.1f", peak[0]), String.format("%.1f", peak[1]), String.format("%.1f", dealt));
+                switch (pose.move()) {
+                    case "dash" -> {
+                        if (moved < 7) throw new IllegalStateException("The flash step covered only " + moved + " blocks");
+                    }
+                    case "evade" -> {
+                        if (moved < 2) throw new IllegalStateException("The side hop moved only " + moved + " blocks");
+                    }
+                    case "leap" -> {
+                        if (peak[0] < 2.5 || dealt <= 0) throw new IllegalStateException("The leap did not rise and land on its target");
+                    }
+                    case "air_raid" -> {
+                        if (peak[1] < 2.5 || dealt <= 0) throw new IllegalStateException("The launcher did not carry its target into the air");
+                    }
+                    default -> {
+                    }
+                }
+            }));
+        }
+        // --- blades meeting: both swing in the same instant
+        ServantEntity[] pair = new ServantEntity[2];
+        int[] clashes = new int[1], lastClash = new int[1];
+        for (int round = 0; round < 8; round++) {
+            final int r = round;
+            step(r == 0 ? 10 : 30, () -> server(sl -> {
+                if (servant != null) servant.discard();
+                if (dummy != null) dummy.discard();
+                for (ServantEntity s : pair) if (s != null) s.discard();
+                ServerPlayer p = player(sl);
+                p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                ServantType[] types = {ServantType.ARTORIA_ALTER, ServantType.HERACLES};
+                for (int i = 0; i < 2; i++) {
+                    ServantEntity s = com.grailwar.master.MasterManager.spawnRogueNear(p, types[i]);
+                    if (s == null) throw new IllegalStateException("Could not call " + types[i]);
+                    s.devStripAi();
+                    s.devCooldown("evade", 200); // nobody steps aside: this is about the blades meeting
+                    s.moveTo(x + 0.5 + (i == 0 ? -1.3 : 1.3), groundY, z + 50.5, i == 0 ? -90 : 90, 0);
+                    s.setYHeadRot(i == 0 ? -90 : 90);
+                    s.setYBodyRot(i == 0 ? -90 : 90);
+                    pair[i] = s;
+                }
+            }));
+            if (round == 0) camera(1, x, z + 50, 0, 2.2, -6, 0, 1.2, 0);
+            step(2, () -> server(sl -> {
+                for (int i = 0; i < 2; i++) {
+                    ServantEntity s = pair[i], o = pair[1 - i];
+                    s.setTarget(o);
+                    var basic = s.actionList().stream().filter(a -> a.name.equals("attack1")).findFirst().orElseThrow();
+                    if (!s.startAction(basic, o)) throw new IllegalStateException("Could not swing " + s.servantType());
+                }
+                lastClash[0] = 0;
+            }));
+            for (int t = 0; t < 12; t++) {
+                final int tick = t;
+                step(1, () -> server(sl -> {
+                    int v = Math.max(pair[0].cooldownLeft("blade_clash"), pair[1].cooldownLeft("blade_clash"));
+                    if (v > lastClash[0]) clashes[0]++;
+                    lastClash[0] = v;
+                }));
+                if (r == 0 && (t == 6 || t == 10)) shot(0, "maneuver_clash_" + t);
+            }
+            step(1, () -> server(sl -> {
+                if (pair[0].bindPartnerForTest() != null) LOG.info("[Maneuvers] The blades locked in round {}", r);
+            }));
+        }
+        step(2, () -> server(sl -> {
+            LOG.info("[Maneuvers] Blades met {} times in 8 simultaneous exchanges", clashes[0]);
+            if (clashes[0] < 3) throw new IllegalStateException("Simultaneous swings met blade to blade only " + clashes[0] + " times");
+            for (ServantEntity s : pair) if (s != null) s.discard();
+        }));
+
+        // --- two beams meeting head-on push against each other
+        ServantEntity[] beams = new ServantEntity[2];
+        boolean[] seen = new boolean[2];
+        step(10, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            ServantType[] types = {ServantType.KARNA, ServantType.SIEGFRIED};
+            for (int i = 0; i < 2; i++) {
+                ServantEntity s = com.grailwar.master.MasterManager.spawnRogueNear(p, types[i]);
+                if (s == null) throw new IllegalStateException("Could not call " + types[i]);
+                s.devStripAi();
+                s.moveTo(x + 0.5 + (i == 0 ? -11 : 11), groundY, z + 70.5, i == 0 ? -90 : 90, 0);
+                s.setYHeadRot(i == 0 ? -90 : 90);
+                s.setYBodyRot(i == 0 ? -90 : 90);
+                s.setNp(100);
+                beams[i] = s;
+            }
+            beams[0].setTarget(beams[1]);
+            beams[1].setTarget(beams[0]);
+        }));
+        camera(2, x, z + 70, 0, 5, -13, 0, 2, 0);
+        step(2, () -> server(sl -> {
+            var np = beams[0].actionList().stream().filter(a -> a.name.equals("np")).findFirst().orElseThrow();
+            if (!beams[0].startAction(np, beams[1])) throw new IllegalStateException("Karna could not begin her Noble Phantasm");
+        }));
+        for (int t = 0; t < 260; t++) {
+            final int tick = t;
+            step(1, () -> server(sl -> {
+                boolean on = com.grailwar.combat.NPClashSystem.struggling(beams[0]);
+                if (on && !seen[0]) {
+                    seen[0] = true;
+                    LOG.info("[Maneuvers] The beams locked at tick {}", tick);
+                }
+                if (seen[0] && !on && !seen[1]) {
+                    seen[1] = true;
+                    LOG.info("[Maneuvers] The struggle ended at tick {}: Karna {} / Siegfried {}", tick,
+                            String.format("%.0f", beams[0].getHealth()), String.format("%.0f", beams[1].getHealth()));
+                }
+            }));
+            if (t == 18 || t == 30 || t == 44 || t == 60 || t == 80) shot(0, "maneuver_struggle_" + t);
+        }
+        step(2, () -> server(sl -> {
+            if (!seen[0]) throw new IllegalStateException("The two Noble Phantasms never pushed against each other");
+            if (!seen[1]) throw new IllegalStateException("The beam struggle never resolved");
+            for (ServantEntity s : beams) if (s != null) s.discard();
+        }));
+
+        // --- two strays who hate each other, left to fight on their own
+        java.util.Set<String> used = new java.util.TreeSet<>();
+        ServantEntity[] duel = new ServantEntity[2];
+        step(10, () -> server(sl -> {
+            if (servant != null) servant.discard();
+            if (dummy != null) dummy.discard();
+            ServerPlayer p = player(sl);
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            ServantType[] rivals = {ServantType.ARTORIA_ALTER, ServantType.HERACLES};
+            for (int i = 0; i < 2; i++) {
+                ServantEntity s = com.grailwar.master.MasterManager.spawnRogueNear(p, rivals[i]);
+                if (s == null) throw new IllegalStateException("Could not call " + rivals[i]);
+                s.moveTo(x + 0.5 + (i == 0 ? -9 : 9), groundY, z + 30.5, i == 0 ? -90 : 90, 0);
+                duel[i] = s;
+            }
+            duel[0].setTarget(duel[1]);
+            duel[1].setTarget(duel[0]);
+        }));
+        camera(2, x, z + 30, 0, 9, -16, 0, 1, 0);
+        for (int t = 0; t < 900; t++) {
+            final int tick = t;
+            step(1, () -> server(sl -> {
+                for (ServantEntity s : duel) {
+                    if (s == null || !s.isAlive()) continue;
+                    if (s.currentAction() != null) used.add(s.currentAction().name);
+                    // keep them on each other, not on the watching player
+                    ServantEntity other = s == duel[0] ? duel[1] : duel[0];
+                    if (other != null && other.isAlive() && s.getTarget() != other) s.setTarget(other);
+                    if (s.getHealth() < s.getMaxHealth() * 0.3f) s.setHealth(s.getMaxHealth());
+                }
+            }));
+            if (t % 150 == 75) shot(0, "maneuver_duel_" + t);
+        }
+        step(2, () -> server(sl -> {
+            LOG.info("[Maneuvers] The duel used: {}", used);
+            java.util.Set<String> shared = new java.util.TreeSet<>(used);
+            shared.retainAll(java.util.Set.of("dash", "evade", "leap", "air_raid"));
+            if (shared.size() < 2) throw new IllegalStateException("The strays fought without moving between blows: " + used);
+            for (ServantEntity s : duel) if (s != null) s.discard();
+            LOG.info("[Maneuvers] Shared maneuvers seen in a free fight: {}", shared);
+        }));
+    }
+
+    // =================================================================== food and weapons from the stories
+    private static void provisions() {
+        int x = 140, z = 20;
+        Minecraft mc = Minecraft.getInstance();
+        step(30, () -> mc.options.hideGui = true);
+        // every recipe loads
+        step(2, () -> server(sl -> {
+            String[] names = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine",
+                    "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
+            for (String n : names) {
+                if (sl.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", n)).isEmpty()) {
+                    throw new IllegalStateException("Missing recipe " + n);
+                }
+            }
+            LOG.info("[Provisions] All {} recipes are loaded", names.length);
+        }));
+        // a row of everything, standing on display
+        step(2, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            String[] shown = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine",
+                    "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
+            for (int i = 0; i < shown.length; i++) {
+                run(sl, String.format(java.util.Locale.ROOT, "summon item_display %.2f %.1f %d {item:{id:\"grailwar:%s\",count:1},billboard:\"fixed\",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.9f,0.9f,0.9f]},Tags:[\"gw_showcase\"]}",
+                        x - 4.5 + i * 1.0 + 0.5, groundY + 2, z + 4, shown[i]));
+            }
+        }));
+        camera(4, x + 0.5, z + 4, 0, 2.1, -4.4, 0, 2, 0);
+        shot(6, "provisions_showcase");
+        step(2, () -> server(sl -> run(sl, "kill @e[tag=gw_showcase]")));
+
+        // eating
+        String[] foods = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine"};
+        for (String food : foods) {
+            step(3, () -> server(sl -> {
+                ServerPlayer p = player(sl);
+                p.removeAllEffects();
+                p.getFoodData().setFoodLevel(6);
+                var md = com.grailwar.master.MasterManager.data(p);
+                if (!md.born()) com.grailwar.magus.MagusManager.birth(p, com.grailwar.magus.Bloodline.TOHSAKA, false);
+                md.setMana(10);
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", food));
+                var stack = new net.minecraft.world.item.ItemStack(item);
+                var left = stack.finishUsingItem(sl, p);
+                float mana = md.mana();
+                var effects = p.getActiveEffects().stream().map(e -> e.getEffect().getRegisteredName()).toList();
+                LOG.info("[Provisions] {}: food {} mana {} effects {} left {}", food, p.getFoodData().getFoodLevel(), String.format("%.0f", mana), effects, left);
+                switch (food) {
+                    case "mapo_tofu" -> {
+                        if (!p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) || !p.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE)
+                                || !left.is(net.minecraft.world.item.Items.BOWL)) throw new IllegalStateException("The mapo did nothing");
+                    }
+                    case "emiya_bento" -> {
+                        if (mana < 39 || !p.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION)) throw new IllegalStateException("The lunch did not restore anything");
+                    }
+                    case "ciel_curry" -> {
+                        if (!p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED)) throw new IllegalStateException("The curry had no effect");
+                    }
+                    case "kohaku_medicine" -> {
+                        if (effects.isEmpty() && mana < 20) throw new IllegalStateException("The remedy had no effect at all");
+                        if (!left.is(net.minecraft.world.item.Items.GLASS_BOTTLE)) throw new IllegalStateException("The remedy kept its bottle");
+                    }
+                    default -> {
+                        if (p.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) == null
+                                || p.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST).getAmplifier() < 1) throw new IllegalStateException("The wine was weak");
+                    }
+                }
+            }));
+        }
+
+        // Black Keys: one, then three at once
+        for (int volley = 0; volley < 2; volley++) {
+            final boolean three = volley == 1;
+            step(4, () -> server(sl -> {
+                ServerPlayer p = player(sl);
+                p.removeAllEffects();
+                p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 4);
+                dummies(sl, x, z);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.BLACK_KEY.get(), 16));
+                p.setShiftKeyDown(three);
+                p.getMainHandItem().use(sl, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                p.setShiftKeyDown(false);
+                int left = p.getMainHandItem().getCount();
+                if (left != (three ? 13 : 15)) throw new IllegalStateException("Throwing Black Keys left " + left);
+            }));
+            shot(2, three ? "provisions_black_keys_three" : "provisions_black_key");
+            step(14, () -> server(sl -> {
+                float dealt = dummyDamage();
+                LOG.info("[Provisions] Black Key {} dealt {}", three ? "volley" : "throw", String.format("%.1f", dealt));
+                if (dealt <= 0) throw new IllegalStateException("The Black Key missed");
+                player(sl).getCooldowns().removeCooldown(com.grailwar.registry.GWItems.BLACK_KEY.get());
+            }));
+        }
+
+        // Kanshou and Bakuya: thrown out wide, curving back in on the same husk
+        camera(4, x + 0.5, z + 0.5, 5, 3, 2, 0, 1.2, 4);
+        step(2, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 4);
+            dummies(sl, x, z);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.KANSHOU_BAKUYA.get()));
+            p.getMainHandItem().use(sl, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            p.teleportTo(sl, x + 5.5, groundY + 3 - p.getEyeHeight(), z + 2.5, 135, 25);
+        }));
+        shot(2, "provisions_kanshou_bakuya");
+        step(18, () -> server(sl -> {
+            float dealt = dummyDamage();
+            LOG.info("[Provisions] Kanshou and Bakuya dealt {}", String.format("%.1f", dealt));
+            if (dealt < 10) throw new IllegalStateException("The married blades did not both land");
+        }));
+
+        // the Azoth dagger: the same craft costs less through it
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 4);
+            dummies(sl, x, z);
+            magusFor(p, com.grailwar.magus.Spell.GANDR);
+            var md = com.grailwar.master.MasterManager.data(p);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            md.setMana(md.maxMana());
+            float before = md.mana();
+            com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.GANDR, false);
+            float plain = before - md.mana();
+            md.setSpellCooldown(com.grailwar.magus.Spell.GANDR, 0);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.AZOTH_SWORD.get()));
+            md.setMana(md.maxMana());
+            com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.GANDR, false);
+            float through = md.maxMana() - md.mana();
+            LOG.info("[Provisions] Gandr costs {} bare-handed and {} through the Azoth dagger", plain, through);
+            if (through >= plain) throw new IllegalStateException("The Azoth dagger saved no mana");
+        }));
+
+        // the tiger shinai sends people flying
+        step(10, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.teleportTo(sl, x + 0.5, groundY, z + 5.5, 0, 4);
+            dummies(sl, x, z);
+            var husk = (net.minecraft.world.entity.Mob) DUMMIES.get(1);
+            husk.setNoAi(false);
+            husk.goalSelector.removeAllGoals(g -> true);
+            husk.targetSelector.removeAllGoals(g -> true);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.TIGER_SHINAI.get()));
+            p.resetAttackStrengthTicker();
+            start3[0] = husk.getZ();
+            p.attack(husk);
+        }));
+        step(8, () -> server(sl -> {
+            double flew = DUMMIES.get(1).getZ() - start3[0];
+            LOG.info("[Provisions] The shinai knocked the husk back {} blocks", String.format("%.1f", flew));
+            if (flew < 1.5) throw new IllegalStateException("The shinai barely moved its target");
+            for (var d : DUMMIES) d.discard();
+            LOG.info("[Provisions] Every food and weapon worked");
+        }));
+    }
+
+    private static final double[] start3 = new double[1];
+
+    // =================================================================== structures of the open world
+    private static void wilds() {
+        Minecraft mc = Minecraft.getInstance();
+        step(30, () -> mc.options.hideGui = true);
+        BlockPos castle = new BlockPos(300, (int) groundY - 4, 0);
+        BlockPos workshop = new BlockPos(380, (int) groundY - 4, 0);
+        BlockPos chapel = new BlockPos(420, (int) groundY - 4, 0);
+        step(5, () -> server(sl -> {
+            for (int cx = 18; cx <= 28; cx++) for (int cz = -1; cz <= 5; cz++) sl.getChunk(cx, cz);
+            var reg = sl.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            for (String n : new String[]{"einzbern_castle", "magus_workshop", "church_chapel"}) {
+                if (reg.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", n)) == null) {
+                    throw new IllegalStateException("Structure " + n + " is not registered for world generation");
+                }
+            }
+            placeTemplate(sl, "einzbern_castle", castle);
+            placeTemplate(sl, "magus_workshop", workshop);
+            placeTemplate(sl, "church_chapel", chapel);
+            run(sl, "time set 1000");
+            int chests = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(castle.offset(-2, 0, -2), chapel.offset(24, 50, 34))) {
+                if (sl.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null) chests++;
+            }
+            for (String table : new String[]{"einzbern_castle", "magus_workshop", "church_chapel"}) {
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", "chests/" + table));
+                if (sl.getServer().reloadableRegistries().getLootTable(key) == net.minecraft.world.level.storage.loot.LootTable.EMPTY) {
+                    throw new IllegalStateException("Loot table " + table + " did not load");
+                }
+            }
+            LOG.info("[Wilds] Placed the castle, the workshop and the chapel with {} loot chests", chests);
+            if (chests < 4) throw new IllegalStateException("Expected at least four loot chests, found " + chests);
+            if (!sl.getBlockState(castle.offset(45, 5, 18)).is(GWBlocks.LEYLINE_ANCHOR.get())) throw new IllegalStateException("The castle's ritual anchor is missing");
+            if (!sl.getBlockState(chapel.offset(10, 3 + 9 + 7, 24)).is(Blocks.BELL)) throw new IllegalStateException("The chapel bell is missing");
+        }));
+        camera(30, castle.getX(), castle.getZ(), 30, 34, 100, 30, 12, 30);
+        shot(30, "wilds_castle_front");
+        camera(5, castle.getX(), castle.getZ(), -30, 46, -26, 30, 10, 30);
+        shot(30, "wilds_castle_back");
+        camera(5, castle.getX(), castle.getZ(), 30, 7.5, 36, 30, 10, 14);
+        shot(25, "wilds_castle_hall");
+        camera(5, workshop.getX(), workshop.getZ(), 12, 16, 32, 12, 4, 12);
+        shot(25, "wilds_workshop");
+        camera(5, chapel.getX(), chapel.getZ(), 26, 14, 42, 10, 8, 15);
+        shot(25, "wilds_chapel");
+        camera(5, chapel.getX(), chapel.getZ(), 10, 5.5, 22, 10, 5, 6);
+        shot(25, "wilds_chapel_inside");
+        // the castle's guardian
+        step(5, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.teleportTo(sl, castle.getX() + 30.5, groundY, castle.getZ() + 50.5, 0, 0);
+            com.grailwar.world.StructureEncounters.guardian(p);
+            var found = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30),
+                    s -> s.servantType() == ServantType.HERACLES && s.isRogue());
+            if (found.isEmpty()) throw new IllegalStateException("The Einzbern castle's guardian did not appear");
+            LOG.info("[Wilds] The castle's guardian rose");
+            found.forEach(Entity::discard);
+        }));
     }
 
     private static void rogueContracts() {

@@ -33,7 +33,7 @@ import javax.annotation.Nullable;
 /** A spell in flight, thrown by a player magus: a curse, a jewel, a bullet, a blade. */
 public class SpellBoltEntity extends Projectile {
     public static final int GANDR = 0, FINN = 1, JEWEL = 2, BULLET = 3, BLACK_KEY = 4, RUNE = 5, NEEDLE = 6, ORIGIN = 7,
-            BIRD = 8, SWORD = 9, BROKEN_PHANTASM = 10;
+            BIRD = 8, SWORD = 9, BROKEN_PHANTASM = 10, FALCHION = 11;
     /** Jewel variants: which stone was spent. */
     public static final int GEM_PEBBLE = 0, GEM_DIAMOND = 1, GEM_EMERALD = 2, GEM_AMETHYST = 3, GEM_LAPIS = 4, GEM_RUBY = 5;
     private static final EntityDataAccessor<Integer> DATA_KIND = SynchedEntityData.defineId(SpellBoltEntity.class, EntityDataSerializers.INT);
@@ -94,7 +94,7 @@ public class SpellBoltEntity extends Projectile {
     /** Blades and bullets are drawn as streaks along their flight; the rest as glowing orbs. */
     public boolean bladed() {
         int k = kind();
-        return k == BLACK_KEY || k == SWORD || k == BROKEN_PHANTASM || k == BULLET || k == ORIGIN;
+        return k == BLACK_KEY || k == SWORD || k == BROKEN_PHANTASM || k == BULLET || k == ORIGIN || k == FALCHION;
     }
 
     public void shoot(Vec3 dir, float speed) {
@@ -120,7 +120,7 @@ public class SpellBoltEntity extends Projectile {
         }
         if (homing != null && homing.isAlive() && tickCount > 3) {
             Vec3 want = homing.getBoundingBox().getCenter().subtract(position()).normalize().scale(Math.max(0.8, v.length()));
-            v = v.lerp(want, kind() == BIRD ? 0.18 : 0.12);
+            v = v.lerp(want, kind() == BIRD ? 0.18 : kind() == FALCHION ? 0.2 : 0.12);
         }
         setDeltaMovement(v);
         Vec3 from = position();
@@ -256,6 +256,16 @@ public class SpellBoltEntity extends Projectile {
             case BIRD -> {
                 if (target != null) hurt(target, damage, GWDamage.MAGECRAFT);
                 Vfx.burst(level(), at, Vfx.P_FEATHER, 10, 0.2f, 0.2f, c, 20);
+            }
+            case FALCHION -> {
+                // one of the married pair; the other is never far behind
+                if (target != null) {
+                    hurt(target, damage, GWDamage.MAGECRAFT);
+                    target.invulnerableTime = 0;
+                }
+                Vfx.burst(level(), at, Vfx.P_SPARK, 10, 0.35f, 0.16f, c, 10);
+                Vfx.slash(level(), at, new Vec3(0, 1, 0), 1.1f, 200f, random.nextFloat() * 360f, c, 0xFFFFFFFF, 6);
+                level().playSound(null, at.x, at.y, at.z, GWSounds.SHING.get(), SoundSource.PLAYERS, 0.7f, 1.2f + random.nextFloat() * 0.3f);
             }
             case SWORD -> {
                 // a blade out of the hill of swords, falling point first

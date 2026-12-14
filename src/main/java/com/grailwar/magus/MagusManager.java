@@ -199,13 +199,15 @@ public final class MagusManager {
             return false;
         }
         if (s == Spell.UNLIMITED_BLADE_WORKS && p.level().getGameTime() < a.ubwUntil) return false;
-        int cost = s.mana;
+        // a ritual dagger in hand: the craft is drawn through it and wastes less
+        boolean azoth = com.grailwar.item.MysticWeaponItem.holding(p, com.grailwar.item.MysticWeaponItem.Kind.AZOTH_SWORD);
+        int cost = azoth ? Math.round(s.mana * 0.75f) : s.mana;
         if (!p.isCreative() && !md.consumeMana(cost)) {
             p.displayClientMessage(Component.translatable("grailwar.magus.no_mana", s.displayName(), cost).withStyle(ChatFormatting.RED), true);
             p.level().playSound(null, p.blockPosition(), GWSounds.DENY.get(), SoundSource.PLAYERS, 0.5f, 1.2f);
             return false;
         }
-        md.setSpellCooldown(s, s.cooldown);
+        md.setSpellCooldown(s, azoth ? Math.round(s.cooldown * 0.85f) : s.cooldown);
         md.addSpellCast(s);
         p.swing(InteractionHand.MAIN_HAND, true);
         if (s.chant > 0) {

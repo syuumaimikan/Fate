@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "grailwar:magus_workshop",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 91017313,
+    "spacing": 34,
+    "separation": 12
+  }
+}
