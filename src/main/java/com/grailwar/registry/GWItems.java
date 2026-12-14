@@ -31,6 +31,10 @@ public final class GWItems {
     public static final DeferredItem<Item> CONTRACT_ITEM = ITEMS.register("contract",
             () -> new ContractItem());
 
+    /** A blade traced by Projection; it falls apart after a while. */
+    public static final DeferredItem<Item> PROJECTED_BLADE = ITEMS.register("projected_blade",
+            com.grailwar.item.ProjectedBladeItem::new);
+
     // ---- Fate/stay night catalysts
     public static final DeferredItem<Item> CATALYST_ARTHUR = catalyst("catalyst_arthur", ServantTypeRef.ARTHUR);
     public static final DeferredItem<Item> CATALYST_EMIYA = catalyst("catalyst_emiya", ServantTypeRef.EMIYA);

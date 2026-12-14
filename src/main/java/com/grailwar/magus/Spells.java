@@ -1,0 +1,537 @@
+package com.grailwar.magus;
+
+import com.grailwar.entity.proj.SpellBoltEntity;
+import com.grailwar.entity.servant.ServantEntity;
+import com.grailwar.master.MasterData;
+import com.grailwar.master.MasterManager;
+import com.grailwar.registry.GWDamage;
+import com.grailwar.registry.GWItems;
+import com.grailwar.registry.GWSounds;
+import com.grailwar.vfx.Vfx;
+import com.grailwar.vfx.VfxKind;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/** What each craft does when it takes hold. Called by {@link MagusManager} once the mana is paid and the chant is done. */
+final class Spells {
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+
+    static void perform(ServerPlayer p, MasterData md, Spell s, boolean alt, MagusManager.Active a) {
+        float pw = MagusManager.power(md, s);
+        Level level = p.level();
+        long now = level.getGameTime();
+        switch (s) {
+            case GANDR -> {
+                // a finger pointed and a curse let fly; the best houses fire them like a machine gun
+                if (md.quality() >= 4) {
+                    a.burst = Spell.GANDR;
+                    a.burstLeft = md.quality() >= 5 ? 4 : 2;
+                }
+                bolt(p, SpellBoltEntity.GANDR, 2 + 2.2f * pw, pw, s.color, 2.1f, 0);
+                sound(p, GWSounds.CURSE, 0.5f, 1.7f);
+            }
+            case REINFORCEMENT -> {
+                int t = (int) (400 + 200 * pw);
+                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, t, pw > 1.8f ? 2 : 1, false, true));
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, t, 0, false, true));
+                p.addEffect(new MobEffectInstance(MobEffects.JUMP, t, 1, false, true));
+                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, t, 0, false, true));
+                a.reinforceUntil = now + t;
+                // the circuits light up under the skin: green lines climbing the body
+                Vfx.of(VfxKind.AURA, p.position()).a(0.9f).b(2.2f).color(s.color).life(30).follow(p).send(level);
+                Vfx.of(VfxKind.SPIRAL, p.position()).dir(new Vec3(0, 2.4, 0)).a(0.7f).b(3).color(s.color).life(20).variant(Vfx.P_SPARK).send(level);
+                sound(p, GWSounds.BUFF, 0.8f, 1.3f);
+            }
+            case ANALYSIS -> analysis(p, md, pw);
+            case HEALING -> {
+                float heal = Math.min(20, 5 + 4 * pw);
+                p.heal(heal);
+                p.removeEffect(MobEffects.POISON);
+                p.removeEffect(MobEffects.WITHER);
+                ServantEntity own = MasterManager.findServant(p);
+                if (own != null && own.distanceToSqr(p) < 12 * 12) {
+                    own.heal(own.getMaxHealth() * Math.min(0.3f, 0.08f * pw));
+                    Vfx.burst(level, own.position().add(0, 1, 0), Vfx.P_GLOW, 16, 0.08f, 0.2f, s.color, 24);
+                }
+                Vfx.circle(level, p.position().add(0, 0.05, 0), UP, 1.4f, s.color, 26, Vfx.TEX_CASTER, 2f);
+                Vfx.of(VfxKind.SPIRAL, p.position()).dir(new Vec3(0, 2.2, 0)).a(0.8f).b(2).color(s.color).life(22).variant(Vfx.P_GLOW).send(level);
+                sound(p, GWSounds.HEAL, 0.9f, 1.2f);
+            }
+            case SUGGESTION -> {
+                // a quiet word in the mind: forget what you were angry at
+                int n = 0;
+                for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(10), m -> !(m instanceof ServantEntity) && m.isAlive())) {
+                    if (m.getTarget() == p || m instanceof Enemy) {
+                        m.setTarget(null);
+                        m.setLastHurtByMob(null);
+                        m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, (int) (80 + 40 * pw), 3));
+                        m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, (int) (80 + 40 * pw), 1));
+                        Vfx.burst(level, m.position().add(0, m.getBbHeight() + 0.3, 0), Vfx.P_RUNE, 6, 0.05f, 0.14f, s.color, 20);
+                        n++;
+                    }
+                }
+                Vfx.circle(level, p.position().add(0, 0.05, 0), UP, 10, s.color, 24, Vfx.TEX_RUNE, 1.2f);
+                p.displayClientMessage(Component.translatable("grailwar.spell.suggestion.done", n).withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                sound(p, GWSounds.MAGIC, 0.7f, 0.8f);
+            }
+            case BOUNDED_FIELD -> {
+                int t = (int) ((500 + 200 * pw) * (md.origin() == Origin.STILLNESS ? 2 : 1));
+                a.fieldCenter = p.position();
+                a.fieldRadius = 9 + pw * 2;
+                a.fieldUntil = now + t;
+                Vfx.of(VfxKind.DOME, a.fieldCenter).a(a.fieldRadius).color(0x60B8C8FF).life(Math.min(t, 600)).send(level);
+                Vfx.circle(level, a.fieldCenter.add(0, 0.06, 0), UP, a.fieldRadius, s.color, Math.min(t, 600), Vfx.TEX_RUNE, 0.4f);
+                sound(p, GWSounds.BARRIER, 0.9f, 1.1f);
+            }
+            case JEWEL -> jewel(p, md, pw, alt);
+            case FINN_SHOT -> {
+                bolt(p, SpellBoltEntity.FINN, 9 + 7 * pw, pw, 0xFF200810, 2.6f, 0);
+                Vfx.flare(level, MagusManager.hand(p), 1.2f, 0xFFFF3040, 6);
+                Vfx.fovPunch(level, p.position(), 0.08f, 10);
+                sound(p, GWSounds.WIND_BURST, 0.9f, 0.7f);
+            }
+            case DRAIN -> {
+                // threads of mana run back from everything in front of the caster
+                float dealt = 0;
+                Vec3 look = p.getLookAngle();
+                for (LivingEntity e : MagusManager.foesNear(p, p.position().add(look.scale(4)), 5)) {
+                    Vec3 to = e.getBoundingBox().getCenter().subtract(p.getEyePosition());
+                    if (to.normalize().dot(look) < 0.5) continue;
+                    float d = 3 + 3 * pw;
+                    e.invulnerableTime = 0;
+                    if (e.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), d)) dealt += d;
+                    Vfx.of(VfxKind.BEAM, e.getBoundingBox().getCenter()).dir(MagusManager.hand(p).subtract(e.getBoundingBox().getCenter()))
+                            .a(0.08f).b(1).colors(s.color, 0xFFE0B0FF).life(14).variant(2).send(level);
+                    Vfx.burst(level, e.getBoundingBox().getCenter(), Vfx.P_CURSED_MUD, 8, 0.12f, 0.2f, 0xFF3A1A4A, 16);
+                }
+                float back = dealt * (md.origin() == Origin.ABSORPTION ? 0.75f : 0.5f);
+                if (back > 0) {
+                    p.heal(back);
+                    md.setMana(md.mana() + back * 0.5f);
+                }
+                Vfx.of(VfxKind.GATHER, MagusManager.hand(p)).a(1.4f).b(2).color(s.color).life(14).variant(Vfx.P_GLOW).send(level);
+                sound(p, GWSounds.CURSE, 0.8f, 0.7f);
+            }
+            case WORM_SWARM -> {
+                Vec3 at = aimPoint(p, 18);
+                a.zones.add(new MagusManager.Zone(at, 3.5f, now + 120, 1.2f + 1.2f * pw));
+                Vfx.of(VfxKind.GROUND_CRACK, at.add(0, 0.05, 0)).a(3.5f).color(0xFF3A1A3A).life(120).send(level);
+                Vfx.burst(level, at, Vfx.P_CURSED_MUD, 30, 0.2f, 0.35f, 0xFF3A2A3A, 30);
+                sound(p, GWSounds.CURSE, 0.9f, 0.5f);
+            }
+            case STORCH_RITTER -> {
+                // silver wire spun into birds that keep firing until the craft runs out
+                a.storchUntil = now + (long) (140 + 40 * pw);
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 at = storchPost(p, i, 0);
+                    Vfx.burst(level, at, Vfx.P_FEATHER, 10, 0.1f, 0.2f, 0xFFE8F0FF, 26);
+                }
+                sound(p, GWSounds.WINGS, 0.8f, 1.4f);
+            }
+            case VOLUMEN_HYDRARGYRUM -> {
+                // a sphere of quicksilver that shields its master and lashes out on command
+                int t = (int) (300 + 100 * pw);
+                p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, t, Math.min(4, (int) (1 + pw)), false, true));
+                a.volumenUntil = now + t;
+                Vec3 look = p.getLookAngle();
+                for (LivingEntity e : MagusManager.foesNear(p, p.position().add(look.scale(3.5)), 4.5)) {
+                    e.invulnerableTime = 0;
+                    e.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), 5 + 5 * pw);
+                    e.knockback(0.8, -look.x, -look.z);
+                }
+                Vfx.of(VfxKind.DOME, p.position().add(0, 0.1, 0)).a(1.6f).color(0x90C8D0DC).life(40).follow(p).send(level);
+                Vfx.slash(level, p.getEyePosition().add(look.scale(2.5)), look, 4f, 140, 0, 0xFFC8D0DC, 0xFFFFFFFF, 10);
+                Vfx.burst(level, p.position().add(0, 1, 0), Vfx.P_SHARD, 20, 0.3f, 0.2f, 0xFFC8D0DC, 18);
+                sound(p, GWSounds.FLOOD, 0.7f, 1.6f);
+            }
+            case TIME_ALTER -> {
+                // the body's own time pushed to double speed; it will collect the debt afterwards
+                int t = (int) (100 + 30 * pw);
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, t, 3, false, true));
+                p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, t, 2, false, true));
+                p.addEffect(new MobEffectInstance(MobEffects.JUMP, t, 1, false, true));
+                a.alterUntil = now + t;
+                a.backlashUntil = now + t + 80;
+                Vfx.of(VfxKind.CLOCK_DIAL, p.position().add(0, 0.08, 0)).dir(UP).a(1.8f).b(9).colors(0xFFE8C060, 0xFFFFFFFF)
+                        .life(t).follow(p).send(level);
+                sound(p, GWSounds.CLOCK_ACCEL, 1f, 1.2f);
+            }
+            case RUNE_FIRE -> {
+                bolt(p, SpellBoltEntity.RUNE, 5 + 5 * pw, pw, s.color, 1.4f, 0).maxAge(30);
+                Vfx.circle(level, MagusManager.hand(p), p.getLookAngle(), 0.6f, s.color, 10, Vfx.TEX_RUNE, 4f);
+                sound(p, GWSounds.RUNE, 0.9f, 1.1f);
+            }
+            case MAGIC_BULLET -> {
+                a.burst = Spell.MAGIC_BULLET;
+                a.burstLeft = 4;
+                bolt(p, SpellBoltEntity.BULLET, 2.5f + 2 * pw, pw, s.color, 3.4f, 0);
+                sound(p, GWSounds.SHOOT, 0.7f, 1.6f);
+            }
+            case BLACK_KEYS -> {
+                // three blades drawn from between the fingers and thrown as one
+                for (int i = -1; i <= 1; i++) bolt(p, SpellBoltEntity.BLACK_KEY, 4 + 3 * pw, pw, s.color, 2.4f, i * 7f);
+                sound(p, GWSounds.THROW, 0.8f, 1.3f);
+            }
+            case BAPTISM_RITE -> {
+                // the rite that sends the dead back where they belong; everyone else only feels the weight of it
+                float r = 8 + pw;
+                for (LivingEntity e : MagusManager.foesNear(p, p.position(), r)) {
+                    boolean dead = e.getType().is(EntityTypeTags.UNDEAD);
+                    e.invulnerableTime = 0;
+                    e.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), dead ? 30 * pw : 3 * pw);
+                    if (dead) Vfx.of(VfxKind.PILLAR, e.position()).a(0.6f).b(5).colors(0xFFFFF0B0, 0xFFFFFFFF).life(20).send(level);
+                }
+                p.heal(4);
+                Vfx.of(VfxKind.CELESTIAL_CROSS, p.position().add(0, 0.1, 0)).a(r).colors(0xFFFFF0B0, 0xFFFFFFFF).life(40).send(level);
+                Vfx.circle(level, p.position().add(0, 0.05, 0), UP, r, 0xFFFFF0B0, 40, Vfx.TEX_SUMMON, 1f);
+                Vfx.flash(level, p.position(), 0.4f, r * 3, 0xFFFFF4D0, 8);
+                sound(p, GWSounds.HOLY_CHOIR, 1f, 1.1f);
+            }
+            case CURSE -> {
+                LivingEntity t = target(p, 24);
+                if (t == null) {
+                    fizzle(p, s);
+                    return;
+                }
+                t.addEffect(new MobEffectInstance(MobEffects.WITHER, (int) (100 + 40 * pw), pw > 1.8f ? 2 : 1));
+                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 0));
+                t.invulnerableTime = 0;
+                t.hurt(GWDamage.source(level, GWDamage.CURSE, p, p), 2 * pw);
+                Vfx.circle(level, t.position().add(0, 0.05, 0), UP, 1.4f, 0xFF8A1A2A, 40, Vfx.TEX_BLOOD, 2f);
+                Vfx.of(VfxKind.BEAM, MagusManager.hand(p)).dir(t.getBoundingBox().getCenter().subtract(MagusManager.hand(p)))
+                        .a(0.05f).b(1).colors(0xFF3A0A2A, 0xFFE02838).life(10).variant(2).send(level);
+                Vfx.burst(level, t.getBoundingBox().getCenter(), Vfx.P_BLOOD_ROSE, 10, 0.1f, 0.2f, 0xFF8A1A2A, 24);
+                sound(p, GWSounds.CURSE, 1f, 0.6f);
+            }
+            case BRONZE_LINK -> {
+                // bronze arms unfold from the caster's back and come down on the ground ahead
+                Vec3 at = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(4));
+                for (LivingEntity e : MagusManager.foesNear(p, at, 4.2)) {
+                    e.invulnerableTime = 0;
+                    e.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), 7 + 5 * pw);
+                    e.setDeltaMovement(e.getDeltaMovement().add(0, 0.6, 0));
+                    e.hurtMarked = true;
+                }
+                Vfx.of(VfxKind.SPIKE, at).a(2.6f).b(2.4f).c(4).colors(0xFFC08040, 0xFFFFD890).life(24).send(level);
+                Vfx.of(VfxKind.SHOCKWAVE, at.add(0, 0.1, 0)).a(5).b(1).color(0xFFC08040).life(14).variant(1).send(level);
+                Vfx.of(VfxKind.GROUND_CRACK, at.add(0, 0.05, 0)).a(3.4f).color(0xFF8A5A2A).life(60).send(level);
+                Vfx.shake(level, at, 0.4f, 16, 8);
+                sound(p, GWSounds.SLAM, 1f, 1.1f);
+            }
+            case PLOY -> {
+                // a flock of fairy-tale blackbirds, each one hunting
+                LivingEntity t = target(p, 32);
+                for (int i = 0; i < 4; i++) {
+                    bolt(p, SpellBoltEntity.BIRD, 3 + 2.5f * pw, pw, 0xFF201F33, 1.3f, (i - 1.5f) * 18).homing(t).maxAge(90);
+                }
+                Vfx.burst(level, MagusManager.hand(p), Vfx.P_FEATHER, 16, 0.2f, 0.25f, 0xFF201F33, 30);
+                sound(p, GWSounds.WINGS, 0.9f, 1.2f);
+            }
+            case PROJECTION -> projection(p, md, pw, alt);
+            case ORIGIN_BULLET -> {
+                bolt(p, SpellBoltEntity.ORIGIN, 10 + 6 * pw, pw, s.color, 4f, 0);
+                Vfx.flare(level, MagusManager.hand(p), 1.1f, 0xFFFFD0A0, 5);
+                sound(p, GWSounds.GUNSHOT, 1.2f, 0.8f);
+            }
+            case MYSTIC_EYES -> {
+                int t = (int) (160 + 40 * pw);
+                a.eyesUntil = now + t;
+                p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, t + 20, 0, false, false));
+                Vfx.of(VfxKind.AURA, p.position()).a(0.7f).b(2).color(0xFF4A8AFF).life(t).follow(p).send(level);
+                p.displayClientMessage(Component.translatable("grailwar.spell.mystic_eyes.open").withStyle(ChatFormatting.BLUE), true);
+                sound(p, GWSounds.HEARTBEAT, 1f, 0.8f);
+            }
+            case SHADOW_BIND -> {
+                LivingEntity t = target(p, 22);
+                if (t == null) {
+                    fizzle(p, s);
+                    return;
+                }
+                int hold = t instanceof ServantEntity ? 40 : (int) (60 + 20 * pw);
+                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, hold, 9));
+                t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, hold, 1));
+                t.invulnerableTime = 0;
+                t.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), 2 + 2 * pw);
+                Vfx.of(VfxKind.SPIKE, t.position()).a(1.2f).b(t.getBbHeight() + 0.5f).c(6).colors(0xFF120818, 0xFF6A2AA8).life(hold).send(level);
+                Vfx.circle(level, t.position().add(0, 0.04, 0), UP, 1.8f, 0xFF3A1A5A, hold, Vfx.TEX_BLOOD, -1f);
+                sound(p, GWSounds.CHAIN, 0.9f, 0.6f);
+            }
+            case UNLIMITED_BLADE_WORKS -> {
+                a.ubwUntil = now + (long) (300 + 60 * pw);
+                Vfx.of(VfxKind.UBW_FIELD, p.position()).a(24).life((int) (a.ubwUntil - now)).range(96).send(level);
+                Vfx.of(VfxKind.FIRE_SWEEP, p.position()).a(26).colors(0xFFFF8A2A, 0xFFFFE08A).life(16).range(96).send(level);
+                Vfx.flash(level, p.position(), 0.7f, 60, 0xFFFFC080, 12);
+                Vfx.impactFrame(level, p.position(), Vfx.INK_GOLD, 5);
+                p.sendSystemMessage(Component.translatable("grailwar.spell.unlimited_blade_works.open").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                sound(p, GWSounds.WIND_BURST, 1.4f, 0.6f);
+            }
+            default -> {
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- the crafts with more to them
+    private static void analysis(ServerPlayer p, MasterData md, float pw) {
+        Level level = p.level();
+        int lit = 0;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(24 + 8 * pw), e -> e != p && e.isAlive())) {
+            e.addEffect(new MobEffectInstance(MobEffects.GLOWING, (int) (160 + 60 * pw), 0, false, false));
+            lit++;
+        }
+        LivingEntity t = target(p, 48);
+        Vec3 at = t != null ? t.position() : p.position();
+        Vfx.of(VfxKind.BLUEPRINT_GRID, at).dir(p.getLookAngle()).a(t != null ? 3 : 8).colors(0xFF5FE8FF, 0xFFE8FFFF).life(30).send(level);
+        if (t instanceof ServantEntity s) {
+            var type = s.servantType();
+            String[] r = type.ranks;
+            p.sendSystemMessage(Component.translatable("grailwar.spell.analysis.servant", type.servantClass.displayName(),
+                    md.quality() >= 4 || md.spellCasts(Spell.ANALYSIS) >= 20 ? type.trueName() : Component.literal("???"),
+                    r[0], r[1], r[2], r[3], r[4], r[5], Math.round(s.getHealth()), Math.round(s.getMaxHealth()))
+                    .withStyle(ChatFormatting.AQUA));
+        } else if (t != null) {
+            p.sendSystemMessage(Component.translatable("grailwar.spell.analysis.thing", t.getDisplayName(),
+                    Math.round(t.getHealth()), Math.round(t.getMaxHealth()), Math.round(t.getArmorValue())).withStyle(ChatFormatting.AQUA));
+        }
+        p.displayClientMessage(Component.translatable("grailwar.spell.analysis.done", lit).withStyle(ChatFormatting.AQUA), true);
+        sound(p, GWSounds.CHIME_ECHO, 0.7f, 1.4f);
+    }
+
+    private static void jewel(ServerPlayer p, MasterData md, float pw, boolean alt) {
+        // the best stone in the pack is spent first; with none, mana pressed into a pebble does a little
+        int gem = SpellBoltEntity.GEM_PEBBLE;
+        int color = 0xFFE8E0D0;
+        Object[][] stones = {
+                {Items.DIAMOND, SpellBoltEntity.GEM_DIAMOND, 0xFFB8F8FF},
+                {Items.EMERALD, SpellBoltEntity.GEM_EMERALD, 0xFF40E080},
+                {Items.AMETHYST_SHARD, SpellBoltEntity.GEM_AMETHYST, 0xFFB070FF},
+                {Items.LAPIS_LAZULI, SpellBoltEntity.GEM_LAPIS, 0xFF3A60E0},
+                {Items.REDSTONE, SpellBoltEntity.GEM_RUBY, 0xFFFF3A4A},
+        };
+        for (Object[] st : stones) {
+            if (alt && st[0] == Items.DIAMOND) continue; // sneaking saves the diamonds
+            ItemStack found = find(p, (net.minecraft.world.item.Item) st[0]);
+            if (found != null) {
+                if (!p.isCreative()) found.shrink(1);
+                gem = (int) st[1];
+                color = (int) st[2];
+                break;
+            }
+        }
+        float dmg = switch (gem) {
+            case SpellBoltEntity.GEM_DIAMOND -> 14 + 12 * pw;
+            case SpellBoltEntity.GEM_PEBBLE -> 3 + 2 * pw;
+            default -> 6 + 6 * pw;
+        };
+        bolt(p, SpellBoltEntity.JEWEL, dmg, pw, color, 1.25f, 0).variant(gem).maxAge(60);
+        Vfx.burst(p.level(), MagusManager.hand(p), Vfx.P_STAR_FRAGMENT, 8, 0.08f, 0.15f, color, 16);
+        sound(p, GWSounds.THROW, 0.8f, 1.4f);
+        if (gem == SpellBoltEntity.GEM_PEBBLE) {
+            p.displayClientMessage(Component.translatable("grailwar.spell.jewel.no_gem").withStyle(ChatFormatting.GRAY), true);
+        }
+    }
+
+    private static void projection(ServerPlayer p, MasterData md, float pw, boolean alt) {
+        Level level = p.level();
+        ItemStack held = p.getMainHandItem();
+        boolean holding = held.is(GWItems.PROJECTED_BLADE.get());
+        if (alt || holding) {
+            // Broken Phantasm: the blade is hurled and broken on purpose
+            if (holding && !p.isCreative()) held.shrink(1);
+            bolt(p, SpellBoltEntity.BROKEN_PHANTASM, 12 + 9 * pw, pw, 0xFF6AB0FF, 2.2f, 0).maxAge(50);
+            sound(p, GWSounds.THROW, 1f, 0.9f);
+            return;
+        }
+        // trace the blade's make, its history, its use, and lay it into the hand
+        ItemStack blade = new ItemStack(GWItems.PROJECTED_BLADE.get());
+        com.grailwar.item.ProjectedBladeItem.stamp(blade, level.getGameTime() + 1200 + (long) (400 * pw));
+        if (!p.getInventory().add(blade)) p.drop(blade, false);
+        Vec3 hand = MagusManager.hand(p);
+        Vfx.of(VfxKind.BLUEPRINT_GRID, p.position()).dir(p.getLookAngle()).a(2.2f).colors(0xFF5FE8FF, 0xFFE8FFFF).life(20).send(level);
+        Vfx.burst(level, hand, Vfx.P_SPARK, 18, 0.15f, 0.12f, 0xFF6AB0FF, 14);
+        Vfx.flare(level, hand, 0.9f, 0xFFE8FFFF, 6);
+        sound(p, GWSounds.SHING, 1f, 1.3f);
+    }
+
+    // ---------------------------------------------------------------- bursts and lasting crafts
+    static void burstShot(ServerPlayer p, MasterData md, Spell s, int left) {
+        float pw = MagusManager.power(md, s);
+        if (s == Spell.GANDR) {
+            bolt(p, SpellBoltEntity.GANDR, 2 + 2.2f * pw, pw, s.color, 2.1f, (p.getRandom().nextFloat() - 0.5f) * 6);
+            sound(p, GWSounds.CURSE, 0.4f, 1.8f);
+        } else if (s == Spell.MAGIC_BULLET) {
+            bolt(p, SpellBoltEntity.BULLET, 2.5f + 2 * pw, pw, s.color, 3.4f, (p.getRandom().nextFloat() - 0.5f) * 4);
+            sound(p, GWSounds.SHOOT, 0.6f, 1.6f + left * 0.05f);
+        }
+    }
+
+    static void tickActive(ServerPlayer p, MasterData md, MagusManager.Active a, long now) {
+        Level level = p.level();
+        if (now < a.reinforceUntil && p.tickCount % 10 == 0) {
+            Vfx.burst(level, p.position().add(0, 1, 0), Vfx.P_SPARK, 2, 0.05f, 0.1f, Spell.REINFORCEMENT.color, 10);
+        }
+        if (a.backlashUntil > 0 && now >= a.alterUntil) {
+            // the body pays back the time it borrowed
+            if (now == a.alterUntil || now == a.alterUntil + 1) {
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+                p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
+                p.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), 2);
+                p.displayClientMessage(Component.translatable("grailwar.spell.time_alter.backlash").withStyle(ChatFormatting.GOLD), true);
+                a.backlashUntil = 0;
+            }
+        }
+        if (now < a.eyesUntil && p.tickCount % 6 == 0) {
+            Vfx.burst(level, p.getEyePosition(), Vfx.P_GLOW, 1, 0.02f, 0.08f, 0xFF4A8AFF, 8);
+        }
+        if (now < a.storchUntil && p.tickCount % 8 == 0) {
+            LivingEntity t = nearestFoe(p, 24);
+            for (int i = -1; i <= 1; i++) {
+                Vec3 at = storchPost(p, i, p.tickCount);
+                Vfx.burst(level, at, Vfx.P_FEATHER, 2, 0.04f, 0.16f, 0xFFE8F0FF, 14);
+                if (t != null && (p.tickCount / 8 + i) % 2 == 0) {
+                    float pw = MagusManager.power(md, Spell.STORCH_RITTER);
+                    SpellBoltEntity b = new SpellBoltEntity(level, p, SpellBoltEntity.NEEDLE, 2 + 1.6f * pw, pw, 0xFFE8F0FF);
+                    b.setPos(at);
+                    b.shoot(t.getBoundingBox().getCenter().subtract(at), 2.6f);
+                    b.homing(t);
+                    level.addFreshEntity(b);
+                    Vfx.of(VfxKind.BEAM, at).dir(t.getBoundingBox().getCenter().subtract(at)).a(0.02f).b(1).colors(0xFFE8F0FF, 0xFFFFFFFF).life(4).variant(3).send(level);
+                }
+            }
+            if (t != null) sound(p, GWSounds.SHOOT, 0.4f, 2f);
+        }
+        if (a.fieldCenter != null) {
+            if (now >= a.fieldUntil) {
+                a.fieldCenter = null;
+            } else if (p.tickCount % 10 == 0) {
+                // inside the field nothing hides and everything hostile drags its feet
+                for (LivingEntity e : MagusManager.foesNear(p, a.fieldCenter, a.fieldRadius)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, false));
+                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 20, 0, false, false));
+                }
+                if (p.position().distanceToSqr(a.fieldCenter) < a.fieldRadius * a.fieldRadius) {
+                    p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20, 0, false, false));
+                }
+            }
+        }
+        if (!a.zones.isEmpty()) {
+            a.zones.removeIf(z -> now >= z.until());
+            if (p.tickCount % 10 == 0) {
+                for (MagusManager.Zone z : a.zones) {
+                    for (LivingEntity e : MagusManager.foesNear(p, z.center(), z.radius())) {
+                        e.invulnerableTime = 0;
+                        e.hurt(GWDamage.source(level, GWDamage.CURSE, p, p), z.damage());
+                        e.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0));
+                    }
+                    Vfx.burst(level, z.center().add(0, 0.3, 0), Vfx.P_CURSED_MUD, 6, 0.12f, 0.25f, 0xFF3A2A3A, 20);
+                }
+            }
+        }
+        if (now < a.ubwUntil) {
+            // the hill of swords: blades come down on everything hostile in sight
+            if (p.tickCount % 20 == 0 && !p.isCreative() && !md.consumeMana(2)) a.ubwUntil = now;
+            if (p.tickCount % 5 == 0) {
+                List<LivingEntity> foes = MagusManager.foesNear(p, p.position(), 30);
+                float pw = MagusManager.power(md, Spell.UNLIMITED_BLADE_WORKS);
+                int shots = foes.isEmpty() ? 1 : Math.min(3, foes.size());
+                for (int i = 0; i < shots; i++) {
+                    Vec3 aim = foes.isEmpty() ? p.position().add((p.getRandom().nextDouble() - 0.5) * 30, 0, (p.getRandom().nextDouble() - 0.5) * 30)
+                            : foes.get(p.getRandom().nextInt(foes.size())).position();
+                    Vec3 from = aim.add((p.getRandom().nextDouble() - 0.5) * 6, 14 + p.getRandom().nextDouble() * 6, (p.getRandom().nextDouble() - 0.5) * 6);
+                    SpellBoltEntity b = new SpellBoltEntity(level, p, SpellBoltEntity.SWORD, 5 + 3 * pw, pw, 0xFFD8DDE8);
+                    b.setPos(from);
+                    b.shoot(aim.subtract(from), 1.6f);
+                    b.maxAge(60);
+                    level.addFreshEntity(b);
+                }
+            }
+            if (now + 1 >= a.ubwUntil) {
+                p.displayClientMessage(Component.translatable("grailwar.spell.unlimited_blade_works.close").withStyle(ChatFormatting.GRAY), true);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- helpers
+    private static SpellBoltEntity bolt(ServerPlayer p, int kind, float dmg, float pw, int color, float speed, float yawOffset) {
+        Level level = p.level();
+        SpellBoltEntity b = new SpellBoltEntity(level, p, kind, dmg, pw, color);
+        Vec3 dir = p.getLookAngle();
+        if (yawOffset != 0) dir = dir.yRot((float) Math.toRadians(yawOffset));
+        b.setPos(MagusManager.hand(p));
+        b.shoot(dir, speed);
+        level.addFreshEntity(b);
+        return b;
+    }
+
+    private static Vec3 storchPost(ServerPlayer p, int i, int t) {
+        Vec3 look = p.getLookAngle().multiply(1, 0, 1);
+        look = look.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : look.normalize();
+        Vec3 right = look.cross(UP).normalize();
+        double bob = Math.sin((t + i * 7) * 0.25) * 0.15;
+        return p.position().add(right.scale(i * 1.1)).add(look.scale(-0.6 + Math.abs(i) * 0.3)).add(0, 2.4 - Math.abs(i) * 0.3 + bob, 0);
+    }
+
+    private static LivingEntity target(ServerPlayer p, double range) {
+        LivingEntity t = MasterManager.lookTarget(p, range);
+        return t != null && MagusManager.hostile(p, t, false) ? t : null;
+    }
+
+    private static LivingEntity nearestFoe(ServerPlayer p, double range) {
+        LivingEntity aimed = target(p, range);
+        if (aimed != null) return aimed;
+        LivingEntity best = null;
+        double bd = range * range;
+        for (LivingEntity e : MagusManager.foesNear(p, p.position(), range)) {
+            double d = e.distanceToSqr(p);
+            if (d < bd && p.hasLineOfSight(e)) {
+                bd = d;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    private static Vec3 aimPoint(ServerPlayer p, double range) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 end = eye.add(p.getLookAngle().scale(range));
+        var hit = p.level().clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+        LivingEntity t = target(p, range);
+        if (t != null) return t.position();
+        return hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS ? hit.getLocation() : end;
+    }
+
+    private static ItemStack find(ServerPlayer p, net.minecraft.world.item.Item item) {
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            ItemStack st = p.getInventory().getItem(i);
+            if (st.is(item)) return st;
+        }
+        return null;
+    }
+
+    private static void fizzle(ServerPlayer p, Spell s) {
+        p.displayClientMessage(Component.translatable("grailwar.magus.no_target", s.displayName()).withStyle(ChatFormatting.GRAY), true);
+        MasterManager.data(p).setSpellCooldown(s, 10);
+        MasterManager.data(p).setMana(MasterManager.data(p).mana() + s.mana);
+    }
+
+    private static void sound(ServerPlayer p, net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> s,
+                              float vol, float pitch) {
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), s.get(), SoundSource.PLAYERS, vol, pitch);
+    }
+
+    private Spells() {}
+}

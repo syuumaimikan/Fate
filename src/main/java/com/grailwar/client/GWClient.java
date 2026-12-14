@@ -40,6 +40,7 @@ public final class GWClient {
         e.registerEntityRenderer(GWEntities.GATE_WEAPON.get(), GateWeaponRenderer::new);
         e.registerEntityRenderer(GWEntities.THROWN_SPEAR.get(), ThrownSpearRenderer::new);
         e.registerEntityRenderer(GWEntities.MAGIC_BOLT.get(), MagicBoltRenderer::new);
+        e.registerEntityRenderer(GWEntities.SPELL_BOLT.get(), com.grailwar.client.renderer.SpellBoltRenderer::new);
         e.registerBlockEntityRenderer(GWBlockEntities.SUMMONING_CIRCLE.get(), SummoningCircleRenderer::new);
     }
 
@@ -65,6 +66,8 @@ public final class GWClient {
         e.register(Keys.SEALS);
         e.register(Keys.POSSESS);
         e.register(Keys.ROSTER);
+        e.register(Keys.CAST);
+        e.register(Keys.SPELLS);
         for (var k : Keys.SKILLS) e.register(k);
     }
 
@@ -74,6 +77,7 @@ public final class GWClient {
         e.registerBelowAll(GrailWar.id("phantasm_screen"), com.grailwar.client.vfx.PhantasmDirector::renderScreen);
         e.registerAboveAll(GrailWar.id("master_hud"), HudOverlay::render);
         e.registerAboveAll(GrailWar.id("skill_hud"), com.grailwar.client.gui.SkillHud::render);
+        e.registerAboveAll(GrailWar.id("magus_hud"), com.grailwar.client.gui.MagusHud::render);
         e.registerAboveAll(GrailWar.id("screen_fx"), ScreenFx::render);
     }
 

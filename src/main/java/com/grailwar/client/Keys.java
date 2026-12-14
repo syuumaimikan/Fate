@@ -25,6 +25,10 @@ public final class Keys {
     public static final KeyMapping SPIRIT = new KeyMapping("key.grailwar.spirit", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
     public static final KeyMapping SEALS = new KeyMapping("key.grailwar.seals", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
     public static final KeyMapping ROSTER = new KeyMapping("key.grailwar.roster", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+    /** Work the selected craft (sneak for its other form). */
+    public static final KeyMapping CAST = new KeyMapping("key.grailwar.cast", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
+    /** Open the wheel of crafts and the bloodline profile. */
+    public static final KeyMapping SPELLS = new KeyMapping("key.grailwar.spells", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
     public static final KeyMapping POSSESS = new KeyMapping("key.grailwar.possess", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
     /** Skill orders (Alt+1..3 by default, so the hotbar keys stay free). While possessing, plain 1..3 work too. */
     public static final KeyMapping[] SKILLS = new KeyMapping[3];
@@ -54,6 +58,12 @@ public final class Keys {
         }
         while (ROSTER.consumeClick()) {
             if (mc.screen == null) mc.setScreen(new com.grailwar.client.screen.RosterScreen());
+        }
+        while (CAST.consumeClick()) {
+            if (mc.player != null) PacketDistributor.sendToServer(new GWNetwork.CastSpell(-1, mc.player.isShiftKeyDown()));
+        }
+        while (SPELLS.consumeClick()) {
+            if (mc.screen == null) mc.setScreen(new com.grailwar.client.screen.SpellScreen());
         }
     }
 

@@ -248,6 +248,10 @@ public final class AutoTest {
             rogueContracts();
             return;
         }
+        if (ONLY.equals("magecraft")) {
+            magecraft();
+            return;
+        }
         if (ONLY.equals("medea-contract-review")) {
             medeaContractReview();
             return;
@@ -2435,6 +2439,193 @@ public final class AutoTest {
      * Every Servant type, met as a stray, refuses a contract at full strength, accepts once beaten below half, and waits
      * in reserve when the next one is bound; switching, release and a save round trip keep the roster intact.
      */
+    // =================================================================== the player as a magus
+    private static final java.util.List<net.minecraft.world.entity.LivingEntity> DUMMIES = new java.util.ArrayList<>();
+
+    /** Gives the player a birth that knows {@code s}. */
+    private static void magusFor(ServerPlayer p, com.grailwar.magus.Spell s) {
+        var md = com.grailwar.master.MasterManager.data(p);
+        com.grailwar.magus.Bloodline line = com.grailwar.magus.Bloodline.TOHSAKA;
+        com.grailwar.magus.Element el = com.grailwar.magus.Element.AVERAGE_ONE;
+        com.grailwar.magus.Origin og = com.grailwar.magus.Origin.DORMANT;
+        switch (s) {
+            case PROJECTION, UNLIMITED_BLADE_WORKS -> {
+                line = com.grailwar.magus.Bloodline.EMIYA;
+                el = com.grailwar.magus.Element.SWORD;
+                og = com.grailwar.magus.Origin.SWORD;
+            }
+            case ORIGIN_BULLET -> {
+                line = com.grailwar.magus.Bloodline.EMIYA;
+                el = com.grailwar.magus.Element.FIRE;
+                og = com.grailwar.magus.Origin.SEVER_BIND;
+            }
+            case MYSTIC_EYES -> {
+                line = com.grailwar.magus.Bloodline.RYOUGI;
+                el = com.grailwar.magus.Element.VOID;
+                og = com.grailwar.magus.Origin.NOTHINGNESS;
+            }
+            case SHADOW_BIND -> el = com.grailwar.magus.Element.IMAGINARY;
+            default -> {
+                if (s.kind == com.grailwar.magus.Spell.Kind.FAMILY) {
+                    for (var b : com.grailwar.magus.Bloodline.values()) {
+                        if (b.crest.contains(s)) {
+                            line = b;
+                            el = b.elements.get(0);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        md.setBirth(line, line.circuitsMax, line.quality, el, og);
+        while (s == com.grailwar.magus.Spell.UNLIMITED_BLADE_WORKS && md.spellCasts(com.grailwar.magus.Spell.PROJECTION) < com.grailwar.magus.MagusManager.MARBLE_PRACTICE) {
+            md.addSpellCast(com.grailwar.magus.Spell.PROJECTION);
+        }
+        md.setMana(md.maxMana());
+        md.setSpellCooldown(s, 0);
+    }
+
+    private static void dummies(ServerLevel sl, int x, int z) {
+        for (var d : DUMMIES) if (d.isAlive()) d.discard();
+        DUMMIES.clear();
+        for (var bolt : sl.getEntitiesOfClass(com.grailwar.entity.proj.SpellBoltEntity.class, new net.minecraft.world.phys.AABB(x - 40, groundY - 10, z - 40, x + 40, groundY + 40, z + 40))) bolt.discard();
+        for (int i = -1; i <= 1; i++) {
+            var husk = net.minecraft.world.entity.EntityType.HUSK.create(sl);
+            if (husk == null) continue;
+            husk.moveTo(x + 0.5 + i * 1.6, groundY, z + 7.5, 180, 0);
+            husk.setNoAi(true);
+            husk.setPersistenceRequired();
+            sl.addFreshEntity(husk);
+            DUMMIES.add(husk);
+        }
+    }
+
+    private static float dummyDamage() {
+        float dealt = 0;
+        for (var d : DUMMIES) dealt += d.isAlive() ? d.getMaxHealth() - d.getHealth() : d.getMaxHealth();
+        return dealt;
+    }
+
+    private static void magecraft() {
+        int x = 60, z = 20;
+        Minecraft mc = Minecraft.getInstance();
+        java.util.List<String> silent = new java.util.ArrayList<>();
+        step(90, () -> {
+            mc.options.hideGui = true;
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        });
+        step(2, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            if (p == null) throw new IllegalStateException("Missing player");
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            var md = com.grailwar.master.MasterManager.data(p);
+            if (!md.born()) throw new IllegalStateException("The player's circuits never opened on joining");
+            LOG.info("[Magecraft] Born into {} with {} circuits, quality {}, element {}, origin {}", md.bloodline().id, md.circuits(),
+                    md.quality(), md.element().id, md.origin().id);
+            for (var line : com.grailwar.magus.Bloodline.values()) {
+                com.grailwar.magus.MagusManager.birth(p, line, false);
+                var known = com.grailwar.magus.MagusManager.known(md);
+                if (md.bloodline() != line || md.circuits() < line.circuitsMin || md.circuits() > line.circuitsMax)
+                    throw new IllegalStateException(line.id + " was born with the wrong circuits");
+                for (var c : line.crest) if (!known.contains(c)) throw new IllegalStateException(line.id + " lost its crest craft " + c.id);
+                for (var c : com.grailwar.magus.Spell.values())
+                    if (c.kind == com.grailwar.magus.Spell.Kind.COMMON && !known.contains(c)) throw new IllegalStateException(line.id + " cannot use " + c.id);
+                if (known.contains(com.grailwar.magus.Spell.UNLIMITED_BLADE_WORKS)) throw new IllegalStateException("A newborn knew the Reality Marble");
+                LOG.info("[Magecraft] {}: {} circuits, max mana {}, regen {}/s, crafts {}", line.id, md.circuits(), (int) md.maxMana(),
+                        String.format("%.2f", md.circuitRegen() * 20), known.stream().map(k -> k.id).toList());
+            }
+            magusFor(p, com.grailwar.magus.Spell.UNLIMITED_BLADE_WORKS);
+            var restored = new com.grailwar.master.MasterData();
+            restored.deserializeNBT(sl.registryAccess(), md.serializeNBT(sl.registryAccess()));
+            if (!restored.born() || restored.bloodline() != com.grailwar.magus.Bloodline.EMIYA || restored.origin() != com.grailwar.magus.Origin.SWORD
+                    || !com.grailwar.magus.MagusManager.marbleOpen(restored))
+                throw new IllegalStateException("The birth or the practice did not survive saving");
+            md.setMana(5);
+            if (com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.FINN_SHOT, false))
+                throw new IllegalStateException("A craft outside the birth was cast");
+            if (com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.PROJECTION, false))
+                throw new IllegalStateException("A craft was cast without the mana for it");
+            LOG.info("[Magecraft] All {} houses were born with their crests; saving and mana checks passed", com.grailwar.magus.Bloodline.values().length);
+        }));
+        java.util.List<com.grailwar.magus.Spell> order = new java.util.ArrayList<>(java.util.List.of(com.grailwar.magus.Spell.values()));
+        order.remove(com.grailwar.magus.Spell.BOUNDED_FIELD);
+        order.remove(com.grailwar.magus.Spell.UNLIMITED_BLADE_WORKS);
+        order.add(com.grailwar.magus.Spell.BOUNDED_FIELD);
+        order.add(com.grailwar.magus.Spell.UNLIMITED_BLADE_WORKS);
+        java.util.Set<com.grailwar.magus.Spell> harmless = java.util.EnumSet.of(com.grailwar.magus.Spell.REINFORCEMENT, com.grailwar.magus.Spell.ANALYSIS,
+                com.grailwar.magus.Spell.HEALING, com.grailwar.magus.Spell.SUGGESTION, com.grailwar.magus.Spell.BOUNDED_FIELD,
+                com.grailwar.magus.Spell.TIME_ALTER, com.grailwar.magus.Spell.MYSTIC_EYES, com.grailwar.magus.Spell.PROJECTION);
+        for (var spell : order) {
+            boolean[] alts = spell == com.grailwar.magus.Spell.PROJECTION ? new boolean[]{false, true} : new boolean[]{false};
+            for (boolean alt : alts) {
+                step(4, () -> server(sl -> {
+                    ServerPlayer p = player(sl);
+                    com.grailwar.magus.MagusManager.forget(p);
+                    p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 6);
+                    p.setDeltaMovement(Vec3.ZERO);
+                    p.setHealth(p.getMaxHealth() - 6);
+                    magusFor(p, spell);
+                    if (spell == com.grailwar.magus.Spell.JEWEL) p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 2));
+                    dummies(sl, x, z);
+                    if (!com.grailwar.magus.MagusManager.cast(p, spell, alt)) throw new IllegalStateException("Could not cast " + spell.id);
+                    if (spell.chant == 0 && (alt || java.util.EnumSet.of(com.grailwar.magus.Spell.GANDR, com.grailwar.magus.Spell.JEWEL,
+                            com.grailwar.magus.Spell.RUNE_FIRE, com.grailwar.magus.Spell.MAGIC_BULLET, com.grailwar.magus.Spell.BLACK_KEYS,
+                            com.grailwar.magus.Spell.PLOY).contains(spell))) {
+                        // turn the camera aside once the craft is thrown, so its flight crosses the frame
+                        p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 42, 8);
+                    }
+                    if (spell == com.grailwar.magus.Spell.MYSTIC_EYES) {
+                        // the eyes are open: strike the middle dummy once
+                        p.attack(DUMMIES.get(1));
+                    }
+                }));
+                String name = "magecraft_" + spell.id + (alt ? "_alt" : "");
+                boolean flies = java.util.EnumSet.of(com.grailwar.magus.Spell.GANDR, com.grailwar.magus.Spell.JEWEL, com.grailwar.magus.Spell.FINN_SHOT,
+                        com.grailwar.magus.Spell.RUNE_FIRE, com.grailwar.magus.Spell.MAGIC_BULLET, com.grailwar.magus.Spell.BLACK_KEYS,
+                        com.grailwar.magus.Spell.PLOY, com.grailwar.magus.Spell.ORIGIN_BULLET).contains(spell) || alt;
+                shot(spell.chant + (spell == com.grailwar.magus.Spell.UNLIMITED_BLADE_WORKS ? 30 : flies ? 2 : 7), name);
+                step(spell == com.grailwar.magus.Spell.STORCH_RITTER || spell == com.grailwar.magus.Spell.WORM_SWARM ? 30 : 16, () -> server(sl -> {
+                    float dealt = dummyDamage();
+                    LOG.info("[Magecraft] {}{} dealt {} to the dummies", spell.id, alt ? " (alt)" : "", String.format("%.1f", dealt));
+                    boolean shouldHurt = !harmless.contains(spell) || alt || spell == com.grailwar.magus.Spell.MYSTIC_EYES;
+                    if (shouldHurt && dealt <= 0.5f) silent.add(spell.id + (alt ? "_alt" : ""));
+                    if (spell == com.grailwar.magus.Spell.PROJECTION && !alt) {
+                        ServerPlayer p = player(sl);
+                        boolean held = false;
+                        for (int i = 0; i < p.getInventory().getContainerSize(); i++)
+                            held |= p.getInventory().getItem(i).is(com.grailwar.registry.GWItems.PROJECTED_BLADE.get());
+                        if (!held) throw new IllegalStateException("Projection left nothing in the hand");
+                    }
+                }));
+            }
+        }
+        step(30, () -> server(sl -> {
+            if (!silent.isEmpty()) throw new IllegalStateException("These crafts never touched the dummies: " + silent);
+            LOG.info("[Magecraft] Every craft was cast and the harmful ones landed");
+        }));
+        step(10, () -> {
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        });
+        step(2, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            com.grailwar.magus.MagusManager.forget(p);
+            magusFor(p, com.grailwar.magus.Spell.UNLIMITED_BLADE_WORKS);
+            com.grailwar.master.MasterManager.data(p).setSelectedSpell(com.grailwar.magus.Spell.PROJECTION.ordinal());
+            com.grailwar.master.MasterManager.data(p).setSpellCooldown(com.grailwar.magus.Spell.GANDR, 140);
+        }));
+        step(2, () -> mc.getToasts().clear());
+        shot(12, "magecraft_hud");
+        step(2, () -> {
+            mc.getToasts().clear();
+            mc.setScreen(new com.grailwar.client.screen.SpellScreen());
+        });
+        shot(14, "magecraft_screen");
+        step(2, () -> mc.setScreen(null));
+    }
+
     private static void rogueContracts() {
         int x = 20, z = 20;
         Minecraft mc = Minecraft.getInstance();

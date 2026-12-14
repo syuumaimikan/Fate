@@ -32,6 +32,35 @@ public final class GWCommands {
                     return 1;
                 }))
                 .then(Commands.literal("servants").executes(GWCommands::servants))
+                .then(Commands.literal("bloodline")
+                        .executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            MasterData md = MasterManager.data(p);
+                            if (!md.born()) com.grailwar.magus.MagusManager.birth(p, null, false);
+                            com.grailwar.magus.MagusManager.announce(p, md);
+                            return 1;
+                        })
+                        .then(Commands.literal("set").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("house", StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                java.util.Arrays.stream(com.grailwar.magus.Bloodline.values()).map(l -> l.id), b))
+                                        .executes(c -> {
+                                            ServerPlayer p = c.getSource().getPlayerOrException();
+                                            var line = com.grailwar.magus.Bloodline.byId(StringArgumentType.getString(c, "house"));
+                                            if (line == null) return 0;
+                                            com.grailwar.magus.MagusManager.birth(p, line, true);
+                                            return 1;
+                                        }))))
+                .then(Commands.literal("cast")
+                        .then(Commands.argument("spell", StringArgumentType.word())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                        com.grailwar.magus.MagusManager.known(MasterManager.data(c.getSource().getPlayerOrException()))
+                                                .stream().map(sp -> sp.id), b))
+                                .executes(c -> {
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    var sp = com.grailwar.magus.Spell.byId(StringArgumentType.getString(c, "spell"));
+                                    return sp != null && com.grailwar.magus.MagusManager.cast(p, sp, p.isShiftKeyDown()) ? 1 : 0;
+                                })))
                 .then(Commands.literal("switch")
                         .then(Commands.argument("number", IntegerArgumentType.integer(1, MasterData.MAX_CONTRACTS)).executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();

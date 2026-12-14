@@ -39,6 +39,14 @@ public final class GWNetwork {
         r.playToServer(SwitchServant.TYPE, SwitchServant.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) MasterManager.switchServant(sp, p.index());
         }));
+        r.playToServer(CastSpell.TYPE, CastSpell.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) {
+                com.grailwar.magus.MagusManager.cast(sp, p.spell() < 0 ? null : com.grailwar.magus.Spell.byOrdinal(p.spell()), p.alt());
+            }
+        }));
+        r.playToServer(SelectSpell.TYPE, SelectSpell.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) com.grailwar.magus.MagusManager.select(sp, p.spell());
+        }));
     }
 
     // ------------------------------------------------------------------ payloads
@@ -99,6 +107,29 @@ public final class GWNetwork {
     }
 
     /** Client -> server: attempt to contract with a rogue servant. */
+    /** Client -> server: work a craft (-1 = the selected one); {@code alt} when cast while sneaking. */
+    public record CastSpell(int spell, boolean alt) implements CustomPacketPayload {
+        public static final Type<CastSpell> TYPE = new Type<>(GrailWar.id("cast_spell"));
+        public static final StreamCodec<ByteBuf, CastSpell> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, CastSpell::spell, ByteBufCodecs.BOOL, CastSpell::alt, CastSpell::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Client -> server: choose which craft the cast key works. */
+    public record SelectSpell(int spell) implements CustomPacketPayload {
+        public static final Type<SelectSpell> TYPE = new Type<>(GrailWar.id("select_spell"));
+        public static final StreamCodec<ByteBuf, SelectSpell> CODEC = ByteBufCodecs.VAR_INT.map(SelectSpell::new, SelectSpell::spell);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** Call back the Servant waiting at this place in the Master's reserve. */
     public record SwitchServant(int index) implements CustomPacketPayload {
         public static final Type<SwitchServant> TYPE = new Type<>(GrailWar.id("switch_servant"));

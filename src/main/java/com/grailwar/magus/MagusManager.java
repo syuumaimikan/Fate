@@ -1,0 +1,303 @@
+package com.grailwar.magus;
+
+import com.grailwar.entity.master.MasterEntity;
+import com.grailwar.entity.servant.ServantEntity;
+import com.grailwar.master.MasterData;
+import com.grailwar.master.MasterManager;
+import com.grailwar.registry.GWSounds;
+import com.grailwar.vfx.Vfx;
+import com.grailwar.vfx.VfxKind;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The player as a magus: born into a house that fixes their circuits, element and origin, and able to work the crafts
+ * that come with it. Casting spends the same mana a contracted Servant lives on.
+ */
+public final class MagusManager {
+    /** What each player has going right now: a chant in progress, crafts still holding, a Reality Marble. */
+    static final class Active {
+        @Nullable Spell chanting;
+        int chantLeft;
+        boolean alt;
+        @Nullable Spell burst;
+        int burstLeft;
+        long reinforceUntil, eyesUntil, alterUntil, backlashUntil, volumenUntil, storchUntil, ubwUntil, fieldUntil;
+        @Nullable Vec3 fieldCenter;
+        float fieldRadius;
+        final List<Zone> zones = new ArrayList<>();
+    }
+
+    /** A patch of ground a craft keeps working on: a worm swarm. */
+    record Zone(Vec3 center, float radius, long until, float damage) {}
+
+    private static final Map<UUID, Active> ACTIVE = new HashMap<>();
+
+    static Active active(ServerPlayer p) {
+        return ACTIVE.computeIfAbsent(p.getUUID(), u -> new Active());
+    }
+
+    public static void forget(Player p) {
+        ACTIVE.remove(p.getUUID());
+    }
+
+    // ================================================================== birth
+    /** Rolls the player's birth: their house, circuits, element and origin. {@code forced} picks the house. */
+    public static void birth(ServerPlayer p, @Nullable Bloodline forced, boolean announce) {
+        MasterData md = MasterManager.data(p);
+        var r = p.getRandom();
+        Bloodline line = forced != null ? forced : Bloodline.roll(r);
+        int circuits = line.circuitsMin + r.nextInt(line.circuitsMax - line.circuitsMin + 1);
+        Element element = line.elements.get(r.nextInt(line.elements.size()));
+        Origin origin = line.rollOrigin(r, element);
+        int quality = line.quality;
+        // Average One and Imaginary Numbers turn up only in the best circuits of a house
+        if (element == Element.AVERAGE_ONE || element == Element.IMAGINARY) quality = Math.max(quality, 5);
+        md.setBirth(line, circuits, quality, element, origin);
+        md.setMana(md.maxMana());
+        List<Spell> known = known(md);
+        if (!known.isEmpty()) md.setSelectedSpell(known.get(known.size() > 6 ? 6 : 0).ordinal());
+        if (announce) announce(p, md);
+    }
+
+    /** Tells the player who they were born as. */
+    public static void announce(ServerPlayer p, MasterData md) {
+        Bloodline line = md.bloodline();
+        int c = line.color & 0xFFFFFF;
+        p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
+        p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("grailwar.magus.born.title", line.displayName())
+                .withStyle(s -> s.withColor(c))));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("grailwar.magus.born.subtitle", md.circuits(),
+                Bloodline.rank(md.quality()), md.element().displayName()).withStyle(ChatFormatting.GRAY)));
+        p.sendSystemMessage(Component.translatable("grailwar.magus.born.chat", line.displayName(), line.description())
+                .withStyle(s -> s.withColor(c)));
+        p.sendSystemMessage(Component.translatable("grailwar.magus.born.profile", md.circuits(), Bloodline.rank(md.quality()),
+                md.element().displayName(), md.origin().displayName(), (int) md.maxMana()).withStyle(ChatFormatting.GRAY));
+        List<Spell> known = known(md);
+        Component list = Component.empty();
+        for (int i = 0; i < known.size(); i++) {
+            if (i > 0) list = list.copy().append(Component.literal("、"));
+            Spell s = known.get(i);
+            list = list.copy().append(s.displayName().copy().withStyle(s.kind == Spell.Kind.COMMON ? ChatFormatting.WHITE : ChatFormatting.GOLD));
+        }
+        p.sendSystemMessage(Component.translatable("grailwar.magus.born.spells", list).withStyle(ChatFormatting.GRAY));
+        p.sendSystemMessage(Component.translatable("grailwar.magus.born.hint").withStyle(ChatFormatting.DARK_AQUA));
+        // the Magic Crest lights along the arm as the circuits open for the first time
+        Vfx.circle(p.level(), p.position().add(0, 0.05, 0), new Vec3(0, 1, 0), 1.8f, line.color, 50, Vfx.TEX_CASTER, 1.5f);
+        Vfx.of(VfxKind.PILLAR, p.position()).a(0.6f).b(4).colors(line.color, 0xFFFFFFFF).life(30).send(p.level());
+        Vfx.burst(p.level(), p.position().add(0, 1, 0), Vfx.P_RUNE, 24, 0.12f, 0.2f, md.element().color, 30);
+        p.level().playSound(null, p.blockPosition(), GWSounds.CHANT.get(), SoundSource.PLAYERS, 0.8f, 1.1f);
+    }
+
+    // ================================================================== what the player knows
+    /** Every craft open to this magus, in wheel order: common crafts, then the crest, then origin and marble. */
+    public static List<Spell> known(MasterData md) {
+        List<Spell> out = new ArrayList<>();
+        if (!md.born()) return out;
+        for (Spell s : Spell.values()) if (s.kind == Spell.Kind.COMMON) out.add(s);
+        for (Spell s : md.bloodline().crest) if (!out.contains(s)) out.add(s);
+        Origin o = md.origin();
+        if (o == Origin.SWORD || md.element() == Element.SWORD) add(out, Spell.PROJECTION);
+        if (o == Origin.SEVER_BIND) add(out, Spell.ORIGIN_BULLET);
+        if (o == Origin.NOTHINGNESS) add(out, Spell.MYSTIC_EYES);
+        if (o == Origin.ABSORPTION) add(out, Spell.DRAIN);
+        if (md.element() == Element.IMAGINARY) add(out, Spell.SHADOW_BIND);
+        if (marbleOpen(md)) add(out, Spell.UNLIMITED_BLADE_WORKS);
+        return out;
+    }
+
+    private static void add(List<Spell> out, Spell s) {
+        if (!out.contains(s)) out.add(s);
+    }
+
+    /** Projections practised until the inner world shows through: only an origin of Sword ever gets there. */
+    public static final int MARBLE_PRACTICE = 30;
+
+    public static boolean marbleOpen(MasterData md) {
+        return md.born() && md.origin() == Origin.SWORD && md.spellCasts(Spell.PROJECTION) >= MARBLE_PRACTICE;
+    }
+
+    public static boolean knows(MasterData md, Spell s) {
+        return known(md).contains(s);
+    }
+
+    /** How hard this magus's crafts hit: better and more numerous circuits, and practice. */
+    public static float power(MasterData md, Spell s) {
+        float base = 1 + (md.quality() - 1) * 0.16f + md.circuits() / 120f;
+        float practice = Math.min(0.4f, md.spellCasts(s) / 250f);
+        float affinity = switch (md.element()) {
+            case AVERAGE_ONE -> 0.1f;
+            case FIRE -> s == Spell.RUNE_FIRE || s == Spell.JEWEL ? 0.15f : 0;
+            case WATER -> s == Spell.VOLUMEN_HYDRARGYRUM || s == Spell.DRAIN || s == Spell.HEALING ? 0.15f : 0;
+            case WIND -> s == Spell.GANDR || s == Spell.FINN_SHOT ? 0.15f : 0;
+            case EARTH -> s == Spell.BRONZE_LINK || s == Spell.BOUNDED_FIELD ? 0.15f : 0;
+            case IMAGINARY, VOID -> s == Spell.SHADOW_BIND || s == Spell.CURSE ? 0.2f : 0;
+            case SWORD -> s == Spell.PROJECTION || s == Spell.UNLIMITED_BLADE_WORKS ? 0.25f : 0;
+            default -> 0;
+        };
+        return base + practice + affinity;
+    }
+
+    @Nullable
+    public static Spell selected(MasterData md) {
+        Spell s = Spell.byOrdinal(md.selectedSpell());
+        List<Spell> known = known(md);
+        if (s != null && known.contains(s)) return s;
+        return known.isEmpty() ? null : known.get(0);
+    }
+
+    public static void select(ServerPlayer p, int ordinal) {
+        MasterData md = MasterManager.data(p);
+        Spell s = Spell.byOrdinal(ordinal);
+        if (s != null && knows(md, s)) md.setSelectedSpell(ordinal);
+    }
+
+    // ================================================================== casting
+    /** Works {@code spell} (or the selected craft when null). {@code alt}: cast while sneaking (the craft's other form). */
+    public static boolean cast(ServerPlayer p, @Nullable Spell spell, boolean alt) {
+        MasterData md = MasterManager.data(p);
+        if (!md.born()) birth(p, null, true);
+        Spell s = spell != null ? spell : selected(md);
+        if (s == null || p.isSpectator() || !p.isAlive()) return false;
+        if (!knows(md, s)) {
+            p.displayClientMessage(Component.translatable("grailwar.magus.unknown", s.displayName()).withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        if (p.getVehicle() instanceof ServantEntity) {
+            p.displayClientMessage(Component.translatable("grailwar.magus.possessing").withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        Active a = active(p);
+        if (a.chanting != null) return false;
+        int cd = md.spellCooldown(s);
+        if (cd > 0) {
+            p.displayClientMessage(Component.translatable("grailwar.magus.cooldown", s.displayName(), Mth.ceil(cd / 20f))
+                    .withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        if (s == Spell.UNLIMITED_BLADE_WORKS && p.level().getGameTime() < a.ubwUntil) return false;
+        int cost = s.mana;
+        if (!p.isCreative() && !md.consumeMana(cost)) {
+            p.displayClientMessage(Component.translatable("grailwar.magus.no_mana", s.displayName(), cost).withStyle(ChatFormatting.RED), true);
+            p.level().playSound(null, p.blockPosition(), GWSounds.DENY.get(), SoundSource.PLAYERS, 0.5f, 1.2f);
+            return false;
+        }
+        md.setSpellCooldown(s, s.cooldown);
+        md.addSpellCast(s);
+        p.swing(InteractionHand.MAIN_HAND, true);
+        if (s.chant > 0) {
+            a.chanting = s;
+            a.chantLeft = s.chant;
+            a.alt = alt;
+            p.displayClientMessage(Component.translatable("grailwar.spell." + s.id + ".chant").withStyle(s2 -> s2.withColor(s.color & 0xFFFFFF).withItalic(true)), true);
+            Vfx.circle(p.level(), hand(p), p.getLookAngle(), 0.7f, s.color, s.chant + 4, Vfx.TEX_CASTER, 3f);
+            p.level().playSound(null, p.blockPosition(), GWSounds.CHANT.get(), SoundSource.PLAYERS, 0.7f, 1.2f);
+        } else {
+            Spells.perform(p, md, s, alt, a);
+        }
+        if (s == Spell.PROJECTION && md.spellCasts(s) == MARBLE_PRACTICE && md.origin() == Origin.SWORD) {
+            p.sendSystemMessage(Component.translatable("grailwar.magus.marble_opened").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        }
+        return true;
+    }
+
+    // ================================================================== tick
+    public static void tick(ServerPlayer p) {
+        MasterData md = MasterManager.data(p);
+        if (!md.born()) {
+            // the circuits open a moment after the player first opens their eyes in this world
+            if (p.tickCount > 60) birth(p, null, true);
+            return;
+        }
+        md.tickSpellCooldowns();
+        Active a = ACTIVE.get(p.getUUID());
+        if (a == null) return;
+        long now = p.level().getGameTime();
+        if (a.chanting != null) {
+            Spell s = a.chanting;
+            if (--a.chantLeft <= 0) {
+                a.chanting = null;
+                Spells.perform(p, md, s, a.alt, a);
+            } else if (a.chantLeft % 4 == 0) {
+                Vfx.burst(p.level(), hand(p), Vfx.P_RUNE, 3, 0.05f, 0.12f, s.color, 12);
+            }
+        }
+        if (a.burst != null && a.burstLeft > 0 && p.tickCount % 2 == 0) {
+            a.burstLeft--;
+            Spells.burstShot(p, md, a.burst, a.burstLeft);
+            if (a.burstLeft <= 0) a.burst = null;
+        }
+        Spells.tickActive(p, md, a, now);
+    }
+
+    // ================================================================== who is fair game
+    /**
+     * Whether a craft thrown by {@code caster} may hurt {@code e}. Aimed crafts hit whatever is not on the caster's
+     * side; area crafts only touch monsters, hostile Servants and Masters, and anything already fighting the caster.
+     */
+    public static boolean hostile(@Nullable LivingEntity caster, Entity e, boolean area) {
+        if (!(e instanceof LivingEntity le) || !le.isAlive() || e == caster || e.isSpectator() || e instanceof ArmorStand) return false;
+        if (caster == null) return true;
+        if (e instanceof ServantEntity s && caster.getUUID().equals(s.getOwnerUUID())) return false;
+        if (e instanceof OwnableEntity o && caster.getUUID().equals(o.getOwnerUUID())) return false;
+        if (e instanceof Player other) return caster instanceof Player cp && cp.canHarmPlayer(other) && !area;
+        if (!area) return true;
+        if (e instanceof Enemy || e instanceof MasterEntity) return true;
+        if (e instanceof ServantEntity s) return s.isRogue() || s.getTarget() == caster || s.isContracted();
+        return e instanceof Mob m && m.getTarget() == caster;
+    }
+
+    public static List<LivingEntity> foesNear(@Nullable LivingEntity caster, Vec3 c, double r) {
+        if (caster == null) return List.of();
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(r + 1), e -> hostile(caster, e, true))) {
+            if (e.getBoundingBox().getCenter().distanceToSqr(c) <= (r + e.getBbWidth() * 0.5) * (r + e.getBbWidth() * 0.5)) out.add(e);
+        }
+        return out;
+    }
+
+    /** Roughly where the casting hand is. */
+    public static Vec3 hand(Player p) {
+        Vec3 look = p.getLookAngle();
+        Vec3 right = look.cross(new Vec3(0, 1, 0));
+        right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
+        return p.getEyePosition().add(look.scale(0.7)).add(right.scale(0.32)).add(0, -0.28, 0);
+    }
+
+    /** The Mystic Eyes are open: the next blows trace lines of death. */
+    public static boolean eyesOpen(Player p) {
+        Active a = ACTIVE.get(p.getUUID());
+        return a != null && p.level().getGameTime() < a.eyesUntil;
+    }
+
+    /** Time Alter is running: the body moves at double speed. */
+    public static boolean accelerated(Player p) {
+        Active a = ACTIVE.get(p.getUUID());
+        return a != null && p.level().getGameTime() < a.alterUntil;
+    }
+
+    private MagusManager() {}
+}

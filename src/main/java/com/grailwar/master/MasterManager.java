@@ -55,12 +55,15 @@ public final class MasterManager {
     // ======================================================================= tick
     public static void tick(ServerPlayer p) {
         MasterData md = data(p);
+        com.grailwar.magus.MagusManager.tick(p);
         if (!md.isMaster() && !md.hasServant()) {
-            if (md.dirty) sync(p, md, null);
+            // a magus without a Servant still breathes mana back in through their circuits
+            if (md.mana() < md.maxMana()) md.setMana(md.mana() + md.circuitRegen() + md.bonusMana() * 0.0003f);
+            if (md.dirty && ++md.syncTimer >= 4) sync(p, md, null);
             return;
         }
         // magic circuits
-        float regen = 0.07f + md.bonusMana() * 0.0003f;
+        float regen = md.circuitRegen() + md.bonusMana() * 0.0003f;
         if (md.hasServant() && !md.isSpirit() && !md.incarnated()) regen -= 0.025f;
         if (md.mana() < md.maxMana()) md.setMana(md.mana() + regen);
 

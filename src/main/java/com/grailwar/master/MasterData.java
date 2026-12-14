@@ -2,6 +2,10 @@ package com.grailwar.master;
 
 import com.grailwar.core.ServantType;
 import com.grailwar.core.Stance;
+import com.grailwar.magus.Bloodline;
+import com.grailwar.magus.Element;
+import com.grailwar.magus.Origin;
+import com.grailwar.magus.Spell;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
@@ -37,6 +41,17 @@ public class MasterData implements INBTSerializable<CompoundTag> {
     private final List<Reserve> reserve = new ArrayList<>();
     /** Client copy of the reserve: only who is waiting. */
     public List<ServantType> clientReserve = List.of();
+
+    // ---------------------------------------------------------- the magus: fixed at birth
+    private boolean born;
+    private Bloodline bloodline = Bloodline.COMMONER;
+    private int circuits = 12;
+    private int quality = 1;
+    private Element element = Element.FIRE;
+    private Origin origin = Origin.DORMANT;
+    private int selectedSpell;
+    private int[] spellCooldown = new int[Spell.values().length];
+    private int[] spellCasts = new int[Spell.values().length];
 
     // ---------------------------------------------------------- client display cache (synced, not saved)
     public float clientServantHp, clientServantMaxHp, clientServantNp;
@@ -76,7 +91,91 @@ public class MasterData implements INBTSerializable<CompoundTag> {
     }
 
     public float maxMana() {
-        return 100 + bonusMana + (incarnated ? 0 : 0);
+        return baseMana() + bonusMana;
+    }
+
+    /** What the player's own circuits hold: a first-generation magus barely more than a Servant needs, an Einzbern far more. */
+    public float baseMana() {
+        if (!born) return 100;
+        float perCircuit = 0.6f + quality * 0.4f;
+        return Math.min(420, 70 + circuits * perCircuit * 1.5f);
+    }
+
+    /** Mana recovered per tick by the circuits alone. */
+    public float circuitRegen() {
+        if (!born) return 0.07f;
+        float r = 0.035f + quality * 0.012f + circuits * 0.0004f;
+        return origin == Origin.ABSORPTION ? r * 1.2f : r;
+    }
+
+    // ---------------------------------------------------------- magus accessors
+    public boolean born() {
+        return born;
+    }
+
+    public Bloodline bloodline() {
+        return bloodline;
+    }
+
+    public int circuits() {
+        return circuits;
+    }
+
+    public int quality() {
+        return quality;
+    }
+
+    public Element element() {
+        return element;
+    }
+
+    public Origin origin() {
+        return origin;
+    }
+
+    /** Sets the player's birth: house, circuits, element and origin. */
+    public void setBirth(Bloodline line, int circuits, int quality, Element element, Origin origin) {
+        this.born = true;
+        this.bloodline = line;
+        this.circuits = circuits;
+        this.quality = Mth.clamp(quality, 1, 6);
+        this.element = element;
+        this.origin = origin;
+        this.selectedSpell = 0;
+        this.mana = Math.min(mana, maxMana());
+        dirty = true;
+    }
+
+    public int selectedSpell() {
+        return selectedSpell;
+    }
+
+    public void setSelectedSpell(int i) {
+        if (i != selectedSpell) {
+            selectedSpell = i;
+            dirty = true;
+        }
+    }
+
+    public int spellCooldown(Spell s) {
+        return spellCooldown[s.ordinal()];
+    }
+
+    public void setSpellCooldown(Spell s, int ticks) {
+        spellCooldown[s.ordinal()] = Math.max(0, ticks);
+        dirty = true;
+    }
+
+    public void tickSpellCooldowns() {
+        for (int i = 0; i < spellCooldown.length; i++) if (spellCooldown[i] > 0) spellCooldown[i]--;
+    }
+
+    public int spellCasts(Spell s) {
+        return spellCasts[s.ordinal()];
+    }
+
+    public void addSpellCast(Spell s) {
+        if (spellCasts[s.ordinal()] < 9999) spellCasts[s.ordinal()]++;
     }
 
     public void setMana(float m) {
@@ -330,6 +429,19 @@ public class MasterData implements INBTSerializable<CompoundTag> {
         net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
         for (Reserve r : reserve) list.add(r.save());
         t.put("reserve", list);
+        if (born) {
+            CompoundTag m = new CompoundTag();
+            m.putString("bloodline", bloodline.id);
+            m.putInt("circuits", circuits);
+            m.putInt("quality", quality);
+            m.putString("element", element.id);
+            m.putString("origin", origin.id);
+            m.putInt("selected", selectedSpell);
+            CompoundTag casts = new CompoundTag();
+            for (Spell sp : Spell.values()) if (spellCasts[sp.ordinal()] > 0) casts.putInt(sp.id, spellCasts[sp.ordinal()]);
+            m.put("casts", casts);
+            t.put("magus", m);
+        }
         return t;
     }
 
@@ -356,6 +468,21 @@ public class MasterData implements INBTSerializable<CompoundTag> {
             Reserve r = Reserve.load((CompoundTag) e);
             if (r != null) reserve.add(r);
         }
+        born = t.contains("magus");
+        spellCasts = new int[Spell.values().length];
+        spellCooldown = new int[Spell.values().length];
+        if (born) {
+            CompoundTag m = t.getCompound("magus");
+            Bloodline line = Bloodline.byId(m.getString("bloodline"));
+            bloodline = line != null ? line : Bloodline.COMMONER;
+            circuits = m.getInt("circuits");
+            quality = Mth.clamp(m.getInt("quality"), 1, 6);
+            element = Element.byId(m.getString("element"));
+            origin = Origin.byId(m.getString("origin"));
+            selectedSpell = m.getInt("selected");
+            CompoundTag casts = m.getCompound("casts");
+            for (Spell sp : Spell.values()) spellCasts[sp.ordinal()] = casts.getInt(sp.id);
+        }
         dirty = true;
     }
 
@@ -380,6 +507,17 @@ public class MasterData implements INBTSerializable<CompoundTag> {
         net.minecraft.nbt.ListTag waiting = new net.minecraft.nbt.ListTag();
         for (Reserve r : reserve) waiting.add(net.minecraft.nbt.StringTag.valueOf(r.type().id));
         t.put("reserve", waiting);
+        t.putBoolean("born", born);
+        if (born) {
+            t.putString("bloodline", bloodline.id);
+            t.putInt("circuits", circuits);
+            t.putInt("quality", quality);
+            t.putString("element", element.id);
+            t.putString("origin", origin.id);
+            t.putInt("selected", selectedSpell);
+            t.putIntArray("spellCd", spellCooldown.clone());
+            t.putIntArray("spellCasts", spellCasts.clone());
+        }
         return t;
     }
 
@@ -406,6 +544,19 @@ public class MasterData implements INBTSerializable<CompoundTag> {
             if (type != null) waiting.add(type);
         }
         clientReserve = List.copyOf(waiting);
+        born = t.getBoolean("born");
+        if (born) {
+            Bloodline line = Bloodline.byId(t.getString("bloodline"));
+            bloodline = line != null ? line : Bloodline.COMMONER;
+            circuits = t.getInt("circuits");
+            quality = t.getInt("quality");
+            element = Element.byId(t.getString("element"));
+            origin = Origin.byId(t.getString("origin"));
+            selectedSpell = t.getInt("selected");
+            int[] cd = t.getIntArray("spellCd"), casts = t.getIntArray("spellCasts");
+            if (cd.length == Spell.values().length) spellCooldown = cd;
+            if (casts.length == Spell.values().length) spellCasts = casts;
+        }
         clientSkillCd = t.getIntArray("skCd");
         clientSkillMax = t.getIntArray("skMax");
         clientSkillLang = t.getIntArray("skLang");

@@ -126,6 +126,9 @@ public final class GWEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<MagicBoltEntity>> MAGIC_BOLT = ENTITIES.register("magic_bolt",
             () -> EntityType.Builder.<MagicBoltEntity>of(MagicBoltEntity::new, MobCategory.MISC).sized(0.4f, 0.4f)
                     .clientTrackingRange(8).updateInterval(1).build("magic_bolt"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.grailwar.entity.proj.SpellBoltEntity>> SPELL_BOLT = ENTITIES.register("spell_bolt",
+            () -> EntityType.Builder.<com.grailwar.entity.proj.SpellBoltEntity>of(com.grailwar.entity.proj.SpellBoltEntity::new, MobCategory.MISC)
+                    .sized(0.35f, 0.35f).clientTrackingRange(8).updateInterval(1).build("spell_bolt"));
     public static final DeferredHolder<EntityType<?>, EntityType<PegasusEntity>> PEGASUS = ENTITIES.register("pegasus",
             () -> EntityType.Builder.<PegasusEntity>of(PegasusEntity::new, MobCategory.MISC).sized(1.4f, 1.6f)
                     .clientTrackingRange(12).updateInterval(1).build("pegasus"));
