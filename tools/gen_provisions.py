@@ -355,6 +355,52 @@ def contender_round():
     return img
 
 
+def calico():
+    """A compact submachine gun with its long helical magazine lying along the top: black steel, the drum ribbed
+    where the rounds spiral inside, a pistol grip under the rear and a short barrel poking out in front."""
+    img = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(img)
+    # receiver and short barrel, running up to the muzzle at the top right
+    d.line([(9, 21), (27, 6)], fill="#16181c", width=4)
+    d.line([(10, 21), (27, 7)], fill="#2c3038", width=1)
+    d.line([(27, 6), (30, 3)], fill="#0c0d10", width=2)
+    d.point([(30, 3), (31, 2)], fill="#000000")
+    # the helical magazine: a fat cylinder laid on top of the receiver, its rear overhanging the grip
+    d.line([(6, 16), (22, 3)], fill="#24272e", width=6)
+    d.line([(7, 14), (21, 2)], fill="#3e434e", width=1)
+    d.line([(8, 18), (23, 5)], fill="#111316", width=1)
+    # ribs where the rounds wind round inside it
+    for i in range(6):
+        cx, cy = 8 + i * 2.6, 15.5 - i * 2.15
+        d.line([(cx - 1, cy - 2), (cx + 1.5, cy + 1.5)], fill="#5a606c", width=1)
+    # the end caps of the magazine
+    d.line([(4, 14), (7, 18)], fill="#0a0b0d", width=2)
+    d.line([(21, 1), (24, 5)], fill="#0a0b0d", width=2)
+    # trigger guard and trigger
+    d.arc([(10, 20), (16, 26)], 200, 20, fill="#16181c")
+    d.line([(12, 21), (12, 23)], fill="#3a3e48")
+    # the pistol grip, black polymer with a little texture
+    d.polygon([(8, 20), (11, 23), (7, 30), (4, 28)], fill="#1c1e22", outline="#08090b")
+    for x, y in [(7, 24), (6, 26), (8, 26), (6, 28)]:
+        d.point([(x, y)], fill="#2e3238")
+    # a short foregrip under the barrel
+    d.line([(20, 13), (21, 18)], fill="#1c1e22", width=2)
+    return img
+
+
+def parabellum_rounds():
+    """A handful of short pistol cartridges: brass cases, rounded lead-grey noses."""
+    img = Image.new("RGBA", (16, 16))
+    d = ImageDraw.Draw(img)
+    for i, (x, y) in enumerate([(3, 6), (7, 4), (11, 6), (5, 10), (9, 9)]):
+        d.rectangle([(x, y + 2), (x + 2, y + 5)], fill="#c8962a")
+        d.line([(x, y + 2), (x, y + 5)], fill="#f2cf6a")
+        d.rectangle([(x, y), (x + 2, y + 1)], fill="#8a8e96")
+        d.point([(x + 1, y - 1)], fill="#b0b4bc")
+        d.line([(x, y + 5), (x + 2, y + 5)], fill="#8a6418")
+    return img
+
+
 DISPLAY = {
     "kanshou": lambda: single_falchion(KANSHOU),
     "bakuya": lambda: single_falchion(BAKUYA),
@@ -367,6 +413,7 @@ WEAPONS = {
     "nanaya_knife": nanaya_knife,
     "tiger_shinai": tiger_shinai,
     "contender": contender,
+    "calico_m950": calico,
 }
 
 
@@ -386,6 +433,8 @@ def main():
         model(name, "minecraft:item/handheld")
     contender_round().save(os.path.join(TEX, "contender_round.png"))
     model("contender_round", "minecraft:item/generated")
+    parabellum_rounds().save(os.path.join(TEX, "parabellum_rounds.png"))
+    model("parabellum_rounds", "minecraft:item/generated")
     for name, draw in DISPLAY.items():
         draw().save(os.path.join(TEX, f"{name}.png"))
         model(name, "minecraft:item/handheld")

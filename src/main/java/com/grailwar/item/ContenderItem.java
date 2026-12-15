@@ -64,11 +64,20 @@ public class ContenderItem extends Item {
             level.playSound(null, p.blockPosition(), GWSounds.GUNSHOT.get(), SoundSource.PLAYERS, 1.4f, origin ? 0.75f : 0.9f);
             if (!p.getAbilities().instabuild) round.shrink(1);
             // the recoil throws the muzzle up: only the pitch moves, everything else stays where it is
-            sp.connection.teleport(0, 0, 0, 0, -6f, java.util.EnumSet.allOf(net.minecraft.world.entity.RelativeMovement.class));
+            recoil(sp, 0, -6f);
         }
         p.getCooldowns().addCooldown(this, RELOAD);
         p.swing(hand, true);
         return InteractionResultHolder.sidedSuccess(gun, level.isClientSide);
+    }
+
+    /**
+     * Throws the view by this much from where the player is looking, and moves nothing else. The teleport takes the
+     * absolute place and angles; marked relative, only the difference is sent, so the client keeps its own position.
+     */
+    public static void recoil(ServerPlayer p, float yaw, float pitch) {
+        p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot() + yaw, net.minecraft.util.Mth.clamp(p.getXRot() + pitch, -90f, 90f),
+                java.util.EnumSet.allOf(net.minecraft.world.entity.RelativeMovement.class));
     }
 
     private static ItemStack ammo(Player p) {

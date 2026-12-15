@@ -45,7 +45,10 @@ public enum Spell {
     // keep their places (the wheel's selection is saved by position); the wheel still lists them by kind
     FAMILIAR("familiar", Kind.COMMON, 10, 300, 0, 0xFF8AA6C8),
     GOLEM("golem", Kind.FAMILY, 45, 1200, 20, 0xFF9A8A6A),
-    ELEMENTAL("elemental", Kind.ORIGIN, 14, 50, 0, 0xFFE0C080);
+    ELEMENTAL("elemental", Kind.ORIGIN, 14, 50, 0, 0xFFE0C080),
+    STASIS("stasis", Kind.ORIGIN, 30, 400, 8, 0xFF8AD0D8),
+    BLOOD_OFFERING("blood_offering", Kind.FAMILY, 0, 300, 0, 0xFFB0182A),
+    BAJIQUAN("bajiquan", Kind.FAMILY, 6, 50, 0, 0xFFE8D8B8);
 
     public enum Kind { COMMON, FAMILY, ORIGIN, MARBLE }
 

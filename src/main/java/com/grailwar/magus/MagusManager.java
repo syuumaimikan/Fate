@@ -58,6 +58,16 @@ public final class MagusManager {
         long golemUntil;
         /** For the Average One: which of the five elements the next elemental craft takes. */
         int fiveIdx;
+        /** A field of stillness: where, how wide, until when, and the shots it has stopped in the air. */
+        @Nullable Vec3 stillCenter;
+        float stillRadius;
+        long stillUntil;
+        final java.util.Set<UUID> stilled = new java.util.HashSet<>();
+        /** Blood offered and not yet spent: the next craft before this time strikes harder. */
+        long offeringUntil;
+        /** The Bajiquan chain: when the last blow landed, and which of the three it was. */
+        long bajiAt = -100;
+        int bajiBlow = 2;
     }
 
     /** A patch of ground a craft keeps working on: a worm swarm. */
@@ -136,6 +146,7 @@ public final class MagusManager {
         if (o == Origin.NOTHINGNESS) add(out, Spell.MYSTIC_EYES);
         if (o == Origin.ABSORPTION) add(out, Spell.DRAIN);
         if (md.element() == Element.IMAGINARY) add(out, Spell.SHADOW_BIND);
+        if (o == Origin.STILLNESS) add(out, Spell.STASIS);
         // the five great elements: a magus works best in their own, and the Average One in all of them
         switch (md.element()) {
             case FIRE, WATER, EARTH, WIND, ETHER, AVERAGE_ONE -> add(out, Spell.ELEMENTAL);
@@ -312,6 +323,18 @@ public final class MagusManager {
     public static boolean eyesOpen(Player p) {
         Active a = ACTIVE.get(p.getUUID());
         return a != null && p.level().getGameTime() < a.eyesUntil;
+    }
+
+    /** Blood has been offered and the next craft will carry it. */
+    public static boolean offeringReady(Player p) {
+        Active a = ACTIVE.get(p.getUUID());
+        return a != null && p.level().getGameTime() < a.offeringUntil;
+    }
+
+    /** A field of stillness is standing. */
+    public static boolean stillnessHeld(Player p) {
+        Active a = ACTIVE.get(p.getUUID());
+        return a != null && a.stillCenter != null;
     }
 
     /** Time Alter is running: the body moves at double speed. */

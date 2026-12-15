@@ -41,15 +41,15 @@ public enum Bloodline {
     /** Not magi at all: a house of demon hunters whose eyes see where things end. */
     RYOUGI("ryougi", 2, 6, 12, 2, 0xFF4A6AC8,
             List.of(Element.VOID), List.of(Spell.MYSTIC_EYES)),
-    /** A family that serves the Church: Black Keys and the rite that returns the dead to rest. */
+    /** A family that serves the Church: Black Keys, the rite that returns the dead to rest, and a fist trained to kill. */
     EXECUTOR("executor", 4, 20, 30, 3, 0xFF2A2A30,
-            List.of(Element.FIRE, Element.EARTH), List.of(Spell.BLACK_KEYS, Spell.BAPTISM_RITE)),
+            List.of(Element.FIRE, Element.EARTH), List.of(Spell.BLACK_KEYS, Spell.BAPTISM_RITE, Spell.BAJIQUAN)),
     /** The thousand-year clan that broke from the Clock Tower: golems and bronze arms. */
     YGGDMILLENNIA("yggdmillennia", 4, 22, 32, 3, 0xFF6A8A3A,
             List.of(Element.EARTH, Element.FIRE), List.of(Spell.BRONZE_LINK, Spell.GOLEM)),
-    /** A Japanese house of black magic. */
+    /** A Japanese house of black magic, which pays for its craft in blood. */
     SAJYOU("sajyou", 3, 30, 40, 4, 0xFF8A1A2A,
-            List.of(Element.EARTH, Element.WATER), List.of(Spell.CURSE, Spell.GANDR)),
+            List.of(Element.EARTH, Element.WATER), List.of(Spell.CURSE, Spell.BLOOD_OFFERING)),
     /** The last witch of an old house: Ploys out of fairy tales. */
     KUONJI("kuonji", 2, 26, 34, 4, 0xFF2A4A3A,
             List.of(Element.ETHER), List.of(Spell.PLOY));

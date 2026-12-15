@@ -33,7 +33,7 @@ import javax.annotation.Nullable;
 /** A spell in flight, thrown by a player magus: a curse, a jewel, a bullet, a blade. */
 public class SpellBoltEntity extends Projectile implements com.grailwar.combat.ProjectileClash.Clashing {
     public static final int GANDR = 0, FINN = 1, JEWEL = 2, BULLET = 3, BLACK_KEY = 4, RUNE = 5, NEEDLE = 6, ORIGIN = 7,
-            BIRD = 8, SWORD = 9, BROKEN_PHANTASM = 10, FALCHION = 11;
+            BIRD = 8, SWORD = 9, BROKEN_PHANTASM = 10, FALCHION = 11, LEAD = 12;
     /** Jewel variants: which stone was spent. */
     public static final int GEM_PEBBLE = 0, GEM_DIAMOND = 1, GEM_EMERALD = 2, GEM_AMETHYST = 3, GEM_LAPIS = 4, GEM_RUBY = 5;
     private static final EntityDataAccessor<Integer> DATA_KIND = SynchedEntityData.defineId(SpellBoltEntity.class, EntityDataSerializers.INT);
@@ -173,7 +173,7 @@ public class SpellBoltEntity extends Projectile implements com.grailwar.combat.P
     @Override
     public boolean clashMetal() {
         int k = kind();
-        return k == BLACK_KEY || k == ORIGIN || k == SWORD || k == FALCHION || k == BROKEN_PHANTASM;
+        return k == BLACK_KEY || k == ORIGIN || k == SWORD || k == FALCHION || k == BROKEN_PHANTASM || k == LEAD;
     }
 
     private void trail(Vec3 v) {
@@ -192,6 +192,7 @@ public class SpellBoltEntity extends Projectile implements com.grailwar.combat.P
             case BIRD -> level().addParticle(GWParticles.FEATHER.get().opt(c, 0.16f, 18, 0.01f, 0.92f, FxOptions.SPIN), p.x, p.y, p.z,
                     (random.nextDouble() - 0.5) * 0.05, 0, (random.nextDouble() - 0.5) * 0.05);
             case NEEDLE -> level().addParticle(GWParticles.GLOW.get().opt(c, 0.12f, 6), p.x, p.y, p.z, 0, 0, 0);
+            case LEAD -> level().addParticle(GWParticles.GLOW.get().opt(c, 0.05f, 3), p.x, p.y, p.z, 0, 0, 0);
             default -> level().addParticle(GWParticles.GLOW.get().opt(c, 0.14f, 6), p.x, p.y, p.z, 0, 0, 0);
         }
     }
@@ -242,6 +243,19 @@ public class SpellBoltEntity extends Projectile implements com.grailwar.combat.P
                 level().playSound(null, at.x, at.y, at.z, GWSounds.BIG_IMPACT.get(), SoundSource.PLAYERS, 0.9f, 1.3f);
             }
             case JEWEL -> jewel(at, target, owner, c);
+            case LEAD -> {
+                // an ordinary bullet: enough for a man or a monster, but a Servant is made of mystery and it only sparks
+                if (target instanceof ServantEntity) {
+                    Vfx.burst(level(), at, Vfx.P_SPARK, 4, 0.25f, 0.08f, 0xFFFFF0C0, 6);
+                    level().playSound(null, at.x, at.y, at.z, GWSounds.CLANG.get(), SoundSource.HOSTILE, 0.25f, 2.0f);
+                } else if (target != null) {
+                    target.invulnerableTime = 0;
+                    target.hurt(owner != null ? damageSources().mobProjectile(this, owner) : damageSources().generic(), damage);
+                    Vfx.burst(level(), at, Vfx.P_SPARK, 3, 0.2f, 0.08f, c, 6);
+                } else {
+                    Vfx.burst(level(), at, Vfx.P_SMOKE, 2, 0.03f, 0.1f, 0xFF9A9080, 10);
+                }
+            }
             case BULLET -> {
                 if (target != null) hurt(target, damage, GWDamage.MAGECRAFT);
                 Vfx.burst(level(), at, Vfx.P_SPARK, 8, 0.3f, 0.14f, c, 10);

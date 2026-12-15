@@ -34,6 +34,13 @@ final class Spells {
         float pw = MagusManager.power(md, s);
         Level level = p.level();
         long now = level.getGameTime();
+        if (s != Spell.BLOOD_OFFERING && now < a.offeringUntil) {
+            // the offered blood is spent on this craft
+            pw *= 1.5f;
+            a.offeringUntil = 0;
+            Vfx.burst(level, MagusManager.hand(p), Vfx.P_BLOOD_ROSE, 12, 0.12f, 0.2f, Spell.BLOOD_OFFERING.color, 20);
+            Vfx.circle(level, MagusManager.hand(p), p.getLookAngle(), 0.9f, Spell.BLOOD_OFFERING.color, 12, Vfx.TEX_BLOOD, 4f);
+        }
         switch (s) {
             case GANDR -> {
                 // a finger pointed and a curse let fly; the best houses fire them like a machine gun
@@ -282,6 +289,42 @@ final class Spells {
             case FAMILIAR -> familiar(p, md, pw, alt, a, now);
             case GOLEM -> golem(p, md, pw, a, now);
             case ELEMENTAL -> elemental(p, md, pw, a);
+            case BAJIQUAN -> bajiquan(p, md, pw, a, now);
+            case STASIS -> {
+                // the caster's own stillness pressed onto a place: what is inside stops
+                Vec3 c = alt ? p.position() : aimPoint(p, 18);
+                a.stillCenter = c;
+                a.stillRadius = 3.5f + 0.6f * pw;
+                a.stillUntil = now + (long) (60 + 25 * pw);
+                a.stilled.clear();
+                int life = (int) (a.stillUntil - now);
+                Vfx.of(VfxKind.DOME, c).a(a.stillRadius).color(0x508AD0D8).life(life).send(level);
+                Vfx.circle(level, c.add(0, 0.05, 0), UP, a.stillRadius, s.color, life, Vfx.TEX_RUNE, 0f);
+                Vfx.circle(level, c.add(0, 0.07, 0), UP, a.stillRadius * 0.55f, 0xFFE8FCFF, life, Vfx.TEX_CASTER, 0f);
+                Vfx.shockwave(level, c, a.stillRadius, 0xC08AD0D8, 12, false);
+                sound(p, GWSounds.BARRIER, 1f, 0.6f);
+                sound(p, GWSounds.GLASS_BELL, 0.8f, 0.5f);
+            }
+            case BLOOD_OFFERING -> {
+                if (p.getHealth() <= 5 && !p.isCreative()) {
+                    p.displayClientMessage(Component.translatable("grailwar.spell.blood_offering.faint").withStyle(ChatFormatting.GRAY), true);
+                    md.setSpellCooldown(s, 20);
+                    return;
+                }
+                // a cut across the palm, and the blood given to the craft
+                p.invulnerableTime = 0;
+                p.hurt(p.damageSources().magic(), 4);
+                int gain = Math.round(30 + 10 * pw);
+                md.setMana(md.mana() + gain);
+                a.offeringUntil = now + 300;
+                Vec3 h = MagusManager.hand(p);
+                Vfx.burst(level, h, Vfx.P_BLOOD_ROSE, 16, 0.1f, 0.22f, s.color, 26);
+                Vfx.circle(level, p.position().add(0, 0.05, 0), UP, 1.8f, s.color, 40, Vfx.TEX_BLOOD, 1.5f);
+                Vfx.of(VfxKind.SPIKE, p.position()).a(1.0f).b(0.6f).c(5).colors(0xFF3A0610, s.color).life(20).send(level);
+                p.displayClientMessage(Component.translatable("grailwar.spell.blood_offering.done", gain).withStyle(ChatFormatting.DARK_RED), true);
+                sound(p, GWSounds.HEARTBEAT, 1f, 0.7f);
+                sound(p, GWSounds.CURSE, 0.6f, 1.3f);
+            }
             default -> {
             }
         }
@@ -608,6 +651,7 @@ final class Spells {
                 }
             }
         }
+        if (a.stillCenter != null) tickStillness(p, a, now);
         if (!a.zones.isEmpty()) {
             a.zones.removeIf(z -> now >= z.until());
             if (p.tickCount % 10 == 0) {
@@ -715,6 +759,113 @@ final class Spells {
             }
         }
         return best;
+    }
+
+    /**
+     * The Executors' fist, as the priest of Fuyuki fights: a stamping step that closes the gap, then elbow, shoulder
+     * and palm. Each cast within a second and a half of the last carries the chain on to its next blow; after the
+     * palm the craft needs a rest.
+     */
+    private static void bajiquan(ServerPlayer p, MasterData md, float pw, MagusManager.Active a, long now) {
+        Level level = p.level();
+        int blow = now - a.bajiAt <= 30 ? (a.bajiBlow + 1) % 3 : 0;
+        a.bajiBlow = blow;
+        a.bajiAt = now;
+        LivingEntity t = nearestFoe(p, 8);
+        Vec3 look = p.getLookAngle().multiply(1, 0, 1);
+        Vec3 flat = look.lengthSqr() > 1.0E-4 ? look.normalize() : new Vec3(0, 0, 1);
+        if (t != null) {
+            Vec3 to = t.position().subtract(p.position()).multiply(1, 0, 1);
+            if (to.lengthSqr() > 1.0E-4) flat = to.normalize();
+            // the stamping step: one stride that crosses the distance
+            double gap = to.length() - (t.getBbWidth() * 0.5 + 0.9);
+            if (gap > 0.3) {
+                Vec3 step = flat.scale(gap);
+                if (level.noCollision(p, p.getBoundingBox().move(step))) {
+                    Vec3 from = p.position();
+                    p.teleportTo(from.x + step.x, from.y, from.z + step.z);
+                    Vfx.of(VfxKind.BEAM, from.add(0, 0.9, 0)).dir(step).a(0.25f).b(1).colors(0x60E8D8B8, 0x00FFFFFF).life(6).variant(3).send(level);
+                }
+            }
+        }
+        // 震脚: the stamp that roots the blow
+        Vec3 feet = p.position();
+        Vfx.of(VfxKind.GROUND_CRACK, feet.add(0, 0.05, 0)).a(1.2f + blow * 0.6f).color(0xFF8A7A6A).life(40).send(level);
+        Vfx.shockwave(level, feet, 1.8f + blow * 0.8f, 0xA0E8E0D0, 10, true);
+        sound(p, GWSounds.SLAM, 0.9f, 1.25f - blow * 0.1f);
+        if (t == null) {
+            md.setSpellCooldown(Spell.BAJIQUAN, blow == 2 ? 50 : 6);
+            return;
+        }
+        float dmg = blow == 2 ? 7 + 4 * pw : 4 + 2.5f * pw;
+        double push = blow == 0 ? 0.5 : blow == 1 ? 1.1 : 2.0;
+        t.invulnerableTime = 0;
+        if (t.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), dmg)) {
+            t.knockback(push, -flat.x, -flat.z);
+            if (blow == 2) t.setDeltaMovement(t.getDeltaMovement().add(0, 0.25, 0));
+            t.hurtMarked = true;
+        }
+        Vec3 c = t.getBoundingBox().getCenter();
+        Vfx.burst(level, c, Vfx.P_SPARK, 8 + blow * 6, 0.35f + blow * 0.1f, 0.12f, 0xFFFFF0D0, 10);
+        Vfx.of(VfxKind.SHOCKWAVE, c).dir(flat).a(1.5f + blow).b(1).color(0xFFF0E0C0).life(10).send(level);
+        if (blow == 2) {
+            // the palm: the whole body behind one hand
+            Vfx.of(VfxKind.MACH_RINGS, c).dir(flat.scale(3)).a(1.6f).b(3).colors(0xFFE8D8B8, 0xFFFFFFFF).life(12).send(level);
+            Vfx.impactFrame(level, c, Vfx.INK_MONO, 3);
+            Vfx.shake(level, c, 0.45f, 18, 8);
+            sound(p, GWSounds.BIG_IMPACT, 0.9f, 1.3f);
+        } else {
+            sound(p, GWSounds.IMPACT, 0.8f, 1.1f + blow * 0.15f);
+        }
+        md.setSpellCooldown(Spell.BAJIQUAN, blow == 2 ? 50 : 6);
+    }
+
+    /**
+     * The field of stillness: foes inside barely move, and enemy shots that fly in stop where they are. When it lifts,
+     * what it stopped has lost its motion and falls apart. A thrown spear made to hit cannot be stopped.
+     */
+    private static void tickStillness(ServerPlayer p, MagusManager.Active a, long now) {
+        Level level = p.level();
+        Vec3 c = a.stillCenter;
+        double r = a.stillRadius;
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(c, c).inflate(r + 2);
+        if (now >= a.stillUntil) {
+            for (var shot : level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class, box, e -> a.stilled.contains(e.getUUID()))) {
+                Vfx.burst(level, shot.position(), Vfx.P_GLOW, 5, 0.04f, 0.18f, Spell.STASIS.color, 12);
+                shot.discard();
+            }
+            a.stilled.clear();
+            a.stillCenter = null;
+            Vfx.shockwave(level, c, (float) r, 0x808AD0D8, 10, false);
+            return;
+        }
+        for (var shot : level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class, box, e -> !e.isRemoved())) {
+            if (shot instanceof com.grailwar.entity.proj.ThrownSpearEntity) continue;
+            if (shot.position().distanceToSqr(c) > r * r) continue;
+            var shooter = shot.getOwner();
+            if (shooter == p || !com.grailwar.combat.ProjectileClash.opposed(p, shooter)) continue;
+            shot.setDeltaMovement(Vec3.ZERO);
+            shot.setNoGravity(true);
+            shot.hurtMarked = true;
+            if (a.stilled.add(shot.getUUID())) {
+                Vfx.burst(level, shot.position(), Vfx.P_RING, 1, 0f, 0.6f, Spell.STASIS.color, 14);
+                level.playSound(null, shot.getX(), shot.getY(), shot.getZ(), GWSounds.GLASS_BELL.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.4f, 1.6f);
+            }
+        }
+        for (LivingEntity e : MagusManager.foesNear(p, c, r)) {
+            boolean servant = e instanceof ServantEntity;
+            // a Servant's resistance keeps it moving, slowly; anything less is held where it stands
+            e.setDeltaMovement(servant ? e.getDeltaMovement().multiply(0.4, 1, 0.4) : new Vec3(0, Math.min(0, e.getDeltaMovement().y), 0));
+            e.hurtMarked = true;
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, servant ? 3 : 9, false, false));
+            if (!servant) e.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10, 3, false, false));
+            if (e instanceof Mob m && !servant) m.getNavigation().stop();
+        }
+        if (p.tickCount % 6 == 0) {
+            double ang = p.getRandom().nextDouble() * Math.PI * 2, d = Math.sqrt(p.getRandom().nextDouble()) * r;
+            Vfx.burst(level, c.add(Math.cos(ang) * d, 0.3 + p.getRandom().nextDouble() * 1.5, Math.sin(ang) * d), Vfx.P_GLOW, 1, 0f, 0.14f,
+                    0xFFE8FCFF, 30);
+        }
     }
 
     private static Vec3 aimPoint(ServerPlayer p, double range) {

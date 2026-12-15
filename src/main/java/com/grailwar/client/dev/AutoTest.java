@@ -2635,6 +2635,60 @@ public final class AutoTest {
             duel[0].discard();
             LOG.info("[Clash] The thrown spear broke a Gandr and flew on");
         }));
+
+        // a field of stillness: Rin's curse flies into it and hangs in the air until the field lifts
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            p.teleportTo(sl, x + 0.5, groundY, z + 6.5, 180, 22);
+            p.setDeltaMovement(Vec3.ZERO);
+            p.setHealth(p.getMaxHealth());
+            hp[0] = p.getHealth();
+            com.grailwar.magus.MagusManager.forget(p);
+            magusFor(p, com.grailwar.magus.Spell.STASIS);
+            if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.STASIS, false)) throw new IllegalStateException("Could not raise the field of stillness");
+        }));
+        step(12, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            if (!com.grailwar.magus.MagusManager.stillnessHeld(p)) throw new IllegalStateException("The field of stillness never stood");
+            Vec3 from = new Vec3(x + 0.5, groundY + 1.5, z - 14);
+            bolts[1] = clashBolt(sl, rival, 6, from, p.getEyePosition().subtract(from), 0.9f);
+        }));
+        step(22, () -> server(sl -> {
+            var b = bolts[1];
+            if (b.isRemoved()) throw new IllegalStateException("Rin's curse did not survive into the field");
+            if (b.getDeltaMovement().lengthSqr() > 1.0E-4 || b.getZ() > z + 6) throw new IllegalStateException("Rin's curse was not stopped: " + b.position());
+            if (player(sl).getHealth() < hp[0]) throw new IllegalStateException("The curse reached the player through the field");
+            LOG.info("[Clash] The field of stillness stopped Rin's curse in the air at {}", String.format("%.1f", b.getZ() - z));
+        }));
+        shot(0, "clash_d_stillness");
+        step(90, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            if (com.grailwar.magus.MagusManager.stillnessHeld(p)) throw new IllegalStateException("The field of stillness never lifted");
+            if (!bolts[1].isRemoved()) throw new IllegalStateException("The stopped curse outlived the field");
+            if (p.getHealth() < hp[0]) throw new IllegalStateException("The stopped curse still struck the player");
+            LOG.info("[Clash] The field lifted and the curse it held fell apart");
+        }));
+
+        // the Sajyou offering: blood for mana, and the next craft carries it
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            com.grailwar.magus.MagusManager.forget(p);
+            magusFor(p, com.grailwar.magus.Spell.BLOOD_OFFERING);
+            var md = com.grailwar.master.MasterManager.data(p);
+            md.setMana(0);
+            p.setHealth(p.getMaxHealth());
+            hp[0] = p.getHealth();
+            if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.BLOOD_OFFERING, false)) throw new IllegalStateException("Could not offer blood");
+            if (hp[0] - p.getHealth() < 3.9f) throw new IllegalStateException("The offering cost no blood: " + (hp[0] - p.getHealth()));
+            if (md.mana() < 30) throw new IllegalStateException("The offering gave back too little mana: " + md.mana());
+            if (!com.grailwar.magus.MagusManager.offeringReady(p)) throw new IllegalStateException("The offering was not held for the next craft");
+            md.setSpellCooldown(com.grailwar.magus.Spell.GANDR, 0);
+            if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.GANDR, false)) throw new IllegalStateException("Could not cast after the offering");
+            if (com.grailwar.magus.MagusManager.offeringReady(p)) throw new IllegalStateException("The next craft did not spend the offering");
+            LOG.info("[Clash] Blood offered for {} mana and spent on the next Gandr", (int) md.mana());
+        }));
         step(4, () -> server(sl -> {
             ServerPlayer p = player(sl);
             java.util.Objects.requireNonNull(p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)).setBaseValue(20);
@@ -3279,6 +3333,7 @@ public final class AutoTest {
                 og = com.grailwar.magus.Origin.NOTHINGNESS;
             }
             case SHADOW_BIND -> el = com.grailwar.magus.Element.IMAGINARY;
+            case STASIS -> og = com.grailwar.magus.Origin.STILLNESS;
             default -> {
                 if (s.kind == com.grailwar.magus.Spell.Kind.FAMILY) {
                     for (var b : com.grailwar.magus.Bloodline.values()) {
@@ -3371,7 +3426,8 @@ public final class AutoTest {
         java.util.Set<com.grailwar.magus.Spell> harmless = java.util.EnumSet.of(com.grailwar.magus.Spell.REINFORCEMENT, com.grailwar.magus.Spell.ANALYSIS,
                 com.grailwar.magus.Spell.HEALING, com.grailwar.magus.Spell.SUGGESTION, com.grailwar.magus.Spell.BOUNDED_FIELD,
                 com.grailwar.magus.Spell.TIME_ALTER, com.grailwar.magus.Spell.MYSTIC_EYES, com.grailwar.magus.Spell.PROJECTION,
-                com.grailwar.magus.Spell.FAMILIAR, com.grailwar.magus.Spell.GOLEM);
+                com.grailwar.magus.Spell.FAMILIAR, com.grailwar.magus.Spell.GOLEM, com.grailwar.magus.Spell.STASIS,
+                com.grailwar.magus.Spell.BLOOD_OFFERING);
         ServantEntity[] scouted = new ServantEntity[1];
         for (var spell : order) {
             boolean[] alts = spell == com.grailwar.magus.Spell.PROJECTION ? new boolean[]{false, true} : new boolean[]{false};
@@ -3702,7 +3758,7 @@ public final class AutoTest {
         // every recipe loads
         step(2, () -> server(sl -> {
             String[] names = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
-                    "strawberry_ice_cream", "contender", "contender_round", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
+                    "strawberry_ice_cream", "contender", "contender_round", "calico_m950", "parabellum_rounds", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
             for (String n : names) {
                 if (sl.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", n)).isEmpty()) {
                     throw new IllegalStateException("Missing recipe " + n);
@@ -3853,6 +3909,9 @@ public final class AutoTest {
                 p.getMainHandItem().use(sl, p, net.minecraft.world.InteractionHand.MAIN_HAND);
                 int rounds = p.getInventory().countItem(com.grailwar.registry.GWItems.CONTENDER_ROUND.get());
                 if (rounds != 2) throw new IllegalStateException("The Contender used " + (3 - rounds) + " rounds for one shot");
+                // the recoil lifts the muzzle and nothing else: the shooter stays where they stand
+                if (p.distanceToSqr(x + 0.5, groundY, z + 0.5) > 0.25) throw new IllegalStateException("The Contender's recoil moved the shooter to " + p.position());
+                if (p.getXRot() > -1) throw new IllegalStateException("The Contender's recoil did not lift the view: " + p.getXRot());
             }));
             shot(1, origin ? "provisions_contender_origin" : "provisions_contender");
             step(10, () -> server(sl -> {
@@ -3874,6 +3933,59 @@ public final class AutoTest {
             p.getMainHandItem().use(sl, p, net.minecraft.world.InteractionHand.MAIN_HAND);
             int after = sl.getEntitiesOfClass(com.grailwar.entity.proj.SpellBoltEntity.class, p.getBoundingBox().inflate(6)).size();
             if (after > before) throw new IllegalStateException("The empty Contender still fired");
+        }));
+
+        // the Calico: a held trigger empties rounds into a husk, and only sparks off a Servant
+        ServantEntity[] target = new ServantEntity[1];
+        float[] servantHp = new float[1];
+        // the trigger is held on the client, as a player holds it, once the client has turned to face the husks
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 4);
+            dummies(sl, x, z);
+            p.getInventory().clearContent();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.CALICO.get()));
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.PARABELLUM_ROUNDS.get(), 30));
+            p.getCooldowns().removeCooldown(com.grailwar.registry.GWItems.CALICO.get());
+        }));
+        // the trigger held down for twenty ticks, a tick at a time
+        for (int t = 0; t < 20; t++) {
+            final int held = t;
+            step(1, () -> server(sl -> calicoTick(player(sl), held)));
+            if (t == 9) shot(0, "provisions_calico");
+        }
+        step(6, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            int spent = 30 - p.getInventory().countItem(com.grailwar.registry.GWItems.PARABELLUM_ROUNDS.get());
+            float dealt = dummyDamage();
+            LOG.info("[Provisions] The Calico fired {} rounds and dealt {}", spent, String.format("%.1f", dealt));
+            if (spent < 6) throw new IllegalStateException("The Calico fired only " + spent + " rounds in a second");
+            if (p.distanceToSqr(x + 0.5, groundY, z + 0.5) > 0.25) throw new IllegalStateException("The Calico's recoil moved the shooter to " + p.position());
+            if (dealt < 6) throw new IllegalStateException("The Calico's burst missed the husks");
+            for (var d : DUMMIES) d.discard();
+            DUMMIES.clear();
+            // a Servant in the line of fire
+            var sv = com.grailwar.core.ServantType.ARTHUR.entityType().create(sl);
+            if (sv == null) throw new IllegalStateException("No Servant to shoot at");
+            sv.moveTo(x + 0.5, groundY, z + 7.5, 180, 0);
+            sv.devStripAi();
+            sv.setRogue(true);
+            sl.addFreshEntity(sv);
+            target[0] = sv;
+            servantHp[0] = sv.getHealth();
+            p.getCooldowns().removeCooldown(com.grailwar.registry.GWItems.CALICO.get());
+            p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 4);
+        }));
+        for (int t = 0; t < 16; t++) {
+            final int held = t;
+            step(1, () -> server(sl -> calicoTick(player(sl), held)));
+        }
+        step(6, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            float lost = servantHp[0] - target[0].getHealth();
+            target[0].discard();
+            if (lost > 0.01f) throw new IllegalStateException("Ordinary bullets hurt a Servant: " + lost);
+            LOG.info("[Provisions] The Calico's rounds only sparked off a Servant");
         }));
 
         // the tiger shinai sends people flying
@@ -3900,6 +4012,12 @@ public final class AutoTest {
     }
 
     private static final double[] start3 = new double[1];
+
+    /** One tick of the Calico's trigger held down, as the game calls it while the use key is held. */
+    private static void calicoTick(ServerPlayer p, int held) {
+        var gun = p.getMainHandItem();
+        gun.getItem().onUseTick(p.level(), p, gun, gun.getUseDuration(p) - held);
+    }
     private static final float[] contenderPlain = new float[1];
 
     // =================================================================== structures of the open world
