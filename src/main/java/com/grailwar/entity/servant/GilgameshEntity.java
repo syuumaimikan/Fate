@@ -24,6 +24,12 @@ import javax.annotation.Nullable;
  * Owner of all treasures, the original hero.
  */
 public class GilgameshEntity extends ServantEntity {
+    /** Whatever is thrown at the King is answered from the Gate before it lands. */
+    @Override
+    public int interceptStyle() {
+        return 0;
+    }
+
     public static final int GOLD = 0xFFE8B92E, RED = 0xFFB01E1E, TREASURE_GOLD = 0xFFFFD700, ENUMA_GOLD = 0xFFFFA500;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 

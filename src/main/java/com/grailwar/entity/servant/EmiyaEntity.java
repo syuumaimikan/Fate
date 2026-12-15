@@ -22,6 +22,12 @@ import javax.annotation.Nullable;
  * Future Shirou, infinite sword creation.
  */
 public class EmiyaEntity extends ServantEntity {
+    /** A projected blade for every blade thrown at him. */
+    @Override
+    public int interceptStyle() {
+        return 1;
+    }
+
     public static final int PROJECTION_RED = 0xFFB01E1E, PROJECTION_GOLD = 0xFFE0B030, UBW_BLUE = 0xFF2E4D9E, STEEL_GRAY = 0xFF8A8A8A;
 
     private int combo;

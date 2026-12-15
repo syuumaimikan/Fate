@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 /** A spell in flight, thrown by a player magus: a curse, a jewel, a bullet, a blade. */
-public class SpellBoltEntity extends Projectile {
+public class SpellBoltEntity extends Projectile implements com.grailwar.combat.ProjectileClash.Clashing {
     public static final int GANDR = 0, FINN = 1, JEWEL = 2, BULLET = 3, BLACK_KEY = 4, RUNE = 5, NEEDLE = 6, ORIGIN = 7,
             BIRD = 8, SWORD = 9, BROKEN_PHANTASM = 10, FALCHION = 11;
     /** Jewel variants: which stone was spent. */
@@ -127,6 +127,7 @@ public class SpellBoltEntity extends Projectile {
         Vec3 to = from.add(v);
         HitResult block = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (block.getType() != HitResult.Type.MISS) to = block.getLocation();
+        if (com.grailwar.combat.ProjectileClash.sweep(this, from, to)) return;
         EntityHitResult eh = ProjectileUtil.getEntityHitResult(level(), this, from, to, getBoundingBox().expandTowards(v).inflate(0.5), this::canHitEntity);
         if (eh != null) to = eh.getLocation();
         setPos(to);
@@ -137,6 +138,42 @@ public class SpellBoltEntity extends Projectile {
             if (falls() || kind() == RUNE) impact(to, null);
             discard();
         }
+    }
+
+    // ---------------------------------------------------------------- meeting other shots in the air
+    @Override
+    public float clashWeight() {
+        return isRemoved() ? 0 : damage;
+    }
+
+    @Override
+    public double clashRadius() {
+        return kind() == SWORD || kind() == BROKEN_PHANTASM ? 0.6 : 0.45;
+    }
+
+    @Override
+    public boolean clashSpend(float share) {
+        damage *= 1 - 0.7f * share;
+        return damage >= 0.5f;
+    }
+
+    @Override
+    public void clashBreak(Vec3 at) {
+        setPos(at);
+        // a jewel, a fire rune or a Broken Phantasm cut in the air still goes off where it was cut
+        if (kind() == JEWEL || kind() == RUNE || kind() == BROKEN_PHANTASM) impact(at, null);
+        discard();
+    }
+
+    @Override
+    public int clashColor() {
+        return color();
+    }
+
+    @Override
+    public boolean clashMetal() {
+        int k = kind();
+        return k == BLACK_KEY || k == ORIGIN || k == SWORD || k == FALCHION || k == BROKEN_PHANTASM;
     }
 
     private void trail(Vec3 v) {

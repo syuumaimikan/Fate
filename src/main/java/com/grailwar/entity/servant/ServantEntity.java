@@ -1072,6 +1072,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             if (t == null || !t.isAlive()) triggerAnim("hurt", "victory");
         }
         Maneuvers.react(this);
+        com.grailwar.combat.ProjectileClash.guard(this);
         tickDirectControl();
         tickRivalConversation();
         combatTicks++;
@@ -1281,6 +1282,11 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             sound(GWSounds.SHIELD, 1.0f, 1.2f);
             ServantDialogueSystem.speak(this, ServantDialogueSystem.DialogueTrigger.BLOCK_ATTACK, getTarget(), Map.of());
         }
+    }
+
+    /** Servants who shoot incoming shots out of the air: 0 with the Gate's treasures, 1 with projected blades, -1 not at all. */
+    public int interceptStyle() {
+        return -1;
     }
 
     public boolean isHostileTo(Entity e) {

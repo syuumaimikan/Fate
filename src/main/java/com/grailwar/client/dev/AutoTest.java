@@ -284,6 +284,10 @@ public final class AutoTest {
             rivalSuite();
             return;
         }
+        if (ONLY.equals("clash")) {
+            clashSuite();
+            return;
+        }
         if (ONLY.equals("voxels")) {
             voxelSuite();
             return;
@@ -2480,6 +2484,171 @@ public final class AutoTest {
     private static com.grailwar.entity.master.RivalMasterEntity rival;
 
     /** Rival Masters: the five of them in a row, one fighting, spending a seal, yielding, and one losing their Servant. */
+    // ================================================================== shots meeting in the air
+    private static ServantEntity clashRogue(ServerLevel sl, com.grailwar.core.ServantType type, Vec3 at, float yaw) {
+        ServantEntity s = type.entityType().create(sl);
+        if (s == null) throw new IllegalStateException("No " + type);
+        s.moveTo(at.x, at.y, at.z, yaw, 0);
+        s.finalizeSpawn(sl, sl.getCurrentDifficultyAt(s.blockPosition()), net.minecraft.world.entity.MobSpawnType.EVENT, null);
+        s.devStripAi();
+        s.setYHeadRot(yaw);
+        s.setYBodyRot(yaw);
+        sl.addFreshEntity(s);
+        return s;
+    }
+
+    private static com.grailwar.entity.proj.SpellBoltEntity clashBolt(ServerLevel sl, net.minecraft.world.entity.LivingEntity owner, float damage,
+                                                                       Vec3 from, Vec3 dir, float speed) {
+        var b = new com.grailwar.entity.proj.SpellBoltEntity(sl, owner, com.grailwar.entity.proj.SpellBoltEntity.GANDR, damage, 1, 0xFF5A1020);
+        b.setPos(from);
+        b.shoot(dir, speed);
+        sl.addFreshEntity(b);
+        return b;
+    }
+
+    private static void clashSuite() {
+        double x = 60, z = 60;
+        Minecraft mc = Minecraft.getInstance();
+        int[] base = new int[1];
+        float[] hp = new float[1];
+        var bolts = new com.grailwar.entity.proj.SpellBoltEntity[2];
+        ServantEntity[] duel = new ServantEntity[2];
+        step(65, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getAbilities().mayfly = true;
+            p.onUpdateAbilities();
+            run(sl, "time set midnight");
+            run(sl, "gamerule doDaylightCycle false");
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 20 * 600, 0, false, false));
+            java.util.Objects.requireNonNull(p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)).setBaseValue(200);
+            p.setHealth(p.getMaxHealth());
+            rival = com.grailwar.entity.master.RivalMasterEntity.spawnPair(sl, com.grailwar.entity.master.RivalMasterEntity.Rival.RIN,
+                    new Vec3(x + 0.5, groundY, z - 16), 0);
+            if (rival == null) throw new IllegalStateException("Rin did not come");
+            rival.setNoAi(true);
+            rival.servant().devStripAi();
+            rival.servant().setNoAi(true);
+        }));
+        step(10, () -> mc.options.hideGui = true);
+
+        // two curses of the same weight meet head-on and both burst
+        camera(0, x, z, 0, 2.6, 9, 0, 2, 0);
+        step(6, () -> server(sl -> {
+            base[0] = com.grailwar.combat.ProjectileClash.count;
+            bolts[0] = clashBolt(sl, player(sl), 6, new Vec3(x - 9, groundY + 2, z), new Vec3(1, 0, 0), 0.9f);
+            bolts[1] = clashBolt(sl, rival, 6, new Vec3(x + 9, groundY + 2, z), new Vec3(-1, 0, 0), 0.9f);
+        }));
+        shot(11, "clash_a_gandr");
+        step(8, () -> server(sl -> {
+            if (!bolts[0].isRemoved() || !bolts[1].isRemoved()) throw new IllegalStateException("Even Gandr shots flew through each other");
+            if (com.grailwar.combat.ProjectileClash.count <= base[0]) throw new IllegalStateException("No clash was counted");
+            LOG.info("[Clash] Two even Gandr shots broke each other");
+        }));
+
+        // a heavy curse breaks a light one and flies on, spent by what it broke
+        step(4, () -> server(sl -> {
+            base[0] = com.grailwar.combat.ProjectileClash.count;
+            bolts[0] = clashBolt(sl, player(sl), 20, new Vec3(x - 9, groundY + 2, z), new Vec3(1, 0, 0), 0.9f);
+            bolts[1] = clashBolt(sl, rival, 2, new Vec3(x + 9, groundY + 2, z), new Vec3(-1, 0, 0), 0.9f);
+        }));
+        step(14, () -> server(sl -> {
+            if (!bolts[1].isRemoved()) throw new IllegalStateException("The light shot survived the heavy one");
+            float left = bolts[0].clashWeight();
+            if (bolts[0].isRemoved() || left >= 20 || left < 15) throw new IllegalStateException("The heavy shot did not fly on spent: " + left);
+            bolts[0].discard();
+            LOG.info("[Clash] A heavy Gandr broke a light one and flew on at {}", String.format("%.1f", left));
+        }));
+
+        // the King of Heroes answers a curse with a treasure from his Gate; the red Archer with a projected blade
+        for (var type : new com.grailwar.core.ServantType[]{com.grailwar.core.ServantType.GILGAMESH, com.grailwar.core.ServantType.EMIYA}) {
+            String tag = type == com.grailwar.core.ServantType.GILGAMESH ? "gilgamesh" : "emiya";
+            step(4, () -> server(sl -> {
+                duel[0] = clashRogue(sl, type, new Vec3(x + 0.5, groundY, z - 4), 0);
+                hp[0] = duel[0].getHealth();
+            }));
+            camera(0, x, z, 11, 3, 3, 0, 2.2, 3);
+            step(10, () -> server(sl -> {
+                base[0] = com.grailwar.combat.ProjectileClash.count;
+                Vec3 from = new Vec3(x + 0.5, groundY + 1.6, z + 13);
+                bolts[0] = clashBolt(sl, player(sl), 6, from, duel[0].getBoundingBox().getCenter().subtract(from), 1.0f);
+            }));
+            shot(9, "clash_b_" + tag + "_guard");
+            step(16, () -> server(sl -> {
+                if (!bolts[0].isRemoved()) throw new IllegalStateException(type + " let a Gandr shot through");
+                if (com.grailwar.combat.ProjectileClash.count <= base[0]) throw new IllegalStateException(type + " never shot the curse down");
+                if (duel[0].getHealth() < hp[0]) throw new IllegalStateException(type + " was hit by a curse he shot at");
+                duel[0].discard();
+                LOG.info("[Clash] {} shot a Gandr out of the air", type);
+            }));
+        }
+
+        // the Gate against the forge: a volley at the Archer, and every blade answered by another
+        step(4, () -> server(sl -> {
+            duel[0] = clashRogue(sl, com.grailwar.core.ServantType.GILGAMESH, new Vec3(x + 0.5, groundY, z - 9), 0);
+            duel[1] = clashRogue(sl, com.grailwar.core.ServantType.EMIYA, new Vec3(x + 0.5, groundY, z + 9), 180);
+            if (!duel[0].isHostileTo(duel[1])) throw new IllegalStateException("The King and the Archer would not fight as strays");
+            hp[0] = duel[1].getHealth();
+        }));
+        camera(0, x, z, 15, 4, 0, 0, 2.6, 0);
+        step(10, () -> server(sl -> {
+            base[0] = com.grailwar.combat.ProjectileClash.count;
+            ServantEntity gil = duel[0], archer = duel[1];
+            Vec3 aim = archer.getBoundingBox().getCenter();
+            for (int i = 0; i < 6; i++) {
+                double slot = i - 2.5;
+                Vec3 origin = gil.position().add(slot * 1.1, 2.2 + (i % 2) * 0.9, -0.6);
+                var w = new com.grailwar.entity.proj.GateWeaponEntity(sl, gil, i % com.grailwar.entity.proj.GateWeaponEntity.WEAPON_TYPES, 8, null, 6 + i * 3);
+                w.setPos(origin);
+                w.setAimPoint(aim);
+                w.aimAt(aim);
+                sl.addFreshEntity(w);
+            }
+        }));
+        shot(14, "clash_c_gate_forge_1");
+        shot(5, "clash_c_gate_forge_2");
+        step(40, () -> server(sl -> {
+            int met = com.grailwar.combat.ProjectileClash.count - base[0];
+            float taken = hp[0] - duel[1].getHealth();
+            LOG.info("[Clash] The Gate's volley met {} blades in the air; the Archer took {}", met, String.format("%.1f", taken));
+            if (met < 4) throw new IllegalStateException("Too few of the Gate's treasures were answered: " + met);
+            duel[0].discard();
+            duel[1].discard();
+        }));
+
+        // the spear that has already struck goes through whatever meets it
+        step(4, () -> server(sl -> {
+            duel[0] = clashRogue(sl, com.grailwar.core.ServantType.CU_CHULAINN, new Vec3(x + 30.5, groundY, z - 4), 270);
+            base[0] = com.grailwar.combat.ProjectileClash.count;
+            var spear = new com.grailwar.entity.proj.ThrownSpearEntity(sl, duel[0], 40);
+            spear.setPos(new Vec3(x - 12, groundY + 2, z - 4));
+            spear.shoot(new Vec3(1, 0, 0), 2.0f);
+            sl.addFreshEntity(spear);
+            thrown = spear;
+            bolts[0] = clashBolt(sl, player(sl), 12, new Vec3(x + 12, groundY + 2, z - 4), new Vec3(-1, 0, 0), 1.0f);
+        }));
+        step(10, () -> server(sl -> {
+            if (!bolts[0].isRemoved()) throw new IllegalStateException("The Gandr shot was not broken by the spear");
+            if (thrown.isRemoved()) throw new IllegalStateException("Something stopped the thrown spear in the air");
+            if (com.grailwar.combat.ProjectileClash.count <= base[0]) throw new IllegalStateException("The spear never met the curse");
+            thrown.discard();
+            duel[0].discard();
+            LOG.info("[Clash] The thrown spear broke a Gandr and flew on");
+        }));
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            java.util.Objects.requireNonNull(p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)).setBaseValue(20);
+            p.setHealth(20);
+            if (rival != null) {
+                if (rival.servant() != null) rival.servant().discard();
+                rival.discard();
+            }
+            LOG.info("[Clash] Shots meeting in the air passed");
+        }));
+    }
+
+    private static com.grailwar.entity.proj.ThrownSpearEntity thrown;
+
     private static void rivalSuite() {
         double x = 60, z = 60;
         Minecraft mc = Minecraft.getInstance();

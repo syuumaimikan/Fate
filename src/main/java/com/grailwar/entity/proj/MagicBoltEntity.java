@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 /** A glowing homing magic projectile (Caster's arcane bolts, Lancer's fire rune). */
-public class MagicBoltEntity extends Projectile {
+public class MagicBoltEntity extends Projectile implements com.grailwar.combat.ProjectileClash.Clashing {
     public static final int ARCANE = 0, FIRE_RUNE = 1, SNAP = 2, DRAW = 3, PLOY = 4, ARROW = 5, POISON_ARROW = 6, ORION_ARROW = 7, CIEL_BOLT = 8, POISON_MAGIC = 9, COLORED_MAGIC = 10;
     private static final EntityDataAccessor<Integer> DATA_KIND = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TINT = SynchedEntityData.defineId(MagicBoltEntity.class, EntityDataSerializers.INT);
@@ -48,6 +48,39 @@ public class MagicBoltEntity extends Projectile {
 
     public int kind() {
         return entityData.get(DATA_KIND);
+    }
+
+    // ---------------------------------------------------------------- meeting other shots in the air
+    @Override
+    public float clashWeight() {
+        return isRemoved() ? 0 : damage;
+    }
+
+    @Override
+    public double clashRadius() {
+        return isArrow() ? 0.4 : 0.55;
+    }
+
+    @Override
+    public boolean clashSpend(float share) {
+        damage *= 1 - 0.7f * share;
+        return damage >= 0.5f;
+    }
+
+    @Override
+    public void clashBreak(Vec3 at) {
+        setPos(at);
+        discard();
+    }
+
+    @Override
+    public int clashColor() {
+        return color();
+    }
+
+    @Override
+    public boolean clashMetal() {
+        return isArrow();
     }
 
     public boolean isArrow() {
@@ -136,6 +169,7 @@ public class MagicBoltEntity extends Projectile {
         Vec3 to = from.add(v);
         HitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (hit.getType() != HitResult.Type.MISS) to = hit.getLocation();
+        if (com.grailwar.combat.ProjectileClash.sweep(this, from, to)) return;
         EntityHitResult eh = ProjectileUtil.getEntityHitResult(level(), this, from, to, getBoundingBox().expandTowards(v).inflate(0.6), this::canHitEntity);
         if (eh != null) to = eh.getLocation();
         setPos(to);

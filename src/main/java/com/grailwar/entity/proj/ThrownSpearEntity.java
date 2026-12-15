@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 /** The hurled crimson spear: homes relentlessly and bursts into thirty barbs. */
-public class ThrownSpearEntity extends Projectile {
+public class ThrownSpearEntity extends Projectile implements com.grailwar.combat.ProjectileClash.Clashing {
     public static final int CRIMSON = 0xFFE0182D;
     private float damage = 40;
     @Nullable private LivingEntity homing;
@@ -115,11 +115,45 @@ public class ThrownSpearEntity extends Projectile {
         Vec3 to = from.add(v);
         HitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (hit.getType() != HitResult.Type.MISS) to = hit.getLocation();
+        if (com.grailwar.combat.ProjectileClash.sweep(this, from, to)) return;
         EntityHitResult eh = ProjectileUtil.getEntityHitResult(level(), this, from, to, getBoundingBox().expandTowards(v).inflate(1.2), this::canHitEntity);
         if (eh != null) to = eh.getLocation();
         setPos(to);
         face(v);
         if (eh != null || hit.getType() != HitResult.Type.MISS || tickCount > 80) explode(to);
+    }
+
+    // ---------------------------------------------------------------- meeting other shots in the air
+    /** Thrown with everything behind it: no shot in the air can stop it, only a shield made for it, and it breaks what it meets. */
+    @Override
+    public float clashWeight() {
+        return isRemoved() || interceptedAt != null ? 0 : 1000;
+    }
+
+    @Override
+    public double clashRadius() {
+        return 0.8;
+    }
+
+    @Override
+    public boolean clashSpend(float share) {
+        return true;
+    }
+
+    @Override
+    public void clashBreak(Vec3 at) {
+        setPos(at);
+        explode(at);
+    }
+
+    @Override
+    public int clashColor() {
+        return CRIMSON;
+    }
+
+    @Override
+    public boolean clashMetal() {
+        return true;
     }
 
     @Override

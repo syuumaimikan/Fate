@@ -20,7 +20,8 @@ public enum RivalEncounters {
     AMAZON(HIPPOLYTA, ALCIDES, true),
     ROUND_TABLE(ARTHUR, MORDRED, false),
     HOLLOW(ARAYA_SOUREN, SHIKI_RYOUGI, true),
-    MANSION(AOKO, ALICE_KUONJI, false);
+    MANSION(AOKO, ALICE_KUONJI, false),
+    TREASURY_AND_FORGE(GILGAMESH, EMIYA, true);
 
     private static final RivalEncounters[] MATCHUPS = values();
     private final ServantType first;
