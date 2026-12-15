@@ -61,7 +61,10 @@ public enum Bloodline {
             List.of(Element.FIRE), List.of(Spell.PLUNDER)),
     /** Alchemists of the Atlas Institute: thought split into many lines, and a thread finer than a hair. */
     ATLAS("atlas", 2, 22, 30, 4, 0xFF4AA8A0,
-            List.of(Element.ETHER, Element.EARTH), List.of(Spell.ETHER_LITE, Spell.DIVIDED_THOUGHT));
+            List.of(Element.ETHER, Element.EARTH), List.of(Spell.ETHER_LITE, Spell.DIVIDED_THOUGHT)),
+    /** Demon hunters, not magi: barely any circuits, and a body trained for generations to kill what is not human. */
+    NANAYA("nanaya", 2, 4, 10, 2, 0xFF3A3E52,
+            List.of(Element.WIND), List.of(Spell.GOKUSHI, Spell.HACHITENSHO));
 
     public final String id;
     public final int weight;

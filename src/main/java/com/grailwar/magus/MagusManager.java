@@ -83,6 +83,14 @@ public final class MagusManager {
         @Nullable Spell echo;
         long echoAt;
         boolean echoAlt;
+        /** The Nanaya art: whom the body drops on once the thrown knife has drawn the eye, and when. */
+        @Nullable UUID gokushiFoe;
+        long gokushiAt;
+        float gokushiPower;
+        /** The eight cuts still to come, and the next tick one falls. */
+        int hachiLeft;
+        long hachiNext;
+        float hachiPower;
     }
 
     /** A patch of ground a craft keeps working on: a worm swarm. */

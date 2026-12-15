@@ -2772,6 +2772,60 @@ public final class AutoTest {
             husk.discard();
         }));
 
+        // the Nanaya arts: the knife draws the eye, and the body comes down on the foe from above and behind
+        net.minecraft.world.entity.monster.Husk[] mark = new net.minecraft.world.entity.monster.Husk[1];
+        float[] nanaya = new float[2];
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            com.grailwar.magus.MagusManager.forget(p);
+            p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 8);
+            p.setYHeadRot(0);
+            magusFor(p, com.grailwar.magus.Spell.GOKUSHI);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.NANAYA_KNIFE.get()));
+            var husk = net.minecraft.world.entity.EntityType.HUSK.create(sl);
+            if (husk == null) throw new IllegalStateException("No husk");
+            husk.moveTo(x + 0.5, groundY, z + 7.5, 180, 0);
+            husk.setYHeadRot(180);
+            husk.setNoAi(true);
+            husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+            husk.setHealth(200);
+            sl.addFreshEntity(husk);
+            mark[0] = husk;
+            if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.GOKUSHI, false)) throw new IllegalStateException("Could not cast Gokushi");
+            nanaya[0] = husk.getHealth();
+        }));
+        shot(8, "clash_g_gokushi");
+        step(8, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            var husk = mark[0];
+            float dealt = nanaya[0] - husk.getHealth();
+            double behind = p.getZ() - husk.getZ();
+            LOG.info("[Clash] Gokushi came down {} blocks behind the husk and dealt {}", String.format("%.1f", behind), String.format("%.1f", dealt));
+            if (behind < 0.2) throw new IllegalStateException("Gokushi did not come from behind: " + behind);
+            if (dealt < 20) throw new IllegalStateException("Gokushi barely cut: " + dealt);
+        }));
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            var husk = mark[0];
+            husk.setHealth(200);
+            p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 8);
+            p.setYHeadRot(0);
+            p.setDeltaMovement(Vec3.ZERO);
+            var md = com.grailwar.master.MasterManager.data(p);
+            md.setMana(md.maxMana());
+            nanaya[1] = husk.getHealth();
+            if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.HACHITENSHO, false)) throw new IllegalStateException("Could not cast Hattenshou");
+        }));
+        shot(5, "clash_h_hachitensho");
+        step(10, () -> server(sl -> {
+            var husk = mark[0];
+            float dealt = nanaya[1] - husk.getHealth();
+            LOG.info("[Clash] Hattenshou cut the husk for {}", String.format("%.1f", dealt));
+            if (dealt < 8) throw new IllegalStateException("The eight cuts barely landed: " + dealt);
+            husk.discard();
+            player(sl).setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        }));
+
         // the Atlas thread: with nobody in reach it hooks a wall and draws its caster in; divided thought works a craft twice
         float[] reel = new float[3];
         step(4, () -> server(sl -> {

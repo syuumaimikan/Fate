@@ -319,6 +319,41 @@ final class Spells {
                 sound(p, GWSounds.WHOOSH, 0.8f, 0.7f);
             }
             case ETHER_LITE -> etherLite(p, pw, alt, a, now);
+            case GOKUSHI -> {
+                LivingEntity t = nearestFoe(p, 18);
+                if (t == null) {
+                    fizzle(p, s);
+                    return;
+                }
+                // the knife goes first; while the eye follows it, the body is already gone from where it stood
+                Vec3 hand = MagusManager.hand(p);
+                SpellBoltEntity knife = new SpellBoltEntity(level, p, SpellBoltEntity.BLACK_KEY, 4 + 2 * pw, pw, 0xFFD8DCE8);
+                knife.homing(t).maxAge(30);
+                knife.setPos(hand);
+                knife.shoot(t.getBoundingBox().getCenter().subtract(hand).normalize(), 2.2f);
+                level.addFreshEntity(knife);
+                a.gokushiFoe = t.getUUID();
+                a.gokushiAt = now + 7;
+                a.gokushiPower = pw;
+                p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 0, 0.2).add(0, 0.95, 0));
+                p.hurtMarked = true;
+                Vfx.burst(level, p.position().add(0, 0.3, 0), Vfx.P_SMOKE, 10, 0.2f, 0.5f, 0xFF606878, 14);
+                sound(p, GWSounds.THROW, 0.9f, 1.4f);
+                sound(p, GWSounds.WHOOSH, 0.8f, 1.6f);
+            }
+            case HACHITENSHO -> {
+                a.hachiLeft = 8;
+                a.hachiNext = now + 1;
+                a.hachiPower = pw;
+                // one gliding step in, low to the ground
+                LivingEntity t = nearestFoe(p, 7);
+                Vec3 flat = (t != null ? t.position().subtract(p.position()) : p.getLookAngle()).multiply(1, 0, 1);
+                flat = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
+                double reach = t != null ? Math.max(0, Math.min(1.6, (p.distanceTo(t) - 2.6) * 0.45)) : 0.8;
+                p.setDeltaMovement(flat.x * reach, 0.05, flat.z * reach);
+                p.hurtMarked = true;
+                sound(p, GWSounds.SHING, 0.8f, 1.5f);
+            }
             case DIVIDED_THOUGHT -> {
                 a.splitUntil = now + (long) (200 + 30 * pw);
                 int life = (int) (a.splitUntil - now);
@@ -646,6 +681,8 @@ final class Spells {
             Vfx.burst(level, shoulder(p), Vfx.P_GLOW, 1, 0.01f, 0.18f, Spell.FRAGARACH.color, 6);
         }
         if (a.plundered != null) tickPlunder(p, md, a, now);
+        if (a.gokushiFoe != null && now >= a.gokushiAt) gokushi(p, a);
+        if (a.hachiLeft > 0 && now >= a.hachiNext) hachitensho(p, a, now);
         if (a.lineAnchor != null) tickLine(p, a, now);
         if (now < a.reinforceUntil && p.tickCount % 10 == 0) {
             Vfx.burst(level, p.position().add(0, 1, 0), Vfx.P_SPARK, 2, 0.05f, 0.1f, Spell.REINFORCEMENT.color, 10);
@@ -1060,6 +1097,76 @@ final class Spells {
             if (st.is(item)) return st;
         }
         return null;
+    }
+
+    /** Whether the Nanaya knife is in hand: the clan's arts were made for it. */
+    private static float nanayaEdge(ServerPlayer p, float bonus) {
+        return com.grailwar.item.MysticWeaponItem.holding(p, com.grailwar.item.MysticWeaponItem.Kind.NANAYA_KNIFE) ? bonus : 1f;
+    }
+
+    /**
+     * 極死: the drop from above and behind. The body comes down on the foe's head from the blind side it was looking
+     * away from, and the blade goes in where a life is held.
+     */
+    private static void gokushi(ServerPlayer p, MagusManager.Active a) {
+        java.util.UUID id = a.gokushiFoe;
+        a.gokushiFoe = null;
+        net.minecraft.server.level.ServerLevel level = p.serverLevel();
+        if (!(level.getEntity(id) instanceof LivingEntity t) || !t.isAlive() || t.distanceToSqr(p) > 24 * 24) return;
+        Vec3 facing = t.getLookAngle().multiply(1, 0, 1);
+        if (facing.lengthSqr() < 1e-4) facing = t.position().subtract(p.position()).multiply(1, 0, 1);
+        facing = facing.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : facing.normalize();
+        Vec3 spot = t.position().subtract(facing.scale(0.9)).add(0, t.getBbHeight() + 0.4, 0);
+        if (!level.noCollision(p, p.getBoundingBox().move(spot.subtract(p.position())))) spot = t.position().add(0, t.getBbHeight() + 0.4, 0);
+        Vec3 from = p.position();
+        p.teleportTo(spot.x, spot.y, spot.z);
+        p.setDeltaMovement(0, -0.7, 0);
+        p.hurtMarked = true;
+        p.resetFallDistance();
+        float pw = a.gokushiPower;
+        float dmg = (14 + 6 * pw) * nanayaEdge(p, 1.5f);
+        Vec3 head = t.getEyePosition();
+        t.invulnerableTime = 0;
+        if (t.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), dmg)) {
+            t.setDeltaMovement(t.getDeltaMovement().multiply(0.2, 0, 0.2).add(0, -0.8, 0));
+            t.hurtMarked = true;
+        }
+        Vec3 side = new Vec3(-facing.z, 0, facing.x);
+        Vfx.of(VfxKind.BEAM, from.add(0, 1, 0)).dir(spot.subtract(from)).a(0.12f).b(1).colors(0x80B8C0D8, 0xC0FFFFFF).life(6).variant(3).send(level);
+        Vfx.slash(level, head, side, 2.2f, 170, -90, 0xFFE8ECF8, 0xFFFFFFFF, 9);
+        Vfx.impactFrame(level, head, Vfx.INK_CRIMSON, 4);
+        Vfx.timeDilation(level, head, 0.7f, 10, 0.3f, 0.4f, 0.4f);
+        Vfx.screenSlash(level, head, 2, 80, 0xFFB01020, 8);
+        Vfx.burst(level, head, Vfx.P_SPARK, 14, 0.4f, 0.14f, 0xFFE02838, 12);
+        sound(p, GWSounds.SWING_HEAVY, 1f, 1.3f);
+        sound(p, GWSounds.CRITICAL_HIT, 1f, 0.9f);
+    }
+
+    /** 閃鞘・八点衝: one of the eight cuts, each from a new angle, at whatever stands within arm's reach in front. */
+    private static void hachitensho(ServerPlayer p, MagusManager.Active a, long now) {
+        int i = 8 - a.hachiLeft;
+        a.hachiLeft--;
+        a.hachiNext = now + 1;
+        net.minecraft.server.level.ServerLevel level = p.serverLevel();
+        Vec3 look = p.getLookAngle();
+        Vec3 c = p.getEyePosition().add(look.scale(1.8)).add(0, -0.35, 0);
+        float dmg = (1.4f + 0.7f * a.hachiPower) * nanayaEdge(p, 1.4f);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(c, c).inflate(2.2), e -> MagusManager.hostile(p, e, false))) {
+            e.invulnerableTime = 0;
+            e.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), dmg);
+        }
+        Vec3 side = new Vec3(-look.z, 0, look.x);
+        side = side.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : side.normalize();
+        Vec3 up = side.cross(look).normalize();
+        double th = Math.toRadians(i * 67.5);
+        Vec3 normal = up.scale(Math.cos(th)).add(side.scale(Math.sin(th)));
+        Vfx.slash(level, c, normal, 1.6f, 120, i * 45, 0xFFE8ECF8, 0xFFFFFFFF, 5);
+        sound(p, GWSounds.SWING, 0.7f, 1.2f + i * 0.06f);
+        if (a.hachiLeft == 0) {
+            Vfx.impactFrame(level, c, Vfx.INK_MONO, 2);
+            Vfx.burst(level, c, Vfx.P_SPARK, 12, 0.35f, 0.12f, 0xFFE8ECF8, 10);
+            sound(p, GWSounds.SHEATH, 0.8f, 1.3f);
+        }
     }
 
     private static void fizzle(ServerPlayer p, Spell s) {

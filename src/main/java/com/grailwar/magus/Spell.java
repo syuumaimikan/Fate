@@ -52,7 +52,11 @@ public enum Spell {
     FRAGARACH("fragarach", Kind.FAMILY, 40, 900, 0, 0xFFE8D070),
     PLUNDER("plunder", Kind.FAMILY, 18, 120, 0, 0xFFC8182A),
     ETHER_LITE("ether_lite", Kind.FAMILY, 8, 24, 0, 0xFFB8F0FF),
-    DIVIDED_THOUGHT("divided_thought", Kind.FAMILY, 25, 600, 0, 0xFF7AD8C8);
+    DIVIDED_THOUGHT("divided_thought", Kind.FAMILY, 25, 600, 0, 0xFF7AD8C8),
+    /** The Nanaya killing art: the knife thrown first, the body already above and behind while the eyes follow it. */
+    GOKUSHI("gokushi", Kind.FAMILY, 20, 260, 0, 0xFFB8C0D8),
+    /** Eight cuts in the space of one breath, gliding in low. */
+    HACHITENSHO("hachitensho", Kind.FAMILY, 10, 110, 0, 0xFFD8DCE8);
 
     public enum Kind { COMMON, FAMILY, ORIGIN, MARBLE }
 
