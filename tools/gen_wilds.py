@@ -228,6 +228,7 @@ def einzbern_castle():
             continue
         m.tree(x, z, kind="spruce")
     m.sign(35, G + 1, zf2 + 3, "アインツベルン城", "Einzbern Castle")
+    hang(m)
     m.save()
     return top
 
@@ -283,6 +284,7 @@ def magus_workshop():
     m.tree(3, 3)
     m.tree(21, 20)
     m.sign(cx + 1, G + 1, D - 3, "魔術工房跡", "Ruined Magus Workshop")
+    hang(m)
     m.save()
 
 
@@ -360,6 +362,7 @@ def church_chapel():
     m.tree(2, 28)
     m.tree(18, 2)
     m.sign(13, G + 1, D - 2, "聖堂教会 礼拝堂", "Chapel of the Holy Church")
+    hang(m)
     m.save()
 
 
@@ -408,6 +411,7 @@ def tohsaka_mansion():
     cz = sum(z for _, z in cells) / len(cells)
     x, z = nearest(cells, cx, cz)
     chest(m, x, y, z, "tohsaka_mansion", facing="west")
+    hang(m)
     m.save()
 
 
@@ -419,6 +423,7 @@ def emiya_residence():
     m = from_fuyuki("emiya_residence", mi.emiya_residence, (x1, z1, 119, 575), 41, 3, size=(128, 576))
     # the storehouse's first chest (94 + 1, 480 + 1 on the district grid) becomes the one with something in it
     chest(m, 95 - x1, mi.Y + 1 - (mi.G - 3), 481 - z1, "emiya_residence", facing="south")
+    hang(m)
     m.save()
 
 
@@ -525,6 +530,7 @@ def tohno_mansion():
     cz = sum(z for _, z in cells) / len(cells)
     x, z = nearest(cells, cx, cz + 2)
     chest(m, x, y, z, "tohno_mansion", facing="south")
+    hang(m)
     m.save()
 
 
@@ -560,7 +566,29 @@ def matou_mansion():
     m.block(lx, y, lz, "air")
     chest(m, cx - r + 1, 1, cz, "matou_mansion", facing="east")
     m.block(cx, 1, cz - r + 1, "candle", candles="3", lit="false", waterlogged="false")
+    hang(m)
     m.save()
+
+
+# the paintings each house keeps on its walls (see gen_paintings.py)
+PAINTINGS = {
+    "einzbern_castle": [("einzbern_winter", 3, 2), ("flower_field", 3, 2), ("grail_altar", 2, 2)],
+    "magus_workshop": [("clock_tower", 2, 2)],
+    "church_chapel": [("grail_altar", 2, 2)],
+    "tohsaka_mansion": [("hillside_mansion", 3, 3), ("clock_tower", 2, 2), ("crimson_moon", 2, 2)],
+    "emiya_residence": [("harbour_bridge", 3, 2), ("sword_hill", 3, 2)],
+    "tohno_mansion": [("crimson_moon", 2, 2), ("temple_stairs", 2, 3), ("flower_field", 3, 2)],
+    "matou_mansion": [("grail_altar", 2, 2), ("harbour_bridge", 3, 2)],
+}
+
+
+def hang(m):
+    """Hangs the house's paintings on its bare indoor walls."""
+    wanted = PAINTINGS.get(m.name, [])
+    # the chapel's nave is tall: its ceiling is far above the paintings on its walls
+    got = m.hang_paintings([(f"grailwar:{v}", w, h) for v, w, h in wanted], seed=len(m.name) * 7919,
+                           inside=16 if m.name == "church_chapel" else 6)
+    print(f"{m.name}: hung {len(got)} of {len(wanted)} paintings")
 
 
 def write_json(path, value):
@@ -611,7 +639,7 @@ def worldgen():
         })
         write_json(DATA / f"worldgen/template_pool/{name}.json", {"fallback": "minecraft:empty", "elements": [{
             "weight": 1, "element": {"element_type": "minecraft:single_pool_element", "projection": "rigid",
-                                      "location": f"grailwar:{name}", "processors": "minecraft:empty"},
+                                      "location": f"grailwar:{name}", "processors": "grailwar:hanging"},
         }]})
         write_json(DATA / f"worldgen/structure_set/{name}.json", {
             "structures": [{"structure": f"grailwar:{name}", "weight": 1}],

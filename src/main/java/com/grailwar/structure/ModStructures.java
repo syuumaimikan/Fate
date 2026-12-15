@@ -10,6 +10,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModStructures {
     public static final DeferredRegister<Structure> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE, GrailWar.MODID);
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType<?>> PROCESSORS =
+            DeferredRegister.create(Registries.STRUCTURE_PROCESSOR, GrailWar.MODID);
+
+    /** Re-hangs the paintings saved in a house's structure file on the walls they were placed against. */
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType<?>,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType<HangingProcessor>> HANGING =
+            PROCESSORS.register("hanging", () -> () -> HangingProcessor.CODEC);
 
     // Default structure settings - empty biome set (structures are placed programmatically by GrailWarManager)
     private static final Structure.StructureSettings DEFAULT_SETTINGS = new Structure.StructureSettings(

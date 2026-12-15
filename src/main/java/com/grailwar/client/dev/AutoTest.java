@@ -268,6 +268,10 @@ public final class AutoTest {
             wilds();
             return;
         }
+        if (ONLY.equals("paintings")) {
+            paintings();
+            return;
+        }
         if (ONLY.equals("combos")) {
             comboSuite();
             return;
@@ -4470,6 +4474,71 @@ public final class AutoTest {
     private static final float[] contenderPlain = new float[1];
 
     // =================================================================== structures of the open world
+    /** The houses generated as worldgen does, through their template pools: each one's paintings hang on its walls. */
+    private static void paintings() {
+        Minecraft mc = Minecraft.getInstance();
+        step(30, () -> mc.options.hideGui = true);
+        String[] houses = {"tohsaka_mansion", "einzbern_castle", "church_chapel", "tohno_mansion", "emiya_residence", "matou_mansion",
+                "magus_workshop"};
+        int[] expected = {3, 3, 1, 3, 2, 2, 1};
+        java.util.List<net.minecraft.world.entity.decoration.Painting> hung = new java.util.ArrayList<>();
+        for (int i = 0; i < houses.length; i++) {
+            String house = houses[i];
+            int want = expected[i];
+            int x = 3000 + i * 400;
+            step(4, () -> server(sl -> {
+                // stand over the site first, so its chunks load around the player as they do in play
+                ServerPlayer p = player(sl);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                p.teleportTo(sl, x + 0.5, groundY + 30, 0.5, 0, 30);
+            }));
+            step(100, () -> server(sl -> run(sl, "place structure grailwar:" + house + " " + x + " " + (int) groundY + " 0")));
+            step(10, () -> server(sl -> {
+                var found = sl.getEntitiesOfClass(net.minecraft.world.entity.decoration.Painting.class,
+                        new AABB(x - 180, -64, -180, x + 180, 320, 180),
+                        e -> e.getVariant().unwrapKey().map(k -> k.location().getNamespace().equals("grailwar")).orElse(false));
+                LOG.info("[Paintings] {} hung {}: {}", house, found.size(), found.stream().map(e -> e.getVariant().unwrapKey().get().location().getPath()
+                        + "@" + e.getPos().toShortString() + "/" + e.getDirection()).toList());
+                if (found.size() != want) throw new IllegalStateException(house + " should hang " + want + " paintings, hung " + found.size());
+                for (var e : found) {
+                    if (!e.survives()) throw new IllegalStateException(house + "'s painting at " + e.getPos() + " has no wall behind it");
+                }
+                hung.addAll(found);
+            }));
+        }
+        step(4, () -> server(sl -> {
+            run(sl, "time set noon");
+            ServerPlayer p = player(sl);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 20000, 0, false, false));
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+        }));
+        for (int i = 0; i < 6; i++) {
+            int n = i;
+            step(6, () -> server(sl -> {
+                var e = hung.get(n * 3 % hung.size());
+                var d = e.getDirection();
+                Vec3 c = e.getBoundingBox().getCenter();
+                double back = 1.6 + 0.9 * Math.max(e.getVariant().value().width(), e.getVariant().value().height());
+                Vec3 eye = c.add(d.getStepX() * back, 0, d.getStepZ() * back);
+                float yaw = (float) Math.toDegrees(Math.atan2(d.getStepX(), -d.getStepZ()));
+                ServerPlayer p = player(sl);
+                p.teleportTo(sl, eye.x, eye.y - p.getEyeHeight(), eye.z, yaw, 0);
+                p.setYHeadRot(yaw);
+                p.setDeltaMovement(Vec3.ZERO);
+            }));
+            // the client needs a few seconds to receive and build the chunks so far from where it stood
+            shot(90, "painting_" + i);
+        }
+        step(10, () -> mc.options.hideGui = false);
+        step(2, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.removeEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION);
+            LOG.info("[Paintings] Every house hung its paintings: {}", hung.size());
+        }));
+    }
+
     private static void wilds() {
         Minecraft mc = Minecraft.getInstance();
         step(30, () -> mc.options.hideGui = true);

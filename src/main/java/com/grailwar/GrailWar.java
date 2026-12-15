@@ -28,6 +28,7 @@ public class GrailWar {
         GWCreativeTab.TABS.register(modBus);
         GWLoot.MODIFIERS.register(modBus);
         ModStructures.STRUCTURES.register(modBus);
+        ModStructures.PROCESSORS.register(modBus);
         modBus.addListener(GWNetwork::register);
         modBus.addListener(GWEntities::registerAttributes);
         container.registerConfig(ModConfig.Type.SERVER, GWConfig.SERVER_SPEC);
