@@ -364,6 +364,88 @@ def church_chapel():
 
 
 # ================================================================================================= data files
+# ======================================================================================================= Fuyuki's old houses
+def from_fuyuki(name, build, crop, seed, below):
+    """Builds one of Fuyuki's residences on a scratch grid, as the district does, and cuts it out as a structure of
+    its own. {below} layers of ground are kept under the street level so a cellar has somewhere to go."""
+    import numpy as np
+    import fuyuki_miyama as mi
+    from citylib import Grid
+    g = Grid(name, 320, 192, 64, mi.G, seed)
+    g.reserved = []
+    build(g)
+    x1, z1, x2, z2 = crop
+    y0 = mi.G - below
+    m = Location(name, x2 - x1 + 1, z2 - z1 + 1, below, seed)
+    m.base("dirt", "grass_block")
+    sub = g.a[x1:x2 + 1, y0:, z1:z2 + 1]
+    for x, y, z in zip(*np.nonzero(sub)):
+        m.blocks[int(x), int(y), int(z)] = g.pal[sub[x, y, z]]
+    for (x, y, z), nbt in g.nbt.items():
+        if x1 <= x <= x2 and z1 <= z <= z2 and y >= y0:
+            m.tiles[x - x1, y - y0, z - z1] = nbt
+    return m
+
+
+def floor_cells(m, carpet):
+    """The carpeted floor of the house's ground storey: its cells and the height the carpet lies at."""
+    cells = [(x, y, z) for (x, y, z), (n, _) in m.blocks.items() if n == f"minecraft:{carpet}"]
+    low = min(y for _, y, _ in cells)
+    return [(x, z) for x, y, z in cells if y == low], low
+
+
+def nearest(cells, cx, cz):
+    return min(cells, key=lambda c: (c[0] - cx) ** 2 + (c[1] - cz) ** 2)
+
+
+def tohsaka_mansion():
+    """The Tohsaka house: a brick manor on a terrace behind an iron fence, rose hedges and a fountain before it. The
+    family's jewels and papers are kept in a chest in the middle of the ground floor."""
+    import fuyuki_miyama as mi
+    m = from_fuyuki("tohsaka_mansion", mi.tohsaka_residence, (204, 14, 292, 112), 21, 3)
+    cells, y = floor_cells(m, "red_carpet")
+    cx = sum(x for x, _ in cells) / len(cells)
+    cz = sum(z for _, z in cells) / len(cells)
+    x, z = nearest(cells, cx, cz)
+    chest(m, x, y, z, "tohsaka_mansion", facing="west")
+    m.save()
+
+
+def matou_mansion():
+    """The Matou house: a dark manor behind a high wall in an overgrown yard. Under the floor is the cellar where the
+    old man keeps his worms, and the chest of what the family still owns."""
+    import fuyuki_miyama as mi
+    below = 7
+    m = from_fuyuki("matou_mansion", mi.matou_residence, (206, 118, 292, 189), 33, below)
+    rng = m.random
+    cells, y = floor_cells(m, "purple_carpet")
+    cx = round(sum(x for x, _ in cells) / len(cells))
+    cz = round(sum(z for _, z in cells) / len(cells))
+    fy = y - 1  # the floorboards the carpet lies on
+    r = 4
+    # the cellar: stone walls, a floor of soul soil and sculk, cobwebs in the corners and soul lanterns
+    m.box(cx - r - 1, 0, cz - r - 1, cx + r + 1, fy - 1, cz + r + 1, "deepslate_bricks")
+    m.box(cx - r, 1, cz - r, cx + r, fy - 1, cz + r, "air")
+    for x in range(cx - r, cx + r + 1):
+        for z in range(cz - r, cz + r + 1):
+            m.block(x, 0, z, rng.choice(["soul_soil", "sculk", "sculk", "mud"]))
+            if rng.random() < 0.12:
+                m.block(x, 1, z, "sculk_vein", down="true", up="false", north="false", south="false", east="false", west="false",
+                        waterlogged="false")
+    for x, z in ((cx - r, cz - r), (cx + r, cz - r), (cx - r, cz + r)):
+        m.block(x, fy - 1, z, "cobweb")
+        m.block(x, 1, z, "soul_lantern", hanging="false", waterlogged="false")
+    # the way down: a ladder on the south wall through a gap in the floor
+    lx, lz = cx + r - 1, cz + r
+    for yy in range(1, fy + 1):
+        m.block(lx, yy, lz, "ladder", facing="north", waterlogged="false")
+    m.block(lx, fy, lz + 1, "deepslate_bricks")
+    m.block(lx, y, lz, "air")
+    chest(m, cx - r + 1, 1, cz, "matou_mansion", facing="east")
+    m.block(cx, 1, cz - r + 1, "candle", candles="3", lit="false", waterlogged="false")
+    m.save()
+
+
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -389,6 +471,12 @@ def worldgen():
         "church_chapel": dict(biomes=["minecraft:plains", "minecraft:sunflower_plains", "minecraft:meadow", "minecraft:snowy_plains",
                                       "minecraft:cherry_grove"],
                               spacing=40, separation=14, salt=91017317, height=-3, reach=40),
+        "tohsaka_mansion": dict(biomes=["minecraft:plains", "minecraft:meadow", "minecraft:forest", "minecraft:flower_forest",
+                                        "minecraft:cherry_grove", "minecraft:birch_forest"],
+                                spacing=80, separation=32, salt=91017319, height=-3, reach=80),
+        "matou_mansion": dict(biomes=["minecraft:dark_forest", "minecraft:forest", "minecraft:swamp", "minecraft:taiga",
+                                      "minecraft:old_growth_spruce_taiga"],
+                              spacing=80, separation=32, salt=91017323, height=-7, reach=80),
     }
     for name, p in places.items():
         write_json(DATA / f"worldgen/structure/{name}.json", {
@@ -416,7 +504,8 @@ def worldgen():
             item("minecraft:gold_ingot", 4, (2, 5)), item("seal_ink", 2), item("spirit_origin", 1), item("emiya_bento", 2)]},
         {"rolls": 1, "entries": [item("minecraft:book", 3, (1, 3)), item("minecraft:white_wool", 2, (2, 6))]},
         # the case the magus killer left behind in the castle
-        {"rolls": 1, "entries": [item("contender", 1), item("contender_round", 3, (2, 5)), {"type": "minecraft:empty", "weight": 4}]},
+        {"rolls": 1, "entries": [item("contender", 1), item("contender_round", 3, (2, 5)), item("calico_m950", 1),
+                                 item("parabellum_rounds", 3, (8, 24)), {"type": "minecraft:empty", "weight": 4}]},
     ]})
     write_json(DATA / "loot_table/chests/magus_workshop.json", {"type": "minecraft:chest", "pools": [
         {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 2}, "entries": [
@@ -429,6 +518,21 @@ def worldgen():
         {"rolls": {"type": "minecraft:uniform", "min": 0, "max": 1}, "entries": [
             item("catalyst_medea", 1), item("catalyst_emiya", 1), item("catalyst_touko_aozaki", 1), item("catalyst_aoko", 1),
             item("catalyst_zouken", 1), item("catalyst_lord_logres", 1), item("spirit_origin", 1)]},
+    ]})
+    write_json(DATA / "loot_table/chests/tohsaka_mansion.json", {"type": "minecraft:chest", "pools": [
+        # the pendant that called the Archer, the dagger from the priest, the old fossil that called the King
+        {"rolls": 1, "entries": [item("catalyst_emiya", 3), item("azoth_sword", 2), item("catalyst_gilgamesh", 1), item("master_grimoire", 1)]},
+        {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 5}, "entries": [
+            item("minecraft:diamond", 2, (1, 2)), item("minecraft:emerald", 3, (1, 3)), item("minecraft:amethyst_shard", 3, (2, 5)),
+            item("minecraft:lapis_lazuli", 3, (2, 6)), item("minecraft:redstone", 3, (2, 6)), item("minecraft:gold_ingot", 2, (1, 3)),
+            item("seal_ink", 2), item("mercury_chalk", 1)]},
+    ]})
+    write_json(DATA / "loot_table/chests/matou_mansion.json", {"type": "minecraft:chest", "pools": [
+        {"rolls": 1, "entries": [item("catalyst_medusa", 3), item("catalyst_zouken", 1), item("catalyst_shinji", 1),
+                                 item("catalyst_lancelot_berserker", 1)]},
+        {"rolls": {"type": "minecraft:uniform", "min": 2, "max": 4}, "entries": [
+            item("minecraft:spider_eye", 3, (1, 3)), item("minecraft:rotten_flesh", 3, (2, 5)), item("minecraft:string", 2, (2, 6)),
+            item("minecraft:book", 2, (1, 2)), item("seal_ink", 2), item("master_grimoire", 1), item("minecraft:emerald", 1, (1, 2))]},
     ]})
     write_json(DATA / "loot_table/chests/church_chapel.json", {"type": "minecraft:chest", "pools": [
         {"rolls": 1, "entries": [item("black_key", 1, (3, 8))]},
@@ -444,5 +548,7 @@ if __name__ == "__main__":
     einzbern_castle()
     magus_workshop()
     church_chapel()
+    tohsaka_mansion()
+    matou_mansion()
     worldgen()
-    print("castle, workshop and chapel written")
+    print("castle, workshop, chapel and the Tohsaka and Matou houses written")

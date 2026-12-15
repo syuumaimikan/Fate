@@ -37,6 +37,10 @@ public final class StructureEncounters {
             ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "misaki_puppet_workshop"));
     public static final ResourceKey<Structure> SNOWFIELD_OUTPOST = ResourceKey.create(Registries.STRUCTURE,
             ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "snowfield_outpost"));
+    public static final ResourceKey<Structure> TOHSAKA_MANSION = ResourceKey.create(Registries.STRUCTURE,
+            ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "tohsaka_mansion"));
+    public static final ResourceKey<Structure> MATOU_MANSION = ResourceKey.create(Registries.STRUCTURE,
+            ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "matou_mansion"));
 
     private StructureEncounters() {
     }
@@ -49,6 +53,8 @@ public final class StructureEncounters {
         else if (entered(p, RYUUDOU_TEMPLE, 3)) gatekeeper(p);
         else if (entered(p, PUPPET_WORKSHOP, 4)) puppeteer(p);
         else if (entered(p, SNOWFIELD_OUTPOST, 5)) falseServant(p);
+        else if (entered(p, TOHSAKA_MANSION, 6)) heiress(p);
+        else if (entered(p, MATOU_MANSION, 7)) matouDaughter(p);
     }
 
     /** Whether the player stands in a structure of this kind that nobody has set foot in before. */
@@ -112,6 +118,24 @@ public final class StructureEncounters {
         p.displayClientMessage(Component.translatable("grailwar.encounter.einzbern").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), false);
         if (com.grailwar.war.RivalMasters.appear(p, com.grailwar.entity.master.RivalMasterEntity.Rival.ILLYA, 12) == null) {
             MasterManager.spawnRogueNear(p, ServantType.HERACLES);
+        }
+    }
+
+    /** The heir of the house has been watching the gate from the roof, with her Archer beside her. */
+    public static void heiress(ServerPlayer p) {
+        if (MasterManager.data(p).holds(ServantType.EMIYA)) return;
+        p.displayClientMessage(Component.translatable("grailwar.encounter.tohsaka").withStyle(ChatFormatting.RED, ChatFormatting.ITALIC), false);
+        if (com.grailwar.war.RivalMasters.appear(p, com.grailwar.entity.master.RivalMasterEntity.Rival.RIN, 10) == null) {
+            MasterManager.spawnRogueNear(p, ServantType.EMIYA);
+        }
+    }
+
+    /** The house's daughter comes up from the cellar, and her Rider with her. */
+    public static void matouDaughter(ServerPlayer p) {
+        if (MasterManager.data(p).holds(ServantType.MEDUSA)) return;
+        p.displayClientMessage(Component.translatable("grailwar.encounter.matou").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC), false);
+        if (com.grailwar.war.RivalMasters.appear(p, com.grailwar.entity.master.RivalMasterEntity.Rival.SAKURA, 10) == null) {
+            MasterManager.spawnRogueNear(p, ServantType.MEDUSA);
         }
     }
 

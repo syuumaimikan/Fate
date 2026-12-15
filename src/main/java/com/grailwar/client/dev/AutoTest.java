@@ -4109,6 +4109,79 @@ public final class AutoTest {
             if (fake.isEmpty()) throw new IllegalStateException("No false Servant answered at the Snowfield outpost");
             LOG.info("[Wilds] The gatekeeper, the puppeteer and the false Servant {} all appeared", fake.get().servantType().id);
         }));
+
+        // Fuyuki's two old houses, out in the open world
+        BlockPos tohsaka = new BlockPos(480, (int) groundY - 4, 0);
+        // the test world's floor is at -64, too shallow for the whole cellar: the house stands a little proud of the grass
+        BlockPos matou = new BlockPos(600, (int) groundY - 4, 0);
+        BlockPos[] cellarChest = new BlockPos[1];
+        step(5, () -> server(sl -> {
+            for (int cx = 29; cx <= 43; cx++) for (int cz = -1; cz <= 7; cz++) sl.getChunk(cx, cz);
+            var reg = sl.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            for (String n : new String[]{"tohsaka_mansion", "matou_mansion"}) {
+                if (reg.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", n)) == null)
+                    throw new IllegalStateException("Structure " + n + " is not registered for world generation");
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", "chests/" + n));
+                if (sl.getServer().reloadableRegistries().getLootTable(key) == net.minecraft.world.level.storage.loot.LootTable.EMPTY)
+                    throw new IllegalStateException("Loot table " + n + " did not load");
+            }
+            placeTemplate(sl, "tohsaka_mansion", tohsaka);
+            placeTemplate(sl, "matou_mansion", matou);
+            String[] found = new String[2];
+            for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(tohsaka.getX(), matou.getY(), tohsaka.getZ()), matou.offset(90, 45, 100))) {
+                if (sl.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null) {
+                    String table = c.getLootTable().location().getPath();
+                    if (table.equals("chests/tohsaka_mansion")) found[0] = pos.toShortString();
+                    if (table.equals("chests/matou_mansion")) {
+                        found[1] = pos.toShortString();
+                        cellarChest[0] = pos.immutable();
+                    }
+                }
+            }
+            if (found[0] == null || found[1] == null) throw new IllegalStateException("A house is missing its chest: " + java.util.Arrays.toString(found));
+            if (cellarChest[0].getY() >= matou.getY() + 6) throw new IllegalStateException("The Matou chest is not down in the cellar: " + cellarChest[0]);
+            int ladders = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(cellarChest[0].offset(-2, 0, -10), cellarChest[0].offset(12, 12, 10)))
+                if (sl.getBlockState(pos).is(Blocks.LADDER)) ladders++;
+            if (ladders < 3) throw new IllegalStateException("There is no way down into the Matou cellar");
+            LOG.info("[Wilds] The Tohsaka house's chest at {} and the Matou cellar's at {}, {} rungs down", found[0], found[1], ladders);
+        }));
+        camera(30, tohsaka.getX(), tohsaka.getZ(), -30, 34, 50, 45, 8, 50);
+        shot(30, "wilds_tohsaka");
+        camera(5, matou.getX(), matou.getZ(), -26, 30, 36, 40, 10, 36);
+        shot(30, "wilds_matou");
+        step(5, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 400, 0, false, false));
+            BlockPos c = cellarChest[0];
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(sl, c.getX() + 6.5, c.getY() + 0.4, c.getZ() + 0.5, 90, 12);
+        }));
+        shot(25, "wilds_matou_cellar");
+        step(5, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.teleportTo(sl, tohsaka.getX() + 4.5, groundY + 4, tohsaka.getZ() + 50.5, 270, 0);
+            com.grailwar.world.StructureEncounters.heiress(p);
+            var rin = sl.getEntitiesOfClass(com.grailwar.entity.master.RivalMasterEntity.class, p.getBoundingBox().inflate(30),
+                    m -> m.rival() == com.grailwar.entity.master.RivalMasterEntity.Rival.RIN);
+            if (rin.isEmpty()) throw new IllegalStateException("Nobody kept watch over the Tohsaka house");
+            rin.forEach(m -> {
+                if (m.servant() != null) m.servant().discard();
+                m.discard();
+            });
+            p.teleportTo(sl, matou.getX() + 4.5, matou.getY() + 8, matou.getZ() + 36.5, 270, 0);
+            com.grailwar.world.StructureEncounters.matouDaughter(p);
+            var sakura = sl.getEntitiesOfClass(com.grailwar.entity.master.RivalMasterEntity.class, p.getBoundingBox().inflate(30),
+                    m -> m.rival() == com.grailwar.entity.master.RivalMasterEntity.Rival.SAKURA);
+            if (sakura.isEmpty()) throw new IllegalStateException("Nobody came up from the Matou cellar");
+            sakura.forEach(m -> {
+                if (m.servant() != null) m.servant().discard();
+                m.discard();
+            });
+            LOG.info("[Wilds] Rin kept the Tohsaka gate and Sakura came up from the Matou cellar");
+        }));
     }
 
     private static void rogueContracts() {
