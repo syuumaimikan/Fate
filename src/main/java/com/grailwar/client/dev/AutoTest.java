@@ -2114,42 +2114,80 @@ public final class AutoTest {
         });
     }
 
+    private static int solidBefore;
+
+    /** How many blocks stand in the arena around {@code x, z}, from eight below the ground to eight above it. */
+    private static int solidBlocks(ServerLevel sl, int x, int z) {
+        int n = 0;
+        int g = (int) Math.floor(groundY);
+        for (var bp : net.minecraft.core.BlockPos.betweenClosed(x - 30, g - 8, z - 20, x + 30, g + 8, z + 60)) {
+            if (!sl.getBlockState(bp).isAir()) n++;
+        }
+        return n;
+    }
+
     /**
-     * Karna's spear and Excalibur's beam blast a crater and a trench with flying block debris and a themed rim; the
-     * damage is remembered and grows back once the restore delay passes.
+     * Karna's spear blasts a crater with flying block debris and a themed rim, and the crater is still there long after:
+     * nothing grows back, and no torch is left hanging over the hole. Then the same with a server that asked for
+     * regrowth: Excalibur's trench is remembered and fills back in.
      */
     private static void terrainReview() {
         int x = 32, z = 32;
         step(5, () -> server(sl -> {
-            GWConfig.TERRAIN_RESTORE_SECONDS.set(600);
+            if (GWConfig.TERRAIN_RESTORE_SECONDS.getDefault() != 0) throw new IllegalStateException("Terrain grows back by default");
+            GWConfig.TERRAIN_RESTORE_SECONDS.set(0);
             run(sl, "gamerule mobGriefing true");
             run(sl, "time set 6000");
+            int g = (int) Math.floor(groundY);
+            for (int dx = -9; dx <= 9; dx += 3) {
+                for (int dz = 3; dz <= 24; dz += 3) {
+                    sl.setBlock(new net.minecraft.core.BlockPos(x + dx, g, z + dz), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 3);
+                }
+            }
+            solidBefore = solidBlocks(sl, x, z);
         }));
         camera(0, x, z, 16, 9, 2, 0, 0, 10);
         canonCast(ServantType.KARNA, "np", x, z, 12);
         shot(42, "terrain_karna_blast");
         shot(14, "terrain_karna_debris");
         step(30, () -> server(sl -> {
-            int pending = com.grailwar.world.Terrain.Scars.get(sl).pending();
-            if (pending < 40) throw new IllegalStateException("Karna's spear left no crater (" + pending + " blocks)");
-            LOG.info("[TerrainReview] Karna crater removed {} blocks", pending);
+            int gone = solidBefore - solidBlocks(sl, x, z);
+            if (gone < 40) throw new IllegalStateException("Karna's spear left no crater (" + gone + " blocks)");
+            LOG.info("[TerrainReview] Karna crater removed {} blocks", gone);
+            solidBefore = solidBlocks(sl, x, z);
+            if (servant != null) servant.endAction();
         }));
+        step(200, () -> server(sl -> {
+            int later = solidBlocks(sl, x, z);
+            if (later > solidBefore) throw new IllegalStateException("The crater filled back in by " + (later - solidBefore) + " blocks");
+            if (com.grailwar.world.Terrain.Scars.get(sl).pending() != 0) throw new IllegalStateException("A lasting crater is waiting to grow back");
+            int g = (int) Math.floor(groundY);
+            for (var bp : net.minecraft.core.BlockPos.betweenClosed(x - 12, g - 8, z - 2, x + 12, g + 2, z + 28)) {
+                var st = sl.getBlockState(bp);
+                if (st.is(net.minecraft.world.level.block.Blocks.TORCH) && !st.canSurvive(sl, bp)) {
+                    throw new IllegalStateException("A torch hangs over the crater at " + bp.toShortString());
+                }
+            }
+            LOG.info("[TerrainReview] The crater is there to stay");
+        }));
+        camera(0, x, z, 16, 9, 2, 0, 0, 10);
+        shot(4, "terrain_karna_lasting");
+        step(5, () -> server(sl -> GWConfig.TERRAIN_RESTORE_SECONDS.set(600)));
         camera(0, x, z, -14, 12, -6, 0, 0, 22);
         canonCast(ServantType.ARTHUR, "np", x, z, 30);
         shot(76, "terrain_excalibur_trench");
         shot(24, "terrain_excalibur_after");
         step(40, () -> server(sl -> {
             if (servant != null) servant.endAction();
+            if (com.grailwar.world.Terrain.Scars.get(sl).pending() == 0) throw new IllegalStateException("The trench was not remembered");
             GWConfig.TERRAIN_RESTORE_SECONDS.set(2);
         }));
         step(140, () -> server(sl -> {
             int pending = com.grailwar.world.Terrain.Scars.get(sl).pending();
             if (pending > 0) throw new IllegalStateException("Terrain did not grow back (" + pending + " left)");
-            LOG.info("[TerrainReview] Craters and trench grew back");
+            LOG.info("[TerrainReview] With regrowth asked for, the trench grew back");
         }));
-        camera(0, x, z, 16, 9, 2, 0, 0, 10);
-        shot(4, "terrain_restored");
-        step(2, () -> server(sl -> GWConfig.TERRAIN_RESTORE_SECONDS.set(45)));
+        step(2, () -> server(sl -> GWConfig.TERRAIN_RESTORE_SECONDS.set(0)));
     }
 
     /** The Noble Phantasm cut-in sweeping in, holding with the servant inside, and leaving, across three heroes. */

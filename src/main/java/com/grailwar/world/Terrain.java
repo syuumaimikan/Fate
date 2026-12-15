@@ -5,9 +5,11 @@ import com.grailwar.GrailWar;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -38,8 +40,10 @@ import java.util.Map;
 
 /**
  * Noble Phantasm terrain damage. Blasts carve bowl-shaped craters and trenches, fling chunks of the real blocks
- * (drawn on clients that want them) and can leave a rim of themed ground. Everything removed is remembered per level
- * and grows back after the configured delay, bottom layer first, only where nothing else has been put since.
+ * (drawn on clients that want them) and can leave a rim of themed ground. The damage stays: what hung on the blasted
+ * blocks comes down with them, and water finds its way in. A server that would rather have its land back can set a
+ * delay, and then everything removed is remembered per level and grows back, bottom layer first, only where nothing
+ * else has been put since.
  */
 @EventBusSubscriber(modid = GrailWar.MODID)
 public final class Terrain {
@@ -137,6 +141,8 @@ public final class Terrain {
     static boolean breakable(ServerLevel level, BlockPos bp, BlockState st) {
         if (st.isAir() || !st.getFluidState().isEmpty() && st.getFluidState().isSource()) return false;
         if (st.hasBlockEntity()) return false;
+        // the mod's own anchors, circles and markers hold a place's story together, and a blast is never undone
+        if (GrailWar.MODID.equals(BuiltInRegistries.BLOCK.getKey(st.getBlock()).getNamespace())) return false;
         float hardness = st.getDestroySpeed(level, bp);
         return hardness >= 0 && hardness <= 30 && !st.is(Blocks.BEDROCK) && !st.is(Blocks.END_PORTAL_FRAME);
     }
@@ -147,6 +153,8 @@ public final class Terrain {
         final int max = GWConfig.TERRAIN_MAX_BLOCKS.get();
         final boolean remember = GWConfig.TERRAIN_RESTORE_SECONDS.get() > 0;
         final Map<Block, Integer> seen = new HashMap<>();
+        /** Where the blast dug, when it is there to stay. */
+        final List<BlockPos> dug = new ArrayList<>();
         final RandomSource random;
         int removed;
 
@@ -165,8 +173,9 @@ public final class Terrain {
             BlockState st = level.getBlockState(bp);
             if (!breakable(level, bp, st)) return true;
             if (remember) Scars.get(level).add(bp, st, level.getGameTime());
+            else dug.add(bp.immutable());
             seen.merge(st.getBlock(), 1, Integer::sum);
-            // no neighbour updates: sand and water would otherwise pour in and ruin the bowl's shape
+            // no neighbour updates yet: the bowl is dug whole first, and only then does what is left around it settle
             level.setBlock(bp, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             removed++;
             return true;
@@ -203,8 +212,26 @@ public final class Terrain {
             return null;
         }
 
+        /**
+         * The land around a lasting wound comes to rest: torches, flowers, doors and rails that lost their footing
+         * drop, fences and walls let go of what is gone, sand slides and water runs in.
+         */
+        void settle() {
+            for (BlockPos hole : dug) {
+                for (Direction side : Direction.values()) {
+                    BlockPos next = hole.relative(side);
+                    BlockState st = level.getBlockState(next);
+                    if (st.isAir()) continue;
+                    BlockState now = st.updateShape(side.getOpposite(), level.getBlockState(hole), level, next, hole);
+                    if (now != st) Block.updateOrDestroy(st, now, level, next, Block.UPDATE_ALL);
+                }
+            }
+            dug.clear();
+        }
+
         void finish(Vec3 center, double r) {
             if (removed == 0) return;
+            settle();
             List<Map.Entry<Block, Integer>> common = new ArrayList<>(seen.entrySet());
             common.sort(Map.Entry.<Block, Integer>comparingByValue().reversed());
             int[] ids = new int[3];

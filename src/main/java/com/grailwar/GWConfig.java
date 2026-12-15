@@ -39,11 +39,16 @@ public final class GWConfig {
     public static final ModConfigSpec.DoubleValue TERRAIN_SCALE = S
             .comment("Size multiplier for craters and trenches.")
             .defineInRange("terrainScale", 1.0, 0.25, 3.0);
+    /**
+     * Off unless a server asks for it. The key is not the one older versions wrote (terrainRestoreSeconds, 45 by
+     * default), so a world made back then stops healing its craters as well.
+     */
     public static final ModConfigSpec.IntValue TERRAIN_RESTORE_SECONDS = S
-            .comment("Seconds before blasted terrain grows back, bottom layer first. 0 keeps the damage for good.")
-            .defineInRange("terrainRestoreSeconds", 45, 0, 3600);
+            .comment("0 (the default) keeps blasted terrain the way a battle left it, for good. Any other number is how many",
+                    "seconds pass before it grows back, bottom layer first.")
+            .defineInRange("terrainRegrowSeconds", 0, 0, 3600);
     public static final ModConfigSpec.BooleanValue TERRAIN_SCORCH = S
-            .comment("Leave scorched, molten, frozen or shadowed ground around craters (restored with the crater).")
+            .comment("Leave scorched, molten, frozen or shadowed ground around craters.")
             .define("terrainScorch", true);
     public static final ModConfigSpec.IntValue TERRAIN_MAX_BLOCKS = S
             .comment("Most blocks a single blast may remove.")
