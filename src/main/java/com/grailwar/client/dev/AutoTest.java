@@ -4804,12 +4804,12 @@ public final class AutoTest {
         step(5, () -> server(sl -> {
             ServerPlayer p = player(sl);
             p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 400, 0, false, false));
-            BlockPos c = cellarChest[0];
-            p.getAbilities().flying = true;
-            p.onUpdateAbilities();
-            p.teleportTo(sl, c.getX() + 6.5, c.getY() + 0.4, c.getZ() + 0.5, 90, 12);
         }));
+        // the cellar lies under the house's middle: the pit round (62, 33), the walkway's top at y 2 (oy -2 here)
+        camera(5, matou.getX(), matou.getZ(), 67.5, 1.2, 33.5, 56, -1, 32);
         shot(25, "wilds_matou_cellar");
+        camera(5, matou.getX(), matou.getZ(), 66.5, 3.5, 39.5, 61, -4, 30);
+        shot(25, "wilds_matou_pit");
         step(5, () -> server(sl -> {
             ServerPlayer p = player(sl);
             p.teleportTo(sl, tohsaka.getX() + 4.5, groundY + 4, tohsaka.getZ() + 50.5, 270, 0);

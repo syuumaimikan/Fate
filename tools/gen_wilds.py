@@ -482,37 +482,103 @@ def kuonji_mansion():
 
 
 def matou_mansion():
-    """The Matou house: a dark manor behind a high wall in an overgrown yard. Under the floor is the cellar where the
-    old man keeps his worms, and the chest of what the family still owns."""
+    """The Matou house: a dark manor behind a high wall in an overgrown yard. A ladder through the floor goes down into
+    the worm cellar, a deep vault of wet stone round a pit where the old man keeps his worms. On the walkway above the
+    pit stand his desk and the chest of what the family still owns."""
     import fuyuki_miyama as mi
-    below = 7
+    below = 10
     m = from_fuyuki("matou_mansion", mi.matou_residence, (206, 118, 292, 189), 33, below)
     rng = m.random
     cells, y = floor_cells(m, "purple_carpet")
     cx = round(sum(x for x, _ in cells) / len(cells))
     cz = round(sum(z for _, z in cells) / len(cells))
-    fy = y - 1  # the floorboards the carpet lies on
-    r = 4
-    # the cellar: stone walls, a floor of soul soil and sculk, cobwebs in the corners and soul lanterns
-    m.box(cx - r - 1, 0, cz - r - 1, cx + r + 1, fy - 1, cz + r + 1, "deepslate_bricks")
-    m.box(cx - r, 1, cz - r, cx + r, fy - 1, cz + r, "air")
-    for x in range(cx - r, cx + r + 1):
-        for z in range(cz - r, cz + r + 1):
-            m.block(x, 0, z, rng.choice(["soul_soil", "sculk", "sculk", "mud"]))
-            if rng.random() < 0.12:
-                m.block(x, 1, z, "sculk_vein", down="true", up="false", north="false", south="false", east="false", west="false",
-                        waterlogged="false")
-    for x, z in ((cx - r, cz - r), (cx + r, cz - r), (cx - r, cz + r)):
-        m.block(x, fy - 1, z, "cobweb")
-        m.block(x, 1, z, "soul_lantern", hanging="false", waterlogged="false")
+    fy = y - 1                     # the floorboards the carpet lies on
+    walk = 2                       # the walkway's blocks; the pit's floor is two below it
+    x1, x2, z1, z2 = cx - 7, cx + 7, cz - 9, cz + 5
+    pcx, pcz = cx, cz - 2
+    bricks = ["deepslate_bricks", "deepslate_bricks", "cracked_deepslate_bricks", "deepslate_tiles", "cracked_deepslate_tiles"]
+    # the vault: walls and ceiling of old deepslate, damp with moss low down
+    for x in range(x1, x2 + 1):
+        for z in range(z1, z2 + 1):
+            for yy in range(0, fy):
+                edge = x in (x1, x2) or z in (z1, z2) or yy in (0, fy - 1)
+                if edge:
+                    m.block(x, yy, z, "moss_block" if yy <= 3 and rng.random() < 0.25 else rng.choice(bricks))
+                else:
+                    m.block(x, yy, z, "air")
+    # the walkway round the walls and the pit within it
+    for x in range(x1 + 1, x2):
+        for z in range(z1 + 1, z2):
+            d = (x - pcx) ** 2 + (z - pcz) ** 2
+            if d <= 4.4 ** 2:
+                m.block(x, 0, z, rng.choice(["sculk", "sculk", "mud", "soul_soil"]))
+                if rng.random() < 0.45:
+                    m.block(x, 1, z, "sculk_vein", down="true", up="false", north="false", south="false", east="false",
+                            west="false", waterlogged="false")
+            else:
+                m.box(x, 0, z, x, walk, z, "deepslate_tiles" if d <= 5.3 ** 2 else rng.choice(bricks))
+    for x in range(x1 + 1, x2):
+        for z in range(z1 + 1, z2):
+            if 4.4 ** 2 < (x - pcx) ** 2 + (z - pcz) ** 2 <= 5.3 ** 2:
+                m.block(x, walk, z, "polished_deepslate")
+                if (x + z) % 3 == 0:
+                    m.block(x, walk + 1, z, "iron_bars", north="false", south="false", east="false", west="false",
+                            waterlogged="false")
+    # pillars at the pit's corners with chains hanging into it, lanterns of pale fire on some
+    for dx, dz in ((-5, -5), (5, -5), (-5, 5), (5, 5)):
+        px, pz = pcx + dx, pcz + dz
+        if x1 < px < x2 and z1 < pz < z2:
+            m.box(px, walk + 1, pz, px, fy - 2, pz, "polished_deepslate")
+            m.block(px, walk + 1, pz, "chiseled_deepslate")
+    for i, (dx, dz) in enumerate(((-2, -1), (1, -3), (3, 1), (-1, 2), (0, 0), (-3, -3), (2, 3))):
+        length = 5 + (i * 3) % 6
+        for yy in range(fy - length, fy):
+            m.block(pcx + dx, yy, pcz + dz, "chain", axis="y", waterlogged="false")
+        if i % 2 == 0:
+            m.block(pcx + dx, fy - length - 1, pcz + dz, "soul_lantern", hanging="true", waterlogged="false")
+    # dripstone hanging from the vault
+    for _ in range(26):
+        x, z = rng.randrange(x1 + 1, x2), rng.randrange(z1 + 1, z2)
+        if (x, fy - 2, z) in m.blocks and m.blocks[x, fy - 2, z][0] != "minecraft:air":
+            continue
+        m.block(x, fy - 2, z, "pointed_dripstone", vertical_direction="down", thickness="tip", waterlogged="false")
+    # the old man's corner on the west walkway: desk, lectern, candles, rotting shelves, skulls and bones
+    wx = x1 + 1
+    for z in range(pcz - 3, pcz + 4):
+        m.box(wx, walk + 1, z, wx, walk + 3, z, "bookshelf" if z % 3 else "cobweb")
+    m.block(wx + 2, walk + 1, pcz - 1, "dark_oak_slab", type="top", waterlogged="false")
+    m.block(wx + 2, walk + 1, pcz, "dark_oak_slab", type="top", waterlogged="false")
+    m.block(wx + 2, walk + 2, pcz - 1, "candle", candles="3", lit="true", waterlogged="false")
+    m.block(wx + 2, walk + 2, pcz, "skeleton_skull", rotation="4")
+    m.block(wx + 3, walk + 1, pcz - 1, "dark_oak_stairs", facing="east", half="bottom", shape="straight", waterlogged="false")
+    m.block(wx + 1, walk + 1, pcz + 2, "lectern", facing="east", has_book="false", powered="false")
+    chest(m, wx + 1, walk + 1, pcz - 3, "matou_mansion", facing="east")
+    m.block(wx + 1, walk + 1, pcz + 4, "bone_block", axis="y")
+    m.block(wx + 2, walk + 1, pcz + 4, "bone_block", axis="x")
+    m.block(wx + 1, walk + 2, pcz + 4, "skeleton_skull", rotation="6")
+    m.block(wx + 1, walk + 1, pcz - 5, "brewing_stand", has_bottle_0="true", has_bottle_1="false", has_bottle_2="true")
+    m.block(wx + 2, walk + 1, pcz - 5, "cauldron")
+    # cages on the north walkway
+    for cx0 in (pcx - 4, pcx + 1):
+        for dx in range(0, 3):
+            for dz in range(0, 2):
+                x, z = cx0 + dx, z1 + 1 + dz
+                if dx in (0, 2) or dz == 1:
+                    m.box(x, walk + 1, z, x, walk + 3, z, "iron_bars", north="false", south="false", east="false",
+                          west="false", waterlogged="false")
+        m.block(cx0 + 1, walk + 1, z1 + 1, "bone_block", axis="y")
+        m.block(cx0 + 1, walk + 4, z1 + 1, "chain", axis="y", waterlogged="false")
+    # candles on the walkway, cobwebs high in the corners
+    for x, z in ((x1 + 1, z2 - 1), (x2 - 1, z2 - 1), (x2 - 1, z1 + 1), (pcx, z2 - 1)):
+        m.block(x, walk + 1, z, "candle", candles="4", lit="true", waterlogged="false")
+    for x, z in ((x1 + 1, z1 + 1), (x2 - 1, z1 + 1), (x1 + 1, z2 - 1), (x2 - 1, z2 - 1)):
+        m.box(x, fy - 3, z, x, fy - 2, z, "cobweb")
+    m.block(pcx, walk + 1, z2 - 1, "soul_campfire", facing="north", lit="true", signal_fire="false", waterlogged="false")
     # the way down: a ladder on the south wall through a gap in the floor
-    lx, lz = cx + r - 1, cz + r
-    for yy in range(1, fy + 1):
+    lx, lz = cx + 3, z2 - 1
+    for yy in range(walk + 1, fy + 1):
         m.block(lx, yy, lz, "ladder", facing="north", waterlogged="false")
-    m.block(lx, fy, lz + 1, "deepslate_bricks")
     m.block(lx, y, lz, "air")
-    chest(m, cx - r + 1, 1, cz, "matou_mansion", facing="east")
-    m.block(cx, 1, cz - r + 1, "candle", candles="3", lit="false", waterlogged="false")
     hang(m)
     m.save()
 
@@ -575,7 +641,7 @@ def worldgen():
                               spacing=84, separation=34, salt=91017331, height=-3, reach=80),
         "matou_mansion": dict(biomes=["minecraft:dark_forest", "minecraft:forest", "minecraft:swamp", "minecraft:taiga",
                                       "minecraft:old_growth_spruce_taiga"],
-                              spacing=80, separation=32, salt=91017323, height=-7, reach=80),
+                              spacing=80, separation=32, salt=91017323, height=-10, reach=80),
         "kuonji_mansion": dict(biomes=["minecraft:forest", "minecraft:birch_forest", "minecraft:flower_forest",
                                        "minecraft:old_growth_birch_forest", "minecraft:windswept_forest"],
                                spacing=84, separation=34, salt=91017337, height=-3, reach=80),
