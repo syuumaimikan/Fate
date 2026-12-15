@@ -48,7 +48,11 @@ public enum Spell {
     ELEMENTAL("elemental", Kind.ORIGIN, 14, 50, 0, 0xFFE0C080),
     STASIS("stasis", Kind.ORIGIN, 30, 400, 8, 0xFF8AD0D8),
     BLOOD_OFFERING("blood_offering", Kind.FAMILY, 0, 300, 0, 0xFFB0182A),
-    BAJIQUAN("bajiquan", Kind.FAMILY, 6, 50, 0, 0xFFE8D8B8);
+    BAJIQUAN("bajiquan", Kind.FAMILY, 6, 50, 0, 0xFFE8D8B8),
+    FRAGARACH("fragarach", Kind.FAMILY, 40, 900, 0, 0xFFE8D070),
+    PLUNDER("plunder", Kind.FAMILY, 18, 120, 0, 0xFFC8182A),
+    ETHER_LITE("ether_lite", Kind.FAMILY, 8, 24, 0, 0xFFB8F0FF),
+    DIVIDED_THOUGHT("divided_thought", Kind.FAMILY, 25, 600, 0, 0xFF7AD8C8);
 
     public enum Kind { COMMON, FAMILY, ORIGIN, MARBLE }
 

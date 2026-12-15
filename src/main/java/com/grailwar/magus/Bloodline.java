@@ -52,7 +52,16 @@ public enum Bloodline {
             List.of(Element.EARTH, Element.WATER), List.of(Spell.CURSE, Spell.BLOOD_OFFERING)),
     /** The last witch of an old house: Ploys out of fairy tales. */
     KUONJI("kuonji", 2, 26, 34, 4, 0xFF2A4A3A,
-            List.of(Element.ETHER), List.of(Spell.PLOY));
+            List.of(Element.ETHER), List.of(Spell.PLOY)),
+    /** A house that has carried one Mystic Code down from the age of gods, and runes for a fighter's fists. */
+    FRAGA("fraga", 2, 24, 34, 5, 0xFFC8A040,
+            List.of(Element.FIRE, Element.EARTH), List.of(Spell.FRAGARACH, Spell.RUNE_FIRE)),
+    /** Not magi: an old house with the blood of demons in it, and red hair that robs the heat from what it sees. */
+    TOHNO("tohno", 2, 10, 18, 3, 0xFFB01828,
+            List.of(Element.FIRE), List.of(Spell.PLUNDER)),
+    /** Alchemists of the Atlas Institute: thought split into many lines, and a thread finer than a hair. */
+    ATLAS("atlas", 2, 22, 30, 4, 0xFF4AA8A0,
+            List.of(Element.ETHER, Element.EARTH), List.of(Spell.ETHER_LITE, Spell.DIVIDED_THOUGHT));
 
     public final String id;
     public final int weight;

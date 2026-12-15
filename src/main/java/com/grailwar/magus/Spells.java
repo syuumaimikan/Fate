@@ -290,6 +290,44 @@ final class Spells {
             case GOLEM -> golem(p, md, pw, a, now);
             case ELEMENTAL -> elemental(p, md, pw, a);
             case BAJIQUAN -> bajiquan(p, md, pw, a, now);
+            case FRAGARACH -> {
+                // the Answerer is taken from its case and set to hover at the shoulder; it waits for the other side's trump card
+                a.answererUntil = now + (long) (240 + 40 * pw);
+                a.answererPower = pw;
+                Vec3 sh = shoulder(p);
+                Vfx.circle(level, p.position().add(0, 0.05, 0), UP, 1.6f, s.color, 30, Vfx.TEX_RUNE, 2f);
+                Vfx.flare(level, sh, 0.7f, s.color, 14);
+                Vfx.burst(level, sh, Vfx.P_RUNE, 8, 0.06f, 0.14f, s.color, 18);
+                p.displayClientMessage(Component.translatable("grailwar.spell.fragarach.ready").withStyle(ChatFormatting.GOLD), true);
+                sound(p, GWSounds.CHIME_ECHO, 0.8f, 1.3f);
+            }
+            case PLUNDER -> {
+                LivingEntity t = nearestFoe(p, 20);
+                if (t == null) {
+                    fizzle(p, s);
+                    return;
+                }
+                // the hair reaches for whatever the eyes have caught, and starts taking its heat
+                a.plundered = t.getUUID();
+                a.plunderUntil = now + (long) (40 + 10 * pw);
+                a.plunderPower = pw;
+                hair(p, t, 10);
+                Vfx.flash(level, t.position(), 0.3f, 24, s.color, 6);
+                Vfx.impactFrame(level, t.getBoundingBox().getCenter(), Vfx.INK_CRIMSON, 2);
+                p.displayClientMessage(Component.translatable("grailwar.spell.plunder.caught", t.getDisplayName()).withStyle(ChatFormatting.RED), true);
+                sound(p, GWSounds.HEARTBEAT, 1f, 1.3f);
+                sound(p, GWSounds.WHOOSH, 0.8f, 0.7f);
+            }
+            case ETHER_LITE -> etherLite(p, pw, alt, a, now);
+            case DIVIDED_THOUGHT -> {
+                a.splitUntil = now + (long) (200 + 30 * pw);
+                int life = (int) (a.splitUntil - now);
+                Vfx.of(VfxKind.AURA, p.position()).a(0.6f).b(2).color(s.color).life(life).follow(p).send(level);
+                Vfx.circle(level, p.getEyePosition().add(0, 0.55, 0), UP, 0.7f, s.color, 40, Vfx.TEX_CASTER, 4f);
+                Vfx.circle(level, p.getEyePosition().add(0, 0.75, 0), UP, 0.45f, 0xFFE8FFFA, 40, Vfx.TEX_RUNE, -6f);
+                p.displayClientMessage(Component.translatable("grailwar.spell.divided_thought.open").withStyle(ChatFormatting.AQUA), true);
+                sound(p, GWSounds.CLOCK_ACCEL, 0.7f, 1.6f);
+            }
             case STASIS -> {
                 // the caster's own stillness pressed onto a place: what is inside stops
                 Vec3 c = alt ? p.position() : aimPoint(p, 18);
@@ -604,6 +642,11 @@ final class Spells {
 
     static void tickActive(ServerPlayer p, MasterData md, MagusManager.Active a, long now) {
         Level level = p.level();
+        if (now < a.answererUntil && p.tickCount % 3 == 0) {
+            Vfx.burst(level, shoulder(p), Vfx.P_GLOW, 1, 0.01f, 0.18f, Spell.FRAGARACH.color, 6);
+        }
+        if (a.plundered != null) tickPlunder(p, md, a, now);
+        if (a.lineAnchor != null) tickLine(p, a, now);
         if (now < a.reinforceUntil && p.tickCount % 10 == 0) {
             Vfx.burst(level, p.position().add(0, 1, 0), Vfx.P_SPARK, 2, 0.05f, 0.1f, Spell.REINFORCEMENT.color, 10);
         }
@@ -759,6 +802,139 @@ final class Spells {
             }
         }
         return best;
+    }
+
+    /** Whether a craft can be worked a second time by divided thought: not the ones that summon, mark or hold a place. */
+    static boolean echoes(Spell s) {
+        return switch (s) {
+            case UNLIMITED_BLADE_WORKS, DIVIDED_THOUGHT, BLOOD_OFFERING, FAMILIAR, GOLEM, FRAGARACH, STASIS, BOUNDED_FIELD,
+                 MYSTIC_EYES, TIME_ALTER -> false;
+            default -> true;
+        };
+    }
+
+    private static Vec3 flatLook(ServerPlayer p) {
+        Vec3 look = p.getLookAngle().multiply(1, 0, 1);
+        return look.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : look.normalize();
+    }
+
+    /** Where the Answerer hangs: a hand's breadth over the right shoulder. */
+    private static Vec3 shoulder(ServerPlayer p) {
+        Vec3 right = flatLook(p).cross(UP).normalize();
+        return p.position().add(0, p.getBbHeight() + 0.3, 0).add(right.scale(0.55));
+    }
+
+    /**
+     * Fragarach answers. It moves only once the other side has begun its blow, and arrives before it: the attacker is
+     * run through and the blow that called it never lands. A Noble Phantasm cut off this way is simply never finished.
+     */
+    static boolean answer(ServerPlayer p, MagusManager.Active a, net.minecraft.world.damagesource.DamageSource src, float amount, boolean phantasm) {
+        Level level = p.level();
+        if (level.getGameTime() >= a.answererUntil) return false;
+        if (!(src.getEntity() instanceof LivingEntity attacker) || attacker == p || !attacker.isAlive()) return false;
+        if (!phantasm && amount < 6) return false;
+        if (!MagusManager.hostile(p, attacker, false)) return false;
+        a.answererUntil = 0;
+        if (attacker instanceof ServantEntity s && s.performingNoblePhantasm()) s.endAction();
+        Vec3 from = shoulder(p);
+        Vec3 to = attacker.position().add(0, attacker.getBbHeight() * 0.6, 0);
+        float dmg = (phantasm ? 45 : 24) + 8 * a.answererPower;
+        attacker.invulnerableTime = 0;
+        attacker.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), dmg);
+        int gold = Spell.FRAGARACH.color;
+        Vfx.of(VfxKind.BEAM, from).dir(to.subtract(from)).a(0.35f).b(1).colors(gold, 0xFFFFFFFF).life(8).send(level);
+        Vfx.lensStreak(level, to, 6f, gold, 0xFFFFFFFF, 10);
+        Vfx.impactFrame(level, to, Vfx.INK_GOLD, 3);
+        Vfx.timeDilation(level, p.position(), 0.6f, 14, 0.35f, 0.4f, 0.3f);
+        Vfx.flash(level, to, 0.6f, 40, 0xFFFFF4D0, 8);
+        Vfx.burst(level, to, Vfx.P_SPARK, 18, 0.3f, 0.12f, gold, 14);
+        p.displayClientMessage(Component.translatable("grailwar.spell.fragarach.answer").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
+        level.playSound(null, p.blockPosition(), GWSounds.GUNSHOT.get(), SoundSource.PLAYERS, 1.2f, 1.6f);
+        level.playSound(null, attacker.blockPosition(), GWSounds.GLASS_BELL.get(), SoundSource.PLAYERS, 1f, 0.6f);
+        return true;
+    }
+
+    /** A sheaf of red hair drawn from the caster's head to what it holds. */
+    private static void hair(ServerPlayer p, LivingEntity t, int life) {
+        Vec3 from = p.position().add(0, p.getBbHeight() * 0.88, 0).subtract(flatLook(p).scale(0.2));
+        Vec3 to = t.position().add(0, t.getBbHeight() * 0.55, 0);
+        Vfx.of(VfxKind.THREAD, from).dir(to.subtract(from)).a(0.05f).b(6).colors(Spell.PLUNDER.color, 0xFFFF6A50).life(life).variant(1).send(p.level());
+    }
+
+    private static void tickPlunder(ServerPlayer p, MasterData md, MagusManager.Active a, long now) {
+        var e = ((net.minecraft.server.level.ServerLevel) p.level()).getEntity(a.plundered);
+        if (now >= a.plunderUntil || !(e instanceof LivingEntity t) || !t.isAlive() || t.distanceToSqr(p) > 32 * 32) {
+            a.plundered = null;
+            return;
+        }
+        if (p.tickCount % 4 != 0) return;
+        Level level = p.level();
+        float pw = a.plunderPower;
+        boolean servant = t instanceof ServantEntity;
+        // the heat goes out of the body: it slows, frosts over and is hurt, and the warmth runs back up the hair
+        t.invulnerableTime = 0;
+        t.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), (servant ? 1.6f : 1.2f) + 0.5f * pw);
+        t.setTicksFrozen(Math.min(t.getTicksRequiredToFreeze() + 60, t.getTicksFrozen() + 34));
+        t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, servant ? 1 : 3));
+        t.clearFire();
+        md.setMana(Math.min(md.maxMana(), md.mana() + 1.5f));
+        hair(p, t, 7);
+        Vec3 c = t.position().add(0, t.getBbHeight() * 0.5, 0);
+        Vfx.burst(level, c, Vfx.P_GLOW, 4, 0.06f, 0.1f, 0xFFD8F4FF, 12);
+        Vfx.burst(level, p.position().add(0, p.getBbHeight() * 0.9, 0), Vfx.P_EMBER, 3, 0.05f, 0.08f, Spell.PLUNDER.color, 12);
+    }
+
+    /**
+     * A thread of etherite from the fingertips. With a foe in reach it catches the nerves, cuts and holds; with nobody
+     * in reach, or crouching, it is cast at a wall or a branch and draws its caster to it.
+     */
+    private static void etherLite(ServerPlayer p, float pw, boolean alt, MagusManager.Active a, long now) {
+        Level level = p.level();
+        Vec3 from = MagusManager.hand(p);
+        int color = Spell.ETHER_LITE.color;
+        LivingEntity t = alt ? null : nearestFoe(p, 16);
+        if (t != null) {
+            Vec3 to = t.position().add(0, t.getBbHeight() * 0.6, 0);
+            Vfx.of(VfxKind.THREAD, from).dir(to.subtract(from)).a(0.02f).b(1).colors(color, 0xFFFFFFFF).life(12).send(level);
+            boolean servant = t instanceof ServantEntity;
+            int hold = servant ? 16 : (int) (30 + 10 * pw);
+            t.invulnerableTime = 0;
+            t.hurt(GWDamage.source(level, GWDamage.MAGECRAFT, p, p), 3 + 2 * pw);
+            t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, hold, servant ? 2 : 5));
+            t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, hold, 1));
+            if (!servant && t instanceof Mob m) m.getNavigation().stop();
+            Vfx.burst(level, to, Vfx.P_SPARK, 8, 0.12f, 0.07f, color, 8);
+            Vfx.slash(level, to, p.getLookAngle(), 0.9f, 120, p.getRandom().nextFloat() * 360, color, 0xFFFFFFFF, 6);
+            sound(p, GWSounds.SHING, 0.6f, 1.9f);
+            return;
+        }
+        var hit = p.pick(28, 1f, false);
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            fizzle(p, Spell.ETHER_LITE);
+            return;
+        }
+        a.lineAnchor = hit.getLocation();
+        a.lineUntil = now + 30;
+        Vfx.of(VfxKind.THREAD, from).dir(a.lineAnchor.subtract(from)).a(0.02f).b(1).colors(color, 0xFFFFFFFF).life(6).send(level);
+        Vfx.burst(level, a.lineAnchor, Vfx.P_SPARK, 6, 0.08f, 0.06f, color, 8);
+        sound(p, GWSounds.WHOOSH, 0.7f, 1.7f);
+    }
+
+    private static void tickLine(ServerPlayer p, MagusManager.Active a, long now) {
+        Vec3 to = a.lineAnchor.subtract(p.position().add(0, 1, 0));
+        double d = to.length();
+        if (now >= a.lineUntil || d < 1.6) {
+            a.lineAnchor = null;
+            p.resetFallDistance();
+            return;
+        }
+        // reeled in along the thread, faster the further there is to go
+        p.setDeltaMovement(to.scale(1 / d).scale(Math.min(1.4, 0.45 + d * 0.12)).add(0, 0.06, 0));
+        p.hurtMarked = true;
+        p.resetFallDistance();
+        Vec3 h = MagusManager.hand(p);
+        Vfx.of(VfxKind.THREAD, h).dir(a.lineAnchor.subtract(h)).a(0.02f).b(0).colors(Spell.ETHER_LITE.color, 0xFFFFFFFF).life(2).send(p.level());
+        if (p.tickCount % 3 == 0) Vfx.speedlines(p.level(), p.position(), 0.4f, 0xFFE8FFFF, 4);
     }
 
     /**

@@ -2689,6 +2689,142 @@ public final class AutoTest {
             if (com.grailwar.magus.MagusManager.offeringReady(p)) throw new IllegalStateException("The next craft did not spend the offering");
             LOG.info("[Clash] Blood offered for {} mana and spent on the next Gandr", (int) md.mana());
         }));
+
+        // the Fraga house's Answerer: it strikes before a Noble Phantasm can land, and the Phantasm is never finished
+        ServantEntity[] lancer = new ServantEntity[1];
+        step(4, () -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            server(sl -> {
+                ServerPlayer p = player(sl);
+                com.grailwar.magus.MagusManager.forget(p);
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 8);
+                p.setDeltaMovement(Vec3.ZERO);
+                magusFor(p, com.grailwar.magus.Spell.FRAGARACH);
+                p.setHealth(p.getMaxHealth());
+                lancer[0] = clashRogue(sl, ServantType.CU_CHULAINN, new Vec3(x + 0.5, groundY, z + 6.5), 180);
+                lancer[0].setRogue(true);
+                if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.FRAGARACH, false)) throw new IllegalStateException("Could not set the Answerer");
+            });
+        });
+        float[] fraga = new float[3];
+        step(10, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            ServantEntity cu = lancer[0];
+            // a light blow is not worth the Answerer
+            fraga[0] = p.getHealth();
+            p.invulnerableTime = 0;
+            p.hurt(sl.damageSources().mobAttack(cu), 3);
+            if (p.getHealth() > fraga[0] - 1f) throw new IllegalStateException("The Answerer rose to a light blow");
+            var np = cu.actionList().stream().filter(a -> a.name.equals("np")).findFirst().orElseThrow();
+            if (!cu.startAction(np, p) || !cu.performingNoblePhantasm()) throw new IllegalStateException("The Lancer did not begin his Noble Phantasm");
+            fraga[0] = p.getHealth();
+            fraga[1] = cu.getHealth();
+            p.invulnerableTime = 0;
+            p.hurt(com.grailwar.registry.GWDamage.source(sl, com.grailwar.registry.GWDamage.NOBLE_PHANTASM, cu, cu), 30);
+            if (p.getHealth() < fraga[0]) throw new IllegalStateException("The Noble Phantasm landed through the Answerer");
+            fraga[2] = fraga[1] - cu.getHealth();
+            if (fraga[2] < 10) throw new IllegalStateException("The Answerer did not strike first: " + fraga[2]);
+            if (cu.performingNoblePhantasm()) throw new IllegalStateException("The Noble Phantasm went on after the Answerer struck");
+        }));
+        shot(1, "clash_e_fragarach");
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            float before = p.getHealth();
+            p.invulnerableTime = 0;
+            p.hurt(com.grailwar.registry.GWDamage.source(sl, com.grailwar.registry.GWDamage.NOBLE_PHANTASM, lancer[0], lancer[0]), 4);
+            if (p.getHealth() >= before) throw new IllegalStateException("The Answerer answered a second time");
+            LOG.info("[Clash] Fragarach struck the Lancer for {} before his Phantasm landed, and was spent", String.format("%.1f", fraga[2]));
+            lancer[0].discard();
+        }));
+
+        // the Tohno hair: Plunder takes the heat out of a foe and gives it back as mana
+        net.minecraft.world.entity.monster.Husk[] cold = new net.minecraft.world.entity.monster.Husk[1];
+        float[] plunder = new float[2];
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            com.grailwar.magus.MagusManager.forget(p);
+            p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 40, 8);
+            magusFor(p, com.grailwar.magus.Spell.PLUNDER);
+            var husk = net.minecraft.world.entity.EntityType.HUSK.create(sl);
+            if (husk == null) throw new IllegalStateException("No husk");
+            husk.moveTo(x + 0.5, groundY, z + 7.5, 180, 0);
+            husk.setNoAi(true);
+            sl.addFreshEntity(husk);
+            cold[0] = husk;
+            var md = com.grailwar.master.MasterManager.data(p);
+            md.setMana(40);
+            if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.PLUNDER, false)) throw new IllegalStateException("Could not cast Plunder");
+            plunder[0] = md.mana();
+            plunder[1] = husk.getHealth();
+        }));
+        shot(9, "clash_f_plunder");
+        step(16, () -> server(sl -> {
+            var husk = cold[0];
+            var md = com.grailwar.master.MasterManager.data(player(sl));
+            float dealt = plunder[1] - husk.getHealth();
+            LOG.info("[Clash] Plunder froze the husk to {} ticks, dealt {} and returned {} mana", husk.getTicksFrozen(),
+                    String.format("%.1f", dealt), String.format("%.1f", md.mana() - plunder[0]));
+            if (husk.getTicksFrozen() < 40) throw new IllegalStateException("Plunder left the husk warm");
+            if (dealt < 3) throw new IllegalStateException("Plunder did not hurt");
+            if (md.mana() < plunder[0] + 3) throw new IllegalStateException("The stolen heat never came back as mana");
+            husk.discard();
+        }));
+
+        // the Atlas thread: with nobody in reach it hooks a wall and draws its caster in; divided thought works a craft twice
+        float[] reel = new float[3];
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            com.grailwar.magus.MagusManager.forget(p);
+            magusFor(p, com.grailwar.magus.Spell.ETHER_LITE);
+            for (int dy = 0; dy < 6; dy++) for (int dx = -2; dx <= 2; dx++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 16), Blocks.STONE_BRICKS.defaultBlockState());
+            p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, -8);
+            p.setDeltaMovement(Vec3.ZERO);
+            p.setYHeadRot(0);
+            reel[0] = (float) p.getZ();
+            if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.ETHER_LITE, true)) throw new IllegalStateException("Could not cast the thread");
+        }));
+        shot(5, "clash_g_ether_lite");
+        step(10, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            float moved = (float) p.getZ() - reel[0];
+            LOG.info("[Clash] The thread drew the caster {} blocks toward the wall", String.format("%.1f", moved));
+            if (moved < 5) throw new IllegalStateException("The thread did not draw the caster in: " + moved);
+            for (int dy = 0; dy < 6; dy++) for (int dx = -2; dx <= 2; dx++)
+                sl.setBlockAndUpdate(BlockPos.containing(x + dx, groundY + dy, z + 16), Blocks.AIR.defaultBlockState());
+            com.grailwar.magus.MagusManager.forget(p);
+            p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 40, 8);
+            p.setDeltaMovement(Vec3.ZERO);
+            var husk = net.minecraft.world.entity.EntityType.HUSK.create(sl);
+            if (husk == null) throw new IllegalStateException("No husk");
+            husk.moveTo(x + 0.5, groundY, z + 6.5, 180, 0);
+            husk.setNoAi(true);
+            sl.addFreshEntity(husk);
+            cold[0] = husk;
+            var md = com.grailwar.master.MasterManager.data(p);
+            md.setMana(md.maxMana());
+            if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.DIVIDED_THOUGHT, false)) throw new IllegalStateException("Could not divide the thought");
+            reel[1] = husk.getHealth();
+            md.setSpellCooldown(com.grailwar.magus.Spell.ETHER_LITE, 0);
+            if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.ETHER_LITE, false)) throw new IllegalStateException("Could not cast the thread at the husk");
+            reel[2] = reel[1] - husk.getHealth();
+            reel[1] = md.mana();
+        }));
+        shot(9, "clash_h_divided_thought");
+        step(6, () -> server(sl -> {
+            var husk = cold[0];
+            var md = com.grailwar.master.MasterManager.data(player(sl));
+            float total = husk.getMaxHealth() - husk.getHealth();
+            LOG.info("[Clash] The thread cut the husk for {}, and the divided thought cut it again for {} in all", String.format("%.1f", reel[2]),
+                    String.format("%.1f", total));
+            if (reel[2] < 2) throw new IllegalStateException("The thread did not cut");
+            if (total < reel[2] * 1.8f) throw new IllegalStateException("The divided thought did not work the craft a second time");
+            if (md.mana() < reel[1] - 0.01f) throw new IllegalStateException("The second working cost mana");
+            husk.discard();
+            mc.execute(() -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        }));
         step(4, () -> server(sl -> {
             ServerPlayer p = player(sl);
             java.util.Objects.requireNonNull(p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)).setBaseValue(20);
@@ -3427,7 +3563,7 @@ public final class AutoTest {
                 com.grailwar.magus.Spell.HEALING, com.grailwar.magus.Spell.SUGGESTION, com.grailwar.magus.Spell.BOUNDED_FIELD,
                 com.grailwar.magus.Spell.TIME_ALTER, com.grailwar.magus.Spell.MYSTIC_EYES, com.grailwar.magus.Spell.PROJECTION,
                 com.grailwar.magus.Spell.FAMILIAR, com.grailwar.magus.Spell.GOLEM, com.grailwar.magus.Spell.STASIS,
-                com.grailwar.magus.Spell.BLOOD_OFFERING);
+                com.grailwar.magus.Spell.BLOOD_OFFERING, com.grailwar.magus.Spell.FRAGARACH, com.grailwar.magus.Spell.DIVIDED_THOUGHT);
         ServantEntity[] scouted = new ServantEntity[1];
         for (var spell : order) {
             boolean[] alts = spell == com.grailwar.magus.Spell.PROJECTION ? new boolean[]{false, true} : new boolean[]{false};

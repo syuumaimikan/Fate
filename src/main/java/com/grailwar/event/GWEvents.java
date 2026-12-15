@@ -159,6 +159,11 @@ public final class GWEvents {
                     .life(16).follow(t).send(t.level());
             com.grailwar.vfx.Vfx.impactFrame(t.level(), t.getBoundingBox().getCenter(), com.grailwar.vfx.Vfx.INK_MONO, 2);
         }
+        // the Answerer, waiting at a magus's shoulder, strikes before the blow that called it can land
+        if (e.getEntity() instanceof ServerPlayer victim && com.grailwar.magus.MagusManager.answer(victim, e.getSource(), amount, phantasm)) {
+            e.setCanceled(true);
+            return;
+        }
         e.setAmount(amount);
     }
 

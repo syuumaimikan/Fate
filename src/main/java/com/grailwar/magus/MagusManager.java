@@ -68,6 +68,21 @@ public final class MagusManager {
         /** The Bajiquan chain: when the last blow landed, and which of the three it was. */
         long bajiAt = -100;
         int bajiBlow = 2;
+        /** The Answerer hovering at the shoulder: until when it waits, and how hard it will strike. */
+        long answererUntil;
+        float answererPower;
+        /** Plunder: whom the red hair holds, until when, and how hard it pulls. */
+        @Nullable UUID plundered;
+        long plunderUntil;
+        float plunderPower;
+        /** The thread of ether lite hooked on a wall, drawing its caster in. */
+        @Nullable Vec3 lineAnchor;
+        long lineUntil;
+        /** Divided thought: until when every craft is worked twice, and the second working still to come. */
+        long splitUntil;
+        @Nullable Spell echo;
+        long echoAt;
+        boolean echoAlt;
     }
 
     /** A patch of ground a craft keeps working on: a worm swarm. */
@@ -247,6 +262,7 @@ public final class MagusManager {
             p.level().playSound(null, p.blockPosition(), GWSounds.CHANT.get(), SoundSource.PLAYERS, 0.7f, 1.2f);
         } else {
             Spells.perform(p, md, s, alt, a);
+            echo(p, a, s, alt);
         }
         if (s == Spell.PROJECTION && md.spellCasts(s) == MARBLE_PRACTICE && md.origin() == Origin.SWORD) {
             p.sendSystemMessage(Component.translatable("grailwar.magus.marble_opened").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
@@ -271,6 +287,7 @@ public final class MagusManager {
             if (--a.chantLeft <= 0) {
                 a.chanting = null;
                 Spells.perform(p, md, s, a.alt, a);
+                echo(p, a, s, a.alt);
             } else if (a.chantLeft % 4 == 0) {
                 Vfx.burst(p.level(), hand(p), Vfx.P_RUNE, 3, 0.05f, 0.12f, s.color, 12);
             }
@@ -280,7 +297,32 @@ public final class MagusManager {
             Spells.burstShot(p, md, a.burst, a.burstLeft);
             if (a.burstLeft <= 0) a.burst = null;
         }
+        if (a.echo != null && now >= a.echoAt) {
+            // the second line of thought finishes the same craft a moment behind the first
+            Spell s = a.echo;
+            a.echo = null;
+            Vfx.circle(p.level(), hand(p), p.getLookAngle(), 0.55f, Spell.DIVIDED_THOUGHT.color, 8, Vfx.TEX_CASTER, 4f);
+            Spells.perform(p, md, s, a.echoAlt, a);
+        }
         Spells.tickActive(p, md, a, now);
+    }
+
+    /** With the thought divided, a craft just worked is queued to be worked once more. */
+    private static void echo(ServerPlayer p, Active a, Spell s, boolean alt) {
+        long now = p.level().getGameTime();
+        if (now >= a.splitUntil || !Spells.echoes(s)) return;
+        a.echo = s;
+        a.echoAlt = alt;
+        a.echoAt = now + 8;
+    }
+
+    /**
+     * A blow about to land on {@code p}: if the Answerer is waiting at the shoulder and the blow is worth answering,
+     * it strikes the attacker first and the blow is called off.
+     */
+    public static boolean answer(ServerPlayer p, net.minecraft.world.damagesource.DamageSource src, float amount, boolean phantasm) {
+        Active a = ACTIVE.get(p.getUUID());
+        return a != null && Spells.answer(p, a, src, amount, phantasm);
     }
 
     // ================================================================== who is fair game

@@ -129,6 +129,7 @@ public final class Effects {
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);
             case SCREEN_DISTORT -> new ScreenDistort(p, level);
             case PARTICLE_TRAIL -> new ParticleTrail(p, level);
+            case THREAD -> new Strand(p, level);
             case MAGIC_CIRCLE_3D -> new MagicCircle3D(p, level);
             case REALITY_MARBLE -> new RealityMarble(p, level);
             case NP_CINEMATIC -> new NPCinematic(p, level);
@@ -1415,6 +1416,52 @@ public final class Effects {
                 ribbon(vc, m,
                         p0.add(basis.scale(w)), p1.add(basis.scale(w)),
                         0, 1, 0, 1, argb(p.color(), fade * 0.5f), argb(p.color(), fade * 0.5f));
+            }
+        }
+    }
+
+    // ===================================================================== THREAD
+    /** A thin line drawn taut between two points, or a sheaf of hair that bows and sways as it reaches. */
+    static final class Strand extends Effect {
+        final float phase;
+
+        Strand(VfxPayload p, ClientLevel l) {
+            super(p, l);
+            phase = rand.nextFloat() * 10;
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt), t = t(pt);
+            float reach = p.b() > 0 ? easeOut(Mth.clamp(time / p.b(), 0, 1)) : 1;
+            float alpha = Mth.clamp((1 - t) / 0.35f, 0, 1);
+            double len = dir.length();
+            if (alpha <= 0.003f || reach <= 0.01f || len < 0.05) return;
+            Vec3 a = origin(pt);
+            Vec3[] bs = VfxMath.basis(dir.scale(1 / len));
+            Matrix4f m = ctx.m();
+            VertexConsumer vc = ctx.add(GWRenderTypes.BEAM);
+            boolean hair = p.variant() == 1;
+            int strands = hair ? 7 : 1;
+            int segs = hair ? 18 : 6;
+            float w = Math.max(0.01f, p.a());
+            for (int s = 0; s < strands; s++) {
+                double ang = s * 2.399 + phase;
+                Vec3 side = bs[0].scale(Math.cos(ang)).add(bs[1].scale(Math.sin(ang)));
+                Vec3 prev = a;
+                float fPrev = 0;
+                for (int i = 1; i <= segs; i++) {
+                    float f = Math.min(i / (float) segs, reach);
+                    double arch = Math.sin(f * Math.PI);
+                    double off = hair ? arch * (0.22 + 0.07 * s) + Math.sin(time * 0.5 + s * 1.7 + f * 9) * 0.12 * arch : 0;
+                    Vec3 q = a.add(dir.scale(f)).add(side.scale(off));
+                    float wa = w * (hair ? 1.3f - fPrev * 0.9f : 1f), wb = w * (hair ? 1.3f - f * 0.9f : 1f);
+                    ribbon(vc, m, prev, q, wa * 2.6f, wb * 2.6f, 0, 1, argb(p.color(), 0.4f * alpha), argb(p.color(), 0.4f * alpha));
+                    ribbon(vc, m, prev, q, wa, wb, 0, 1, argb(p.color2(), 0.9f * alpha), argb(p.color2(), 0.9f * alpha));
+                    prev = q;
+                    fPrev = f;
+                    if (f >= reach) break;
+                }
             }
         }
     }
