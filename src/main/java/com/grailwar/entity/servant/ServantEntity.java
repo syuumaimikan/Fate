@@ -143,8 +143,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     public ServantEntity bindPartnerForTest() {
         return bindPartner;
     }
-    /** Where the current maneuver is headed (a point for a dash, a direction for an evade). */
+    /** Which way an evade goes: a unit direction, chosen by whatever saw the blow coming. */
     @Nullable Vec3 maneuverVec;
+    /** Where a dash is headed: a point in the world. Kept apart from {@link #maneuverVec} so the two are never mixed up. */
+    @Nullable Vec3 maneuverDest;
     boolean maneuverRetreat;
     private int lastStrikeTick = -1000;
     @Nullable private LivingEntity lastStrikeTarget;
@@ -176,7 +178,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         flankAttack = act("attack_flank", 10).rooted().cooldown(32).cooldownKey("footwork")
                 .onTick((tick, target) -> tickFootwork(tick, target, Footwork.RIGHT)).onEnd(this::clearFootwork);
         dashAction = act("dash", 12).rooted().cooldown(70).cooldownKey("dash").onTick((t, tg) -> Maneuvers.dash(this, t, tg));
-        evadeAction = act("evade", 9).rooted().freeFacing().cooldown(46).cooldownKey("evade").onTick((t, tg) -> Maneuvers.evade(this, t, tg));
+        evadeAction = act("evade", 9).rooted().freeFacing().cooldown(46).cooldownKey("evade").onTick((t, tg) -> Maneuvers.evade(this, t, tg))
+                .onEnd(() -> maneuverVec = null);
         leapAction = act("leap", 26).rooted().cooldown(170).cooldownKey("leap").onTick((t, tg) -> Maneuvers.leap(this, t, tg));
         airRaidAction = act("air_raid", 30).rooted().cooldown(280).cooldownKey("air_raid").onTick((t, tg) -> Maneuvers.airRaid(this, t, tg));
         bindAction = act("bind", 24).rooted().onTick((t, tg) -> Maneuvers.bind(this, t, tg)).onEnd(() -> bindPartner = null);

@@ -162,10 +162,10 @@ final class Maneuvers {
             float flank = (s.getRandom().nextBoolean() ? 1 : -1) * (14 + s.getRandom().nextFloat() * 22);
             if (s.maneuverRetreat) {
                 Vec3 back = dir.scale(-1).yRot((float) Math.toRadians(flank * 1.6f));
-                s.maneuverVec = s.position().add(back.scale(7.5));
+                s.maneuverDest = s.position().add(back.scale(7.5));
             } else {
                 Vec3 approach = dir.yRot((float) Math.toRadians(flank));
-                s.maneuverVec = tg.position().subtract(approach.scale(1.9));
+                s.maneuverDest = tg.position().subtract(approach.scale(1.9));
             }
             s.grantIFrames(7);
             int c = s.servantType().color;
@@ -174,7 +174,7 @@ final class Maneuvers {
             s.sound(GWSounds.WHOOSH, 0.9f, 0.85f);
             return;
         }
-        Vec3 dest = s.maneuverVec;
+        Vec3 dest = s.maneuverDest;
         if (dest == null || t > 8) {
             s.setDeltaMovement(s.getDeltaMovement().multiply(0.3, 1, 0.3));
             if (t > 9) s.endAction();
@@ -202,7 +202,13 @@ final class Maneuvers {
 
     /** A side hop away from the blow, untouchable for its first frames. */
     static void evade(ServantEntity s, int t, @Nullable LivingEntity tg) {
-        Vec3 dir = s.maneuverVec != null ? s.maneuverVec : s.dirLocal(-1, 0, 0);
+        // only ever a direction: an evade chosen on its own (no blow seen coming) steps back and aside
+        Vec3 v = s.maneuverVec;
+        if (v == null || Math.abs(v.lengthSqr() - 1) > 0.05) {
+            v = s.dirLocal(s.getRandom().nextBoolean() ? 0.6 : -0.6, 0, -0.8);
+            s.maneuverVec = v;
+        }
+        Vec3 dir = v;
         if (t == 0) {
             s.grantIFrames(6);
             s.sound(GWSounds.WHOOSH, 0.7f, 1.5f);

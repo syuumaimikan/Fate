@@ -36,7 +36,10 @@ public final class GWGameTests {
     @GameTestGenerator
     public static Collection<TestFunction> everyAction() {
         List<TestFunction> tests = new ArrayList<>();
+        // -Dgrailwar.gametestOnly=emiya,heracles narrows the run to a few heroes while chasing a problem
+        List<String> only = List.of(System.getProperty("grailwar.gametestOnly", "").split(","));
         for (ServantType type : ServantType.values()) {
+            if (!only.get(0).isEmpty() && !only.contains(type.id)) continue;
             tests.add(new TestFunction("grailwar_" + type.id, "actions_" + type.id, ARENA, Rotation.NONE, 2400, 0, true,
                     false, 1, 1, false, helper -> runAll(helper, type)));
         }
@@ -69,6 +72,16 @@ public final class GWGameTests {
             long start = tick;
             helper.runAfterDelay(start, () -> {
                 servant.endAction();
+                if (Boolean.getBoolean("grailwar.gametestTrace")) {
+                    GrailWar.LOG.info("[GameTrace] {} before {}: dealt {} at {} blocks, hostile {}, target alive {}, servant {} target {} hurtTime {} invul {}",
+                            type.id, action.name, 1000 - target.getHealth(), String.format("%.1f", servant.distanceTo(target)), servant.isHostileTo(target),
+                            target.isAlive(), servant.position(), target.position(), target.hurtTime, target.isInvulnerable());
+                }
+                // no technique carries its user out of the fight: a dodge or a dash that does has mixed up a point and a direction
+                if (servant.distanceTo(target) > 64) {
+                    helper.fail(type.id + " ended up " + Math.round(servant.distanceTo(target)) + " blocks from its foe before " + action.name);
+                    return;
+                }
                 dealt[0] += 1000 - target.getHealth();
                 target.setHealth(1000);
                 target.removeAllEffects();
