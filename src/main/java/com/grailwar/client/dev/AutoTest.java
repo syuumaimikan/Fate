@@ -4945,8 +4945,25 @@ public final class AutoTest {
         shot(40, "wilds_kuonji");
         camera(5, kuonji.getX(), kuonji.getZ(), 34, 11, 62, 22, 7, 46);
         shot(40, "wilds_kuonji_pavilion");
-        camera(5, kuonji.getX(), kuonji.getZ(), 40.5, 7.6, 41.5, 37.5, 6.5, 38.5);
-        shot(40, "wilds_kuonji_salon");
+        // the facade, then every room of the house, downstairs and up
+        camera(5, kuonji.getX(), kuonji.getZ(), 55.5, 9, 62.5, 55.5, 12, 40);
+        shot(40, "wilds_kuonji_facade");
+        camera(5, kuonji.getX(), kuonji.getZ(), 55.5, 9.4, 45.5, 55.5, 8.5, 28);
+        shot(30, "wilds_kuonji_hall");
+        camera(5, kuonji.getX(), kuonji.getZ(), 38.5, 7.6, 33.5, 37.5, 6.5, 27);
+        shot(30, "wilds_kuonji_salon");
+        camera(5, kuonji.getX(), kuonji.getZ(), 46.5, 7.6, 41.5, 46, 6.5, 29);
+        shot(30, "wilds_kuonji_dining");
+        camera(5, kuonji.getX(), kuonji.getZ(), 65.5, 7.6, 41.5, 65, 6.5, 27);
+        shot(30, "wilds_kuonji_kitchen");
+        camera(5, kuonji.getX(), kuonji.getZ(), 69.5, 7.6, 41.5, 76, 6.5, 30);
+        shot(30, "wilds_kuonji_library");
+        camera(5, kuonji.getX(), kuonji.getZ(), 38.5, 13.6, 33.5, 37.5, 12.5, 26.5);
+        shot(30, "wilds_kuonji_bedroom");
+        camera(5, kuonji.getX(), kuonji.getZ(), 65.5, 13.6, 41.5, 65, 12.5, 28);
+        shot(30, "wilds_kuonji_study");
+        camera(5, kuonji.getX(), kuonji.getZ(), 51.5, 13.6, 41.5, 55.5, 12, 30);
+        shot(30, "wilds_kuonji_gallery");
         camera(5, kuonji.getX(), kuonji.getZ(), 48.5, 5, 124, 53, 9, 70);
         shot(40, "wilds_kuonji_gate");
         step(5, () -> server(sl -> {

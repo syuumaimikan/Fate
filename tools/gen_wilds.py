@@ -462,7 +462,8 @@ def tohno_residence(g):
     # the mansion itself, facing the drive
     style = {"wall": "smooth_sandstone", "trim": "dark_oak_planks", "roof": "dark_prismarine", "base": "stone_bricks",
              "floor": "dark_oak_planks", "carpet": "red_carpet", "chimney": "stone_bricks", "door": "dark_oak",
-             "glass": "glass_pane", "rail": "stone_brick_wall", "step": "stone_brick"}
+             "glass": "glass_pane", "rail": "stone_brick_wall", "step": "stone_brick",
+             "tiles": ("polished_diorite", "polished_andesite"), "bed": "white"}
     v = View.lot(g, gate - 34, z1 + 6, gate + 34, z1 + 62, "s")
     bu1, bv1, bu2, bv2 = mi.mansion(v, rng, style)
     cu = (bu1 + bu2) // 2
@@ -565,26 +566,12 @@ def kuonji_residence(g):
     yt = G + H
     style = {"wall": "calcite", "trim": "dark_oak_planks", "roof": "polished_blackstone_brick", "base": "polished_andesite",
              "floor": "dark_oak_planks", "carpet": "blue_carpet", "chimney": "stone_bricks", "door": "dark_oak",
-             "glass": "glass_pane", "rail": "polished_blackstone_brick_wall", "step": "polished_andesite", "tower": True}
+             "glass": "glass_pane", "rail": "polished_blackstone_brick_wall", "step": "polished_andesite", "tower": True,
+             "gramophone": True, "rug": ("light_blue_carpet", "white_carpet"), "bed": "blue",
+             "tiles": ("polished_diorite", "polished_blackstone")}
     v = View.lot(g, cx - 30, cz - 24, cx + 30, cz + 24, "s", y=yt)
     bu1, bv1, bu2, bv2 = mi.mansion(v, rng, style)
     cu = (bu1 + bu2) // 2
-    # the salon west of the hall: a laid table, chairs round it, a gramophone in the corner
-    tu, tv = bu1 + 4, bv2 - 6
-    for du in (0, 1):
-        v.set(tu + du, yt + 1, tv, "dark_oak_fence", waterlogged="false")
-        v.set(tu + du, yt + 2, tv, "white_carpet")
-    v.set(tu - 1, yt + 1, tv, "dark_oak_stairs", facing="west", half="bottom", shape="straight", waterlogged="false")
-    v.set(tu + 2, yt + 1, tv, "dark_oak_stairs", facing="east", half="bottom", shape="straight", waterlogged="false")
-    v.set(tu, yt + 1, tv + 1, "dark_oak_stairs", facing="south", half="bottom", shape="straight", waterlogged="false")
-    v.set(tu + 1, yt + 1, tv - 1, "dark_oak_stairs", facing="north", half="bottom", shape="straight", waterlogged="false")
-    v.set(bu1 + 1, yt + 1, bv2 - 1, "jukebox", has_record="false")
-    v.set(bu1 + 1, yt + 1, bv2 - 2, "potted_blue_orchid")
-    # upstairs, the mistress's room: a bed, books, a window seat
-    v.set(bu1 + 2, yt + 7, bv1 + 2, "blue_bed", facing="north", part="head", occupied="false")
-    v.set(bu1 + 2, yt + 7, bv1 + 3, "blue_bed", facing="north", part="foot", occupied="false")
-    v.fill(bu1 + 4, yt + 7, bv1 + 1, bu1 + 7, yt + 8, bv1 + 1, "bookshelf")
-    v.fill(bu1 + 1, yt + 7, bv1 + 6, bu1 + 1, yt + 7, bv1 + 8, "blue_carpet")
     # a lawn before the door, the path round it
     fx, fz = v.to(cu, bv2 + 16)
     for dx in range(-7, 8):
