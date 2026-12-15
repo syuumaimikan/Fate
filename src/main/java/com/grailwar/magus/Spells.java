@@ -255,6 +255,8 @@ final class Spells {
                 sound(p, GWSounds.GUNSHOT, 1.2f, 0.8f);
             }
             case MYSTIC_EYES -> {
+                // the lines can only be seen with the glasses off
+                com.grailwar.item.MysticEyeKillerItem.takeOff(p);
                 int t = (int) (160 + 40 * pw);
                 a.eyesUntil = now + t;
                 p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, t + 20, 0, false, false));

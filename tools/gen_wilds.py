@@ -690,9 +690,10 @@ def worldgen():
     write_json(DATA / "loot_table/chests/tohno_mansion.json", {"type": "minecraft:chest", "pools": [
         # the knife of the clan that hunted demons, the glasses that keep the lines out of sight, a princess's ribbon
         {"rolls": 1, "entries": [item("nanaya_knife", 3), item("catalyst_shiki_tohno", 3), item("catalyst_arcueid", 1),
-                                 item("catalyst_ciel", 1), item("master_grimoire", 1)]},
+                                 item("catalyst_ciel", 1), item("master_grimoire", 1), item("mystic_eye_killer", 2)]},
         {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 5}, "entries": [
-            item("kohaku_medicine", 3, (1, 2)), item("black_tea", 3, (1, 2)), item("minecraft:gold_nugget", 3, (3, 8)),
+            item("kohaku_medicine", 3, (1, 2)), item("black_tea", 3, (1, 2)), item("hisui_cooking", 3, (1, 2)),
+            item("minecraft:gold_nugget", 3, (3, 8)),
             item("minecraft:book", 2, (1, 3)), item("minecraft:sweet_berries", 2, (2, 6)), item("seal_ink", 1),
             item("minecraft:emerald", 1, (1, 2))]},
     ]})

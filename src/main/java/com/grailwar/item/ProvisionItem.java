@@ -46,7 +46,9 @@ public class ProvisionItem extends Item {
         /** A small tub of strawberry ice cream, the one thing a certain girl in a kimono and a leather jacket never refuses. */
         ICE_CREAM(4, 0.3f, false, Rarity.COMMON),
         /** Black tea poured in an old Western house on a hill, in a cup older than anyone drinking from it. */
-        BLACK_TEA(2, 0.4f, true, Rarity.UNCOMMON);
+        BLACK_TEA(2, 0.4f, true, Rarity.UNCOMMON),
+        /** A maid's careful cooking in the Tohno house. It looks proper. It is not. */
+        HISUI_COOKING(6, 0.5f, false, Rarity.UNCOMMON);
 
         final int nutrition;
         final float saturation;
@@ -106,7 +108,7 @@ public class ProvisionItem extends Item {
         ItemStack left = super.finishUsingItem(stack, level, eater);
         if (!level.isClientSide && eater instanceof ServerPlayer p) after(p);
         ItemStack vessel = switch (kind) {
-            case MAPO_TOFU, CIEL_CURRY, BLACK_TEA -> new ItemStack(Items.BOWL);
+            case MAPO_TOFU, CIEL_CURRY, BLACK_TEA, HISUI_COOKING -> new ItemStack(Items.BOWL);
             case KOHAKU_MEDICINE -> new ItemStack(Items.GLASS_BOTTLE);
             default -> ItemStack.EMPTY;
         };
@@ -145,6 +147,7 @@ public class ProvisionItem extends Item {
             case HAMBURGER -> say(p, "hamburger", ChatFormatting.YELLOW);
             case OBANYAKI -> say(p, "obanyaki", ChatFormatting.GOLD);
             case ICE_CREAM -> say(p, "ice_cream", ChatFormatting.LIGHT_PURPLE);
+            case HISUI_COOKING -> hisui(p, mouth);
             case BLACK_TEA -> {
                 // a quiet cup settles the head: the circuits cool and a little of the spent mana comes back
                 MasterData md = MasterManager.data(p);
@@ -155,6 +158,34 @@ public class ProvisionItem extends Item {
                 say(p, "black_tea", ChatFormatting.GOLD);
             }
         }
+    }
+
+    /** Every dish is made with complete sincerity, and three times in four it shows. */
+    private static void hisui(ServerPlayer p, Vec3 mouth) {
+        int roll = p.getRandom().nextInt(4);
+        switch (roll) {
+            case 0 -> {
+                p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 260, 0));
+                p.addEffect(new MobEffectInstance(MobEffects.HUNGER, 400, 1));
+            }
+            case 1 -> {
+                p.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0));
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
+            }
+            case 2 -> {
+                p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0));
+                p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 0));
+            }
+            // and once in a while, against all expectation, it is simply good
+            default -> {
+                p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1));
+                p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 1200, 1));
+            }
+        }
+        Vfx.burst(p.level(), mouth, roll < 3 ? Vfx.P_SMOKE : Vfx.P_GLOW, 10, 0.08f, 0.2f, roll < 3 ? 0xFF8AB04A : 0xFFF4E6D0, 18);
+        p.level().playSound(null, p.blockPosition(), roll < 3 ? net.minecraft.sounds.SoundEvents.PLAYER_BURP : net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(),
+                SoundSource.PLAYERS, 0.8f, roll < 3 ? 0.6f : 1.4f);
+        say(p, "hisui_cooking." + roll, roll < 3 ? ChatFormatting.DARK_GREEN : ChatFormatting.GOLD);
     }
 
     /** One of six things happens. Some of them are good. */

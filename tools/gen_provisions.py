@@ -210,7 +210,46 @@ FOODS = {
         ".SSSSSSSSSSSSS..",
         "................",
     ], {"s": "#e8e4dc", "W": "#fbf8f2", "t": "#8a3a12", "T": "#b4561e", "h": "#ece6da", "g": "#d4af37", "S": "#eeeae2"}),
+    # a maid's earnest stew on a good white plate: a glossy mauve heap, green bubbles, and a fume that should not be green
+    "hisui_cooking": ([
+        "................",
+        ".....g....g.....",
+        "....g....g..g...",
+        ".....g....g.....",
+        "....g..g...g....",
+        "................",
+        "......mmmm......",
+        "....mmMMmMMm....",
+        "...mMMbMMMMmm...",
+        "..mMMMMMMbMMMm..",
+        "..mmMbMMMMMMmm..",
+        ".PPmmmmmmmmmmPP.",
+        "PwwPPPPPPPPPPwwP",
+        ".PwwwwwwwwwwwwP.",
+        "..PPPPPPPPPPPP..",
+        "................",
+    ], {"g": "#9ad04a", "m": "#5a3a5e", "M": "#7a5a86", "b": "#a8e05a", "P": "#d8d4cc", "w": "#f6f4ee"}),
 }
+
+# the Mystic Eye Killer: plain dark frames with faintly blue lenses, the arms folded out
+GLASSES = ([
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    ".kkkkkk..kkkkkk.",
+    "kklLllkkkklLllkk",
+    ".kllllk..kllllk.",
+    ".kllllk..kllllk.",
+    ".kkkkkk..kkkkkk.",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+], {"k": "#1c1a20", "l": "#9cc4e0b0", "L": "#eaf6ffd0"})
 
 
 # --------------------------------------------------------------------------------------- weapons (32x32 drawn)
@@ -507,6 +546,12 @@ def main():
     for name, draw in DISPLAY.items():
         draw().save(os.path.join(TEX, f"{name}.png"))
         model(name, "minecraft:item/handheld")
+    pix(*GLASSES).save(os.path.join(TEX, "mystic_eye_killer.png"))
+    # worn on the head, the glasses sit across the eyes rather than standing on top like a hat
+    with open(os.path.join(MODELS, "mystic_eye_killer.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": "grailwar:item/mystic_eye_killer"},
+                   "display": {"head": {"rotation": [0, 180, 0], "translation": [0, -0.3, -8], "scale": [1, 1, 1]}}}, f, indent=2)
+        f.write("\n")
     print(f"{len(FOODS)} foods and {len(WEAPONS)} weapons drawn")
 
 

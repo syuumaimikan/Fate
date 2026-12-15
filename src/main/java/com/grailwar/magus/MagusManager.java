@@ -289,6 +289,10 @@ public final class MagusManager {
             return;
         }
         md.tickSpellCooldowns();
+        // behind the sealing lenses the eyes rest, and recover twice as fast
+        if (com.grailwar.item.MysticEyeKillerItem.worn(p) && md.spellCooldown(Spell.MYSTIC_EYES) > 0 && !eyesOpen(p)) {
+            md.setSpellCooldown(Spell.MYSTIC_EYES, md.spellCooldown(Spell.MYSTIC_EYES) - 1);
+        }
         Active a = ACTIVE.get(p.getUUID());
         if (a == null) return;
         long now = p.level().getGameTime();

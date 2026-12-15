@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "grailwar:item/mystic_eye_killer"
+  },
+  "display": {
+    "head": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        -0.3,
+        -8
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  }
+}

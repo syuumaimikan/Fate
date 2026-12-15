@@ -61,6 +61,8 @@ public final class GWCreativeTab {
                 out.accept(GWItems.OBANYAKI.get());
                 out.accept(GWItems.ICE_CREAM.get());
                 out.accept(GWItems.BLACK_TEA.get());
+                out.accept(GWItems.HISUI_COOKING.get());
+                out.accept(GWItems.MYSTIC_EYE_KILLER.get());
                 out.accept(GWItems.SPIRIT_ORIGIN.get());
                 out.accept(GWItems.GRAIL_FRAGMENT.get());
                 out.accept(GWItems.COUNTERFEIT_SHARD.get());

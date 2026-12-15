@@ -4161,7 +4161,7 @@ public final class AutoTest {
         // every recipe loads
         step(2, () -> server(sl -> {
             String[] names = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
-                    "strawberry_ice_cream", "black_tea", "contender", "contender_round", "calico_m950", "parabellum_rounds", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
+                    "strawberry_ice_cream", "black_tea", "contender", "contender_round", "calico_m950", "parabellum_rounds", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai", "hisui_cooking", "mystic_eye_killer"};
             for (String n : names) {
                 if (sl.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", n)).isEmpty()) {
                     throw new IllegalStateException("Missing recipe " + n);
@@ -4462,10 +4462,66 @@ public final class AutoTest {
             if (mana < 2.9f) throw new IllegalStateException("Holding the jewel sword drew no mana: " + mana);
             p.removeAllEffects();
             p.setHealth(p.getMaxHealth());
-            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             for (var d : DUMMIES) d.discard();
-            LOG.info("[Provisions] Every food and weapon worked");
         }));
+        // Hisui's cooking: whatever happens, something does
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            int[] seen = new int[2];
+            for (int i = 0; i < 12; i++) {
+                p.removeAllEffects();
+                var dish = new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.HISUI_COOKING.get());
+                dish.getItem().finishUsingItem(dish, sl, p);
+                boolean bad = p.hasEffect(net.minecraft.world.effect.MobEffects.CONFUSION) || p.hasEffect(net.minecraft.world.effect.MobEffects.POISON)
+                        || p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
+                boolean good = p.hasEffect(net.minecraft.world.effect.MobEffects.ABSORPTION);
+                if (bad == good) throw new IllegalStateException("Hisui's cooking did neither harm nor good");
+                seen[bad ? 0 : 1]++;
+            }
+            LOG.info("[Provisions] Twelve plates of Hisui's cooking: {} went badly, {} were somehow good", seen[0], seen[1]);
+            if (seen[0] == 0) throw new IllegalStateException("Hisui's cooking was never bad, which is not believable");
+            p.removeAllEffects();
+            p.getFoodData().setFoodLevel(20);
+        }));
+        // the Mystic Eye Killer: worn, the eyes rest; opening them takes the glasses off
+        step(4, () -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            server(sl -> {
+                ServerPlayer p = player(sl);
+                com.grailwar.magus.MagusManager.forget(p);
+                com.grailwar.magus.MagusManager.birth(p, com.grailwar.magus.Bloodline.RYOUGI, false);
+                p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 0);
+                p.setYHeadRot(0);
+                p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.MYSTIC_EYE_KILLER.get()));
+                com.grailwar.master.MasterManager.data(p).setSpellCooldown(com.grailwar.magus.Spell.MYSTIC_EYES, 200);
+            });
+        });
+        shot(20, "provisions_glasses");
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            var md = com.grailwar.master.MasterManager.data(p);
+            int cd = md.spellCooldown(com.grailwar.magus.Spell.MYSTIC_EYES);
+            LOG.info("[Provisions] Behind the glasses the eyes rested: cooldown 200 -> {} in about 24 ticks", cd);
+            if (cd > 200 - 40) throw new IllegalStateException("The eyes did not rest behind the glasses: " + cd);
+            md.setSpellCooldown(com.grailwar.magus.Spell.MYSTIC_EYES, 0);
+            md.setMana(md.maxMana());
+            if (!com.grailwar.magus.MagusManager.cast(p, com.grailwar.magus.Spell.MYSTIC_EYES, false)) throw new IllegalStateException("Could not open the eyes");
+            if (com.grailwar.item.MysticEyeKillerItem.worn(p)) throw new IllegalStateException("The eyes opened behind the glasses");
+            boolean pocketed = p.getInventory().contains(new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.MYSTIC_EYE_KILLER.get()));
+            if (!pocketed) throw new IllegalStateException("The glasses were lost when the eyes opened");
+            LOG.info("[Provisions] Opening the eyes took the glasses off and put them away");
+            com.grailwar.magus.MagusManager.forget(p);
+            p.getInventory().clearContent();
+        }));
+        step(10, () -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            server(sl -> {
+                ServerPlayer p = player(sl);
+                p.removeAllEffects();
+                p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                LOG.info("[Provisions] Every food and weapon worked");
+            });
+        });
     }
 
     private static final double[] start3 = new double[1];

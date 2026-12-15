@@ -159,6 +159,9 @@ public final class GWItems {
             () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.ICE_CREAM));
     public static final DeferredItem<Item> BLACK_TEA = ITEMS.register("black_tea",
             () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.BLACK_TEA));
+    public static final DeferredItem<Item> HISUI_COOKING = ITEMS.register("hisui_cooking",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.HISUI_COOKING));
+    public static final DeferredItem<Item> MYSTIC_EYE_KILLER = ITEMS.register("mystic_eye_killer", com.grailwar.item.MysticEyeKillerItem::new);
 
     // ---- weapons a human can carry
     public static final DeferredItem<Item> AZOTH_SWORD = ITEMS.register("azoth_sword",
