@@ -617,6 +617,8 @@
   "grailwar.speech.angra_mainyu.np2": "ヴェルグ・アヴェスタ——世の悪、汝に還る！",
   "grailwar.speech.format": "%1$s「%2$s」",
   "entity.grailwar.rival_master": "敵マスター",
+  "entity.grailwar.magus_broker": "魔術協会の仲介人",
+  "grailwar.broker.arrives": "魔術協会の仲介人が品物を携えて近くを通りかかった。",
   "grailwar.rival_master.appears": "敵マスターが現れた：%1$sと%2$s",
   "grailwar.rival_master.bound": "%1$sにはすでにマスターがいる。まずはそのマスターを倒せ。",
   "grailwar.rival_master.freed": "%1$sはマスターを失った。今なら新たな契約に応じるかもしれない。",

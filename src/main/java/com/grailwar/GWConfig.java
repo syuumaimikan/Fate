@@ -28,6 +28,9 @@ public final class GWConfig {
     public static final ModConfigSpec.DoubleValue RIVAL_MASTER_CHANCE = S
             .comment("Chance per night-minute that a rival Master and their Servant come for a Master (0 disables; at most once a day).")
             .defineInRange("rivalMasterChance", 0.05, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue BROKER_CHANCE = S
+            .comment("Chance per minute that a broker of the Mage's Association comes by with his wares (0 disables; at most once every two days).")
+            .defineInRange("brokerChance", 0.04, 0.0, 1.0);
     public static final ModConfigSpec.BooleanValue TERRAIN_DESTRUCTION = S
             .comment("Let Noble Phantasms blast craters and trenches into the terrain. Blocks with contents (chests,",
                     "furnaces...) and unbreakable or very hard blocks are never touched, and the mobGriefing gamerule",

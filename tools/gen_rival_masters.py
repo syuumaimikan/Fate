@@ -48,6 +48,9 @@ def main():
         skin.save(OUT / f"{name}.png")
         sheet.paste(skin, (64 * i, 0))
     print(f"{len(LOOKS)} rival Masters drawn")
+    # the Association's travelling broker: grey hair, spectacles, a long burgundy coat edged in brass
+    broker = draw_skin(Look("#8c8a8e", "#5a4a3a", "#4a2a30", "#2a2628", "#c8a860", "coat", "short", "glasses", "#ecd2bc"))
+    broker.save(OUT.parent / "magus_broker.png")
     return sheet
 
 

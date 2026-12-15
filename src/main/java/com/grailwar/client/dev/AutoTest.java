@@ -272,6 +272,10 @@ public final class AutoTest {
             paintings();
             return;
         }
+        if (ONLY.equals("broker")) {
+            broker();
+            return;
+        }
         if (ONLY.equals("combos")) {
             comboSuite();
             return;
@@ -4474,6 +4478,57 @@ public final class AutoTest {
     private static final float[] contenderPlain = new float[1];
 
     // =================================================================== structures of the open world
+    /** The Association's broker comes by, walks up to the player and lays out his wares; a purchase goes through. */
+    private static void broker() {
+        Minecraft mc = Minecraft.getInstance();
+        com.grailwar.entity.npc.MagusBrokerEntity[] b = new com.grailwar.entity.npc.MagusBrokerEntity[1];
+        step(60, () -> mc.options.hideGui = true);
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            run(sl, "time set noon");
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.teleportTo(sl, 40.5, groundY, 0.5, 90, 10);
+            p.setYHeadRot(90);
+            b[0] = com.grailwar.war.Brokers.arrive(p, 5);
+            if (b[0] == null) throw new IllegalStateException("No broker arrived");
+            b[0].moveTo(36.5, groundY, 0.5, -90, 0);
+            b[0].setYHeadRot(-90);
+        }));
+        shot(30, "broker_arrives");
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            var offers = b[0].getOffers();
+            long relics = offers.stream().filter(o -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(o.getResult().getItem()).getPath().startsWith("catalyst_")).count();
+            LOG.info("[Broker] {} offers, {} relics: {}", offers.size(), relics, offers.stream()
+                    .map(o -> o.getCostA().getCount() + " " + o.getCostA().getItem() + " -> " + o.getResult().getCount() + " " + o.getResult().getItem()).toList());
+            if (offers.size() < 9) throw new IllegalStateException("The broker brought too little: " + offers.size());
+            if (relics != 2) throw new IllegalStateException("The broker should carry two relics, carried " + relics);
+            // buy a bottle of seal ink the way the trading screen does
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 16));
+            var ink = offers.get(0);
+            var costs = p.getInventory();
+            costs.clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.EMERALD), ink.getCostA().getCount(), p.inventoryMenu.getCraftSlots());
+            b[0].notifyTrade(ink);
+            p.getInventory().add(ink.assemble());
+            boolean got = p.getInventory().contains(new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.SEAL_INK.get()));
+            if (!got || ink.getUses() != 1) throw new IllegalStateException("The purchase did not go through");
+            b[0].setTradingPlayer(p);
+            b[0].openTradingScreen(p, b[0].getDisplayName(), 1);
+        }));
+        step(10, () -> mc.options.hideGui = false);
+        shot(20, "broker_wares");
+        step(10, () -> {
+            if (mc.player != null) mc.player.closeContainer();
+            mc.options.hideGui = true;
+        });
+        step(4, () -> server(sl -> {
+            b[0].discard();
+            player(sl).setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            LOG.info("[Broker] The broker came, sold and went");
+        }));
+        step(4, () -> mc.options.hideGui = false);
+    }
+
     /** The houses generated as worldgen does, through their template pools: each one's paintings hang on its walls. */
     private static void paintings() {
         Minecraft mc = Minecraft.getInstance();

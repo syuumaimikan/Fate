@@ -617,6 +617,8 @@
   "grailwar.speech.angra_mainyu.np2": "Verg Avesta — all the world's evil returns to you!",
   "grailwar.speech.format": "%1$s: \"%2$s\"",
   "entity.grailwar.rival_master": "Enemy Master",
+  "entity.grailwar.magus_broker": "Association Broker",
+  "grailwar.broker.arrives": "A broker of the Mage's Association is passing nearby with his wares.",
   "grailwar.rival_master.appears": "An enemy Master has come for you: %1$s, with %2$s.",
   "grailwar.rival_master.bound": "%1$s already has a Master. Beat them first.",
   "grailwar.rival_master.freed": "%1$s has lost its Master. It might listen to a new one now.",

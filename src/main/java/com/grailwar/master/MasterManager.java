@@ -110,6 +110,7 @@ public final class MasterManager {
             spawnRogueNear(p, null);
         }
         com.grailwar.war.RivalMasters.tick(p, md);
+        com.grailwar.war.Brokers.tick(p);
     }
 
     public static void sync(ServerPlayer p, MasterData md, @Nullable ServantEntity s) {
