@@ -1554,7 +1554,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     private static final java.util.Set<String> FAVOURITE_LINES = java.util.Set.of("artoria_alter", "iskandar", "gilgamesh", "nero", "ciel",
-            "kirei_assassin", "emiya", "taiga", "shiki_ryougi", "emiya_assassin");
+            "kirei_assassin", "emiya", "taiga", "shiki_ryougi", "emiya_assassin", "alice_kuonji");
 
     /**
      * Left standing with nothing to do, a Servant does what people do: turns its blade in the light, spins its spear,
@@ -1588,6 +1588,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (meal.is(GWItems.ICE_CREAM.get())) return t == ServantType.SHIKI_RYOUGI;
         // the magus killer ate whatever could be eaten fastest in the car between stakeouts
         if (meal.is(GWItems.HAMBURGER.get())) return t == ServantType.EMIYA_ASSASSIN;
+        // tea in the drawing room of the house on the hill, every evening, without fail
+        if (meal.is(GWItems.BLACK_TEA.get())) return t == ServantType.ALICE_KUONJI;
         return false;
     }
 

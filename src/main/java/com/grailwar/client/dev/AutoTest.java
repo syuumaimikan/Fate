@@ -3758,7 +3758,7 @@ public final class AutoTest {
         // every recipe loads
         step(2, () -> server(sl -> {
             String[] names = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
-                    "strawberry_ice_cream", "contender", "contender_round", "calico_m950", "parabellum_rounds", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
+                    "strawberry_ice_cream", "black_tea", "contender", "contender_round", "calico_m950", "parabellum_rounds", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
             for (String n : names) {
                 if (sl.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", n)).isEmpty()) {
                     throw new IllegalStateException("Missing recipe " + n);
@@ -3771,7 +3771,7 @@ public final class AutoTest {
             ServerPlayer p = player(sl);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             String[] shown = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
-                    "strawberry_ice_cream", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
+                    "strawberry_ice_cream", "black_tea", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
             for (int i = 0; i < shown.length; i++) {
                 run(sl, String.format(java.util.Locale.ROOT, "summon item_display %.2f %.1f %d {item:{id:\"grailwar:%s\",count:1},billboard:\"fixed\",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.9f,0.9f,0.9f]},Tags:[\"gw_showcase\"]}",
                         x - 5.7 + i * 0.95 + 0.5, groundY + 2, z + 4, shown[i]));
@@ -3783,7 +3783,7 @@ public final class AutoTest {
 
         // eating
         String[] foods = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
-                "strawberry_ice_cream"};
+                "strawberry_ice_cream", "black_tea"};
         for (String food : foods) {
             step(3, () -> server(sl -> {
                 ServerPlayer p = player(sl);
@@ -3823,6 +3823,10 @@ public final class AutoTest {
                     }
                     case "strawberry_ice_cream" -> {
                         if (!p.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE)) throw new IllegalStateException("The ice cream did not cool");
+                    }
+                    case "black_tea" -> {
+                        if (mana < 29 || !p.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION) || !left.is(net.minecraft.world.item.Items.BOWL))
+                            throw new IllegalStateException("The tea settled nothing");
                     }
                     default -> {
                         if (p.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST) == null

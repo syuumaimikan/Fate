@@ -192,6 +192,24 @@ FOODS = {
         "................",
     ], {"w": "#d8b070", "l": "#3f9a32", "g": "#6cc84a", "r": "#d82a3a", "s": "#ff8090", "p": "#f6b0c8",
         "P": "#e07898", "k": "#fffaf0", "C": "#fdf3e4", "c": "#b8a890", "b": "#c8283c"}),
+    "black_tea": ([
+        "................",
+        "......s..s......",
+        ".......s..s.....",
+        "......s..s......",
+        "................",
+        "..WWWWWWWWWWW...",
+        "..WtTTTTTTTtWhh.",
+        "..WttTTTTTttW..h",
+        "..gWttttttWWg..h",
+        "...WWWWWWWWW.hh.",
+        "...gWWWWWWWg....",
+        "....WWWWWWW.....",
+        ".SSSSSSSSSSSSS..",
+        "SsSgggggggggSsS.",
+        ".SSSSSSSSSSSSS..",
+        "................",
+    ], {"s": "#e8e4dc", "W": "#fbf8f2", "t": "#8a3a12", "T": "#b4561e", "h": "#ece6da", "g": "#d4af37", "S": "#eeeae2"}),
 }
 
 

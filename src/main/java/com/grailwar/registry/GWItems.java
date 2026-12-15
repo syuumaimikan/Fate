@@ -157,6 +157,8 @@ public final class GWItems {
             () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.OBANYAKI));
     public static final DeferredItem<Item> ICE_CREAM = ITEMS.register("strawberry_ice_cream",
             () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.ICE_CREAM));
+    public static final DeferredItem<Item> BLACK_TEA = ITEMS.register("black_tea",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.BLACK_TEA));
 
     // ---- weapons a human can carry
     public static final DeferredItem<Item> AZOTH_SWORD = ITEMS.register("azoth_sword",

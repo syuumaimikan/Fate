@@ -44,7 +44,9 @@ public class ProvisionItem extends Item {
         /** A thick round cake of batter and sweet beans from the shop by the shopping street in Miyama. */
         OBANYAKI(5, 0.6f, false, Rarity.COMMON),
         /** A small tub of strawberry ice cream, the one thing a certain girl in a kimono and a leather jacket never refuses. */
-        ICE_CREAM(4, 0.3f, false, Rarity.COMMON);
+        ICE_CREAM(4, 0.3f, false, Rarity.COMMON),
+        /** Black tea poured in an old Western house on a hill, in a cup older than anyone drinking from it. */
+        BLACK_TEA(2, 0.4f, true, Rarity.UNCOMMON);
 
         final int nutrition;
         final float saturation;
@@ -87,6 +89,7 @@ public class ProvisionItem extends Item {
             case OBANYAKI -> b.fast().effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 100, 0), 1f)
                     .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 0), 1f);
             case ICE_CREAM -> b.fast().effect(() -> new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0), 1f);
+            case BLACK_TEA -> b.fast().effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 160, 0), 1f);
             default -> {
             }
         }
@@ -103,7 +106,7 @@ public class ProvisionItem extends Item {
         ItemStack left = super.finishUsingItem(stack, level, eater);
         if (!level.isClientSide && eater instanceof ServerPlayer p) after(p);
         ItemStack vessel = switch (kind) {
-            case MAPO_TOFU, CIEL_CURRY -> new ItemStack(Items.BOWL);
+            case MAPO_TOFU, CIEL_CURRY, BLACK_TEA -> new ItemStack(Items.BOWL);
             case KOHAKU_MEDICINE -> new ItemStack(Items.GLASS_BOTTLE);
             default -> ItemStack.EMPTY;
         };
@@ -142,6 +145,15 @@ public class ProvisionItem extends Item {
             case HAMBURGER -> say(p, "hamburger", ChatFormatting.YELLOW);
             case OBANYAKI -> say(p, "obanyaki", ChatFormatting.GOLD);
             case ICE_CREAM -> say(p, "ice_cream", ChatFormatting.LIGHT_PURPLE);
+            case BLACK_TEA -> {
+                // a quiet cup settles the head: the circuits cool and a little of the spent mana comes back
+                MasterData md = MasterManager.data(p);
+                md.setMana(Math.min(md.maxMana(), md.mana() + 20));
+                p.removeEffect(MobEffects.CONFUSION);
+                p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                Vfx.burst(p.level(), mouth, Vfx.P_GLOW, 6, 0.05f, 0.12f, 0xFFF4E6D0, 18);
+                say(p, "black_tea", ChatFormatting.GOLD);
+            }
         }
     }
 
