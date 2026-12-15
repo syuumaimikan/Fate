@@ -494,33 +494,81 @@ public final class AutoTest {
     }
 
     private static void ryuudouReview() {
+        // the template's terrace starts 20 blocks in: the axis runs along x 65, the terrace's surface is at y 27,
+        // the great stair descends from z 89 to z 119, the main hall's floor is at y 30
         BlockPos origin = new BlockPos(32, 64, 32);
         step(0, () -> groundY = origin.getY());
-        camera(1, 32, 32, 32, 42, 105, 32, 20, 28);
-        step(75, () -> server(sl -> {
-            placeTemplate(sl, "ryuudou_temple", origin);
-            for (int z = 25; z <= 61; z++) {
-                int h = 4 + (61 - z) * 2 / 3;
-                BlockPos path = origin.offset(32, h, z);
-                if (sl.getBlockState(path).isAir() || !sl.getBlockState(path.above()).isAir()
-                        || !sl.getBlockState(path.above(2)).isAir()) {
-                    throw new IllegalStateException("Temple approach blocked at " + z);
-                }
-            }
-            if (!sl.getBlockState(origin.offset(32, 30, 9)).is(GWBlocks.LEYLINE_ANCHOR.get())) {
-                throw new IllegalStateException("Temple altar anchor missing");
-            }
-            LOG.info("[RyuudouReview] Temple template, walkable approach and altar passed");
+        step(0, () -> server(sl -> {
+            run(sl, "time set 6000");
+            run(sl, "gamerule doDaylightCycle false");
         }));
-        shot(35, "ryuudou_mountain_approach");
-        camera(0, 32, 32, 32, 26, 57, 32, 27, 27);
+        camera(1, 32, 32, 65.5, 14, 150, 65, 26, 84);
+        step(75, () -> server(sl -> {
+            for (int cx = 0; cx <= 13; cx++) for (int cz = 0; cz <= 13; cz++) sl.getChunk(cx, cz);
+            placeTemplate(sl, "ryuudou_temple", origin);
+            int steps = 0;
+            for (int z = 89; z <= 119; z++) {
+                int y = -1;
+                for (int yy = 33; yy >= 3; yy--) {
+                    if (!sl.getBlockState(origin.offset(65, yy, z)).isAir()) {
+                        y = yy;
+                        break;
+                    }
+                }
+                BlockPos path = origin.offset(65, y, z);
+                if (y < 3 || !sl.getBlockState(path.above()).isAir() || !sl.getBlockState(path.above(2)).isAir())
+                    throw new IllegalStateException("The temple stair is blocked at z " + z);
+                if (sl.getBlockState(path).getBlock() instanceof net.minecraft.world.level.block.StairBlock) steps++;
+            }
+            if (steps < 24) throw new IllegalStateException("The temple stair has only " + steps + " steps");
+            if (!sl.getBlockState(origin.offset(65, 32, 43)).is(GWBlocks.LEYLINE_ANCHOR.get()))
+                throw new IllegalStateException("Temple altar anchor missing");
+            if (!sl.getBlockState(origin.offset(33, 35, 67)).is(Blocks.BELL))
+                throw new IllegalStateException("The temple bell is missing");
+            int chests = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(origin, origin.offset(130, 70, 128)))
+                if (sl.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null
+                        && c.getLootTable().location().getPath().equals("chests/ryuudou_temple")) chests++;
+            if (chests != 2) throw new IllegalStateException("The temple should keep 2 loot chests, not " + chests);
+            LOG.info("[RyuudouReview] Temple template, {} steps up the stair, the bell, the altar and {} chests passed", steps, chests);
+        }));
+        shot(160, "ryuudou_mountain_approach");
+        camera(5, 32, 32, 65.5, 22, 103, 65, 38, 84);
         shot(30, "ryuudou_gate");
-        camera(0, 32, 32, 25, 32, 24, 32, 32, 10);
+        camera(5, 32, 32, 65.5, 30.6, 84.5, 59, 32, 84.5);
+        shot(30, "ryuudou_guardian");
+        camera(5, 32, 32, 65.5, 39.6, 79.5, 65, 30, 50);
+        shot(30, "ryuudou_court");
+        camera(5, 32, 32, 58.5, 30.6, 66.5, 65, 38, 50);
+        shot(30, "ryuudou_hall_front");
+        camera(5, 32, 32, 65.5, 32.6, 51.5, 65, 35, 38);
         shot(30, "ryuudou_main_hall");
+        camera(5, 32, 32, 65.5, 33.6, 45.5, 65, 36, 38);
+        shot(30, "ryuudou_sanctum");
+        camera(5, 32, 32, 160, 80, 160, 65, 27, 55);
+        shot(60, "ryuudou_aerial");
+        camera(5, 32, 32, 110, 36, 64, 91, 38, 35);
+        shot(30, "ryuudou_pagoda");
+        camera(5, 32, 32, 46, 34, 80, 33, 32, 67);
+        shot(30, "ryuudou_belfry");
+        camera(5, 32, 32, 92, 36, 78, 100, 32, 55);
+        shot(30, "ryuudou_storehouse");
+        camera(5, 32, 32, 30.5, 30.6, 45.5, 28, 29.5, 38);
+        shot(30, "ryuudou_house");
+        camera(5, 32, 32, 41.5, 29.6, 44.5, 35, 29, 45);
+        shot(30, "ryuudou_kitchen");
+        camera(5, 32, 32, 48.5, 31, 30.5, 80, 28, 25);
+        shot(30, "ryuudou_pond");
+        camera(5, 32, 32, 92.5, 16, 0.5, 92, 12, 12);
+        shot(30, "ryuudou_cleft");
+        step(5, () -> server(sl -> run(sl, "time set 14000")));
+        camera(5, 32, 32, 65.5, 39.6, 79.5, 65, 30, 50);
+        shot(40, "ryuudou_court_night");
+        step(5, () -> server(sl -> run(sl, "time set 6000")));
         camera(0, 256, 256, 0, -95, 0, 0, -95, 1);
         step(70, () -> server(sl -> {
             run(sl, "place structure grailwar:ryuudou_temple 256 64 256");
-            BlockPos anchor = BlockPos.findClosestMatch(new BlockPos(256, -32, 256), 100, 8,
+            BlockPos anchor = BlockPos.findClosestMatch(new BlockPos(256, -32, 256), 100, 12,
                     pos -> sl.getBlockState(pos).is(GWBlocks.LEYLINE_ANCHOR.get()))
                     .orElseThrow(() -> new IllegalStateException("Temple worldgen structure failed to place"));
             LOG.info("[RyuudouReview] Worldgen structure placed altar at {}", anchor);
