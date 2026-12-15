@@ -1,5 +1,7 @@
 package com.grailwar.client.vfx;
 
+import com.grailwar.GWConfig;
+
 import com.grailwar.client.gui.ScreenFx;
 import com.grailwar.client.render.Draw;
 import com.grailwar.client.render.GWRenderTypes;
@@ -93,6 +95,13 @@ public final class Effects {
             case KARNA_SOLAR_GROUND -> new NoblePhantasms.KarnaSolarGround(p, level);
             case KARNA_SOLAR_IMPACT -> new NoblePhantasms.KarnaSolarImpact(p, level);
             case GENSAI_MOON_FIELD -> new NoblePhantasms.GensaiMoonField(p, level);
+            case LILITH_SHEARS -> new GrandOrderScenes.LilithShears(p, level);
+            case METATRON_SERAPH -> new GrandOrderScenes.MetatronSeraph(p, level);
+            case CHALDEAS_GLOBE -> new GrandOrderScenes.ChaldeasGlobe(p, level);
+            case NOAH_ARK -> new GrandOrderScenes.NoahArk(p, level);
+            case VORTIGERN_ABYSS -> new GrandOrderScenes.VortigernAbyss(p, level);
+            case AVALON_BELL -> new GrandOrderScenes.AvalonBell(p, level);
+            case LORDLESS_CAMELOT -> new GrandOrderScenes.LordlessCamelot(p, level);
             case YEW_TREE -> new NoblePhantasms.YewTree(p, level);
             case LENS_STREAK -> new PhantasmFx.LensStreak(p, level);
             case SUN_WHEEL -> new PhantasmFx.SunWheel(p, level);
@@ -106,11 +115,25 @@ public final class Effects {
             case CELESTIAL_CROSS -> new PhantasmFx.CelestialCross(p, level);
             case TREASURY_LATTICE -> new PhantasmFx.TreasuryLattice(p, level);
             case TORII -> new PhantasmFx.Torii(p, level);
+            case CLOCK_DIAL -> new PhantasmFx.ClockDial(p, level);
+            case CREST_WINGS -> new PhantasmFx.CrestWings(p, level);
+            case MAGIC_CREST -> new PhantasmFx.MagicCrest(p, level);
+            case GLASS_BELL -> new PhantasmFx.GlassBell(p, level);
+            case STAR_SHELL -> new PhantasmFx.StarShell(p, level);
+            case KICKSHAW_PARADE -> new PhantasmFx.KickshawParade(p, level);
+            case TSUBAME_CAGE -> new PhantasmFx.TsubameCage(p, level);
+            case RULE_BREAKER -> new PhantasmFx.RuleBreaker(p, level);
+            case BLOCK_DEBRIS -> GWConfig.BLOCK_DEBRIS.get() ? new PhantasmFx.BlockDebris(p, level) : null;
             // New cinematic effects
             case TIME_DILATION -> new TimeDilation(p, level);
             case CHROMATIC_ABERR -> new ChromaticAberration(p, level);
             case SCREEN_DISTORT -> new ScreenDistort(p, level);
             case PARTICLE_TRAIL -> new ParticleTrail(p, level);
+            case THREAD -> new Strand(p, level);
+            case CAST_POSE -> {
+                com.grailwar.client.CastPoses.start(p.entity(), p.variant(), p.duration());
+                yield null;
+            }
             case MAGIC_CIRCLE_3D -> new MagicCircle3D(p, level);
             case REALITY_MARBLE -> new RealityMarble(p, level);
             case NP_CINEMATIC -> new NPCinematic(p, level);
@@ -133,6 +156,8 @@ public final class Effects {
         final Vec3 offset;
         final long seed;
         final RandomSource rand;
+        /** Whole-effect size multiplier about {@link #origin}: geometry, particles and their speed. */
+        float scale = 1f;
 
         Effect(VfxPayload p, ClientLevel level) {
             this.p = p;
@@ -433,15 +458,17 @@ public final class Effects {
 
         private void moon(VfxManager.Ctx ctx, float pt, float alpha) {
             Vec3 center = origin(pt);
+            // c: how many times its usual size the crescent and its oil swirls are drawn, for a moon cast over the sky
+            double s = p.c() > 0 ? p.c() : 1;
             VertexConsumer shadow = ctx.alpha(GWRenderTypes.GLOW);
-            billboard(shadow, ctx.m(), center, 3.5f, 0, withAlpha(0x092024, alpha * 0.82f));
+            billboard(shadow, ctx.m(), center, (float) (3.5f * s), 0, withAlpha(0x092024, alpha * 0.82f));
             VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
             Vec3 last = null;
             for (int i = 0; i <= 28; i++) {
                 double angle = Math.PI * (0.48 + 1.20 * i / 28);
-                Vec3 next = center.add(camRight.scale(Math.cos(angle) * 1.76)).add(camUp.scale(Math.sin(angle) * 1.76));
+                Vec3 next = center.add(camRight.scale(Math.cos(angle) * 1.76 * s)).add(camUp.scale(Math.sin(angle) * 1.76 * s));
                 if (last != null) {
-                    float width = (float) (0.085 + Math.sin(Math.PI * i / 28) * 0.36);
+                    float width = (float) ((0.085 + Math.sin(Math.PI * i / 28) * 0.36) * s);
                     int color = argb(p.color2(), alpha);
                     ribbon(light, ctx.m(), last, next, width, width, 0, 1, color, color);
                 }
@@ -452,15 +479,15 @@ public final class Effects {
                 last = null;
                 for (int i = 0; i <= 25; i++) {
                     double angle = rotation + i * 0.115;
-                    double r = 2.2 + i * 0.18;
+                    double r = (2.2 + i * 0.18) * s;
                     Vec3 next = center.add(camRight.scale(Math.cos(angle) * r)).add(camUp.scale(Math.sin(angle) * r * 0.86))
-                            .add(camLook.scale(-0.22 * layer));
+                            .add(camLook.scale(-0.22 * layer * s));
                     int tint = argb(p.color(), alpha * (1 - i / 29f) * 0.72f);
-                    if (last != null) ribbon(light, ctx.m(), last, next, 0.45f, 0.43f, 0, 1, tint, tint);
+                    if (last != null) ribbon(light, ctx.m(), last, next, (float) (0.45f * s), (float) (0.43f * s), 0, 1, tint, tint);
                     last = next;
                 }
             }
-            billboard(ctx.add(GWRenderTypes.GLOW), ctx.m(), center, 3.15f, 0, argb(p.color(), alpha * 0.48f));
+            billboard(ctx.add(GWRenderTypes.GLOW), ctx.m(), center, (float) (3.15f * s), 0, argb(p.color(), alpha * 0.48f));
         }
     }
 
@@ -1397,6 +1424,52 @@ public final class Effects {
         }
     }
 
+    // ===================================================================== THREAD
+    /** A thin line drawn taut between two points, or a sheaf of hair that bows and sways as it reaches. */
+    static final class Strand extends Effect {
+        final float phase;
+
+        Strand(VfxPayload p, ClientLevel l) {
+            super(p, l);
+            phase = rand.nextFloat() * 10;
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt), t = t(pt);
+            float reach = p.b() > 0 ? easeOut(Mth.clamp(time / p.b(), 0, 1)) : 1;
+            float alpha = Mth.clamp((1 - t) / 0.35f, 0, 1);
+            double len = dir.length();
+            if (alpha <= 0.003f || reach <= 0.01f || len < 0.05) return;
+            Vec3 a = origin(pt);
+            Vec3[] bs = VfxMath.basis(dir.scale(1 / len));
+            Matrix4f m = ctx.m();
+            VertexConsumer vc = ctx.add(GWRenderTypes.BEAM);
+            boolean hair = p.variant() == 1;
+            int strands = hair ? 7 : 1;
+            int segs = hair ? 18 : 6;
+            float w = Math.max(0.01f, p.a());
+            for (int s = 0; s < strands; s++) {
+                double ang = s * 2.399 + phase;
+                Vec3 side = bs[0].scale(Math.cos(ang)).add(bs[1].scale(Math.sin(ang)));
+                Vec3 prev = a;
+                float fPrev = 0;
+                for (int i = 1; i <= segs; i++) {
+                    float f = Math.min(i / (float) segs, reach);
+                    double arch = Math.sin(f * Math.PI);
+                    double off = hair ? arch * (0.22 + 0.07 * s) + Math.sin(time * 0.5 + s * 1.7 + f * 9) * 0.12 * arch : 0;
+                    Vec3 q = a.add(dir.scale(f)).add(side.scale(off));
+                    float wa = w * (hair ? 1.3f - fPrev * 0.9f : 1f), wb = w * (hair ? 1.3f - f * 0.9f : 1f);
+                    ribbon(vc, m, prev, q, wa * 2.6f, wb * 2.6f, 0, 1, argb(p.color(), 0.4f * alpha), argb(p.color(), 0.4f * alpha));
+                    ribbon(vc, m, prev, q, wa, wb, 0, 1, argb(p.color2(), 0.9f * alpha), argb(p.color2(), 0.9f * alpha));
+                    prev = q;
+                    fPrev = f;
+                    if (f >= reach) break;
+                }
+            }
+        }
+    }
+
     // ===================================================================== MAGIC_CIRCLE_3D
     /** 3D Magic circle with rotating rings and animated runes */
     static final class MagicCircle3D extends Effect {
@@ -1529,13 +1602,13 @@ public final class Effects {
             // Trigger screen effects based on phase
             if (phase == 0 && age == 0) {
                 // Charge phase: time dilation, vignette
-                if (p.c() > 0) ScreenFx.add(VfxKind.TIME_DILATION, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.a(), 0.3f, p.c(), p.d(), 0, 0, 0, -1, 0, "", 0, 0.3f, p.c(), p.d(), 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                if (p.c() > 0) ScreenFx.add(VfxKind.TIME_DILATION, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.a(), 0.3f, p.c(), p.d(), 0, 0, 0, -1, 0, "", 0, 0.3f, p.c(), p.d(), 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
             } else if (phase == 1 && age == 0) {
                 // Name card: letterbox, freeze
-                if (p.c() > 0) ScreenFx.add(VfxKind.CINEMATIC, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 0, 0, 0, 0, 0, 0, p.duration(), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                if (p.c() > 0) ScreenFx.add(VfxKind.CINEMATIC, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 0, 0, 0, 0, 0, 0, p.duration(), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
             } else if (phase == 2 && age == 0) {
                 // Release: screen flash, shake
-                if (p.d() > 0) ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 1.5f, 128, 0, 0, p.color(), 0, 20, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                if (p.d() > 0) ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 1.5f, 128, 0, 0, p.color(), 0, 20, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
             } else if (phase == 3 && age == 0) {
                 // Impact: hit pause, screen flash
             } else if (phase == 4 && age == 0) {
@@ -1561,10 +1634,10 @@ public final class Effects {
             if (age == 0) {
                 // Trigger hit pause
                 if (p.d() > 0) {
-                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.c(), 64, 0, 0, 0xFFFFFF, 0, (int)(p.d() * 20), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.c(), 64, 0, 0, 0xFFFFFF, 0, (int)(p.d() * 20), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
                 }
                 if (p.a() >= 3) {
-                    ScreenFx.add(VfxKind.SHAKE, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 0.5f, 48, 0, 0, 0, 0, 10, -1, 0, "", 0, 0.5f, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                    ScreenFx.add(VfxKind.SHAKE, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 0.5f, 48, 0, 0, 0, 0, 10, -1, 0, "", 0, 0.5f, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
                 }
             }
         }
@@ -1595,11 +1668,11 @@ public final class Effects {
             if (age == 0) {
                 // Time stop effect
                 if (p.c() > 0) {
-                    ScreenFx.add(VfxKind.TIME_DILATION, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 1, 0.05f, 0.8f, 0.5f, 0, 0, (int)(p.c() * 20), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                    ScreenFx.add(VfxKind.TIME_DILATION, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, 1, 0.05f, 0.8f, 0.5f, 0, 0, (int)(p.c() * 20), -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
                 }
                 // Screen flash
                 if (p.d() > 0) {
-                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.d(), 128, 0, 0, p.color(), 0, 15, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.d(), 128, 0, 0, p.color(), 0, 15, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
                 }
                 // Shockwave
                 Vfx.shockwave(level, pos, 8, p.color(), 20, true);
@@ -1638,7 +1711,7 @@ public final class Effects {
             if (age == 0) {
                 // Golden flash
                 if (p.c() > 0) {
-                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.c(), 96, 0, 0, 0xFFFFD700, 0, 20, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0));
+                    ScreenFx.add(VfxKind.FLASH, new VfxPayload(0, pos.x, pos.y, pos.z, 0, 0, 0, p.c(), 96, 0, 0, 0xFFFFD700, 0, 20, -1, 0, "", 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f));
                 }
                 // Screen shake
                 Vfx.shake(level, pos, 0.8f, 64, 15);

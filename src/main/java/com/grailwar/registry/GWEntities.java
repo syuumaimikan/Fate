@@ -109,6 +109,13 @@ public final class GWEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<ZelretchEntity>> ZELRETCH = servant("zelretch", ZelretchEntity::new, 0.7f, 1.9f);
     public static final DeferredHolder<EntityType<?>, EntityType<LordLogresEntity>> LORD_LOGRES = servant("lord_logres", LordLogresEntity::new, 0.6f, 1.85f);
     public static final DeferredHolder<EntityType<?>, EntityType<KawakamiGensaiEntity>> KAWAKAMI_GENSAI = servant("kawakami_gensai", KawakamiGensaiEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<LilithEntity>> LILITH = servant("lilith", LilithEntity::new, 0.6f, 1.8f);
+    public static final DeferredHolder<EntityType<?>, EntityType<MetatronJeanneEntity>> METATRON_JEANNE = servant("metatron_jeanne", MetatronJeanneEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<UOlgaMarieEntity>> U_OLGA_MARIE = servant("u_olga_marie", UOlgaMarieEntity::new, 0.9f, 2.75f);
+    public static final DeferredHolder<EntityType<?>, EntityType<NemoNoahEntity>> NEMO_NOAH = servant("nemo_noah", NemoNoahEntity::new, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<OberonEntity>> OBERON = servant("oberon", OberonEntity::new, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<CastoriaEntity>> CASTORIA = servant("castoria", CastoriaEntity::new, 0.6f, 1.75f);
+    public static final DeferredHolder<EntityType<?>, EntityType<MorganEntity>> MORGAN = servant("morgan", MorganEntity::new, 0.6f, 1.9f);
 
     public static final DeferredHolder<EntityType<?>, EntityType<GateWeaponEntity>> GATE_WEAPON = ENTITIES.register("gate_weapon",
             () -> EntityType.Builder.<GateWeaponEntity>of(GateWeaponEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
@@ -119,6 +126,15 @@ public final class GWEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<MagicBoltEntity>> MAGIC_BOLT = ENTITIES.register("magic_bolt",
             () -> EntityType.Builder.<MagicBoltEntity>of(MagicBoltEntity::new, MobCategory.MISC).sized(0.4f, 0.4f)
                     .clientTrackingRange(8).updateInterval(1).build("magic_bolt"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.grailwar.entity.master.RivalMasterEntity>> RIVAL_MASTER = ENTITIES.register("rival_master",
+            () -> EntityType.Builder.<com.grailwar.entity.master.RivalMasterEntity>of(com.grailwar.entity.master.RivalMasterEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f).clientTrackingRange(10).build("rival_master"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.grailwar.entity.npc.MagusBrokerEntity>> MAGUS_BROKER = ENTITIES.register("magus_broker",
+            () -> EntityType.Builder.<com.grailwar.entity.npc.MagusBrokerEntity>of(com.grailwar.entity.npc.MagusBrokerEntity::new, MobCategory.CREATURE)
+                    .sized(0.6f, 1.8f).clientTrackingRange(10).build("magus_broker"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.grailwar.entity.proj.SpellBoltEntity>> SPELL_BOLT = ENTITIES.register("spell_bolt",
+            () -> EntityType.Builder.<com.grailwar.entity.proj.SpellBoltEntity>of(com.grailwar.entity.proj.SpellBoltEntity::new, MobCategory.MISC)
+                    .sized(0.35f, 0.35f).clientTrackingRange(8).updateInterval(1).build("spell_bolt"));
     public static final DeferredHolder<EntityType<?>, EntityType<PegasusEntity>> PEGASUS = ENTITIES.register("pegasus",
             () -> EntityType.Builder.<PegasusEntity>of(PegasusEntity::new, MobCategory.MISC).sized(1.4f, 1.6f)
                     .clientTrackingRange(12).updateInterval(1).build("pegasus"));
@@ -143,8 +159,17 @@ public final class GWEntities {
 
     public static void registerAttributes(EntityAttributeCreationEvent e) {
         e.put(SHIROU.get(), ShirouEntity.createMasterAttributes().build());
+        e.put(RIVAL_MASTER.get(), com.grailwar.entity.master.RivalMasterEntity.createAttributes().build());
+        e.put(MAGUS_BROKER.get(), com.grailwar.entity.npc.MagusBrokerEntity.createAttributes().build());
         e.put(LORD_LOGRES.get(), ServantEntity.createAttributes().build());
         e.put(KAWAKAMI_GENSAI.get(), ServantEntity.createAttributes().build());
+        e.put(LILITH.get(), ServantEntity.createAttributes().build());
+        e.put(METATRON_JEANNE.get(), ServantEntity.createAttributes().build());
+        e.put(U_OLGA_MARIE.get(), ServantEntity.createAttributes().build());
+        e.put(NEMO_NOAH.get(), ServantEntity.createAttributes().build());
+        e.put(OBERON.get(), ServantEntity.createAttributes().build());
+        e.put(CASTORIA.get(), ServantEntity.createAttributes().build());
+        e.put(MORGAN.get(), ServantEntity.createAttributes().build());
         // Fate/stay night
         e.put(ARTHUR.get(), ServantEntity.createAttributes().build());
         e.put(EMIYA.get(), ServantEntity.createAttributes().build());

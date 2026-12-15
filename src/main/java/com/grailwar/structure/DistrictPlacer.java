@@ -308,6 +308,10 @@ public final class DistrictPlacer {
             setDirty();
         }
 
+        public void remove(String name) {
+            if (origins.remove(name) != null) setDirty();
+        }
+
         private static Sites load(CompoundTag tag, HolderLookup.Provider registry) {
             Sites sites = new Sites();
             for (String key : tag.getAllKeys()) {
@@ -392,9 +396,22 @@ public final class DistrictPlacer {
             source.sendFailure(Component.translatable("grailwar.district.unknown_landmark", key));
             return 0;
         }
-        player.teleportTo(source.getLevel(), target.getX() + 0.5, target.getY(), target.getZ() + 0.5,
+        BlockPos feet = standingSpot(source.getLevel(), target);
+        player.teleportTo(source.getLevel(), feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5,
                 player.getYRot(), player.getXRot());
         return 1;
+    }
+
+    /** First spot at or above a landmark with room for a player, so anchors and markers are stood on, not in. */
+    public static BlockPos standingSpot(ServerLevel level, BlockPos target) {
+        BlockPos.MutableBlockPos p = target.mutable();
+        for (int i = 0; i < 48 && p.getY() < level.getMaxBuildHeight() - 2; i++, p.move(0, 1, 0)) {
+            if (level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                    && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) {
+                return p.immutable();
+            }
+        }
+        return target;
     }
 
     private static CompletableFuture<Suggestions> suggestDistricts(CommandContext<CommandSourceStack> c,

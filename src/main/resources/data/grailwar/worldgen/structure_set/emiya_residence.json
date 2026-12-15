@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "grailwar:emiya_residence",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 91017327,
+    "spacing": 80,
+    "separation": 32
+  }
+}

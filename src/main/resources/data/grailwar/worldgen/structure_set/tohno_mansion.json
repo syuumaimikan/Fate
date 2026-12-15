@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "grailwar:tohno_mansion",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 91017331,
+    "spacing": 84,
+    "separation": 34
+  }
+}

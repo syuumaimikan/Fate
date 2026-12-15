@@ -37,6 +37,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void renderStage(RenderLevelStageEvent e) {
         VfxManager.render(e);
+        com.grailwar.client.vfx.WorldShader.render(e);
     }
 
     @SubscribeEvent

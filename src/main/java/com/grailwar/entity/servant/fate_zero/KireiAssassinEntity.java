@@ -162,17 +162,40 @@ public class KireiAssassinEntity extends com.grailwar.entity.servant.ServantEnti
                     .colors(0xFFF6E6CD, GOLD).life(48).variant(Vfx.TEX_RUNE).send(level());
             sound(GWSounds.HOLY_CHOIR, 1.35f, 1.12f);
         }
+        // the verses of the rite rise round him as rings of gold script, one for each line
+        if (tick == 4 || tick == 10 || tick == 16) {
+            int k = (tick - 4) / 6;
+            Vfx.circle(level(), position().add(0, 0.6 + k * 0.85, 0), new Vec3(0, 1, 0), 2.4f - k * 0.45f, GOLD, 40 - tick, Vfx.TEX_RUNE, k % 2 == 0 ? 1.5f : -1.5f);
+            sound(GWSounds.RUNE, 0.9f, 1.2f + k * 0.15f);
+        }
+        if (tick >= 4 && tick <= 20 && tick % 4 == 0) {
+            Vfx.burst(level(), position().add(0, 0.4, 0), Vfx.P_GLOW, 8, 0.12f, 0.18f, 0xFFFFF0C8, 26);
+        }
         if (tick != 21) return;
-        Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.18, 0)).a(6).b(1).color(0xFFF8E6BA).life(17).send(level());
-        for (LivingEntity enemy : enemiesNear(position(), 6)) {
+        // the last verse: a column of light, and every spirit in reach is sent back where it came from
+        Vfx.of(VfxKind.SKY_PILLAR, position()).a(2.6f).b(36).colors(0xFFFFF0C8, GOLD).life(26).range(128).send(level());
+        Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.18, 0)).a(8).b(1).color(0xFFF8E6BA).life(17).send(level());
+        Vfx.flash(level(), position(), 0.7f, 40, 0xFFFFF0C8, 10);
+        Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_GLOW, 40, 0.5f, 0.25f, GOLD, 30);
+        Vfx.impactFrame(level(), position().add(0, 1, 0), Vfx.INK_GOLD, 4);
+        for (LivingEntity enemy : enemiesNear(position(), 8)) {
+            if (!hasLineOfSight(enemy)) continue;
             boolean spirit = enemy.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
                     || enemy.getType() == EntityType.VEX;
-            if (!spirit || !hasLineOfSight(enemy)) continue;
-            strike(enemy, attackDamage() * 2.6f, magicSource(null), 0.25, true);
+            if (spirit) {
+                strike(enemy, attackDamage() * 2.6f, magicSource(null), 0.25, true);
+            } else if (enemy instanceof ServantEntity) {
+                // a Servant is a spirit too: the rite cannot unmake one, but it burns
+                if (strike(enemy, attackDamage() * 0.9f, magicSource(null), 0.4, true)) {
+                    enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
+                }
+            } else continue;
             Vfx.burst(level(), enemy.getBoundingBox().getCenter(), Vfx.P_GLOW, 20, 0.31f, 0.3f, GOLD, 15);
         }
         removeEffect(MobEffects.WITHER);
         removeEffect(MobEffects.POISON);
+        heal(getMaxHealth() * 0.15f);
         sound(GWSounds.SEAL, 1.35f, 1.25f);
+        sound(GWSounds.GLASS_BELL, 1.3f, 0.7f);
     }
 }

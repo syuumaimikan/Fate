@@ -74,17 +74,12 @@ public class ContractItem extends Item {
                 return InteractionResultHolder.fail(stack);
             }
 
-            // Send contract packet
-            PacketDistributor.sendToServer(new GWNetwork.ContractRogue(servant.getId()));
-
-            // Visual: contract beam
+            if (!com.grailwar.master.MasterManager.contractRogue((net.minecraft.server.level.ServerPlayer) player, servant.getId(), true)) {
+                return InteractionResultHolder.fail(stack);
+            }
             Vfx.of(VfxKind.BEAM, player.getEyePosition().add(0, -0.4, 0))
                     .dir(servant.position().add(0, 1.2, 0).subtract(player.getEyePosition().add(0, -0.4, 0)))
                     .a(0.08f).b(1).colors(0xFFE0A030, 0xFFFFE9A0).life(12).variant(3).send(level);
-            Vfx.of(VfxKind.CIRCLE, servant.position().add(0, 0.05, 0))
-                    .a(1.8f).b(8).d(4).colors(0xFFE0A030, 0xFFFFFFFF).life(24)
-                    .variant(Vfx.TEX_RUNE).follow(servant).send(level);
-
             stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
             return InteractionResultHolder.success(stack);
         }

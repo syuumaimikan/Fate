@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "grailwar:einzbern_winter",
+    "grailwar:harbour_bridge",
+    "grailwar:crimson_moon",
+    "grailwar:sword_hill",
+    "grailwar:temple_stairs",
+    "grailwar:hillside_mansion",
+    "grailwar:grail_altar",
+    "grailwar:flower_field",
+    "grailwar:clock_tower"
+  ]
+}

@@ -436,7 +436,16 @@ public abstract class MasterEntity extends PathfinderMob implements OwnableEntit
         return level().getEntitiesOfClass(LivingEntity.class, box, e -> e != this && !isHostileTo(e));
     }
 
+    private int lastSpoke = -1000;
+
+    /** A line said aloud in the chat of everyone close enough to hear it; never more than one every three seconds. */
     protected void speak(String translationKey) {
-        // Speak dialogue
+        if (level().isClientSide || tickCount - lastSpoke < 60) return;
+        lastSpoke = tickCount;
+        net.minecraft.network.chat.Component line = net.minecraft.network.chat.Component.translatable("grailwar.speech.format",
+                getDisplayName(), net.minecraft.network.chat.Component.translatable(translationKey));
+        for (net.minecraft.world.entity.player.Player p : level().players()) {
+            if (p.distanceToSqr(this) < 32 * 32) p.displayClientMessage(line, false);
+        }
     }
 }

@@ -1,5 +1,17 @@
 package com.grailwar.client.vfx;
 
+import com.grailwar.client.render.Draw;
+import net.minecraft.util.RandomSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.client.Minecraft;
+import com.mojang.math.Axis;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Block;
 import com.grailwar.client.render.GWRenderTypes;
 import com.grailwar.net.VfxPayload;
 import com.grailwar.vfx.VfxMath;
@@ -253,6 +265,627 @@ final class PhantasmFx {
         }
     }
 
+    // ===================================================================== Aoko's clock of the Fifth Magic
+    /**
+     * pos=center · dir=face normal · a=radius · b=backward turns · color=rim · color2=core. A vast dial of light whose
+     * hands race backwards and then slow to a stop, ringed by hour marks and a turning band of runes: time itself
+     * being wound back for the Blue.
+     */
+    /**
+     * Aoko's Magic Crest waking on her right arm: printed-circuit traces light up from shoulder to hand with pulses
+     * racing down them, three glyph rings turn round the forearm and the hand burns with blue.
+     */
+    static final class MagicCrest extends Effects.Effect {
+        MagicCrest(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            if (follow == null || follow.isRemoved()) return;
+            float time = time(pt);
+            float k = Mth.clamp(time / 3f, 0, 1) * Mth.clamp((life - time) / 6f, 0, 1);
+            if (k < 0.01f) return;
+            float yaw = Mth.rotLerp(pt, follow.yRotO, follow.getYRot());
+            Vec3 f = Vec3.directionFromRotation(0, yaw), r = new Vec3(-f.z, 0, f.x);
+            Vec3 base = follow.getPosition(pt);
+            double s = p.a() > 0 ? p.a() : 1;
+            Vec3 shoulder = base.add(r.scale(0.36 * s)).add(0, 1.42 * s, 0);
+            Vec3 hand = p.variant() == 1 ? shoulder.add(0, -0.64 * s, 0).add(f.scale(0.08 * s))
+                    : base.add(r.scale(0.31 * s)).add(0, 1.38 * s, 0).add(f.scale(0.66 * s));
+            Vec3 axis = hand.subtract(shoulder);
+            double len = axis.length();
+            if (len < 1e-4) return;
+            Vec3 dir = axis.scale(1 / len);
+            Vec3[] b = VfxMath.basis(dir);
+            Matrix4f m = ctx.m();
+            int trace = argb(p.color(), k * 0.9f), hot = argb(p.color2(), k);
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            double rad = 0.135 * s;
+            for (int line = 0; line < 6; line++) {
+                double a0 = line * Math.PI / 3;
+                Vec3 prev = null;
+                for (int seg = 0; seg <= 8; seg++) {
+                    // each trace steps sideways every other pair of segments, like a printed circuit
+                    double a = a0 + ((seg / 2) % 2 == 0 ? 0 : 0.36);
+                    Vec3 at = shoulder.add(dir.scale(len * seg / 8.0)).add(b[0].scale(Math.cos(a) * rad)).add(b[1].scale(Math.sin(a) * rad));
+                    if (prev != null) ribbon(light, m, prev, at, (float) (0.022 * s), (float) (0.022 * s), 0, 1, trace, trace);
+                    prev = at;
+                }
+            }
+            VertexConsumer flare = ctx.add(GWRenderTypes.FLARE);
+            for (int i = 0; i < 3; i++) {
+                double t = (time * 0.12 + i / 3.0) % 1.0;
+                billboard(flare, m, shoulder.add(dir.scale(len * t)), (float) (0.3 * s), 0, argb(p.color2(), k * 0.9f));
+            }
+            billboard(flare, m, hand, (float) (0.55 * s), time * 0.1f, hot);
+            VertexConsumer runes = ctx.add(GWRenderTypes.CIRCLES[2]);
+            for (int i = 0; i < 3; i++) {
+                Vec3 at = shoulder.add(dir.scale(len * (0.42 + i * 0.24)));
+                double spin = time * (0.09 + i * 0.03) * (i % 2 == 0 ? 1 : -1);
+                Vec3 e1 = b[0].scale(Math.cos(spin)).add(b[1].scale(Math.sin(spin)));
+                Vec3 e2 = dir.cross(e1);
+                double sz = (0.22 + i * 0.06) * s;
+                quad(runes, m, at, e1.scale(sz), e2.scale(sz), argb(p.color(), k * 0.85f));
+            }
+            billboard(ctx.add(GWRenderTypes.GLOW), m, hand, (float) (0.9 * s), 0, argb(p.color(), k * 0.6f));
+        }
+    }
+
+    /**
+     * Diddle Diddle, the blue glass cat bell: a jingle bell of glass swinging in the air with its loop, rim and slot
+     * catching the light, a ring of sound spreading over the ground at the top of every swing.
+     */
+    static final class GlassBell extends Effects.Effect {
+        GlassBell(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float k = easeOut(Mth.clamp(time / 6f, 0, 1)) * Mth.clamp((life - time) / 10f, 0, 1);
+            if (k < 0.01f) return;
+            float r = p.a() > 0 ? p.a() : 0.8f;
+            Vec3 pivot = origin(pt).add(0, r * 2.2, 0);
+            double swing = Math.sin(time * 0.35) * 0.45;
+            // the bell hangs from a pivot above and swings about the world z axis
+            Vec3 up = new Vec3(Math.sin(swing), Math.cos(swing), 0), ex = new Vec3(Math.cos(swing), -Math.sin(swing), 0), ez = new Vec3(0, 0, 1);
+            Vec3 c = pivot.subtract(up.scale(r * 2.2));
+            Matrix4f m = ctx.m();
+            float whole = Mth.clamp((life - 12 - time) / 2f, 0, 1);
+            int glass = argb(p.color(), k * 0.75f * whole), glint = argb(p.color2(), k * whole), faint = argb(p.color(), k * 0.25f * whole);
+            VertexConsumer fill = ctx.add(GWRenderTypes.GLOW);
+            billboard(fill, m, c, r * 2.8f, 0, argb(p.color(), k * 0.45f * whole));
+            billboard(fill, m, c.add(up.scale(r * 0.45)).add(ex.scale(-r * 0.4)), r * 0.7f, 0, argb(p.color2(), k * 0.6f * whole));
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            // the glass sphere as latitude and longitude rings
+            for (int lat = 1; lat < 6; lat++) {
+                double th = lat * Math.PI / 6;
+                Vec3 cc = c.add(up.scale(Math.cos(th) * r));
+                float rr = (float) (Math.sin(th) * r);
+                ring(light, m, cc, ex, ez, rr * 0.97f, rr, 48, lat == 4 ? glint : glass, lat == 4 ? glint : faint);
+            }
+            for (int lon = 0; lon < 6; lon++) {
+                double ph = lon * Math.PI / 6;
+                Vec3 e1 = ex.scale(Math.cos(ph)).add(ez.scale(Math.sin(ph)));
+                ring(light, m, c, e1, up, r * 0.98f, r, 48, glass, faint);
+            }
+            // the slot across the bottom and the loop on top
+            ribbon(light, m, c.subtract(up.scale(r * 0.25)).add(ex.scale(-r * 0.75)), c.subtract(up.scale(r * 0.25)).add(ex.scale(r * 0.75)),
+                    r * 0.09f, r * 0.09f, 0, 1, glint, glint);
+            ribbon(light, m, c.subtract(up.scale(r * 0.25)), c.subtract(up.scale(r * 0.98)), r * 0.07f, r * 0.04f, 0, 1, glint, glass);
+            ring(light, m, c.add(up.scale(r * 1.18)), ex, up, r * 0.18f, r * 0.26f, 24, glint, glass);
+            ribbon(light, m, c.add(up.scale(r * 1.4)), pivot, r * 0.03f, r * 0.03f, 0, 1, faint, faint);
+            // the bell is good for one ringing: in its last moments it bursts into glass
+            float shatter = time - (life - 12);
+            if (shatter > 0) {
+                RandomSource random = RandomSource.create(seed);
+                VertexConsumer shards = ctx.add(GWRenderTypes.BEAM);
+                for (int i = 0; i < 26; i++) {
+                    Vec3 d = new Vec3(random.nextFloat() - 0.5, random.nextFloat() * 0.8 - 0.2, random.nextFloat() - 0.5).normalize();
+                    Vec3 at = c.add(d.scale(r * (1 + shatter * 0.35))).add(0, -0.012 * shatter * shatter, 0);
+                    Vec3 tail = at.subtract(d.scale(r * 0.35));
+                    ribbon(shards, m, tail, at, r * 0.02f, r * 0.08f, 0, 1, argb(p.color(), 0), argb(p.color2(), (1 - shatter / 12f)));
+                }
+            }
+            // a ring of sound over the ground at each swing's peak
+            VertexConsumer wave = ctx.add(GWRenderTypes.SHOCKWAVE);
+            Vec3 ground = origin(pt).subtract(0, p.b(), 0).add(0, 0.06, 0);
+            float period = (float) (Math.PI / 0.35);
+            for (int n = 0; n * period <= time; n++) {
+                float age = time - n * period;
+                if (age > 22) continue;
+                float rr = 1 + age * 0.7f;
+                ring(wave, m, ground, new Vec3(1, 0, 0), new Vec3(0, 0, 1), rr * 0.8f, rr, 64,
+                        argb(p.color(), 0), argb(p.color2(), k * (1 - age / 22f) * 0.8f));
+            }
+        }
+    }
+
+    /**
+     * A firework shell bursting: stars fly out over a sphere, slow under drag, droop under gravity with streaks
+     * behind them and twinkle out at the end.
+     */
+    static final class StarShell extends Effects.Effect {
+        StarShell(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        private Vec3 star(Vec3 c, Vec3 dir, float speed, float t) {
+            float radius = p.a() * speed;
+            double spread = radius * (1 - Math.exp(-t / 6.0));
+            return c.add(dir.scale(spread)).add(0, -0.0045 * radius * t * t, 0);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            if (time >= life) return;
+            Vec3 c = origin(pt);
+            Matrix4f m = ctx.m();
+            int n = Math.max(24, (int) p.b());
+            RandomSource random = RandomSource.create(seed);
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            float fade = 1 - (time / life) * (time / life);
+            float width = p.a() * 0.018f;
+            for (int i = 0; i < n; i++) {
+                // fibonacci sphere with a little jitter so the burst is even but not mechanical
+                double y = 1 - 2 * (i + 0.5) / n, rr = Math.sqrt(1 - y * y), phi = i * 2.399963 + random.nextFloat() * 0.3;
+                Vec3 dir = new Vec3(Math.cos(phi) * rr, y, Math.sin(phi) * rr);
+                float speed = 0.85f + random.nextFloat() * 0.3f;
+                float twinkle = time > life * 0.55f ? (Mth.sin(time * 1.9f + i * 1.3f) > 0 ? 1 : 0.25f) : 1;
+                float a = fade * twinkle;
+                if (a < 0.02f) continue;
+                Vec3 head = star(c, dir, speed, time), tail = star(c, dir, speed, Math.max(0, time - 3.5f));
+                ribbon(light, m, tail, head, width * 0.3f, width, 0, 1, argb(p.color(), 0), argb(p.color(), a));
+                ribbon(light, m, tail.lerp(head, 0.6), head, width * 0.2f, width * 0.55f, 0, 1, argb(p.color2(), 0), argb(p.color2(), a));
+            }
+            if (time < 6) billboard(ctx.add(GWRenderTypes.FLARE), m, c, p.a() * 0.6f * (1 - time / 6f), 0, argb(p.color2(), 1 - time / 6f));
+        }
+    }
+
+    /**
+     * Flat Snark's bounded field bringing the scrapped rides back as Kickshaws: a phantom Ferris wheel heaves itself up
+     * behind the field and turns, and carousel horses on their poles gallop round it, rising and falling, in the green
+     * of the false moon.
+     */
+    static final class KickshawParade extends Effects.Effect {
+        KickshawParade(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float rise = easeOut(Mth.clamp(time / 24f, 0, 1));
+            float fade = Mth.clamp((life - time) / 14f, 0, 1);
+            float k = rise * fade;
+            if (k < 0.01f) return;
+            Vec3 c = origin(pt);
+            float r = p.a();
+            Vec3 toward = normal();
+            Vec3 flat = new Vec3(toward.x, 0, toward.z);
+            flat = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
+            Vec3 side = new Vec3(-flat.z, 0, flat.x);
+            Matrix4f m = ctx.m();
+            int ghost = argb(p.color(), k * 0.85f), dim = argb(p.color(), k * 0.3f), lamp = argb(p.color2(), k);
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            // the wheel stands on the far side of the field, rising out of the ground
+            float wr = r * 0.5f;
+            Vec3 hub = c.add(flat.scale(r * 1.05)).add(0, wr + 1 - (1 - rise) * (wr * 2 + 2), 0);
+            double turn = time * 0.012;
+            ring(light, m, hub, side, UP, wr * 0.97f, wr, 96, ghost, dim);
+            ring(light, m, hub, side, UP, wr * 0.62f, wr * 0.64f, 64, dim, ghost);
+            Vec3 lastGondola = null;
+            for (int i = 0; i < 16; i++) {
+                double a = turn + i * Math.PI / 8;
+                Vec3 rim = hub.add(side.scale(Math.cos(a) * wr)).add(0, Math.sin(a) * wr, 0);
+                ribbon(light, m, hub, rim, wr * 0.012f, wr * 0.012f, 0, 1, dim, ghost);
+                Vec3 gondola = rim.add(0, -wr * 0.09, 0);
+                ribbon(light, m, rim, gondola, wr * 0.006f, wr * 0.006f, 0, 1, ghost, ghost);
+                quad(light, m, gondola, side.scale(wr * 0.05), UP.scale(wr * 0.045), argb(p.color2(), k * 0.5f));
+                lastGondola = gondola;
+            }
+            // the A-frame legs
+            for (int sgn : new int[]{-1, 1}) {
+                Vec3 foot = c.add(flat.scale(r * 1.05)).add(side.scale(sgn * wr * 0.55)).add(flat.scale(sgn * 0.0));
+                ribbon(light, m, foot, hub, wr * 0.02f, wr * 0.015f, 0, 1, dim, ghost);
+            }
+            // carousel horses galloping round the field on their poles: lit outlines first, then their dark coats
+            Vec3[] hips = new Vec3[10], headings = new Vec3[10];
+            for (int i = 0; i < 10; i++) {
+                double a = time * 0.035 + i * Math.PI / 5;
+                Vec3 at = c.add(Math.cos(a) * r * 0.78, 0, Math.sin(a) * r * 0.78);
+                headings[i] = new Vec3(-Math.sin(a), 0, Math.cos(a));
+                hips[i] = at.add(0, 1.6 + Math.sin(time * 0.25 + i * 1.7) * 0.7, 0);
+                ribbon(light, m, at, at.add(0, 4.6, 0), 0.06f, 0.06f, 0, 1, lamp, ghost);
+                horse(light, m, hips[i], headings[i], 1.5f, ghost, lamp, time + i * 3);
+            }
+            VertexConsumer body = ctx.alpha(GWRenderTypes.GLOW);
+            int coat = argb(0xFF0E2A1E, k * 0.85f);
+            for (int i = 0; i < 10; i++) {
+                Vec3 mid = hips[i].add(headings[i].scale(0.55 * 1.5)).add(0, 0.08, 0);
+                quad(body, m, mid, headings[i].scale(0.75 * 1.5), UP.scale(0.32 * 1.5), coat, 0.5f, 0.5f, 0.5f, 0.5f);
+            }
+            if (lastGondola != null) billboard(ctx.add(GWRenderTypes.GLOW), m, hub, wr * 0.5f, 0, argb(p.color2(), k * 0.35f));
+        }
+
+        /** A carousel horse's lit outline in profile: back, neck and head, legs mid-gallop, tail. */
+        private static void horse(VertexConsumer light, Matrix4f m, Vec3 hip, Vec3 fwd, float s, int rim, int lamp, float t) {
+            Vec3 chest = hip.add(fwd.scale(1.1 * s)).add(0, 0.15 * s, 0);
+            ribbon(light, m, hip.add(0, 0.3 * s, 0), chest.add(0, 0.3 * s, 0), 0.08f * s, 0.08f * s, 0, 1, rim, rim);
+            Vec3 poll = chest.add(fwd.scale(0.35 * s)).add(0, 0.85 * s, 0);
+            Vec3 nose = poll.add(fwd.scale(0.55 * s)).add(0, -0.25 * s, 0);
+            ribbon(light, m, chest, poll, 0.34f * s, 0.2f * s, 0, 1, rim, rim);
+            ribbon(light, m, poll, nose, 0.2f * s, 0.12f * s, 0, 1, rim, lamp);
+            double gallop = Math.sin(t * 0.5);
+            for (int leg = 0; leg < 4; leg++) {
+                Vec3 top = leg < 2 ? chest.add(fwd.scale(-0.1 * s)) : hip.add(fwd.scale(0.05 * s));
+                double swing = (leg % 2 == 0 ? 1 : -1) * gallop * 0.45 + (leg < 2 ? 0.4 : -0.35);
+                Vec3 knee = top.add(fwd.scale(Math.sin(swing) * 0.45 * s)).add(0, -0.45 * s, 0);
+                Vec3 hoof = knee.add(fwd.scale((leg < 2 ? 0.25 : -0.2) * s)).add(0, -0.4 * s, 0);
+                ribbon(light, m, top, knee, 0.1f * s, 0.08f * s, 0, 1, rim, rim);
+                ribbon(light, m, knee, hoof, 0.07f * s, 0.06f * s, 0, 1, rim, lamp);
+            }
+            Vec3 tail = hip.add(fwd.scale(-0.25 * s));
+            ribbon(light, m, tail, tail.add(fwd.scale(-0.55 * s)).add(0, -0.45 * s, 0), 0.16f * s, 0.05f * s, 0, 1, rim, lamp);
+        }
+    }
+
+    /**
+     * Tsubame Gaeshi: three cuts that exist at the same instant, one falling from above, one sweeping round to close
+     * the way out, one slanting across, so there is nowhere left to stand. Each cut lands within a tick of the others,
+     * hangs as a hairline of light, then the air along it splits open and fades. Variant 1 is the swallow the cut was
+     * devised for, a white bird skimming past in the moonlight.
+     */
+    static final class TsubameCage extends Effects.Effect {
+        TsubameCage(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            if (p.variant() == 1) {
+                swallow(ctx, pt);
+                return;
+            }
+            float time = time(pt);
+            float fade = Mth.clamp((life - time) / 8f, 0, 1);
+            Vec3 c = origin(pt);
+            Vec3 toward = normal();
+            Vec3 flat = new Vec3(toward.x, 0, toward.z);
+            flat = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
+            Vec3 side = new Vec3(-flat.z, 0, flat.x);
+            float r = p.a();
+            Matrix4f m = ctx.m();
+            // the three planes of the cage: vertical, horizontal, slanting
+            Vec3[][] planes = {
+                    {UP, side},
+                    {flat, side},
+                    {UP.add(side).normalize(), flat}
+            };
+            double[] starts = {Math.PI * 0.62, Math.PI * 0.15, Math.PI * 1.1};
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            for (int i = 0; i < 3; i++) {
+                Vec3 e1 = planes[i][0], e2 = planes[i][1];
+                // every cut sweeps its arc in barely more than a tick
+                float sweep = easeOut(Mth.clamp((time - i * 0.35f) / 1.4f, 0, 1));
+                double arc = Math.PI * 1.25 * sweep;
+                float open = easeOut(Mth.clamp((time - 3) / 10f, 0, 1));
+                Vec3 last = null, lastIn = null;
+                int segs = 40;
+                for (int k = 0; k <= segs; k++) {
+                    double a = starts[i] - arc * k / segs;
+                    Vec3 d = e1.scale(Math.cos(a)).add(e2.scale(Math.sin(a)));
+                    Vec3 at = c.add(d.scale(r));
+                    Vec3 in = c.add(d.scale(r * (0.35 + 0.25 * open)));
+                    if (last != null) {
+                        float head = (float) k / segs;
+                        // the hairline of the edge, brightest where the cut has just arrived
+                        int edge = argb(p.color2(), fade * (0.55f + 0.45f * head));
+                        ribbon(light, m, last, at, 0.07f * (1 - open * 0.6f), 0.07f * (1 - open * 0.6f), 0, 1, edge, edge);
+                        // the swept fan behind it, the trace of the blade
+                        int trace = argb(p.color(), fade * 0.42f * (1 - open) * head);
+                        ribbon(light, m, lastIn.lerp(last, 0.5), in.lerp(at, 0.5), r * 0.32f, r * 0.32f, 0, 1, trace, trace);
+                    }
+                    last = at;
+                    lastIn = in;
+                }
+            }
+            // the instant all three exist at once
+            if (time < 4) {
+                VertexConsumer glow = ctx.add(GWRenderTypes.FLARE);
+                float k = 1 - time / 4f;
+                billboard(glow, m, c, r * 2.2f * k + 0.5f, 0, argb(p.color2(), k));
+            }
+        }
+
+        private void swallow(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float k = Mth.clamp(time / 3f, 0, 1) * Mth.clamp((life - time) / 3f, 0, 1);
+            if (k < 0.01f) return;
+            Vec3 v = dir;
+            Vec3 fwd = normal();
+            Vec3 at = origin(pt).add(v.scale(time));
+            Vec3 side = fwd.cross(UP);
+            side = side.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : side.normalize();
+            Vec3 up = side.cross(fwd).normalize();
+            Matrix4f m = ctx.m();
+            float flap = (float) Math.sin(time * 1.6) * 0.35f;
+            int white = argb(p.color2(), k), blue = argb(p.color(), k * 0.6f);
+            VertexConsumer body = ctx.add(GWRenderTypes.BEAM);
+            // body, swept wings and the forked tail of a swallow, drawn as strokes of light
+            ribbon(body, m, at.subtract(fwd.scale(0.35)), at.add(fwd.scale(0.3)), 0.11f, 0.05f, 0, 1, white, white);
+            for (int sgn : new int[]{-1, 1}) {
+                Vec3 shoulder = at.add(fwd.scale(0.08));
+                Vec3 elbow = shoulder.add(side.scale(sgn * 0.42)).add(up.scale(flap)).add(fwd.scale(-0.12));
+                Vec3 tip = elbow.add(side.scale(sgn * 0.42)).add(up.scale(flap * 0.6)).add(fwd.scale(-0.4));
+                ribbon(body, m, shoulder, elbow, 0.12f, 0.08f, 0, 1, white, white);
+                ribbon(body, m, elbow, tip, 0.08f, 0.02f, 0, 1, white, blue);
+                Vec3 tail = at.subtract(fwd.scale(0.35));
+                ribbon(body, m, tail, tail.subtract(fwd.scale(0.45)).add(side.scale(sgn * 0.16)), 0.05f, 0.01f, 0, 1, white, blue);
+            }
+            // its wake
+            ribbon(body, m, at.subtract(v.scale(Math.min(time, 6))), at.subtract(fwd.scale(0.3)), 0.0f, 0.08f, 0, 1, argb(p.color(), 0), argb(p.color(), k * 0.5f));
+        }
+    }
+
+    /**
+     * Rule Breaker: the zigzag dagger finds the bonds on its victim, every contract and enchantment drawn as a ring of
+     * glyphs round them, and at the stab the rings crack and burst into shards of rainbow light.
+     */
+    static final class RuleBreaker extends Effects.Effect {
+        RuleBreaker(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        private static int prism(float hue, float alpha) {
+            return argb(Mth.hsvToRgb(hue - (float) Math.floor(hue), 0.65f, 1f) | 0xFF000000, alpha);
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float r = p.a();
+            Vec3 c = origin(pt);
+            Matrix4f m = ctx.m();
+            float shatter = Mth.clamp((time - 6) / 14f, 0, 1);
+            float whole = 1 - Mth.clamp((time - 6) / 2f, 0, 1);
+            float appear = easeOut(Mth.clamp(time / 5f, 0, 1));
+            // the bonds themselves: three tilted rings of glyphs round the victim
+            if (whole > 0.01f) {
+                VertexConsumer glyphs = ctx.add(GWRenderTypes.CIRCLES[2]);
+                for (int i = 0; i < 3; i++) {
+                    double tilt = 0.5 + i * 0.6;
+                    Vec3 e1 = new Vec3(Math.cos(i * 2.1), 0, Math.sin(i * 2.1));
+                    Vec3 e2 = UP.scale(Math.cos(tilt)).add(e1.cross(UP).normalize().scale(Math.sin(tilt)));
+                    float rr = r * (0.7f + i * 0.18f) * appear;
+                    quad(glyphs, m, c.add(0, (i - 1) * 0.35, 0), e1.scale(rr), e2.scale(rr), argb(p.color(), whole * 0.9f));
+                }
+            }
+            // the prismatic cracks running over them, then the shards flying off
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            RandomSource random = RandomSource.create(seed);
+            for (int i = 0; i < 18; i++) {
+                Vec3 d = new Vec3(random.nextFloat() - 0.5, random.nextFloat() - 0.5, random.nextFloat() - 0.5).normalize();
+                float hue = i / 18f + time * 0.02f;
+                if (time < 7) {
+                    // zigzag cracks, the shape of the dagger itself
+                    float grow = Mth.clamp((time - 3) / 3f, 0, 1);
+                    Vec3 last = c;
+                    for (int k = 1; k <= 4; k++) {
+                        Vec3 jag = d.add(d.cross(UP).normalize().scale((k % 2 == 0 ? 1 : -1) * 0.3)).normalize();
+                        Vec3 next = c.add(jag.scale(r * 0.25 * k * grow));
+                        ribbon(light, m, last, next, 0.06f, 0.06f, 0, 1, prism(hue, 0.9f), prism(hue + 0.1f, 0.9f));
+                        last = next;
+                    }
+                } else {
+                    Vec3 at = c.add(d.scale(r * (0.6 + shatter * 2.4))).add(0, -shatter * shatter * 1.2, 0);
+                    Vec3 tail = at.subtract(d.scale(r * 0.4 * (1 - shatter)));
+                    ribbon(light, m, tail, at, 0.02f, 0.16f * (1 - shatter), 0, 1, prism(hue, 0), prism(hue, 1 - shatter));
+                }
+            }
+            if (time >= 6 && time < 12) {
+                float k = 1 - (time - 6) / 6f;
+                ring(light, m, c, new Vec3(1, 0, 0), new Vec3(0, 0, 1), r * (1 + (1 - k) * 2.5f), r * (1.1f + (1 - k) * 2.6f), 64,
+                        prism(time * 0.05f, k), prism(time * 0.05f + 0.5f, 0));
+                billboard(ctx.add(GWRenderTypes.FLARE), m, c, r * 2.5f * k, 0, argb(p.color2(), k));
+            }
+        }
+    }
+
+    static final class ClockDial extends Effects.Effect {
+        ClockDial(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float grow = easeOut(time / 14f);
+            float fade = Mth.clamp((life - time) / 16f, 0, 1);
+            float k = grow * fade;
+            if (k < 0.01f) return;
+            Vec3 c = origin(pt);
+            Vec3[] basis = VfxMath.basis(normal());
+            Vec3 e1 = basis[0], e2 = basis[1];
+            float r = p.a() * (0.35f + 0.65f * grow);
+            Matrix4f m = ctx.m();
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            int rim = argb(p.color(), k * 0.95f), core = argb(p.color2(), k), dim = argb(p.color(), k * 0.25f);
+            ring(light, m, c, e1, e2, r * 0.96f, r, 96, core, rim);
+            ring(light, m, c, e1, e2, r * 0.88f, r * 0.9f, 96, rim, dim);
+            ring(light, m, c, e1, e2, r * 0.18f, r * 0.21f, 48, core, rim);
+            // sixty minute marks and twelve long hour marks
+            for (int i = 0; i < 60; i++) {
+                double a = i * Math.PI / 30;
+                Vec3 d = e1.scale(Math.cos(a)).add(e2.scale(Math.sin(a)));
+                boolean hour = i % 5 == 0;
+                ribbon(light, m, c.add(d.scale(r * (hour ? 0.74f : 0.84f))), c.add(d.scale(r * 0.88f)),
+                        r * (hour ? 0.022f : 0.008f), r * (hour ? 0.022f : 0.008f), 0, 1, hour ? core : rim, rim);
+            }
+            // the hands race backwards and settle: an ease-out on the total sweep
+            float turns = Math.max(1, p.b());
+            float sweep = (float) (-easeOut(Math.min(1, time / (life * 0.7f))) * turns * Math.PI * 2);
+            double minute = Math.PI / 2 + sweep * 12, hourA = Math.PI / 2 + sweep;
+            Vec3 dm = e1.scale(Math.cos(minute)).add(e2.scale(Math.sin(minute)));
+            Vec3 dh = e1.scale(Math.cos(hourA)).add(e2.scale(Math.sin(hourA)));
+            ribbon(light, m, c.subtract(dm.scale(r * 0.08f)), c.add(dm.scale(r * 0.8f)), r * 0.03f, r * 0.012f, 0, 1, core, rim);
+            ribbon(light, m, c.subtract(dh.scale(r * 0.06f)), c.add(dh.scale(r * 0.52f)), r * 0.05f, r * 0.02f, 0, 1, core, rim);
+            // a band of runes turning against the hands
+            VertexConsumer runes = ctx.add(GWRenderTypes.CIRCLES[2]);
+            double spin = time * 0.03;
+            Vec3 r1 = e1.scale(Math.cos(spin)).add(e2.scale(Math.sin(spin)));
+            Vec3 r2 = e1.scale(-Math.sin(spin)).add(e2.scale(Math.cos(spin)));
+            quad(runes, m, c, r1.scale(r * 0.7f), r2.scale(r * 0.7f), argb(p.color(), k * 0.8f));
+            quad(runes, m, c, r2.scale(r * 1.28f), r1.scale(-r * 1.28f), argb(p.color(), k * 0.35f));
+            VertexConsumer glow = ctx.add(GWRenderTypes.GLOW);
+            quad(glow, m, c, e1.scale(r * 0.3f), e2.scale(r * 0.3f), core);
+            quad(glow, m, c, e1.scale(r * 1.6f), e2.scale(r * 1.6f), argb(p.color(), k * 0.22f));
+        }
+    }
+
+    // ===================================================================== Touko's trophy crests
+    /**
+     * pos · entity=wearer · dir=facing · a=span · color=wings · color2=glyphs. The magic crests taken from beaten magi
+     * open behind her as two pairs of butterfly wings veined with light, with flower-shaped crests drifting around them.
+     */
+    static final class CrestWings extends Effects.Effect {
+        CrestWings(VfxPayload p, ClientLevel level) { super(p, level); }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            float time = time(pt);
+            float grow = easeOut(time / 12f);
+            float fade = Mth.clamp((life - time) / 14f, 0, 1);
+            float k = grow * fade;
+            if (k < 0.01f) return;
+            Vec3 face = normal();
+            Vec3 flat = new Vec3(face.x, 0, face.z);
+            flat = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
+            Vec3 side = new Vec3(-flat.z, 0, flat.x), up = new Vec3(0, 1, 0);
+            Vec3 c = origin(pt).add(0, 1.45, 0).subtract(flat.scale(0.55));
+            float span = p.a() * grow;
+            Matrix4f m = ctx.m();
+            VertexConsumer light = ctx.add(GWRenderTypes.BEAM);
+            int wing = argb(p.color(), k * 0.55f), vein = argb(p.color2(), k * 0.95f), edge = argb(p.color(), 0);
+            float flap = (float) Math.sin(time * 0.22) * 0.25f;
+            for (int s = -1; s <= 1; s += 2) {
+                for (int pair = 0; pair < 2; pair++) {
+                    // upper wings sweep up and out, lower wings droop; each is a fan of veins with a soft membrane
+                    double base = pair == 0 ? 0.55 : -0.5;
+                    double len = span * (pair == 0 ? 1.0 : 0.72);
+                    Vec3 back = flat.scale(-(0.25 + flap * 0.4));
+                    for (int v = 0; v < 7; v++) {
+                        double a = base + (v - 3) * 0.16;
+                        Vec3 dir = side.scale(s * Math.cos(a)).add(up.scale(Math.sin(a))).add(back).normalize();
+                        Vec3 tip = c.add(dir.scale(len * (0.75 + 0.25 * Math.cos((v - 3) * 0.45))));
+                        ribbon(light, m, c, tip, 0.05f, 0.015f, 0, 1, vein, argb(p.color2(), k * 0.3f));
+                        if (v < 6) {
+                            double a2 = base + (v - 2) * 0.16;
+                            Vec3 dir2 = side.scale(s * Math.cos(a2)).add(up.scale(Math.sin(a2))).add(back).normalize();
+                            Vec3 tip2 = c.add(dir2.scale(len * (0.75 + 0.25 * Math.cos((v - 2) * 0.45))));
+                            v(light, m, c, 0, 0, wing);
+                            v(light, m, tip, 0, 1, edge);
+                            v(light, m, tip2, 1, 1, edge);
+                            v(light, m, c, 1, 0, wing);
+                        }
+                    }
+                    // a crest eye on each wing
+                    double a = base;
+                    Vec3 dir = side.scale(s * Math.cos(a)).add(up.scale(Math.sin(a))).add(back).normalize();
+                    Vec3 eye = c.add(dir.scale(len * 0.6));
+                    ring(light, m, eye, side, up, (float) len * 0.08f, (float) len * 0.11f, 24, vein, wing);
+                }
+            }
+            // flower crests drifting in a slow orbit: petals first on the beam buffer, then their rune hearts
+            Vec3[] flowers = new Vec3[6];
+            float sz = span * 0.13f;
+            for (int i = 0; i < 6; i++) {
+                double a = time * 0.025 + i * Math.PI / 3;
+                flowers[i] = c.add(side.scale(Math.cos(a) * span * 1.15)).add(up.scale(Math.sin(a) * span * 0.6 + 0.3))
+                        .subtract(flat.scale(0.4));
+            }
+            for (Vec3 at : flowers) {
+                for (int petal = 0; petal < 5; petal++) {
+                    double pa = petal * Math.PI * 2 / 5 + time * 0.05;
+                    Vec3 pd = side.scale(Math.cos(pa)).add(up.scale(Math.sin(pa)));
+                    ribbon(light, m, at, at.add(pd.scale(sz * 1.5)), sz * 0.5f, 0.01f, 0, 1, wing, edge);
+                }
+            }
+            VertexConsumer runes = ctx.add(GWRenderTypes.CIRCLES[2]);
+            for (Vec3 at : flowers) quad(runes, m, at, side.scale(sz), up.scale(sz), argb(p.color2(), k * 0.85f));
+        }
+    }
+
+    // ===================================================================== flying chunks of the real terrain
+    /**
+     * pos=crater · a=radius · b=launch power · d=chunk count · color, color2, variant = block state ids. Chunks of the
+     * blasted blocks are thrown up and out, tumble, bounce once off the ground and shrink away.
+     */
+    static final class BlockDebris extends Effects.Effect {
+        private final BlockState[] states;
+        private final Vec3[] start, velocity, spin;
+        private final float[] size;
+        private final int count;
+        private final ClientLevel world;
+
+        BlockDebris(VfxPayload p, ClientLevel level) {
+            super(p, level);
+            world = level;
+            states = new BlockState[]{Block.stateById(p.color()), Block.stateById(p.color2()), Block.stateById(p.variant())};
+            count = Mth.clamp((int) p.d(), 4, 80);
+            start = new Vec3[count];
+            velocity = new Vec3[count];
+            spin = new Vec3[count];
+            size = new float[count];
+            RandomSource r = RandomSource.create(seed);
+            float power = Math.max(0.6f, p.b());
+            for (int i = 0; i < count; i++) {
+                double a = r.nextDouble() * Mth.TWO_PI;
+                double dist = Math.sqrt(r.nextDouble()) * p.a() * 0.7;
+                start[i] = new Vec3(Math.cos(a) * dist, 0.2 + r.nextDouble() * 0.8, Math.sin(a) * dist);
+                double out = (0.12 + r.nextDouble() * 0.32) * power;
+                velocity[i] = new Vec3(Math.cos(a) * out, (0.45 + r.nextDouble() * 0.75) * power, Math.sin(a) * out);
+                spin[i] = new Vec3(r.nextDouble() - 0.5, r.nextDouble() - 0.5, r.nextDouble() - 0.5).scale(40);
+                size[i] = (float) (i % 7 == 0 ? 0.75 + r.nextDouble() * 0.35 : 0.28 + r.nextDouble() * 0.32);
+            }
+        }
+
+        @Override
+        void render(VfxManager.Ctx ctx, float pt) {
+            Minecraft mc = Minecraft.getInstance();
+            BlockRenderDispatcher blocks = mc.getBlockRenderer();
+            float time = time(pt);
+            Vec3 c = origin(pt);
+            PoseStack pose = new PoseStack();
+            pose.last().pose().set(ctx.m());
+            // the view rotation lives in the pose, so the normals need it too or faces are lit from the wrong side
+            pose.last().normal().set(new org.joml.Matrix3f(ctx.m()).normal());
+            for (int i = 0; i < count; i++) {
+                BlockState state = states[i % 3];
+                if (state.isAir() || state.getRenderShape() != RenderShape.MODEL) continue;
+                // ballistic arc with one damped bounce off the launch plane
+                double g = 0.075;
+                Vec3 v = velocity[i];
+                double tHit = (v.y + Math.sqrt(v.y * v.y + 2 * g * start[i].y)) / g;
+                double x, y, z;
+                if (time < tHit) {
+                    x = start[i].x + v.x * time;
+                    y = start[i].y + v.y * time - 0.5 * g * time * time;
+                    z = start[i].z + v.z * time;
+                } else {
+                    double tb = time - tHit, vy = v.y * 0.32;
+                    x = start[i].x + v.x * (tHit + tb * 0.45);
+                    y = Math.max(0, vy * tb - 0.5 * g * tb * tb);
+                    z = start[i].z + v.z * (tHit + tb * 0.45);
+                }
+                float shrink = Mth.clamp((life - time) / 16f, 0, 1);
+                float s = size[i] * shrink;
+                if (s < 0.03f) continue;
+                Vec3 at = c.add(x, y, z);
+                pose.pushPose();
+                pose.translate(at.x - Draw.cam.x, at.y - Draw.cam.y, at.z - Draw.cam.z);
+                float roll = time < tHit ? time : (float) (tHit + (time - tHit) * 0.2);
+                pose.mulPose(Axis.XP.rotationDegrees((float) spin[i].x * roll));
+                pose.mulPose(Axis.YP.rotationDegrees((float) spin[i].y * roll));
+                pose.mulPose(Axis.ZP.rotationDegrees((float) spin[i].z * roll));
+                pose.scale(s, s, s);
+                pose.translate(-0.5, -0.5, -0.5);
+                int light = LevelRenderer.getLightColor(world, BlockPos.containing(at));
+                blocks.renderSingleBlock(state, pose, ctx.buffers(), light, OverlayTexture.NO_OVERLAY);
+                pose.popPose();
+            }
+        }
+    }
+
     // ===================================================================== molten ground / scorched field
     /** pos=center · a=radius · color=lava · color2=hot core · variant 0 molten caldera, 1 scorched embers */
     static final class MoltenField extends Effects.Effect {
@@ -336,6 +969,21 @@ final class PhantasmFx {
             VertexConsumer wave = ctx.add(GWRenderTypes.SHOCKWAVE);
             ring(wave, m, c, new Vec3(1, 0, 0), new Vec3(0, 0, 1), Math.max(0, r - 1.6f), r + 0.4f, 72,
                     argb(p.color(), 0), argb(p.color2(), fade * (1 - spread * 0.6f)));
+            if (p.variant() == 1) {
+                // variant 1, Touko's sun runes: a glyph carved at every crossing the wave has passed, pulsing
+                VertexConsumer runes = ctx.add(GWRenderTypes.CIRCLES[2]);
+                Vec3 ex = new Vec3(1, 0, 0), ez = new Vec3(0, 0, 1);
+                for (int i = -n; i <= n; i++) {
+                    for (int j = -n; j <= n; j++) {
+                        double d = Math.sqrt(i * i + j * j) * step;
+                        if (d > r) continue;
+                        float pulse = 0.55f + 0.45f * (float) Math.sin(time * 0.35 - d * 0.6);
+                        float sz = step * 0.42f;
+                        quad(runes, m, c.add(i * step, 0.01, j * step), ex.scale(sz), ez.scale(sz), argb(p.color2(), fade * pulse));
+                    }
+                }
+                return;
+            }
             // holographic blades rising at grid crossings inside the wave
             VertexConsumer blades = ctx.add(GWRenderTypes.BEAM);
             for (int i = 0; i < 40; i++) {

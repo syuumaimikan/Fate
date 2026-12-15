@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "grailwar:einzbern_castle",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 91017311,
+    "spacing": 72,
+    "separation": 30
+  }
+}

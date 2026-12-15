@@ -189,6 +189,12 @@ public class OrionEntity extends com.grailwar.entity.servant.ServantEntity {
                     .colors(0xFF64DFFF, 0xFFFFFFFF).life(28).send(level());
         }
         if (t == 45) speak("grailwar.speech.orion.np2");
+        // moonlight gathers overhead in widening rings while Artemis draws
+        if (t == 30 || t == 38 || t == 46) {
+            int k = (t - 30) / 8;
+            Vfx.circle(level(), position().add(0, 3.6 + k * 0.8, 0), new Vec3(0, 1, 0), 2.2f + k * 0.8f, 0xFFB8EFFF, 34, Vfx.TEX_CASTER, k % 2 == 0 ? 1.2f : -1.2f);
+            Vfx.burst(level(), position().add(0, 3.6 + k * 0.8, 0), Vfx.P_GLOW, 12, 0.2f, 0.22f, 0xFFFFC7E6, 24);
+        }
         if (t == 58) {
             Vec3 from = position().add(0, 1.6, 0);
             Vec3 destination = tg != null && tg.isAlive() ? tg.position().add(0, tg.getBbHeight() * 0.5, 0) : actionAim;
@@ -203,6 +209,10 @@ public class OrionEntity extends com.grailwar.entity.servant.ServantEntity {
                 sound(GWSounds.SHOOT, 1.7f, 1.15f);
                 sound(GWSounds.LASER, 1.2f, 1.3f);
                 Vfx.of(VfxKind.FLARE, from).a(1.1f).colors(0xFFB4F4FF, 0xFFFFFFFF).life(8).send(level());
+                Vfx.of(VfxKind.MACH_RINGS, from.add(direction.scale(1))).dir(direction).a(1.2f).b(4)
+                        .colors(0xFF68DCFF, 0xFFFFFFFF).life(14).range(96).send(level());
+                Vfx.speedlines(level(), from, 0.7f, 0xFFB8EFFF, 12);
+                Vfx.shake(level(), position(), 0.7f, 24, 8);
             }
         }
     }

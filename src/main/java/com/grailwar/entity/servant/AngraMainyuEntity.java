@@ -116,7 +116,7 @@ public class AngraMainyuEntity extends ServantEntity {
     });
 
     /** Verg Avesta returns the actual wounds inflicted by the marked enemy. */
-    private final ServantAction np = act("np", 70).rooted().onTick(this::npTick);
+    private final ServantAction np = act("np", 70).rooted().cinematic().onTick(this::npTick);
     private float reflectedDamage;
 
     @Override
@@ -181,6 +181,11 @@ public class AngraMainyuEntity extends ServantEntity {
         return hit;
     }
 
+    /**
+     * Verg Avesta: the wounds written on him are copied onto the one who gave them. His tattoos burn red, the
+     * Grail's black mud spreads under him, rings of curse script turn round his body and blood-red threads tie him to
+     * his target; then every wound he carries opens on them at once.
+     */
     private void npTick(int tick, @Nullable LivingEntity target) {
         if (tick == 0) {
             reflectedDamage = 0;
@@ -188,6 +193,18 @@ public class AngraMainyuEntity extends ServantEntity {
             Vfx.of(VfxKind.CIRCLE, position().add(0, 0.07, 0)).a(2.6f).b(2).d(8)
                     .colors(EVIL_RED, CURSE_PURPLE).life(43).variant(Vfx.TEX_RUNE).follow(this).send(level());
             sound(GWSounds.HEARTBEAT, 1.75f, 0.68f);
+            Vfx.of(VfxKind.AURA, position()).a(1.3f).color(0xFF3A0008).life(66).follow(this).variant(Vfx.P_SMOKE).send(level());
+        }
+        if (tick == 4) {
+            // the black mud of the Grail spreading out underfoot
+            Vfx.circle(level(), position().add(0, 0.05, 0), new Vec3(0, 1, 0), 7.5f, 0xE0200008, 62, Vfx.TEX_BLOOD, 0.3f);
+            Vfx.burst(level(), position().add(0, 0.2, 0), Vfx.P_SMOKE, 30, 0.3f, 1.0f, 0xCC14040A, 40);
+            sound(GWSounds.CURSE, 1.4f, 0.55f);
+        }
+        if (tick == 6 || tick == 18 || tick == 30) {
+            // rings of curse script, the record of every wound, turning round him
+            Vec3 axis = new Vec3(Math.cos(tick * 0.4), 0.3, Math.sin(tick * 0.4)).normalize();
+            Vfx.circle(level(), position().add(0, 1.1, 0), axis, 1.5f + tick * 0.02f, 0xD0C01020, 34, Vfx.TEX_BLOOD, 2.2f);
         }
         if (target == null || !target.isAlive() || distanceToSqr(target) > 16 * 16) return;
         if (tick == 8 || tick == 20 || tick == 32 || tick == 44) {
@@ -195,13 +212,29 @@ public class AngraMainyuEntity extends ServantEntity {
             Vec3 mark = target.getBoundingBox().getCenter();
             Vfx.of(VfxKind.SPIRAL, self).dir(mark.subtract(self)).a(0.24f).b(4)
                     .color(EVIL_RED).life(14).variant(Vfx.P_RUNE).send(level());
+            Vfx.of(VfxKind.BEAM, self).dir(mark.subtract(self)).a(0.07f).b(1).colors(0xFF600010, 0xFFFF4050)
+                    .life(12).variant(2).send(level());
+            Vfx.flare(level(), mark, 0.8f, EVIL_RED, 8);
+            sound(GWSounds.HEARTBEAT, 1.2f, 0.7f + tick / 80f);
         }
-        if (tick == 49 && reflectedDamage > 0) {
+        if (tick == 49) {
+            // whatever he carries, taken in this phantasm or long before, opens on the target
+            float carried = Math.max(reflectedDamage, (getMaxHealth() - getHealth()) * 0.45f);
+            float damage = carried * 1.45f + magicPower() * 1.4f;
             Vec3 mark = target.getBoundingBox().getCenter();
-            Vfx.burst(level(), mark, Vfx.P_SHARD, 24, 0.5f, 0.31f, EVIL_RED, 18);
-            Vfx.flare(level(), mark, 2.1f, CURSE_PURPLE, 10);
-            sound(GWSounds.RUPTURE, 1.45f, 0.8f);
-            strike(target, reflectedDamage * 1.45f, npSource(), 0.4, true);
+            Vfx.impactFrame(level(), mark, Vfx.INK_BLOOD, 5);
+            for (int sign : new int[]{-1, 1}) {
+                Vfx.slash(level(), mark, dirLocal(sign, 0.8, 0.4), 1.8f, 120, sign * 40, EVIL_RED, 0xFFFF6070, 12);
+            }
+            Vfx.of(VfxKind.PILLAR, target.position()).a(1.6f).b(9).colors(0xFF300008, EVIL_RED).life(20).range(96).send(level());
+            Vfx.burst(level(), mark, Vfx.P_SHARD, 36, 0.55f, 0.3f, EVIL_RED, 22);
+            Vfx.burst(level(), target.position().add(0, 0.3, 0), Vfx.P_SMOKE, 24, 0.35f, 1.1f, 0xCC14040A, 36);
+            Vfx.flare(level(), mark, 2.6f, CURSE_PURPLE, 10);
+            Vfx.shake(level(), mark, 0.8f, 36, 12);
+            sound(GWSounds.RUPTURE, 1.6f, 0.75f);
+            sound(GWSounds.CURSE, 1.6f, 0.5f);
+            target.invulnerableTime = 0;
+            strike(target, damage, npSource(), 0.4, true);
         }
     }
 }

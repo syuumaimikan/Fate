@@ -62,6 +62,12 @@ public class MedusaEntity extends ServantEntity {
             }
             for (LivingEntity e : enemiesInCapsule(position().add(0, 1.5, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 1.5)) {
                 if (strike(e, magicPower() * 2.0f, magicSource(null), 0.6, true)) {
+                    // lenses that seal Mystic Eyes turn the petrifying gaze aside
+                    if (com.grailwar.item.MysticEyeKillerItem.worn(e)) {
+                        if (e instanceof net.minecraft.world.entity.player.Player pl) pl.displayClientMessage(
+                                net.minecraft.network.chat.Component.translatable("grailwar.mystic_eye_killer.gaze").withStyle(net.minecraft.ChatFormatting.BLUE), true);
+                        continue;
+                    }
                     e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 300, 4)); // Petrification
                     e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 2));
                 }

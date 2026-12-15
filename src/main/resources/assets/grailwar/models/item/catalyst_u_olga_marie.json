@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "grailwar:item/catalyst_u_olga_marie"
+  }
+}

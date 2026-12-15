@@ -162,18 +162,38 @@ public class AstolfoEntity extends com.grailwar.entity.servant.ServantEntity {
     }
 
     private void npTick(int tick, @Nullable LivingEntity target) {
+        Vec3 horn = local(0.25, 1.55, 0.9);
         if (tick == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.astolfo", PINK, WHITE, 59);
             Vfx.of(VfxKind.ASTOLFO_HORN, position()).dir(forward()).life(54).follow(this).range(80).send(level());
         }
-        if (tick != 20) return;
-        sound(GWSounds.WAR_HORN, 2.35f, 1.19f);
-        for (LivingEntity enemy : enemiesInArc(13, 47.5, 4)) {
-            if (!hasLineOfSight(enemy)) continue;
-            if (strike(enemy, attackDamage() * 1.7f, npSource(), 1.5, true)) {
-                enemy.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 120, 0));
-                enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0));
+        if (tick == 6) {
+            // a breath drawn into the horn, the magic circle of the book flaring behind it
+            sound(GWSounds.NP_CHARGE, 1.3f, 1.4f);
+            Vfx.of(VfxKind.GATHER, horn).a(3.5f).b(3).colors(PINK, WHITE).life(14).send(level());
+            Vfx.circle(level(), horn.subtract(forward().scale(0.4)), forward(), 1.6f, PINK, 30, Vfx.TEX_RUNE, 2.5f);
+        }
+        // the horn's roar: four walls of sound, each wider than the last, that send everything before him into a panic
+        if (tick >= 20 && tick <= 38 && (tick - 20) % 6 == 0) {
+            int wave = (tick - 20) / 6;
+            Vec3 f = forward();
+            sound(GWSounds.WAR_HORN, 2.35f, 1.19f - wave * 0.04f);
+            sound(GWSounds.ROAR, 1.6f, 1.5f - wave * 0.1f);
+            Vfx.of(VfxKind.MACH_RINGS, horn).dir(f).a(1.6f + wave * 0.9f).b(5).colors(PINK, WHITE).life(16).range(96).send(level());
+            Vfx.shockwave(level(), position().add(f.scale(2 + wave * 2.5)).add(0, 0.1, 0), 4.5f + wave * 2, PINK, 14, true);
+            Vfx.shake(level(), position(), 0.8f + wave * 0.25f, 30, 10);
+            for (int i = 0; i < 6; i++) {
+                Vec3 side = f.yRot((float) Math.toRadians(-45 + i * 18));
+                Vfx.burst(level(), position().add(side.scale(4 + wave * 2.5)).add(0, 0.3, 0), Vfx.P_SMOKE, 4, 0.25f, 0.5f, 0xFFE8D8E0, 18);
+            }
+            for (LivingEntity enemy : enemiesInArc(13, 47.5, 4)) {
+                if (!hasLineOfSight(enemy)) continue;
+                if (strike(enemy, attackDamage() * (wave == 0 ? 1.7f : 0.35f), npSource(), wave == 0 ? 1.5 : 0.8, true) && wave == 0) {
+                    enemy.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 120, 0));
+                    enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0));
+                }
             }
         }
+        if (tick == 38) Vfx.flash(level(), position(), 0.5f, 40, PINK, 8);
     }
 }

@@ -52,6 +52,7 @@ public final class GWEvents {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        com.grailwar.magus.MagusManager.forget(e.getEntity());
         if (e.getEntity() instanceof ServerPlayer sp) {
             // step out first, or vanilla would pack the possessed servant into the player file as their mount
             if (sp.getVehicle() instanceof ServantEntity) sp.stopRiding();
@@ -136,12 +137,32 @@ public final class GWEvents {
         float amount = e.getAmount();
         var vulnerability = e.getEntity().getEffect(GWEffects.DEFENSE_DOWN);
         if (vulnerability != null) amount *= 1.2f + 0.1f * vulnerability.getAmplifier();
-        if ((e.getSource().is(com.grailwar.registry.GWDamage.NOBLE_PHANTASM)
+        boolean phantasm = e.getSource().is(com.grailwar.registry.GWDamage.NOBLE_PHANTASM)
                 || e.getSource().is(com.grailwar.registry.GWDamage.NERO_LAUS)
-                || e.getSource().is(com.grailwar.registry.GWDamage.RULE_BREAKER))
-                && e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
-                && attacker.hasEffect(GWEffects.NP_POWER_UP)) {
-            amount *= 1.3f;
+                || e.getSource().is(com.grailwar.registry.GWDamage.RULE_BREAKER)
+                || e.getSource().getEntity() instanceof com.grailwar.entity.servant.ServantEntity s && s.performingNoblePhantasm();
+        if (phantasm && e.getSource().getEntity() != e.getEntity()) {
+            amount *= com.grailwar.GWConfig.NP_DAMAGE.get().floatValue();
+            if (e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
+                    && attacker.hasEffect(GWEffects.NP_POWER_UP)) {
+                amount *= 1.3f;
+            }
+        }
+        // a blow struck along the lines of death: it cuts deeper than the blade itself could
+        if (e.getSource().getDirectEntity() instanceof ServerPlayer eyes && e.getSource().getEntity() == eyes
+                && com.grailwar.magus.MagusManager.eyesOpen(eyes) && e.getEntity() != eyes) {
+            amount = amount * 2.5f + 4;
+            // the knife that was made for exactly this
+            if (com.grailwar.item.MysticWeaponItem.holding(eyes, com.grailwar.item.MysticWeaponItem.Kind.NANAYA_KNIFE)) amount *= 1.4f;
+            var t = e.getEntity();
+            com.grailwar.vfx.Vfx.of(com.grailwar.vfx.VfxKind.DEATH_LINES, t.position()).a(t.getBbWidth()).b(t.getBbHeight())
+                    .life(16).follow(t).send(t.level());
+            com.grailwar.vfx.Vfx.impactFrame(t.level(), t.getBoundingBox().getCenter(), com.grailwar.vfx.Vfx.INK_MONO, 2);
+        }
+        // the Answerer, waiting at a magus's shoulder, strikes before the blow that called it can land
+        if (e.getEntity() instanceof ServerPlayer victim && com.grailwar.magus.MagusManager.answer(victim, e.getSource(), amount, phantasm)) {
+            e.setCanceled(true);
+            return;
         }
         e.setAmount(amount);
     }

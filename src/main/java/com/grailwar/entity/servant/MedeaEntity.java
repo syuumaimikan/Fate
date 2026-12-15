@@ -55,7 +55,18 @@ public class MedeaEntity extends ServantEntity {
         }
     });
 
-    private void shootMagicBolt(Vec3 dir, int color1, int color2, float damageMult) {
+    /** One word of High-Speed Divine Words: a shaft of violet light from a circle in the air. */
+    private void divineBeam(Vec3 from, Vec3 to) {
+        Vfx.of(VfxKind.BEAM, from).dir(to.subtract(from)).a(0.22f).b(3).colors(0xFFB070FF, 0xFFF4E4FF)
+                .life(10).variant(2).range(96).send(level());
+        Vfx.burst(level(), to, Vfx.P_EMBER, 8, 0.3f, 0.2f, VIOLET, 14);
+        for (LivingEntity hit : enemiesInCapsule(from, to, 0.9)) {
+            hit.invulnerableTime = 0;
+            strike(hit, magicPower() * 0.32f, npSource(), 0.05, false);
+        }
+    }
+
+        private void shootMagicBolt(Vec3 dir, int color1, int color2, float damageMult) {
         var bolt = new MagicBoltEntity(level(), this, MagicBoltEntity.COLORED_MAGIC, magicPower() * damageMult);
         bolt.setArrowColors(color1, color2);
         bolt.setPos(position().add(0, 1.5, 0).add(dir.scale(0.5)));
@@ -172,12 +183,44 @@ public class MedeaEntity extends ServantEntity {
         return true;
     }
 
+    /**
+     * Rule Breaker. The witch of the Age of Gods spreads her cloak like wings and opens a fan of circles in the air,
+     * each a single word of High-Speed Divine Words, and they fire at once; under cover of the barrage she steps through
+     * space to her victim and stabs with the zigzag dagger, and every contract and enchantment on them shatters.
+     */
     private void npTick(int tick, @Nullable LivingEntity target) {
         if (tick == 0) {
             setFlag(F_REVEALED, true);
             Vfx.npTitle(level(), position(), "grailwar.np.medea", PURPLE, RULE_BREAKER_RED, 54);
-            sound(GWSounds.CHIME_ECHO, 1.35f, 1.19f);
+            sound(GWSounds.GLASS_BELL, 1.35f, 1.0f);
             Vfx.flare(level(), local(0.39, 1.35, 0.45), 0.53f, RULE_BREAKER_RED, 13);
+            // the cloak spread like a bat's wings
+            Vfx.of(VfxKind.CREST_WINGS, position()).dir(forward()).a(3.0f).colors(0xFF5A2A9A, VIOLET)
+                    .follow(this).life(26).range(96).send(level());
+        }
+        if (tick == 2 || tick == 4 || tick == 6) {
+            // a fan of circles opens in the air behind her, two words at a time
+            for (int side : new int[]{-1, 1}) {
+                int n = tick / 2;
+                Vec3 at = local(side * (1.2 + n * 1.1), 2.2 + n * 0.8 - (n == 3 ? 0.4 : 0), -0.6 - n * 0.3);
+                Vfx.circle(level(), at, aimDir(), 0.9f, 0xCCB070FF, 22, Vfx.TEX_CASTER, side * 1.2f);
+            }
+            if (tick == 2) Vfx.circle(level(), local(0, 3.6, -0.8), aimDir(), 1.2f, 0xCCD08CFF, 22, Vfx.TEX_CASTER, 0.9f);
+            sound(GWSounds.MAGIC_CAST, 1.1f, 1.1f + tick * 0.06f);
+        }
+        if (tick == 9 && target != null && target.isAlive()) {
+            // every word fires at once
+            Vec3 focus = target.getBoundingBox().getCenter();
+            for (int n = 1; n <= 3; n++) {
+                for (int side : new int[]{-1, 1}) {
+                    Vec3 at = local(side * (1.2 + n * 1.1), 2.2 + n * 0.8 - (n == 3 ? 0.4 : 0), -0.6 - n * 0.3);
+                    divineBeam(at, focus.add((n - 2) * 0.4, 0, side * 0.4));
+                }
+            }
+            divineBeam(local(0, 3.6, -0.8), focus);
+            sound(GWSounds.LASER, 1.6f, 0.9f);
+            sound(GWSounds.BEAM_ROAR, 1.2f, 1.4f);
+            Vfx.shockwave(level(), target.position().add(0, 0.06, 0), 4.5f, 0xA0B070FF, 14, true);
         }
         if (tick == 8) {
             Vec3 blade = local(0.39, 1.35, 0.45);
@@ -193,6 +236,10 @@ public class MedeaEntity extends ServantEntity {
                 setPos(desired);
                 Vfx.burst(level(), from.add(0, 1, 0), Vfx.P_EMBER, 16, 0.29f, 0.21f, PURPLE, 16);
                 Vfx.burst(level(), desired.add(0, 1, 0), Vfx.P_EMBER, 16, 0.29f, 0.21f, PURPLE, 16);
+                // spatial transfer: the same circle at the place she leaves and the place she arrives
+                Vfx.circle(level(), from.add(0, 0.06, 0), new Vec3(0, 1, 0), 1.6f, 0xCC9A5AE0, 16, Vfx.TEX_CASTER, 2f);
+                Vfx.circle(level(), desired.add(0, 0.06, 0), new Vec3(0, 1, 0), 1.6f, 0xCC9A5AE0, 16, Vfx.TEX_CASTER, -2f);
+                sound(GWSounds.TELEPORT, 1.1f, 1.2f);
             }
         }
         if (tick != 24 || target == null || !target.isAlive() || !isHostileTo(target)
@@ -209,10 +256,14 @@ public class MedeaEntity extends ServantEntity {
         }
         addNp(20);
         Vec3 at = target.getBoundingBox().getCenter();
-        for (int sign : new int[] {-1, 1}) {
-            Vfx.slash(level(), at, dirLocal(sign, 0.6, 0.6), 2.1f, 80, sign * 35, PURPLE, RULE_BREAKER_RED, 10);
-        }
-        Vfx.burst(level(), at, Vfx.P_SHARD, 29, 0.48f, 0.18f, RULE_BREAKER_RED, 18);
-        sound(GWSounds.SHATTER, 1.6f, 1.12f);
+        // every bond on the victim is drawn out as rings of glyphs, cracks along the dagger's zigzag and bursts
+        Vfx.of(VfxKind.RULE_BREAKER, at).dir(at.subtract(position())).a(1.5f).colors(0xFFC58CFF, 0xFFFFF0FF)
+                .life(24).range(96).send(level());
+        Vfx.slash(level(), at, dirLocal(1, 0.6, 0.6), 2.1f, 80, 35, PURPLE, RULE_BREAKER_RED, 10);
+        Vfx.impactFrame(level(), at, Vfx.INK_VIOLET, 4);
+        Vfx.flash(level(), at, 0.35f, 24, 0xFFE8D0FF, 6);
+        Vfx.shake(level(), at, 0.4f, 24, 8);
+        sound(GWSounds.SHATTER, 1.8f, 1.12f);
+        sound(GWSounds.CHIME_ECHO, 1.2f, 1.6f);
     }
 }

@@ -257,10 +257,23 @@ def emiya_residence(g):
 
 # ========================================================================================= mansions
 def mansion(v, rng, style):
-    """Western two-storey mansion with a pedimented centre pavilion and portico."""
+    """Western two-storey mansion with a pedimented centre pavilion and portico. The facade has sills, hood
+    mouldings, shutters, a band course between the storeys, a cornice under the eaves and dormers in the roof;
+    inside, every room is furnished: a stair hall with an imperial staircase and a chandelier, a drawing room by the
+    fireplace, a dining room, a kitchen and a library below, bedrooms, a study, a bathroom and a sitting room that
+    opens onto the portico's balcony above."""
     w, d, y = v.w, v.d, v.y
     wall, trim, roof, base = style["wall"], style["trim"], style["roof"], style["base"]
     glass = style.get("glass", "glass_pane")
+    floor = style.get("floor", "dark_oak_planks")
+    wood = style.get("wood", style.get("door", "dark_oak"))
+    detail = style.get("detail", style.get("step", "stone_brick"))
+    shutter = style.get("shutter")
+    runner = style.get("carpet", "red_carpet")
+    rug, rug_edge = style.get("rug", ("brown_carpet", "black_carpet"))
+    tower = bool(style.get("tower"))
+    tiles = style.get("tiles", ("polished_diorite", "polished_deepslate"))
+    bed = style.get("bed", "red")
     bw, bd = min(45, w - 10), min(20, d - 30)
     bu1 = (w - bw) // 2
     bu2 = bu1 + bw - 1
@@ -268,8 +281,56 @@ def mansion(v, rng, style):
     bv2 = bv1 + bd - 1
     cu = (bu1 + bu2) // 2
     pu1, pu2 = cu - 6, cu + 6
+    wl, wr = bu1 + 9, bu2 - 9
+    inner = pu1 - wl > 3
+
+    def sw(name, **p):
+        return dict(p, waterlogged="false")
+
+    def chair(u, yy, vv, facing):
+        v.set(u, yy, vv, f"{wood}_stairs", **sw({}, facing=facing, half="bottom", shape="straight"))
+
+    def table_top(u, yy, vv):
+        v.set(u, yy, vv, f"{wood}_slab", type="top", waterlogged="false")
+
+    def candle(u, yy, vv, n=3):
+        v.set(u, yy, vv, "candle", candles=str(n), lit="true", waterlogged="false")
+
+    def lamp(u, yy_ceiling, vv, drop=1):
+        """A lantern hanging on a chain from the ceiling block at yy_ceiling."""
+        for k in range(drop):
+            v.set(u, yy_ceiling - 1 - k, vv, "chain", axis="y", waterlogged="false")
+        v.set(u, yy_ceiling - 1 - drop, vv, "lantern", hanging="true", waterlogged="false")
+
+    def chandelier(u, yy_ceiling, vv, drop=2, arm=2):
+        for k in range(drop):
+            v.set(u, yy_ceiling - 1 - k, vv, "chain", axis="y", waterlogged="false")
+        hub = yy_ceiling - 1 - drop
+        v.set(u, hub, vv, f"{wood}_fence", waterlogged="false")
+        for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            for k in range(1, arm + 1):
+                v.set(u + du * k, hub, vv + dv * k, f"{wood}_fence", waterlogged="false")
+            v.set(u + du * arm, hub - 1, vv + dv * arm, "lantern", hanging="true", waterlogged="false")
+        v.set(u, hub - 1, vv, "lantern", hanging="true", waterlogged="false")
+
+    def rug_at(u1, v1, u2, v2, yy, colour=None, edge=None):
+        colour, edge = colour or rug, edge or rug_edge
+        for u in range(u1, u2 + 1):
+            for vv in range(v1, v2 + 1):
+                v.set(u, yy, vv, edge if u in (u1, u2) or vv in (v1, v2) else colour)
+
+    def windows_on(side, a1, a2):
+        """The window columns the shell cuts into one wall, as (start, start + 1) pairs."""
+        return [(a, a + 1) for a in range(a1 + 2, a2 - 1, 4)]
+
+    def glazed(side, a):
+        if side in "ns":
+            return any(p <= a <= q for p, q in windows_on(side, bu1, bu2))
+        return any(p <= a <= q for p, q in windows_on(side, bv1, bv2))
+
+    # ------------------------------------------------------------------------------------------- the shell
     v.fill(bu1, y, bv1, bu2, y, bv2 + 4, base)
-    v.fill(bu1 + 1, y, bv1 + 1, bu2 - 1, y, bv2 - 1, style.get("floor", "dark_oak_planks"))
+    v.fill(bu1 + 1, y, bv1 + 1, bu2 - 1, y, bv2 - 1, floor)
     for f in range(2):
         b = y + 6 * f
         box_walls(v, bu1, bv1, bu2, bv2, b + 1, b + 5, wall)
@@ -289,36 +350,58 @@ def mansion(v, rng, style):
                 for u in (a1, a2):
                     v.fill(u, b + 2, vv, u, b + 4, vv + 1, glass)
                     v.fill(u, b + 5, vv, u, b + 5, vv + 1, trim)
-        v.fill(bu1, b + 6, bv1, bu2, b + 6, bv2, trim if f else style.get("floor", "dark_oak_planks"))
-        v.fill(pu1, b + 6, bv2, pu2, b + 6, bv2 + 3, trim if f else style.get("floor", "dark_oak_planks"))
+        v.fill(bu1, b + 6, bv1, bu2, b + 6, bv2, trim if f else floor)
+        v.fill(pu1, b + 6, bv2, pu2, b + 6, bv2 + 3, trim if f else floor)
         interior_lights(v, bu1, bv1, bu2, bv2, b + 5, 6, 13)
-    # interior walls and the hall staircase
-    for u in range(bu1 + 9, bu2 - 3, 9):
-        if not (pu1 <= u <= pu2):
-            v.fill(u, y + 1, bv1 + 1, u, y + 11, bv2 - 1, wall)
-            v.fill(u, y + 1, bv2 - 4, u, y + 2, bv2 - 3, VOID)
-            v.fill(u, y + 7, bv2 - 4, u, y + 8, bv2 - 3, VOID)
-    for i in range(6):
-        stair(v, cu - 1 + 0, y + 1 + i, bv1 + 7 - i, "dark_oak", "north")
-        stair(v, cu + 1, y + 1 + i, bv1 + 7 - i, "dark_oak", "north")
-        stair(v, cu, y + 1 + i, bv1 + 7 - i, "dark_oak", "north")
-    v.fill(cu - 1, y + 6, bv1 + 3, cu + 1, y + 6, bv1 + 7, VOID)
-    v.fill(cu - 2, y + 6, bv1 + 8, cu + 2, y + 6, bv2 + 2, VOID)
-    v.fill(cu, y + 1, bv1 + 8, cu, y + 1, bv2 + 3, style.get("carpet", "red_carpet"))
-    for k in range(3):
-        v.set(cu, y + 11 - k, bv2 - 2, "chain", axis="y")
-    v.set(cu, y + 8, bv2 - 2, "sea_lantern")
-    for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        v.set(cu + du, y + 8, bv2 - 2 + dv, "lantern", hanging="true", waterlogged="false")
-    # library with bookshelves and a fireplace on the east end
-    v.fill(bu2 - 7, y + 1, bv1 + 1, bu2 - 1, y + 3, bv1 + 1, "bookshelf")
-    v.fill(bu1 + 1, y + 1, bv1 + 1, bu1 + 1, y + 3, bv1 + 4, "bookshelf")
-    v.fill(bu1 + 3, y + 1, bv1 + 1, bu1 + 6, y + 3, bv1 + 1, "bricks")
-    v.set(bu1 + 4, y + 1, bv1 + 1, "campfire", facing="south", lit="true", signal_fire="false", waterlogged="false")
-    v.set(bu1 + 5, y + 1, bv1 + 1, "campfire", facing="south", lit="true", signal_fire="false", waterlogged="false")
-    v.fill(bu1 + 4, y + 2, bv1 + 1, bu1 + 5, y + 2, bv1 + 1, VOID)
-    v.fill(bu1 + 6, y + 1, bv1 + 4, bu1 + 8, y + 1, bv1 + 5, "dark_oak_planks")
-    # portico: columns and a balustraded balcony on top
+
+    # --------------------------------------------------------------------------------------- the facade
+    for f in range(2):
+        b = y + 6 * f
+        # sills below, hood mouldings above, shutters folded back against the wall
+        for side, out, face_in, face_out in (("n", bv1 - 1, "south", "north"), ("s", bv2 + 1, "north", "south")):
+            for p, q in windows_on(side, bu1, bu2):
+                if side == "s" and (pu1 - 1 <= p <= pu2 + 1 or pu1 - 1 <= q <= pu2 + 1):
+                    continue
+                v.fill(p, b + 1, out, q, b + 1, out, f"{detail}_slab", type="top", waterlogged="false")
+                v.fill(p, b + 5, out, q, b + 5, out, f"{detail}_stairs", facing=face_in, half="bottom", shape="straight",
+                       waterlogged="false")
+                if shutter:
+                    for su in (p - 1, q + 1):
+                        v.fill(su, b + 2, out, su, b + 4, out, f"{shutter}_trapdoor", facing=face_out, half="bottom",
+                               open="true", powered="false", waterlogged="false")
+        for side, out, face_in, face_out in (("w", bu1 - 1, "east", "west"), ("e", bu2 + 1, "west", "east")):
+            for p, q in windows_on(side, bv1, bv2):
+                if side == "e" and tower and q >= bv2 - 5:
+                    continue
+                v.fill(out, b + 1, p, out, b + 1, q, f"{detail}_slab", type="top", waterlogged="false")
+                v.fill(out, b + 5, p, out, b + 5, q, f"{detail}_stairs", facing=face_in, half="bottom", shape="straight",
+                       waterlogged="false")
+                if shutter:
+                    for sv in (p - 1, q + 1):
+                        v.fill(out, b + 2, sv, out, b + 4, sv, f"{shutter}_trapdoor", facing=face_out, half="bottom",
+                               open="true", powered="false", waterlogged="false")
+    # a band course between the storeys and a cornice under the eaves, all the way round the main block
+    for yy, kind in ((y + 6, "band"), (y + 12, "cornice")):
+        for u in range(bu1, bu2 + 1):
+            for vv, face in ((bv1 - 1, "south"), (bv2 + 1, "north")):
+                if vv == bv2 + 1 and pu1 <= u <= pu2:
+                    continue
+                if kind == "band":
+                    v.set(u, yy, vv, f"{detail}_slab", type="top", waterlogged="false")
+                else:
+                    v.set(u, yy, vv, f"{detail}_stairs", facing=face, half="top", shape="straight", waterlogged="false")
+        for vv in range(bv1, bv2 + 1):
+            for u, face in ((bu1 - 1, "east"), (bu2 + 1, "west")):
+                if u > bu2 and tower and vv >= bv2 - 4:
+                    continue
+                if kind == "band":
+                    v.set(u, yy, vv, f"{detail}_slab", type="top", waterlogged="false")
+                else:
+                    v.set(u, yy, vv, f"{detail}_stairs", facing=face, half="top", shape="straight", waterlogged="false")
+        for u, vv in ((bu1 - 1, bv1 - 1), (bu2 + 1, bv1 - 1), (bu1 - 1, bv2 + 1), (bu2 + 1, bv2 + 1)):
+            v.set(u, yy, vv, full(detail))
+
+    # ------------------------------------------------------------------------------------------ portico
     v.fill(pu1 + 1, y, bv2 + 4, pu2 - 1, y, bv2 + 7, base)
     for u in range(pu1 + 1, pu2, 3):
         v.fill(u, y + 1, bv2 + 7, u, y + 5, bv2 + 7, "quartz_pillar", axis="y")
@@ -327,17 +410,46 @@ def mansion(v, rng, style):
     v.fill(pu1 + 1, y + 7, bv2 + 4, pu1 + 1, y + 7, bv2 + 7, style.get("rail", "diorite_wall"))
     v.fill(pu2 - 1, y + 7, bv2 + 4, pu2 - 1, y + 7, bv2 + 7, style.get("rail", "diorite_wall"))
     v.fill(cu - 1, y + 1, bv2 + 3, cu + 1, y + 3, bv2 + 3, VOID)
-    door(v, cu - 1, y + 1, bv2 + 3, style.get("door", "dark_oak"), "north", "left")
-    door(v, cu + 1, y + 1, bv2 + 3, style.get("door", "dark_oak"), "north", "right")
+    door(v, cu - 1, y + 1, bv2 + 3, wood, "north", "left")
+    door(v, cu + 1, y + 1, bv2 + 3, wood, "north", "right")
     v.fill(cu, y + 1, bv2 + 3, cu, y + 3, bv2 + 3, VOID)
+    v.fill(cu - 1, y + 4, bv2 + 3, cu + 1, y + 4, bv2 + 3, trim)
     v.fill(cu - 1, y + 7, bv2 + 3, cu + 1, y + 8, bv2 + 3, glass)
     stairs(v, pu1 + 2, y, bv2 + 8, pu2 - 2, bv2 + 8, style.get("step", "stone_brick"), "north")
-    # roofs: hipped main block, pedimented pavilion, chimneys
+    # lanterns under the portico, either side of the door
+    for du in (-3, 3):
+        v.set(cu + du, y + 5, bv2 + 5, "lantern", hanging="true", waterlogged="false")
+    # a glazed door from the upstairs sitting room out onto the balcony over the portico
+    door(v, cu, y + 7, bv2 + 3, wood, "south", "left")
+
+    # ------------------------------------------------------------------------------------------- roofs
     ridge, _ = hip(v, bu1, bv1, bu2, bv2, y + 13, roof, over=1)
     v.fill(bu1, y + 12, bv1, bu2, y + 12, bv2, trim)
     gable(v, pu1, bv2 - 2, pu2, bv2 + 3, y + 12, roof, "z", 1, trim)
+    v.set(cu, y + 14, bv2 + 3, glass)
     for u in (bu1 + 5, bu2 - 6):
         v.fill(u, y + 12, bv1 + 3, u + 1, ridge + 2, bv1 + 4, style.get("chimney", "bricks"))
+        v.fill(u, ridge + 3, bv1 + 3, u + 1, ridge + 3, bv1 + 4, f"{detail}_slab", type="bottom", waterlogged="false")
+    # dormers, front and back, each a little gabled window standing out of the slope
+    rf = full(roof)
+    for du, back in ((bu1 + 8, False), (bu2 - 8, False), (bu1 + 13, True), (bu2 - 13, True)):
+        if pu1 - 2 <= du <= pu2 + 2 and not back:
+            continue
+        sgn = -1 if back else 1
+        face = bv1 if back else bv2
+        for k in range(0, 4):
+            vv = face - sgn * k
+            v.fill(du - 1, y + 14, vv, du - 1, y + 16, vv, wall)
+            v.fill(du + 1, y + 14, vv, du + 1, y + 16, vv, wall)
+            v.fill(du, y + 14, vv, du, y + 16, vv, AIR if k else glass)
+        v.set(du, y + 16, face, wall)
+        for k in range(-1, 5):
+            vv = face - sgn * k
+            stair(v, du - 1, y + 17, vv, roof, "east")
+            stair(v, du + 1, y + 17, vv, roof, "west")
+            v.set(du, y + 17, vv, rf)
+            if k < 4:
+                slab(v, du, y + 18, vv, roof)
     if style.get("tower"):
         tu1, tu2, tv1, tv2 = bu2 - 4, bu2 + 3, bv2 - 4, bv2 + 3
         box_walls(v, tu1, tv1, tu2, tv2, y + 1, y + 19, wall)
@@ -348,6 +460,254 @@ def mansion(v, rng, style):
         v.fill(tu1, y + 20, tv1, tu2, y + 20, tv2, trim)
         top = pyramid(v, tu1 - 1, tv1 - 1, tu2 + 1, tv2 + 1, y + 21, full(roof), 2)
         v.fill((tu1 + tu2) // 2, top, (tv1 + tv2) // 2, (tu1 + tu2) // 2, top + 2, (tv1 + tv2) // 2, "iron_bars")
+        # a door from the library into the foot of the tower, and a lamp hanging in its shaft
+        v.fill(tu1, y + 1, bv2 - 2, tu1, y + 2, bv2 - 2, AIR)
+        door(v, tu1, y + 1, bv2 - 2, wood, "east", "left")
+        lamp((tu1 + tu2) // 2, y + 20, (tv1 + tv2) // 2, 4)
+
+    # ----------------------------------------------------------------------------- partitions and doors
+    walls_at = [wl, wr] + ([pu1, pu2] if inner else [])
+    for u in walls_at:
+        v.fill(u, y + 1, bv1 + 1, u, y + 11, bv2 - 1, wall)
+        v.fill(u, y + 6, bv1 + 1, u, y + 6, bv2 - 1, floor)
+        # a wainscot along the foot of each partition
+        for b in (y, y + 6):
+            v.fill(u, b + 1, bv1 + 1, u, b + 1, bv2 - 1, trim)
+        for b in (y, y + 6):
+            v.fill(u, b + 1, bv2 - 3, u, b + 2, bv2 - 3, AIR)
+            door(v, u, b + 1, bv2 - 3, wood, "east", "left")
+            v.set(u, b + 3, bv2 - 3, trim)
+
+    # ------------------------------------------------------------------- the stair hall, ground floor
+    hu1, hu2 = (pu1 + 1, pu2 - 1) if inner else (wl + 1, wr - 1)
+    t1, t2 = tiles
+    for u in range(hu1, hu2 + 1):
+        for vv in range(bv1 + 1, bv2 + 3):
+            if vv >= bv2 and not (pu1 < u < pu2):
+                continue
+            v.set(u, y, vv, t1 if (u + vv) % 2 == 0 else t2)
+    for u in range(cu - 1, cu + 2):
+        for vv in range(bv1 + 10, bv2 + 3):
+            v.set(u, y + 1, vv, runner)
+    # the imperial staircase: a broad flight up to a landing at the back, two narrow ones turning back above it
+    planks = f"{wood}_planks"
+    # the landing rests on posts, open beneath
+    v.fill(cu - 5, y + 3, bv1 + 1, cu + 5, y + 3, bv1 + 6, planks)
+    for pu_ in (cu - 5, cu - 3, cu + 3, cu + 5):
+        v.fill(pu_, y + 1, bv1 + 6, pu_, y + 2, bv1 + 6, trim)
+    # the broad flight in stone, with a stepped balustrade either side
+    for i, vv in enumerate((bv1 + 9, bv1 + 8, bv1 + 7)):
+        stairs(v, cu - 2, y + 1 + i, vv, cu + 2, vv, detail, "north")
+        if i:
+            v.fill(cu - 2, y + 1, vv, cu + 2, y + i, vv, full(detail))
+        for mid in (cu - 3, cu + 3):
+            v.fill(mid, y + 1, vv, mid, y + 1 + i, vv, trim)
+            v.set(mid, y + 2 + i, vv, f"{wood}_fence", waterlogged="false")
+    for side in (-1, 1):
+        a, bb = (cu - 5, cu - 4) if side < 0 else (cu + 4, cu + 5)
+        mid = cu + 3 * side
+        # the two return flights in wood, their undersides sloped
+        for i, vv in enumerate((bv1 + 7, bv1 + 8, bv1 + 9)):
+            stairs(v, a, y + 4 + i, vv, bb, vv, wood, "south")
+            stairs(v, a, y + 3 + i, vv, bb, vv, wood, "north", half="top")
+        # newel posts with a lamp at the foot of each flight
+        v.set(mid, y + 1, bv1 + 10, f"{wood}_fence", waterlogged="false")
+        v.set(mid, y + 2, bv1 + 10, "lantern", hanging="false", waterlogged="false")
+    v.set(cu, y + 4, bv1 + 1, "potted_azalea_bush")
+    # the upper floor opens over the hall: a gallery runs round three sides of it
+    v.fill(cu - 2, y + 6, bv1 + 7, cu + 2, y + 6, bv2 - 1, AIR)
+    v.fill(cu - 5, y + 6, bv1 + 7, cu - 4, y + 6, bv1 + 8, AIR)
+    v.fill(cu + 4, y + 6, bv1 + 7, cu + 5, y + 6, bv1 + 8, AIR)
+    v.fill(cu - 3, y + 7, bv1 + 10, cu - 3, y + 7, bv2 - 1, f"{wood}_fence", waterlogged="false")
+    v.fill(cu + 3, y + 7, bv1 + 10, cu + 3, y + 7, bv2 - 1, f"{wood}_fence", waterlogged="false")
+    v.fill(cu - 2, y + 7, bv1 + 6, cu + 2, y + 7, bv1 + 6, f"{wood}_fence", waterlogged="false")
+    chandelier(cu, y + 12, (bv1 + 10 + bv2) // 2, drop=3, arm=2)
+    for du in (-4, 4):
+        v.set(cu + du, y + 1, bv2 - 1, "potted_fern" if du < 0 else "potted_azalea_bush")
+    # benches along the hall's side walls
+    if inner:
+        for u, face in ((hu1, "west"), (hu2, "east")):
+            for vv in (bv2 - 6, bv2 - 5):
+                chair(u, y + 1, vv, face)
+
+    # ------------------------------------------------------------------ west end: the drawing room
+    a1, a2 = bu1 + 1, wl - 1
+    rug_at(a1 + 1, bv1 + 3, a2 - 1, bv1 + 8, y + 1)
+    chim = style.get("chimney", "bricks")
+    v.fill(bu1 + 3, y + 1, bv1 + 1, bu1 + 6, y + 5, bv1 + 1, chim)
+    v.set(bu1 + 4, y + 1, bv1 + 1, "campfire", facing="south", lit="true", signal_fire="false", waterlogged="false")
+    v.set(bu1 + 5, y + 1, bv1 + 1, "campfire", facing="south", lit="true", signal_fire="false", waterlogged="false")
+    v.fill(bu1 + 4, y + 2, bv1 + 1, bu1 + 5, y + 2, bv1 + 1, AIR)
+    v.fill(bu1 + 3, y + 3, bv1 + 2, bu1 + 6, y + 3, bv1 + 2, f"{detail}_stairs", facing="north", half="top", shape="straight",
+           waterlogged="false")
+    v.fill(bu1 + 4, y, bv1 + 2, bu1 + 5, y, bv1 + 2, chim)
+    v.fill(bu1 + 4, y + 1, bv1 + 2, bu1 + 5, y + 1, bv1 + 2, AIR)
+    candle(bu1 + 3, y + 4, bv1 + 2, 2)
+    candle(bu1 + 6, y + 4, bv1 + 2, 2)
+    # a sofa facing the fire, a low table, armchairs either side
+    for u in range(bu1 + 3, bu1 + 7):
+        chair(u, y + 1, bv1 + 6, "south")
+    v.set(bu1 + 2, y + 1, bv1 + 6, f"{wood}_trapdoor", facing="west", half="bottom", open="true", powered="false", waterlogged="false")
+    v.set(bu1 + 7, y + 1, bv1 + 6, f"{wood}_trapdoor", facing="east", half="bottom", open="true", powered="false", waterlogged="false")
+    for u in (bu1 + 4, bu1 + 5):
+        v.set(u, y + 1, bv1 + 4, f"{wood}_trapdoor", facing="north", half="top", open="false", powered="false", waterlogged="false")
+    chair(bu1 + 2, y + 1, bv1 + 4, "west")
+    chair(bu1 + 7, y + 1, bv1 + 4, "east")
+    v.fill(bu1 + 1, y + 1, bv1 + 1, bu1 + 1, y + 3, bv1 + 1, "bookshelf")
+    v.fill(a2, y + 1, bv1 + 1, a2, y + 3, bv1 + 1, "bookshelf")
+    # by the front windows, a small table laid for tea
+    tu, tv = bu1 + 3, bv2 - 2
+    v.set(tu, y + 1, tv, f"{wood}_fence", waterlogged="false")
+    v.set(tu, y + 2, tv, "white_carpet")
+    chair(tu - 1, y + 1, tv, "west")
+    chair(tu + 1, y + 1, tv, "east")
+    if style.get("gramophone"):
+        v.set(a2, y + 1, bv2 - 1, "jukebox", has_record="false")
+    v.set(bu1 + 1, y + 1, bv2 - 1, "potted_blue_orchid")
+    chandelier((a1 + a2) // 2, y + 6, bv1 + 5, drop=0, arm=1)
+
+    # ------------------------------------------------------------------- west inner: the dining room
+    if inner:
+        b1u, b2u = wl + 1, pu1 - 1
+        mu = (b1u + b2u) // 2
+        cols = [mu] if b2u - b1u < 5 else [mu, mu + 1]
+        for vv in range(bv1 + 3, bv2 - 5):
+            for u in cols:
+                table_top(u, y + 1, vv)
+            if (vv - bv1) % 2:
+                chair(cols[0] - 1, y + 1, vv, "west")
+                chair(cols[-1] + 1, y + 1, vv, "east")
+        chair(cols[0], y + 1, bv1 + 2, "north")
+        chair(cols[-1], y + 1, bv2 - 5, "south")
+        for vv in range(bv1 + 4, bv2 - 5, 3):
+            candle(cols[0], y + 2, vv, 3)
+        v.set(cols[-1], y + 2, (bv1 + bv2) // 2, "potted_red_tulip" if bu1 % 2 == 0 else "potted_white_tulip")
+        chandelier(mu, y + 6, (bv1 + bv2) // 2 - 1, drop=0, arm=1)
+        v.fill(b1u, y + 1, bv1 + 1, b2u, y + 1, bv1 + 1, "barrel", facing="south", open="false")
+        v.fill(b1u, y + 2, bv1 + 1, b2u, y + 2, bv1 + 1, f"{wood}_slab", type="bottom", waterlogged="false")
+
+    # -------------------------------------------------------------------- east inner: the kitchen
+    if inner:
+        c1, c2 = pu2 + 1, wr - 1
+        for u in range(c1, c2 + 1):
+            for vv in range(bv1 + 1, bv2):
+                v.set(u, y, vv, "smooth_stone" if (u + vv) % 2 else "polished_andesite")
+        row = ["smoker", "furnace", "water_cauldron", "barrel", "crafting_table", "barrel", "furnace"]
+        for i, u in enumerate(range(c1, c2 + 1)):
+            kind = row[i % len(row)]
+            if kind in ("smoker", "furnace"):
+                v.set(u, y + 1, bv1 + 1, kind, facing="south", lit="false")
+            elif kind == "water_cauldron":
+                v.set(u, y + 1, bv1 + 1, kind, level="3")
+            elif kind == "barrel":
+                v.set(u, y + 1, bv1 + 1, kind, facing="up", open="false")
+            else:
+                v.set(u, y + 1, bv1 + 1, kind)
+            v.set(u, y + 3, bv1 + 1, f"{wood}_trapdoor", facing="south", half="top", open="false", powered="false", waterlogged="false")
+        for u in range(c1 + 1, c2):
+            for vv in (bv1 + 6, bv1 + 7):
+                v.set(u, y + 1, vv, "barrel", facing="up", open="false")
+        lamp((c1 + c2) // 2, y + 6, bv1 + 6, 1)
+        v.set(c2, y + 1, bv2 - 1, "composter", level="0")
+
+    # -------------------------------------------------------------------- east end: the library
+    d1, d2 = wr + 1, bu2 - 1
+    for u in range(d1, d2 + 1):
+        if not glazed("n", u):
+            v.fill(u, y + 1, bv1 + 1, u, y + 4, bv1 + 1, "bookshelf")
+    for vv in range(bv1 + 1, bv2):
+        if not glazed("e", vv):
+            v.fill(d2, y + 1, vv, d2, y + 4, vv, "bookshelf" if vv % 3 else "chiseled_bookshelf",
+                   **({} if vv % 3 else dict(facing="west", slot_0_occupied="true", slot_1_occupied="true",
+                                            slot_2_occupied="true", slot_3_occupied="false", slot_4_occupied="true",
+                                            slot_5_occupied="true")))
+    for vv in (bv1 + 6, bv1 + 7):
+        v.fill(d1 + 1, y + 1, vv, d2 - 3, y + 2, vv, "bookshelf")
+    rug_at(d1, bv2 - 7, d2 - 1, bv2 - 2, y + 1, "green_carpet", "brown_carpet")
+    for u in (d1 + 2, d1 + 3):
+        table_top(u, y + 1, bv2 - 5)
+    v.set(d1 + 2, y + 2, bv2 - 5, "lantern", hanging="false", waterlogged="false")
+    v.set(d1 + 3, y + 2, bv2 - 5, "candle", candles="1", lit="true", waterlogged="false")
+    chair(d1 + 2, y + 1, bv2 - 4, "south")
+    chair(d1 + 3, y + 1, bv2 - 6, "north")
+    v.set(d2 - 1, y + 1, bv2 - 7 if tower else bv2 - 3, "lectern", facing="west", has_book="true", powered="false")
+    chandelier((d1 + d2) // 2, y + 6, bv1 + 10, drop=0, arm=1)
+
+    # ------------------------------------------------------------------------------- the upper floor
+    up = y + 6
+    # west end: the master bedroom
+    for i, u in enumerate((bu1 + 4, bu1 + 5)):
+        v.set(u, up + 1, bv1 + 1, f"{bed}_bed", facing="north", part="head", occupied="false")
+        v.set(u, up + 1, bv1 + 2, f"{bed}_bed", facing="north", part="foot", occupied="false")
+    for u in (bu1 + 3, bu1 + 6):
+        v.set(u, up + 1, bv1 + 1, "barrel", facing="up", open="false")
+        v.set(u, up + 2, bv1 + 1, "candle", candles="2", lit="true", waterlogged="false")
+    rug_at(bu1 + 2, bv1 + 3, bu1 + 7, bv1 + 7, up + 1)
+    for vv in range(bv1 + 4, bv1 + 8):
+        v.set(bu1 + 1, up + 1, vv, "barrel", facing="east", open="false")
+    v.fill(bu1 + 1, up + 2, bv1 + 4, bu1 + 1, up + 2, bv1 + 7, f"{wood}_slab", type="bottom", waterlogged="false")
+    for u in (bu1 + 3, bu1 + 4):
+        table_top(u, up + 1, bv2 - 2)
+    v.set(bu1 + 3, up + 2, bv2 - 2, "lantern", hanging="false", waterlogged="false")
+    chair(bu1 + 4, up + 1, bv2 - 3, "north")
+    lamp((a1 + a2) // 2, up + 6, bv1 + 5, 1)
+    if inner:
+        # west inner: a second bedroom
+        b1u, b2u = wl + 1, pu1 - 1
+        v.set(b1u + 1, up + 1, bv1 + 1, f"{bed}_bed", facing="north", part="head", occupied="false")
+        v.set(b1u + 1, up + 1, bv1 + 2, f"{bed}_bed", facing="north", part="foot", occupied="false")
+        v.set(b1u, up + 1, bv1 + 1, "barrel", facing="up", open="false")
+        v.set(b1u, up + 2, bv1 + 1, "candle", candles="1", lit="true", waterlogged="false")
+        v.fill(b2u, up + 1, bv1 + 1, b2u, up + 3, bv1 + 2, "bookshelf")
+        rug_at(b1u, bv1 + 4, b2u, bv1 + 8, up + 1, "light_gray_carpet", "gray_carpet")
+        table_top(b2u, up + 1, bv2 - 6)
+        chair(b2u - 1, up + 1, bv2 - 6, "west")
+        lamp((b1u + b2u) // 2, up + 6, bv1 + 6, 1)
+        # east inner: the study, where the family's craft is kept
+        c1, c2 = pu2 + 1, wr - 1
+        v.set((c1 + c2) // 2, up + 1, bv1 + 4, "enchanting_table")
+        for u in range(c1, c2 + 1):
+            if not glazed("n", u):
+                v.fill(u, up + 1, bv1 + 1, u, up + 3, bv1 + 1, "bookshelf")
+        v.set(c1, up + 1, bv1 + 3, "brewing_stand", has_bottle_0="true", has_bottle_1="false", has_bottle_2="true")
+        v.set(c2, up + 1, bv1 + 3, "lectern", facing="west", has_book="true", powered="false")
+        for u in range(c1 + 1, c2 + 1):
+            table_top(u, up + 1, bv2 - 6)
+        v.set(c1 + 1, up + 2, bv2 - 6, "amethyst_cluster", facing="up", waterlogged="false")
+        v.set(c2, up + 2, bv2 - 6, "candle", candles="3", lit="true", waterlogged="false")
+        chair((c1 + c2) // 2, up + 1, bv2 - 5, "south")
+        rug_at(c1, bv1 + 6, c2, bv2 - 8, up + 1, "purple_carpet", "black_carpet")
+        lamp((c1 + c2) // 2, up + 6, bv1 + 8, 1)
+    # east end: the bathroom
+    for u in range(d1, d2 + 1):
+        for vv in range(bv1 + 1, bv1 + 9):
+            v.set(u, up, vv, "smooth_quartz")
+    for u in (d1 + 1, d1 + 2):
+        v.set(u, up + 1, bv1 + 1, "water_cauldron", level="3")
+    v.set(d2, up + 1, bv1 + 3, "water_cauldron", level="3")
+    v.fill(d1, up + 1, bv1 + 8, d2, up + 5, bv1 + 8, wall)
+    v.fill(d1 + 1, up + 1, bv1 + 8, d1 + 1, up + 2, bv1 + 8, AIR)
+    door(v, d1 + 1, up + 1, bv1 + 8, wood, "south", "left")
+    v.set(d2, up + 1, bv1 + 6, "potted_fern")
+    # east end, front: a guest room
+    gv = bv1 + 10 if tower else bv2 - 2
+    v.set(d2 - 1, up + 1, gv, f"{bed}_bed", facing="east", part="head", occupied="false")
+    v.set(d2 - 2, up + 1, gv, f"{bed}_bed", facing="east", part="foot", occupied="false")
+    v.set(d2, up + 1, gv + 1, "barrel", facing="up", open="false")
+    rug_at(d1, bv1 + 11 if tower else bv1 + 10, d2 - 1, bv2 - 5 if tower else bv2 - 4, up + 1, "light_blue_carpet", "blue_carpet")
+    lamp((d1 + d2) // 2, up + 6, bv1 + 12, 1)
+    # the pavilion over the porch: a sitting room opening onto the balcony
+    if inner:
+        v.fill(cu - 4, up + 1, bv2, cu - 4, up + 2, bv2, AIR)
+        door(v, cu - 4, up + 1, bv2, wood, "south", "left")
+    for u in (cu - 2, cu + 2):
+        chair(u, up + 1, bv2 + 1, "west" if u < cu else "east")
+    v.set(cu, up + 1, bv2 + 1, f"{wood}_trapdoor", facing="north", half="top", open="false", powered="false", waterlogged="false")
+    v.set(pu1 + 1, up + 1, bv2 + 2, "potted_oxeye_daisy")
+    v.set(pu2 - 1, up + 1, bv2 + 2, "potted_cornflower")
+    # a lamp in the upper gallery
+    lamp(cu - 4, up + 6, bv1 + 3, 1)
+    lamp(cu + 4, up + 6, bv1 + 3, 1)
     return bu1, bv1, bu2, bv2
 
 
@@ -364,7 +724,8 @@ def tohsaka_residence(g):
     yt = G + hgt
     v = View.lot(g, x1 + 3, z1 + 3, x2 - 3, z2 - 3, "w", y=yt)
     style = {"wall": "bricks", "trim": "smooth_quartz", "roof": "deepslate_tile", "base": "stone_bricks",
-             "floor": "dark_oak_planks", "carpet": "red_carpet", "chimney": "bricks", "door": "dark_oak"}
+             "floor": "dark_oak_planks", "carpet": "red_carpet", "chimney": "bricks", "door": "dark_oak",
+             "tiles": ("smooth_quartz", "red_nether_bricks"), "bed": "red", "detail": "stone_brick"}
     # formal front garden: drive, hedges, fountain
     v.fill(0, yt, 0, v.w - 1, yt, v.d - 1, "grass_block")
     bu1, bv1, bu2, bv2 = mansion(v, rng, style)
@@ -432,7 +793,9 @@ def matou_residence(g):
     style = {"wall": "deepslate_bricks", "trim": "polished_blackstone", "roof": "polished_blackstone_brick",
              "base": "cobbled_deepslate", "floor": "dark_oak_planks", "carpet": "purple_carpet",
              "chimney": "deepslate_bricks", "glass": "gray_stained_glass_pane", "tower": True,
-             "rail": "blackstone_wall", "door": "dark_oak", "step": "polished_blackstone"}
+             "rail": "blackstone_wall", "door": "dark_oak", "step": "polished_blackstone",
+             "tiles": ("polished_deepslate", "polished_blackstone"), "bed": "purple", "rug": ("gray_carpet", "black_carpet"),
+             "shutter": "dark_oak"}
     bu1, bv1, bu2, bv2 = mansion(v, rng, style)
     cu = (bu1 + bu2) // 2
     v.fill(cu - 2, y, bv2 + 8, cu + 2, y, v.d - 1, "gravel")

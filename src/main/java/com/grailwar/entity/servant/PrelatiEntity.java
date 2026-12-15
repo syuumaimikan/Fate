@@ -172,6 +172,26 @@ public class PrelatiEntity extends ServantEntity {
     }
 
     private void npTick(int t, @Nullable LivingEntity tg) {
+        Vec3 center = position();
+        // the illusions rain down: shards of every colour falling out of the inverted tower
+        if (t >= 6 && t <= 28 && t % 2 == 0) {
+            for (int i = 0; i < 2; i++) {
+                double a = random.nextDouble() * Math.PI * 2, r = 3 + random.nextDouble() * 18;
+                Vec3 ground = center.add(Math.cos(a) * r, 0.1, Math.sin(a) * r);
+                int c = net.minecraft.util.Mth.hsvToRgb(random.nextFloat(), 0.55f, 1f) | 0xFF000000;
+                Vfx.of(VfxKind.BEAM, ground.add(0, 16, 0)).dir(new Vec3(0, -16, 0)).a(0.14f).b(2).colors(c, 0xFFFFFFFF).life(7).send(level());
+                Vfx.flare(level(), ground.add(0, 0.3, 0), 0.9f, c, 8);
+                Vfx.burst(level(), ground.add(0, 0.3, 0), Vfx.P_PETAL, 5, 0.22f, 0.14f, c, 20);
+            }
+            if (t % 6 == 0) sound(GWSounds.MAGIC_BOLT, 1.0f, 1.3f + random.nextFloat() * 0.4f);
+        }
+        // the illusion keeps turning, a kaleidoscope over the whole field
+        if (t >= 36 && t <= 72 && t % 9 == 0) {
+            int k = (t - 36) / 9;
+            int c = net.minecraft.util.Mth.hsvToRgb(k * 0.2f, 0.5f, 1f) | 0xFF000000;
+            Vfx.circle(level(), center.add(0, 0.08 + k * 0.02, 0), new Vec3(0, 1, 0), 6 + k * 4f, c, 30, Vfx.TEX_CASTER, k % 2 == 0 ? 1.5f : -1.5f);
+            Vfx.burst(level(), center.add(0, 2, 0), Vfx.P_PETAL, 16, 0.45f, 0.16f, c, 30);
+        }
         if (t == 0) {
             Vfx.npTitle(level(), position(), "grailwar.np.prelati", PURPLE, PINK, 90);
             speak("grailwar.speech.prelati.np1");
@@ -181,7 +201,16 @@ public class PrelatiEntity extends ServantEntity {
         if (t == 30) {
             speak("grailwar.speech.prelati.np2");
             sound(GWSounds.BIG_IMPACT, 1.8f, 1.2f);
+            // the tip of the inverted tower comes down: an illusion, but the body believes it was struck
+            Vec3 tip = tg != null && tg.isAlive() && tg.distanceToSqr(center) < 28 * 28 ? tg.position() : center.add(forward().scale(6));
+            Vfx.of(VfxKind.SKY_PILLAR, tip).a(3f).b(40).colors(PINK, 0xFFFFFFFF).life(26).range(128).send(level());
+            Vfx.shockwave(level(), tip.add(0, 0.1, 0), 9f, PINK, 18, true);
+            Vfx.flash(level(), center, 0.7f, 56, PINK, 10);
+            Vfx.impactFrame(level(), tip.add(0, 1, 0), Vfx.INK_VIOLET, 5);
+            Vfx.chromaticAberration(level(), center, 0.5f, 40, 0.25f, 0.1f);
+            Vfx.shake(level(), tip, 1.4f, 48, 14);
             for (LivingEntity e : enemiesNear(position(), 28)) {
+                strike(e, attackDamage() * 1.2f, npSource(), 0.4, true);
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 140, 1));
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 110, 1));
                 e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100));

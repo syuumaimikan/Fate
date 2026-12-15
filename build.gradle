@@ -55,6 +55,14 @@ neoForge {
             programArgument '--nogui'
             gameDirectory = project.file('run-server')
         }
+        // dedicated-server smoke test: every hero runs every action with no client classes loaded
+        gameTestServer {
+            type = "gameTestServer"
+            gameDirectory = project.file('run-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'grailwar'
+            systemProperty 'grailwar.gametestOnly', project.findProperty('gtOnly') ?: ''
+            systemProperty 'grailwar.gametestTrace', project.hasProperty('gtOnly') ? 'true' : 'false'
+        }
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.INFO

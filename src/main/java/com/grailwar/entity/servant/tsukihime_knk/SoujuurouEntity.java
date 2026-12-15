@@ -174,17 +174,50 @@ public class SoujuurouEntity extends ServantEntity {
             Vfx.npTitle(level(), position(), "grailwar.np.soujuurou", PLAIN_BLUE, RETROGRADE_GOLD, 52);
             sound(GWSounds.HEARTBEAT, 1.31f, 0.82f);
         }
+        if (tick == 4) {
+            // his stance: the ground cracks under his feet and the air round him shimmers like heat
+            for (int i = 0; i < 6; i++) {
+                Vec3 d = forward().yRot((float) (i * Math.PI / 3 + 0.3));
+                Vfx.of(VfxKind.LIGHTNING, position().add(0, 0.06, 0)).dir(d.scale(2.2 + random.nextDouble()))
+                        .a(0.05f).b(0.35f).colors(ORDINARY_GRAY, 0xFFEFF4F4).life(40).send(level());
+            }
+            Vfx.of(VfxKind.AURA, position()).a(1.1f).color(0x66EFF4F4).variant(Vfx.P_SMOKE).life(26).follow(this).send(level());
+            Vfx.timeDilation(level(), position(), 0.6f, 20, 0.5f, 0.3f, 0.4f);
+            sound(GWSounds.EARTH, 0.9f, 1.4f);
+        }
         if (target == null || !target.isAlive() || !hasLineOfSight(target)) return;
         if (tick == 16 && distanceToSqr(target) <= 12 * 12) {
             Vec3 near = target.position().subtract(forward().scale(1.38));
-            if (level().noCollision(this, getBoundingBox().move(near.subtract(position())))) blinkTo(near);
+            Vec3 was = position();
+            if (level().noCollision(this, getBoundingBox().move(near.subtract(position())))) {
+                blinkTo(near);
+                Vfx.of(VfxKind.BEAM, was.add(0, 1, 0)).dir(near.subtract(was)).a(0.3f).b(2).colors(0xFFEFF4F4, PLAIN_BLUE).life(6).variant(2).send(level());
+                sound(GWSounds.WHOOSH, 1.2f, 1.3f);
+            }
+        }
+        if (tick == 20) {
+            Vfx.of(VfxKind.GATHER, local(0.3, 1.3, 0.7)).a(1.8f).b(2).colors(0xFFEFF4F4, RETROGRADE_GOLD).life(6).send(level());
         }
         if (tick == 24 && distanceToSqr(target) < 3.2 * 3.2) {
             Vec3 at = target.getBoundingBox().getCenter();
             Vfx.of(VfxKind.SHOCKWAVE, at).dir(forward()).a(1.25f).color(0xFFEFF4F4).life(9).send(level());
             Vfx.burst(level(), at, Vfx.P_SPARK, 20, 0.25f, 0.19f, RETROGRADE_GOLD, 11);
+            // everything the fist carries goes into one point, and out through the far side
+            Vfx.of(VfxKind.MACH_RINGS, at.subtract(forward().scale(0.5))).dir(forward()).a(1.3f).b(5)
+                    .colors(0xFFEFF4F4, RETROGRADE_GOLD).life(14).range(96).send(level());
+            Vfx.of(VfxKind.TORRENT, at).dir(forward().scale(12)).a(1.6f).colors(0xFFEFF4F4, PLAIN_BLUE).life(14).range(96).send(level());
+            Vfx.shockwave(level(), position().add(0, 0.1, 0), 6f, 0xFFEFF4F4, 16, true);
+            for (int i = 0; i < 6; i++) {
+                Vec3 d = forward().yRot((float) (i * Math.PI / 3));
+                Vfx.of(VfxKind.LIGHTNING, position().add(0, 0.06, 0)).dir(d.scale(3.5 + random.nextDouble() * 1.5))
+                        .a(0.06f).b(0.4f).colors(ORDINARY_GRAY, 0xFFFFFFFF).life(30).send(level());
+            }
+            Vfx.impactFrame(level(), at, Vfx.INK_MONO, 5);
+            Vfx.flash(level(), at, 0.6f, 40, 0xFFFFFFFF, 6);
+            Vfx.shake(level(), at, 1.6f, 40, 14);
             sound(GWSounds.BIG_IMPACT, 1.6f, 0.82f);
-            strike(target, attackDamage() * 5.9f, npSource(), 0.39, true);
+            sound(GWSounds.SLAM, 1.4f, 1.1f);
+            strike(target, attackDamage() * 5.9f, npSource(), 2.2, true);
             setHealth(Math.max(1, getHealth() - getMaxHealth() * 0.35f));
             addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1));
         }

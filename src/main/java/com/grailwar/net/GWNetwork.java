@@ -23,6 +23,7 @@ public final class GWNetwork {
         r.playToClient(MasterSync.TYPE, MasterSync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.masterSync(p)));
         r.playToClient(VfxPayload.TYPE, VfxPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.vfx(p)));
         r.playToClient(WarSync.TYPE, WarSync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.warSync(p)));
+        r.playToClient(MusicZone.TYPE, MusicZone.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.musicZone(p)));
         r.playToServer(ServantCommand.TYPE, ServantCommand.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) MasterManager.handleCommand(sp, p.action(), p.target());
         }));
@@ -35,9 +36,31 @@ public final class GWNetwork {
         r.playToServer(ContractRogue.TYPE, ContractRogue.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) MasterManager.contractRogue(sp, p.servantId());
         }));
+        r.playToServer(SwitchServant.TYPE, SwitchServant.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) MasterManager.switchServant(sp, p.index());
+        }));
+        r.playToServer(CastSpell.TYPE, CastSpell.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) {
+                com.grailwar.magus.MagusManager.cast(sp, p.spell() < 0 ? null : com.grailwar.magus.Spell.byOrdinal(p.spell()), p.alt());
+            }
+        }));
+        r.playToServer(SelectSpell.TYPE, SelectSpell.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) com.grailwar.magus.MagusManager.select(sp, p.spell());
+        }));
     }
 
     // ------------------------------------------------------------------ payloads
+
+    /** Which scored place the player is standing in (see {@link com.grailwar.world.MusicZones}): 0 none, 1 the Misaki amusement park. */
+    public record MusicZone(int zone) implements CustomPacketPayload {
+        public static final Type<MusicZone> TYPE = new Type<>(GrailWar.id("music_zone"));
+        public static final StreamCodec<ByteBuf, MusicZone> CODEC = ByteBufCodecs.VAR_INT.map(MusicZone::new, MusicZone::zone);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
     public record MasterSync(CompoundTag tag) implements CustomPacketPayload {
         public static final Type<MasterSync> TYPE = new Type<>(GrailWar.id("master_sync"));
         public static final StreamCodec<ByteBuf, MasterSync> CODEC = ByteBufCodecs.COMPOUND_TAG.map(MasterSync::new, MasterSync::tag);
@@ -84,6 +107,40 @@ public final class GWNetwork {
     }
 
     /** Client -> server: attempt to contract with a rogue servant. */
+    /** Client -> server: work a craft (-1 = the selected one); {@code alt} when cast while sneaking. */
+    public record CastSpell(int spell, boolean alt) implements CustomPacketPayload {
+        public static final Type<CastSpell> TYPE = new Type<>(GrailWar.id("cast_spell"));
+        public static final StreamCodec<ByteBuf, CastSpell> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, CastSpell::spell, ByteBufCodecs.BOOL, CastSpell::alt, CastSpell::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Client -> server: choose which craft the cast key works. */
+    public record SelectSpell(int spell) implements CustomPacketPayload {
+        public static final Type<SelectSpell> TYPE = new Type<>(GrailWar.id("select_spell"));
+        public static final StreamCodec<ByteBuf, SelectSpell> CODEC = ByteBufCodecs.VAR_INT.map(SelectSpell::new, SelectSpell::spell);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Call back the Servant waiting at this place in the Master's reserve. */
+    public record SwitchServant(int index) implements CustomPacketPayload {
+        public static final Type<SwitchServant> TYPE = new Type<>(GrailWar.id("switch_servant"));
+        public static final StreamCodec<ByteBuf, SwitchServant> CODEC = ByteBufCodecs.VAR_INT.map(SwitchServant::new, SwitchServant::index);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public record ContractRogue(int servantId) implements CustomPacketPayload {
         public static final Type<ContractRogue> TYPE = new Type<>(GrailWar.id("contract_rogue"));
         public static final StreamCodec<ByteBuf, ContractRogue> CODEC = ByteBufCodecs.VAR_INT.map(ContractRogue::new, ContractRogue::servantId);

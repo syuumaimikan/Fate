@@ -31,6 +31,10 @@ public final class GWItems {
     public static final DeferredItem<Item> CONTRACT_ITEM = ITEMS.register("contract",
             () -> new ContractItem());
 
+    /** A blade traced by Projection; it falls apart after a while. */
+    public static final DeferredItem<Item> PROJECTED_BLADE = ITEMS.register("projected_blade",
+            com.grailwar.item.ProjectedBladeItem::new);
+
     // ---- Fate/stay night catalysts
     public static final DeferredItem<Item> CATALYST_ARTHUR = catalyst("catalyst_arthur", ServantTypeRef.ARTHUR);
     public static final DeferredItem<Item> CATALYST_EMIYA = catalyst("catalyst_emiya", ServantTypeRef.EMIYA);
@@ -104,6 +108,13 @@ public final class GWItems {
     public static final DeferredItem<Item> CATALYST_ZELRETCH = catalyst("catalyst_zelretch", ServantTypeRef.ZELRETCH);
     public static final DeferredItem<Item> CATALYST_LORD_LOGRES = catalyst("catalyst_lord_logres", ServantTypeRef.LORD_LOGRES);
     public static final DeferredItem<Item> CATALYST_KAWAKAMI_GENSAI = catalyst("catalyst_kawakami_gensai", ServantTypeRef.KAWAKAMI_GENSAI);
+    public static final DeferredItem<Item> CATALYST_LILITH = catalyst("catalyst_lilith", ServantTypeRef.LILITH);
+    public static final DeferredItem<Item> CATALYST_METATRON_JEANNE = catalyst("catalyst_metatron_jeanne", ServantTypeRef.METATRON_JEANNE);
+    public static final DeferredItem<Item> CATALYST_U_OLGA_MARIE = catalyst("catalyst_u_olga_marie", ServantTypeRef.U_OLGA_MARIE);
+    public static final DeferredItem<Item> CATALYST_NEMO_NOAH = catalyst("catalyst_nemo_noah", ServantTypeRef.NEMO_NOAH);
+    public static final DeferredItem<Item> CATALYST_OBERON = catalyst("catalyst_oberon", ServantTypeRef.OBERON);
+    public static final DeferredItem<Item> CATALYST_CASTORIA = catalyst("catalyst_castoria", ServantTypeRef.CASTORIA);
+    public static final DeferredItem<Item> CATALYST_MORGAN = catalyst("catalyst_morgan", ServantTypeRef.MORGAN);
 
     public static final DeferredItem<Item> SPIRIT_ORIGIN = ITEMS.register("spirit_origin",
             () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
@@ -126,6 +137,50 @@ public final class GWItems {
     public static final DeferredItem<Item> GATE_DAGGER = display("gate_dagger");
     public static final DeferredItem<Item> CRIMSON_SPEAR = display("crimson_spear");
     public static final DeferredItem<Item> CALADBOLG_II = display("caladbolg_ii");
+    public static final DeferredItem<Item> KANSHOU = display("kanshou");
+    public static final DeferredItem<Item> BAKUYA = display("bakuya");
+
+    // ---- food and drink from the stories
+    public static final DeferredItem<Item> MAPO_TOFU = ITEMS.register("mapo_tofu",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.MAPO_TOFU));
+    public static final DeferredItem<Item> EMIYA_BENTO = ITEMS.register("emiya_bento",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.EMIYA_BENTO));
+    public static final DeferredItem<Item> CIEL_CURRY = ITEMS.register("ciel_curry",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.CIEL_CURRY));
+    public static final DeferredItem<Item> KOHAKU_MEDICINE = ITEMS.register("kohaku_medicine",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.KOHAKU_MEDICINE));
+    public static final DeferredItem<Item> KINGS_WINE = ITEMS.register("kings_wine",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.KINGS_WINE));
+    public static final DeferredItem<Item> HAMBURGER = ITEMS.register("hamburger",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.HAMBURGER));
+    public static final DeferredItem<Item> OBANYAKI = ITEMS.register("obanyaki",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.OBANYAKI));
+    public static final DeferredItem<Item> ICE_CREAM = ITEMS.register("strawberry_ice_cream",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.ICE_CREAM));
+    public static final DeferredItem<Item> BLACK_TEA = ITEMS.register("black_tea",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.BLACK_TEA));
+    public static final DeferredItem<Item> HISUI_COOKING = ITEMS.register("hisui_cooking",
+            () -> new com.grailwar.item.ProvisionItem(com.grailwar.item.ProvisionItem.Kind.HISUI_COOKING));
+    public static final DeferredItem<Item> MYSTIC_EYE_KILLER = ITEMS.register("mystic_eye_killer", com.grailwar.item.MysticEyeKillerItem::new);
+
+    // ---- weapons a human can carry
+    public static final DeferredItem<Item> AZOTH_SWORD = ITEMS.register("azoth_sword",
+            () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.AZOTH_SWORD));
+    public static final DeferredItem<Item> BLACK_KEY = ITEMS.register("black_key", com.grailwar.item.BlackKeyItem::new);
+    public static final DeferredItem<Item> CONTENDER = ITEMS.register("contender", com.grailwar.item.ContenderItem::new);
+    public static final DeferredItem<Item> CONTENDER_ROUND = ITEMS.register("contender_round",
+            () -> new Item(new Item.Properties().stacksTo(32)));
+    public static final DeferredItem<Item> CALICO = ITEMS.register("calico_m950", com.grailwar.item.CalicoItem::new);
+    public static final DeferredItem<Item> PARABELLUM_ROUNDS = ITEMS.register("parabellum_rounds",
+            () -> new Item(new Item.Properties().stacksTo(64)));
+    public static final DeferredItem<Item> KANSHOU_BAKUYA = ITEMS.register("kanshou_bakuya",
+            () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.KANSHOU_BAKUYA));
+    public static final DeferredItem<Item> NANAYA_KNIFE = ITEMS.register("nanaya_knife",
+            () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.NANAYA_KNIFE));
+    public static final DeferredItem<Item> TIGER_SHINAI = ITEMS.register("tiger_shinai",
+            () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.TIGER_SHINAI));
+    public static final DeferredItem<Item> JEWEL_SWORD = ITEMS.register("jewel_sword",
+            () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.JEWEL_SWORD));
 
     public static final Map<ServantType, DeferredItem<Item>> SPAWN_EGGS = new EnumMap<>(ServantType.class);
 
@@ -203,6 +258,13 @@ public final class GWItems {
         egg(ServantType.ZELRETCH, 0x00BFFF, 0xFF00FF);
         egg(ServantType.LORD_LOGRES, 0xE7D6B0, 0xD2A532);
         egg(ServantType.KAWAKAMI_GENSAI, 0x232637, 0xC54A59);
+        egg(ServantType.LILITH, 0x2A1F2E, 0xE56AA2);
+        egg(ServantType.METATRON_JEANNE, 0xF4F1E8, 0xF0C24A);
+        egg(ServantType.U_OLGA_MARIE, 0xF2F0F6, 0x9A7BFF);
+        egg(ServantType.NEMO_NOAH, 0x20365A, 0x62C3FF);
+        egg(ServantType.OBERON, 0x1B1E38, 0xCFE6FF);
+        egg(ServantType.CASTORIA, 0xF3F0E6, 0x64A8DC);
+        egg(ServantType.MORGAN, 0x121024, 0x8AA8E8);
     }
 
     private static void egg(ServantType type, int bg, int fg) {
@@ -239,7 +301,9 @@ public final class GWItems {
         // Mahoyo / KnK (Additional)
         ALICE_KUONJI("alice_kuonji"), TOUKO_AOZAKI("touko_aozaki"), SOUJUUROU("soujuurou"), ARAYA_SOUREN("araya_souren"),
         // Fate/strange Fake (Additional)
-        TSUBAKI("tsubaki"), ZELRETCH("zelretch"), LORD_LOGRES("lord_logres"), KAWAKAMI_GENSAI("kawakami_gensai");
+        TSUBAKI("tsubaki"), ZELRETCH("zelretch"), LORD_LOGRES("lord_logres"), KAWAKAMI_GENSAI("kawakami_gensai"),
+        // Fate/Grand Order (Lostbelt 6, the Ordeal Call chapters, Arcade)
+        LILITH("lilith"), METATRON_JEANNE("metatron_jeanne"), U_OLGA_MARIE("u_olga_marie"), NEMO_NOAH("nemo_noah"), OBERON("oberon"), CASTORIA("castoria"), MORGAN("morgan");
         final String id;
 
         ServantTypeRef(String id) {

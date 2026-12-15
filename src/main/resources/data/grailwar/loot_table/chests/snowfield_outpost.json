@@ -17,7 +17,7 @@
       "entries": [
         {"type": "minecraft:item", "name": "minecraft:paper"},
         {"type": "minecraft:item", "name": "minecraft:compass"},
-        {"type": "minecraft:item", "name": "minecraft:bread"}
+        {"type": "minecraft:item", "name": "grailwar:hamburger"}
       ]
     }
   ]

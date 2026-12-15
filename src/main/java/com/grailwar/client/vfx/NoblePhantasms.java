@@ -369,43 +369,106 @@ final class NoblePhantasms {
         }
     }
 
+    /**
+     * Zabaniya, Delusional Heartbeat: the cursed arm of Shaytan sheds its bindings and stretches all the way to the
+     * victim's chest, touches it, and draws back holding a replica of the heart made of ether. The replica beats in
+     * time with the real one, a crimson thread still joining them, until the hand closes on it.
+     * pos=shoulder dir=shoulder to victim's heart (full length) color=shadow color2=heart.
+     */
     static final class Zabaniya extends Effects.Effect {
         Zabaniya(VfxPayload payload, ClientLevel level) {
             super(payload, level);
         }
 
+        /** A double thump every ten ticks, quickening as the hand closes. */
+        private static float beat(float time) {
+            float period = time < 20 ? 10 : time < 26 ? 7 : 5;
+            float phase = time % period;
+            return (float) (Math.exp(-phase * phase * 0.9) + 0.6 * Math.exp(-(phase - 2.2) * (phase - 2.2) * 1.2));
+        }
+
         @Override
         void render(VfxManager.Ctx ctx, float pt) {
             float time = time(pt);
-            float extend = easeOut(time / 12);
-            float retract = easeOut((time - 15) / 12);
+            float extend = easeOut(time / 10);
+            float retract = easeOut((time - 14) / 12);
             float crush = easeInOut((time - 28) / 3);
+            float fade = Mth.clamp((life - time) / 8, 0, 1);
             Vec3 axis = normal();
-            Vec3 side = axis.cross(UP).normalize();
-            if (side.lengthSqr() < 1e-5) side = new Vec3(1, 0, 0);
-            Vec3 palm = pos.add(dir.scale(extend * (1 - 0.85f * retract))).add(0, retract * 0.42, 0);
-            Vec3 elbow = pos.lerp(palm, 0.51).add(side.scale(0.26 * extend)).add(0, 0.25 * extend, 0);
-            VertexConsumer arm = ctx.solid(GWRenderTypes.GLOW);
-            prism(arm, ctx.m(), pos, elbow, 0.15, 0.125, 6, 0xFF4A2029, 0);
-            prism(arm, ctx.m(), elbow, palm, 0.13, 0.10, 6, 0xFF683038, 0);
-            prism(arm, ctx.m(), palm.subtract(axis.scale(0.10)), palm.add(axis.scale(0.16)), 0.15, 0.17, 6, 0xFF71363D, 0);
+            double reach = dir.length();
+            Vec3 side = axis.cross(UP);
+            side = side.lengthSqr() < 1e-5 ? new Vec3(1, 0, 0) : side.normalize();
+            Vec3 lift = side.cross(axis).normalize();
+            Vec3 victim = pos.add(dir);
+            Vec3 palm = pos.add(axis.scale(reach * extend * (1 - 0.82 * retract))).add(lift.scale(retract * 0.55));
+            // the arm sags and snakes on its way out, then straightens as it pulls back
+            Vec3 elbow = pos.lerp(palm, 0.45).add(side.scale(0.5 * extend * (1 - retract))).add(lift.scale(0.6 * extend));
             float grip = Math.max(0.6f * retract, crush);
+            float pulse = beat(time);
+            Vec3 heart = palm.add(axis.scale(0.42)).add(lift.scale(0.22));
+            boolean holding = time >= 12 && crush < 0.98f;
+            double heartSize = (0.42 + 0.09 * pulse) * (1 - crush) * Mth.clamp((time - 12) / 3, 0, 1);
+
+            VertexConsumer arm = ctx.solid(GWRenderTypes.GLOW);
+            prism(arm, ctx.m(), pos, elbow, 0.24, 0.2, 8, 0xFF3A161E, 0);
+            prism(arm, ctx.m(), elbow, palm, 0.2, 0.15, 8, 0xFF5A2630, 0);
+            prism(arm, ctx.m(), palm.subtract(axis.scale(0.14)), palm.add(axis.scale(0.22)), 0.21, 0.24, 8, 0xFF6B3038, 0);
             for (int finger = -2; finger <= 2; finger++) {
-                Vec3 base = palm.add(side.scale(finger * 0.075)).add(axis.scale(0.12));
-                Vec3 joint = base.add(axis.scale(0.16 + Math.abs(finger) * 0.022)).add(0, 0.14 * grip, 0);
-                Vec3 tip = joint.add(axis.scale(0.18 - 0.20 * grip)).add(0, -0.14 * grip, 0);
-                prism(arm, ctx.m(), base, joint, 0.047, 0.038, 4, 0xFF823D45, 0);
-                prism(arm, ctx.m(), joint, tip, 0.038, 0.013, 4, 0xFFB6756D, 0);
+                Vec3 base = palm.add(side.scale(finger * 0.11)).add(axis.scale(0.18));
+                Vec3 joint = base.add(axis.scale(0.25 + Math.abs(finger) * 0.03)).add(lift.scale(0.2 * grip));
+                Vec3 tip = joint.add(axis.scale(0.28 - 0.32 * grip)).add(lift.scale(-0.22 * grip));
+                prism(arm, ctx.m(), base, joint, 0.07, 0.056, 5, 0xFF7A3842, 0);
+                prism(arm, ctx.m(), joint, tip, 0.056, 0.018, 5, 0xFFB06A66, 0);
             }
-            if (time >= 12 && crush < 0.98f) {
-                double pulse = (0.29 + 0.025 * Math.sin(time * 1.7)) * (1 - crush);
-                Vec3 heart = palm.add(axis.scale(0.34)).add(0, 0.15, 0);
-                Vec3 normal = camRight.scale(pulse);
-                face(arm, ctx.m(), heart.subtract(UP.scale(pulse)), heart.add(normal.scale(1.05)),
-                        heart.add(normal.scale(0.72)).add(0, pulse * 0.66, 0), heart.add(0, pulse * 0.27, 0), 0xFFFF3E53);
-                face(arm, ctx.m(), heart.subtract(UP.scale(pulse)), heart.add(0, pulse * 0.27, 0),
-                        heart.subtract(normal.scale(0.72)).add(0, pulse * 0.66, 0), heart.subtract(normal.scale(1.05)), 0xFFE42142);
-                billboard(ctx.add(GWRenderTypes.GLOW), ctx.m(), heart, (float) (pulse * 3.9), 0, 0x93F42648);
+            // the bindings that held the arm, torn loose and streaming back towards the shoulder
+            for (int strip = 0; strip < 7; strip++) {
+                double along = (strip + 0.5) / 7;
+                Vec3 root = along < 0.45 ? pos.lerp(elbow, along / 0.45) : elbow.lerp(palm, (along - 0.45) / 0.55);
+                Vec3 prev = root;
+                double wave = time * 0.55 + strip * 1.9;
+                for (int seg = 1; seg <= 4; seg++) {
+                    double k = seg / 4.0;
+                    Vec3 next = root.subtract(axis.scale(0.55 * k * extend)).add(lift.scale(-0.35 * k))
+                            .add(side.scale(Math.sin(wave + seg * 0.9) * 0.22 * k));
+                    Vec3 width = side.scale(0.07 * (1 - k * 0.4));
+                    int cloth = argb(0xFFCDBFA8, 1 - (float) k * 0.35f) | 0xFF000000;
+                    face(arm, ctx.m(), prev.subtract(width), prev.add(width), next.add(width), next.subtract(width), cloth);
+                    face(arm, ctx.m(), next.subtract(width), next.add(width), prev.add(width), prev.subtract(width), cloth);
+                    prev = next;
+                }
+            }
+            if (holding && heartSize > 0.01) {
+                Vec3 across = camRight.scale(heartSize);
+                Vec3 down = UP.scale(heartSize);
+                face(arm, ctx.m(), heart.subtract(down), heart.add(across.scale(1.05)),
+                        heart.add(across.scale(0.72)).add(down.scale(0.66)), heart.add(down.scale(0.27)), 0xFFFF3E53);
+                face(arm, ctx.m(), heart.subtract(down), heart.add(down.scale(0.27)),
+                        heart.subtract(across.scale(0.72)).add(down.scale(0.66)), heart.subtract(across.scale(1.05)), 0xFFE42142);
+            }
+
+            VertexConsumer glow = ctx.add(GWRenderTypes.GLOW);
+            // Shaytan's shadow clings to the arm
+            for (int i = 0; i <= 8; i++) {
+                Vec3 at = i <= 4 ? pos.lerp(elbow, i / 4.0) : elbow.lerp(palm, (i - 4) / 4.0);
+                billboard(glow, ctx.m(), at, 0.95f, time * 0.05f + i, argb(p.color(), 0.55f * fade * extend));
+            }
+            if (holding) {
+                billboard(glow, ctx.m(), heart, (float) (heartSize * 6), 0, argb(p.color2(), (0.45f + 0.5f * pulse) * fade));
+                // the real heart answers each beat of the replica
+                if (time < 28) billboard(glow, ctx.m(), victim, 0.6f + 0.9f * pulse, 0, argb(p.color2(), (0.25f + 0.6f * pulse) * fade));
+            }
+            if (time >= 10 && time < 14) billboard(glow, ctx.m(), victim, 2.4f, 0, argb(0xFFFFE0E4, 1 - (time - 10) / 4));
+
+            if (holding && time < 29) {
+                VertexConsumer thread = ctx.add(GWRenderTypes.BEAM);
+                Vec3 last = heart;
+                for (int i = 1; i <= 12; i++) {
+                    double k = i / 12.0;
+                    Vec3 next = heart.lerp(victim, k).add(lift.scale(Math.sin(k * Math.PI) * 0.4));
+                    int c = argb(p.color2(), (0.35f + 0.65f * pulse) * fade);
+                    ribbon(thread, ctx.m(), last, next, 0.05f, 0.05f, 0, 1, c, c);
+                    last = next;
+                }
             }
         }
     }

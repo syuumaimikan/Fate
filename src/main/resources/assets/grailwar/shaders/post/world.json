@@ -1,0 +1,60 @@
+{
+    "targets": [
+        "bright",
+        "bloomA",
+        "bloomB",
+        "swap"
+    ],
+    "passes": [
+        {
+            "name": "grailwar:world_bright",
+            "intarget": "minecraft:main",
+            "outtarget": "bright",
+            "auxtargets": [
+                { "name": "DepthSampler", "id": "minecraft:main:depth" }
+            ]
+        },
+        {
+            "name": "grailwar:world_blur",
+            "intarget": "bright",
+            "outtarget": "bloomA",
+            "use_linear_filter": true,
+            "uniforms": [ { "name": "BlurDir", "values": [ 1.0, 0.0 ] } ]
+        },
+        {
+            "name": "grailwar:world_blur",
+            "intarget": "bloomA",
+            "outtarget": "bloomB",
+            "use_linear_filter": true,
+            "uniforms": [ { "name": "BlurDir", "values": [ 0.0, 1.0 ] } ]
+        },
+        {
+            "name": "grailwar:world_blur",
+            "intarget": "bloomB",
+            "outtarget": "bloomA",
+            "use_linear_filter": true,
+            "uniforms": [ { "name": "BlurDir", "values": [ 3.0, 0.0 ] } ]
+        },
+        {
+            "name": "grailwar:world_blur",
+            "intarget": "bloomA",
+            "outtarget": "bloomB",
+            "use_linear_filter": true,
+            "uniforms": [ { "name": "BlurDir", "values": [ 0.0, 3.0 ] } ]
+        },
+        {
+            "name": "grailwar:world_composite",
+            "intarget": "minecraft:main",
+            "outtarget": "swap",
+            "auxtargets": [
+                { "name": "BloomSampler", "id": "bloomB" },
+                { "name": "DepthSampler", "id": "minecraft:main:depth" }
+            ]
+        },
+        {
+            "name": "blit",
+            "intarget": "swap",
+            "outtarget": "minecraft:main"
+        }
+    ]
+}

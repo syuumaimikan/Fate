@@ -2,6 +2,7 @@
 
 import json
 import math
+import struct
 from itertools import product
 from random import Random
 
@@ -17,6 +18,7 @@ class Location:
         self.random = Random(seed)
         self.blocks = {}
         self.tiles = {}
+        self.entities = []
 
     def block(self, x, y, z, name, **properties):
         if ":" not in name:
@@ -115,7 +117,95 @@ class Location:
 
     def save(self):
         max_y = max(y for _, y, _ in self.blocks) + 1
-        write_structure(self.name, (self.width, max_y, self.depth), self.blocks, self.tiles)
+        write_structure(self.name, (self.width, max_y, self.depth), self.blocks, self.tiles, self.entities)
+
+    # ------------------------------------------------------------------ paintings
+    FACING = {"south": (0, 0, 1, 0), "west": (1, -1, 0, 0), "north": (2, 0, -1, 0), "east": (3, 1, 0, 0)}
+    NOT_WALL = ("air", "glass", "pane", "door", "fence", "bars", "carpet", "torch", "lantern", "sign", "button", "lever",
+                "rail", "leaves", "slab", "stairs", "wall", "banner", "chain", "candle", "pot", "bed", "chest", "barrel",
+                "water", "lava", "vine", "grass", "fern", "flower", "tulip", "rose", "sapling", "plate", "head", "skull",
+                "lamp", "rod", "bookshelf", "shelf", "ladder", "scaffolding", "snow", "light", "anvil", "table", "stand")
+
+    def _name(self, x, y, z):
+        b = self.blocks.get((x, y, z))
+        return "air" if b is None else b[0].split(":")[-1]
+
+    NATURAL = {"dirt", "coarse_dirt", "grass_block", "podzol", "stone", "gravel", "sand", "deepslate", "andesite", "granite",
+               "diorite", "tuff", "mud", "clay", "snow_block", "ice", "packed_ice", "rooted_dirt"}
+
+    def _wall(self, x, y, z):
+        n = self._name(x, y, z)
+        return n not in self.NATURAL and not any(w in n for w in self.NOT_WALL)
+
+    def _open(self, x, y, z):
+        return self._name(x, y, z) in ("air", "cave_air")
+
+    def hang(self, x, y, z, facing, variant, w, h):
+        """Hangs painting {variant} ({w} x {h} blocks) facing {facing} with its anchor block at x, y, z."""
+        data, *_ = self.FACING[facing]
+        nbt = compound(tag(8, "id", string("minecraft:painting")), tag(8, "variant", string(variant)),
+                       tag(1, "facing", bytes([data])), tag(3, "TileX", struct.pack(">i", x)),
+                       tag(3, "TileY", struct.pack(">i", y)), tag(3, "TileZ", struct.pack(">i", z)))
+        self.entities.append((x + 0.5, y + 0.5, z + 0.5, nbt))
+
+    def hang_paintings(self, paintings, seed, spacing=7, inside=6, y_range=None):
+        """Finds bare stretches of indoor wall and hangs each of {paintings} ((variant, w, h), ...) on one, eye-high above
+        a floor, at least {spacing} blocks apart. A wall counts as indoor when there is a ceiling within {inside} blocks
+        above the painting. Returns the anchors used."""
+        rng = Random(seed)
+        # every open block standing against a wall, with the way it faces out of that wall
+        cells = []
+        for (wx, wy, wz) in sorted(self.blocks):
+            if (y_range and not y_range[0] <= wy <= y_range[1]) or not self._wall(wx, wy, wz):
+                continue
+            for facing, (_, fx, fz, _) in self.FACING.items():
+                if self._open(wx + fx, wy, wz + fz):
+                    cells.append((wx + fx, wy, wz + fz, facing))
+        rng.shuffle(cells)
+        used, taken = [], set()
+        for variant, w, h in paintings:
+            spot = None
+            for (x, y, z, face) in cells:
+                for facing, (_, fx, fz, _) in ((face, self.FACING[face]),):
+                    # an even-sized painting grows towards the counter-clockwise side of the way it faces
+                    rx, rz = {"south": (1, 0), "north": (-1, 0), "west": (0, 1), "east": (0, -1)}[facing]
+                    lo_u, hi_u = -((w - 1) // 2), w // 2
+                    lo_v, hi_v = -((h - 1) // 2), h // 2
+                    bottom = y + lo_v
+                    # eye-high: one open block between the floor and the painting's lower edge
+                    below = self._name(x, bottom - 2, z)
+                    if not (self._open(x, bottom - 1, z) and (self._wall(x, bottom - 2, z) or "carpet" in below)):
+                        continue
+                    ok = True
+                    for u in range(lo_u, hi_u + 1):
+                        for v in range(lo_v, hi_v + 1):
+                            cx, cy, cz = x + rx * u, y + v, z + rz * u
+                            if (cx, cy, cz) in taken or not self._open(cx, cy, cz) or not self._wall(cx - fx, cy, cz - fz) \
+                                    or not self._open(cx + fx, cy, cz + fz):
+                                ok = False
+                                break
+                        if not ok:
+                            break
+                    if not ok:
+                        continue
+                    top = y + hi_v
+                    if not any(self._wall(x, top + k, z) for k in range(1, inside + 1)):
+                        continue
+                    if any((x - ux) ** 2 + (z - uz) ** 2 + (y - uy) ** 2 < spacing ** 2 for ux, uy, uz in used):
+                        continue
+                    spot = (x, y, z, facing, rx, rz, lo_u, hi_u, lo_v, hi_v)
+                    break
+                if spot:
+                    break
+            if not spot:
+                continue
+            x, y, z, facing, rx, rz, lo_u, hi_u, lo_v, hi_v = spot
+            for u in range(lo_u, hi_u + 1):
+                for v in range(lo_v, hi_v + 1):
+                    taken.add((x + rx * u, y + v, z + rz * u))
+            used.append((x, y, z))
+            self.hang(x, y, z, facing, variant, w, h)
+        return used
 
 
 def fuyuki():
@@ -600,7 +690,8 @@ def misaki_worldgen():
 
 
 if __name__ == "__main__":
-    # Fuyuki City is now the tiled district from tools/gen_cities.py; fuyuki() is kept only for reference.
-    for location in (snowfield, park, workshop, fuyuki_observatory, snowfield_church):
+    # Fuyuki City and Snowfield are now tiled districts from tools/gen_cities.py; fuyuki() and snowfield() are kept
+    # only for reference.
+    for location in (park, workshop, fuyuki_observatory, snowfield_church):
         location()
     misaki_worldgen()

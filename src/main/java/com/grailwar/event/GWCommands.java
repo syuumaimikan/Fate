@@ -31,6 +31,41 @@ public final class GWCommands {
                     MasterManager.releaseContract(p);
                     return 1;
                 }))
+                .then(Commands.literal("servants").executes(GWCommands::servants))
+                .then(Commands.literal("bloodline")
+                        .executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            MasterData md = MasterManager.data(p);
+                            if (!md.born()) com.grailwar.magus.MagusManager.birth(p, null, false);
+                            com.grailwar.magus.MagusManager.announce(p, md);
+                            return 1;
+                        })
+                        .then(Commands.literal("set").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("house", StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                java.util.Arrays.stream(com.grailwar.magus.Bloodline.values()).map(l -> l.id), b))
+                                        .executes(c -> {
+                                            ServerPlayer p = c.getSource().getPlayerOrException();
+                                            var line = com.grailwar.magus.Bloodline.byId(StringArgumentType.getString(c, "house"));
+                                            if (line == null) return 0;
+                                            com.grailwar.magus.MagusManager.birth(p, line, true);
+                                            return 1;
+                                        }))))
+                .then(Commands.literal("cast")
+                        .then(Commands.argument("spell", StringArgumentType.word())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                        com.grailwar.magus.MagusManager.known(MasterManager.data(c.getSource().getPlayerOrException()))
+                                                .stream().map(sp -> sp.id), b))
+                                .executes(c -> {
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    var sp = com.grailwar.magus.Spell.byId(StringArgumentType.getString(c, "spell"));
+                                    return sp != null && com.grailwar.magus.MagusManager.cast(p, sp, p.isShiftKeyDown()) ? 1 : 0;
+                                })))
+                .then(Commands.literal("switch")
+                        .then(Commands.argument("number", IntegerArgumentType.integer(1, MasterData.MAX_CONTRACTS)).executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            return MasterManager.switchServant(p, IntegerArgumentType.getInteger(c, "number") - 1) ? 1 : 0;
+                        })))
                 .then(Commands.literal("summon").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("servant", StringArgumentType.word()).suggests(GWCommands::suggestServants)
                                 .executes(c -> {
@@ -144,6 +179,28 @@ public final class GWCommands {
         }
         c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.status", md.seals(), (int) md.mana(), (int) md.maxMana(),
                 md.servant() != null ? md.servant().trueName() : Component.literal("-"), md.bondLevel()).withStyle(ChatFormatting.GOLD), false);
+        return 1;
+    }
+
+    /** Lists the active Servant and every Servant waiting in reserve, numbered for /grailwar switch. */
+    private static int servants(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        MasterData md = MasterManager.data(p);
+        if (md.servant() == null && md.reserve().isEmpty()) {
+            c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.no_servants").withStyle(ChatFormatting.GRAY), false);
+            return 0;
+        }
+        if (md.servant() != null) {
+            ServantType t = md.servant();
+            c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.servants.active", t.servantClass.displayName(), t.trueName())
+                    .withStyle(ChatFormatting.GOLD), false);
+        }
+        for (int i = 0; i < md.reserve().size(); i++) {
+            MasterData.Reserve r = md.reserve().get(i);
+            int n = i + 1;
+            c.getSource().sendSuccess(() -> Component.translatable("grailwar.cmd.servants.waiting", n, r.type().servantClass.displayName(), r.type().trueName())
+                    .withStyle(ChatFormatting.YELLOW), false);
+        }
         return 1;
     }
 

@@ -29,7 +29,7 @@ import javax.annotation.Nullable;
 /**
  * A treasure fired from the Gate of the golden vault: emerges from a ripple, launches, strikes, then dissolves.
  */
-public class GateWeaponEntity extends Projectile {
+public class GateWeaponEntity extends Projectile implements com.grailwar.combat.ProjectileClash.Clashing {
     public static final int WEAPON_TYPES = 5;
     public static final int CALADBOLG = WEAPON_TYPES;
     public static final int GOLD = 0xFFFFD34D;
@@ -42,6 +42,8 @@ public class GateWeaponEntity extends Projectile {
     private float damage = 8;
     @Nullable private LivingEntity homing;
     @Nullable private Vec3 aimPoint;
+    /** A shot this blade was sent after, to cut out of the air. */
+    @Nullable private Entity chase;
     private int stateTicks;
     /** Client: the position of the gate ripple. */
     public Vec3 gatePos = Vec3.ZERO;
@@ -107,14 +109,32 @@ public class GateWeaponEntity extends Projectile {
         xRotO = getXRot();
     }
 
+    /** Sends this blade after a shot in the air instead of a target on the ground. */
+    public void chase(Entity shot) {
+        chase = shot;
+    }
+
     private Vec3 targetPoint() {
+        if (chase != null && !chase.isRemoved()) return chase.position().add(chase.getDeltaMovement().scale(2));
         if (homing != null && homing.isAlive()) return homing.position().add(0, homing.getBbHeight() * 0.5, 0);
         if (aimPoint != null) return aimPoint;
         return position().add(getLookAngle().scale(20));
     }
 
+    /** Scale of the Noble Phantasm that fired this, so its flight and impact effects match the rest. */
+    private final float vfxScale = Vfx.scale();
+
     @Override
     public void tick() {
+        float outer = Vfx.setScale(vfxScale);
+        try {
+            tickScaled();
+        } finally {
+            Vfx.setScale(outer);
+        }
+    }
+
+    private void tickScaled() {
         super.tick();
         stateTicks++;
         int st = state();
@@ -146,7 +166,11 @@ public class GateWeaponEntity extends Projectile {
         }
         if (st == FLYING) {
             Vec3 v = getDeltaMovement();
-            if (stateTicks < 6 && homing != null && homing.isAlive()) {
+            if (chase != null && !chase.isRemoved()) {
+                Vec3 want = chase.position().add(chase.getDeltaMovement()).subtract(position()).normalize().scale(v.length());
+                v = v.lerp(want, 0.6);
+                setDeltaMovement(v);
+            } else if (stateTicks < 6 && homing != null && homing.isAlive()) {
                 Vec3 want = targetPoint().subtract(position()).normalize().scale(v.length());
                 v = v.lerp(want, 0.35);
                 setDeltaMovement(v);
@@ -155,6 +179,7 @@ public class GateWeaponEntity extends Projectile {
             Vec3 to = from.add(v);
             HitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             if (hit.getType() != HitResult.Type.MISS) to = hit.getLocation();
+            if (com.grailwar.combat.ProjectileClash.sweep(this, from, to)) return;
             EntityHitResult eh = ProjectileUtil.getEntityHitResult(level(), this, from, to, getBoundingBox().expandTowards(v).inflate(1.0), this::canHitEntity);
             if (eh != null) {
                 setPos(eh.getLocation());
@@ -180,6 +205,43 @@ public class GateWeaponEntity extends Projectile {
             Vfx.burst(level(), position(), Vfx.P_GLOW, 8, 0.05f, 0.15f, GOLD, 16);
             discard();
         }
+    }
+
+    // ---------------------------------------------------------------- meeting other shots in the air
+    @Override
+    public float clashWeight() {
+        if (isRemoved() || state() != FLYING) return 0;
+        return weapon() == CALADBOLG ? damage * 2 : damage;
+    }
+
+    @Override
+    public double clashRadius() {
+        return weapon() == CALADBOLG ? 0.9 : 0.7;
+    }
+
+    @Override
+    public boolean clashSpend(float share) {
+        if (weapon() == CALADBOLG) return true;
+        damage *= 1 - 0.7f * share;
+        return damage >= 0.5f;
+    }
+
+    @Override
+    public void clashBreak(Vec3 at) {
+        setPos(at);
+        if (weapon() == CALADBOLG) impact(at);
+        else Vfx.burst(level(), at, Vfx.P_GLOW, 6, 0.05f, 0.2f, lightColor(), 12);
+        discard();
+    }
+
+    @Override
+    public int clashColor() {
+        return lightColor();
+    }
+
+    @Override
+    public boolean clashMetal() {
+        return true;
     }
 
     @Override
@@ -213,6 +275,10 @@ public class GateWeaponEntity extends Projectile {
                 }
             }
             Vfx.of(VfxKind.CALADBOLG_BLAST, p).a(6).life(36).range(96).send(level());
+            if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                com.grailwar.world.Terrain.crater(sl, getOwner(), com.grailwar.world.Terrain.surface(sl, p), 4.2,
+                        com.grailwar.world.Terrain.Theme.GLASS);
+            }
             // The space around the blast twists violet for a moment.
             Vfx.of(VfxKind.MACH_RINGS, p.add(0, -2, 0)).dir(new Vec3(0, 7, 0)).a(7.5f).b(4).colors(0xFF9A3AE0, 0xFFFFB0F0).life(22).range(96).send(level());
             Vfx.atmosphere(level(), p, 0xFF10041A, 0xFF8A2A7A, 0xFFE070E0, 0.5f, 0.4f, 0, 0, 46);
@@ -223,6 +289,11 @@ public class GateWeaponEntity extends Projectile {
             Vfx.shake(level(), p, 0.74f, 38, 13);
             level().playSound(null, p.x, p.y, p.z, GWSounds.EXPLOSION.get(), SoundSource.HOSTILE, 1.85f, 0.86f);
             return;
+        }
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl && random.nextInt(3) == 0) {
+            // every third treasure that lands pocks the ground, so a barrage leaves a field of small craters
+            com.grailwar.world.Terrain.crater(sl, getOwner(), com.grailwar.world.Terrain.surface(sl, p), 1.6,
+                    com.grailwar.world.Terrain.Theme.RUBBLE);
         }
         Vfx.burst(level(), p, Vfx.P_SPARK, 12, 0.35f, 0.16f, lightColor(), 12);
         Vfx.of(VfxKind.SHOCKWAVE, p.add(0, 0.1, 0)).a(2.2f).b(1).color(lightColor()).life(10).send(level());

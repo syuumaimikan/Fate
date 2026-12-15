@@ -13,7 +13,9 @@ public record VfxPayload(int kind, double x, double y, double z, float dx, float
                          // Screen effect parameters (optional, default 0)
                          float screenShake, float timeScale, float chromaticAberration, float vignetteStrength,
                          float radialDistortion, float directionalDistortion, float distortionCenterX, float distortionCenterY,
-                         float hitPause, float screenFlash, float numberPopup, int soundLayer) implements CustomPacketPayload {
+                         float hitPause, float screenFlash, float numberPopup, int soundLayer,
+                         // size multiplier for the whole effect (Noble Phantasm scale), 1 = as authored
+                         float scale) implements CustomPacketPayload {
     public static final Type<VfxPayload> TYPE = new Type<>(GrailWar.id("vfx"));
     public static final StreamCodec<ByteBuf, VfxPayload> CODEC = StreamCodec.of((raw, p) -> {
         FriendlyByteBuf b = new FriendlyByteBuf(raw);
@@ -47,6 +49,7 @@ public record VfxPayload(int kind, double x, double y, double z, float dx, float
         b.writeFloat(p.screenFlash);
         b.writeFloat(p.numberPopup);
         b.writeVarInt(p.soundLayer);
+        b.writeFloat(p.scale);
     }, raw -> {
         FriendlyByteBuf b = new FriendlyByteBuf(raw);
         return new VfxPayload(
@@ -57,7 +60,8 @@ public record VfxPayload(int kind, double x, double y, double z, float dx, float
                 b.readVarInt(), b.readUtf(256),
                 b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(),
                 b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(),
-                b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt()
+                b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt(),
+                b.readFloat()
         );
     });
 
@@ -66,7 +70,14 @@ public record VfxPayload(int kind, double x, double y, double z, float dx, float
                       float a, float b, float c, float d, int color, int color2, int duration,
                       int entity, int variant, String text) {
         this(kind, x, y, z, dx, dy, dz, a, b, c, d, color, color2, duration, entity, variant, text,
-                0, 1, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0);
+                0, 1, 0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0, 0, 1f);
+    }
+
+    /** The same effect drawn {@code s} times larger about its origin. */
+    public VfxPayload scaled(float s) {
+        return new VfxPayload(kind, x, y, z, dx, dy, dz, a, b, c, d, color, color2, duration, entity, variant, text,
+                screenShake, timeScale, chromaticAberration, vignetteStrength, radialDistortion, directionalDistortion,
+                distortionCenterX, distortionCenterY, hitPause, screenFlash, numberPopup, soundLayer, s);
     }
 
     @Override

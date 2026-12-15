@@ -141,6 +141,42 @@ public class ServantRenderer<T extends ServantEntity> extends GeoEntityRenderer<
         }
     }
 
+    /**
+     * Afterimages: while the Servant moves faster than any run (a flash step, a hop, a leap), the places it just passed
+     * through are drawn again as fading, glowing copies of the body tinted in its colour.
+     */
+    private void renderGhosts(T e, float pt, PoseStack pose, MultiBufferSource buffers) {
+        if (e.ghosts.isEmpty() || e.hasFlag(ServantEntity.F_STEALTH) || e.deathTime > 0) return;
+        double now = e.level().getGameTime() + pt;
+        Vec3 here = e.getPosition(pt);
+        BakedGeoModel model = getGeoModel().getBakedModel(getGeoModel().getModelResource(e, this));
+        RenderType ghost = RenderType.entityTranslucentEmissive(getTextureLocation(e));
+        int tint = type.color & 0xFFFFFF;
+        int r = (((tint >> 16) & 0xFF) + 255) / 2, g = (((tint >> 8) & 0xFF) + 255) / 2, b = ((tint & 0xFF) + 255) / 2;
+        int drawn = 0;
+        this.animatable = e;
+        try {
+            var it = e.ghosts.descendingIterator();
+            while (it.hasNext() && drawn < 5) {
+                double[] gh = it.next();
+                double age = now - gh[4];
+                if (age < 0.5 || age > 7) continue;
+                float alpha = (float) (0.42 * (1 - age / 7));
+                pose.pushPose();
+                pose.translate(gh[0] - here.x, gh[1] - here.y, gh[2] - here.z);
+                float bodyYaw = net.minecraft.util.Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot);
+                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(bodyYaw - (float) gh[3]));
+                int argb = ((int) (alpha * 255) << 24) | (r << 16) | (g << 8) | b;
+                reRender(model, pose, buffers, e, ghost, buffers.getBuffer(ghost), pt, 0xF000F0,
+                        net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, argb);
+                pose.popPose();
+                drawn++;
+            }
+        } finally {
+            this.animatable = null;
+        }
+    }
+
     @Override
     public void render(T e, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
         if (type == ServantType.ENKIDU) {
@@ -158,6 +194,7 @@ public class ServantRenderer<T extends ServantEntity> extends GeoEntityRenderer<
             int core = e.hasFlag(ServantEntity.F_EMPOWERED) ? 0xFFFF8090 : 0xFFFFFFFF;
             TrailManager.push(e.getId(), trailBase, trailTip, e.level().getGameTime() + pt, trailColor(e), core);
         }
+        renderGhosts(e, pt, pose, buffers);
     }
 
     protected int trailColor(T e) {

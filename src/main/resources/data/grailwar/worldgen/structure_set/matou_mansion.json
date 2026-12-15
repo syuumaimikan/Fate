@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "grailwar:matou_mansion",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 91017323,
+    "spacing": 80,
+    "separation": 32
+  }
+}

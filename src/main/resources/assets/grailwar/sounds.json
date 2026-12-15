@@ -345,20 +345,96 @@
  },
  "snowfield.echo": {
   "subtitle": "subtitles.grailwar.snowfield_echo",
-  "sounds": ["grailwar:snowfield/echo"]
+  "sounds": [
+   "grailwar:snowfield/echo"
+  ]
  },
  "snowfield.pressure": {
   "subtitle": "subtitles.grailwar.snowfield_pressure",
-  "sounds": ["grailwar:snowfield/pressure"]
+  "sounds": [
+   "grailwar:snowfield/pressure"
+  ]
  },
  "snowfield.collision": {
   "subtitle": "subtitles.grailwar.snowfield_collision",
-  "sounds": ["grailwar:snowfield/collision"]
+  "sounds": [
+   "grailwar:snowfield/collision"
+  ]
  },
  "magic": {
   "subtitle": "subtitles.grailwar.magic",
   "sounds": [
    "grailwar:magic/magic"
+  ]
+ },
+ "clock.accel": {
+  "subtitle": "subtitles.grailwar.clock_accel",
+  "sounds": [
+   "grailwar:magic/clock_accel"
+  ]
+ },
+ "glass_bell": {
+  "subtitle": "subtitles.grailwar.glass_bell",
+  "sounds": [
+   "grailwar:magic/glass_bell"
+  ]
+ },
+ "gunshot": {
+  "subtitle": "subtitles.grailwar.gunshot",
+  "sounds": [
+   "grailwar:combat/gunshot_1",
+   "grailwar:combat/gunshot_2",
+   "grailwar:combat/gunshot_3"
+  ]
+ },
+ "music.night": {
+  "sounds": [
+   {
+    "name": "grailwar:music/night",
+    "stream": true
+   }
+  ]
+ },
+ "music.battle": {
+  "sounds": [
+   {
+    "name": "grailwar:music/battle",
+    "stream": true
+   }
+  ]
+ },
+ "music.ritual": {
+  "sounds": [
+   {
+    "name": "grailwar:music/ritual",
+    "stream": true
+   }
+  ]
+ },
+ "music.carnival": {
+  "sounds": [
+   {
+    "name": "grailwar:music/carnival",
+    "stream": true
+   }
+  ]
+ },
+ "bell_toll": {
+  "subtitle": "subtitles.grailwar.bell_toll",
+  "sounds": [
+   "grailwar:magic/bell_toll"
+  ]
+ },
+ "shears": {
+  "subtitle": "subtitles.grailwar.shears",
+  "sounds": [
+   "grailwar:combat/shears"
+  ]
+ },
+ "flood": {
+  "subtitle": "subtitles.grailwar.flood",
+  "sounds": [
+   "grailwar:np/flood"
   ]
  }
 }

@@ -47,12 +47,29 @@ t("death.attack.grailwar.curse.item", "%1$s succumbed to a curse laid by %2$s wi
 
 # ------------------------------------------------------------------ settings screen (Mods -> Grail War -> Config)
 t("grailwar.configuration.title", "Grail War Settings", "聖杯戦争の設定")
-t("grailwar.configuration.section.grailwar.common.toml", "Common Settings", "共通設定")
-t("grailwar.configuration.section.grailwar.common.toml.title", "Grail War - Common Settings", "聖杯戦争 - 共通設定")
+t("grailwar.configuration.section.grailwar.server.toml", "World Rules (Server)", "ワールドのルール（サーバー）")
+t("grailwar.configuration.section.grailwar.server.toml.title", "Grail War - World Rules", "聖杯戦争 - ワールドのルール")
+t("grailwar.configuration.section.grailwar.client.toml", "Screen Effects (Client)", "画面演出（クライアント）")
+t("grailwar.configuration.section.grailwar.client.toml.title", "Grail War - Screen Effects", "聖杯戦争 - 画面演出")
 for key, (en, ja, en_tip, ja_tip) in {
-    "noblePhantasmBlockDamage": ("Noble Phantasms Carve Terrain", "宝具による地形破壊",
-                                 "Allow Noble Phantasms to carve terrain. Also requires the mobGriefing gamerule.",
-                                 "宝具が地形を削れるようにする。ゲームルール mobGriefing も有効である必要がある。"),
+    "terrainDestruction": ("Noble Phantasm Terrain Destruction", "宝具による地形破壊",
+        "Let Noble Phantasms blast craters and trenches into the terrain. Blocks with contents and very hard blocks are never touched; mobGriefing and claim mods can still forbid it.",
+        "宝具が地面にクレーターや溝を穿つ。中身のあるブロックや非常に硬いブロックは壊さない。mobGriefingや保護系Modでも禁止できる。"),
+    "terrainScale": ("Crater Size", "クレーターの大きさ",
+        "Size multiplier for craters and trenches.",
+        "クレーターと溝の大きさの倍率。"),
+    "terrainRestoreSeconds": ("Terrain Restoration (seconds)", "地形の復元（秒）",
+        "Seconds before blasted terrain grows back, bottom layer first. 0 keeps the damage for good.",
+        "壊れた地形が下の層から元に戻るまでの秒数。0にすると戻らない。"),
+    "terrainScorch": ("Scorched Ground", "焦土の縁",
+        "Leave scorched, molten, frozen or shadowed ground around craters (restored with the crater).",
+        "クレーターの周りを焦土・溶岩・氷・影の地面に変える（クレーターと一緒に元に戻る）。"),
+    "terrainMaxBlocks": ("Blocks per Blast", "1回の破壊ブロック数",
+        "Most blocks a single blast may remove.",
+        "1回の宝具で壊せるブロックの上限。"),
+    "blockDebris": ("Flying Block Debris", "ブロックの破片",
+        "Show flying chunks of the real blocks when a Noble Phantasm blasts the terrain.",
+        "宝具が地形を壊したとき、実際のブロックの破片が飛び散る様子を表示する。"),
     "servantDamageVsPlayers": ("Servant Damage vs Players", "プレイヤーへのサーヴァントのダメージ",
                                "Damage multiplier for servant attacks against players.", "サーヴァントの攻撃がプレイヤーに与えるダメージの倍率。"),
     "rogueHealthMultiplier": ("Rogue Servant Health", "はぐれサーヴァントの体力",
@@ -547,6 +564,7 @@ for k, (en, ja) in SUBS.items():
     t(f"subtitles.grailwar.{k}", en, ja)
 
 # ------------------------------------------------------------------ districts (tools/gen_cities.py)
+t("grailwar.district.name.misaki_park", "Misaki Amusement Park", "三咲の遊園地")
 t("grailwar.district.name.fuyuki", "Fuyuki City", "冬木市")
 t("grailwar.district.name.snowfield", "Snowfield", "スノーフィールド")
 t("grailwar.district.start", "Building %s: %s tiles, %s x %s blocks, corner %s %s %s", "%sを建設中：%s タイル、%s×%s ブロック、角 %s %s %s")

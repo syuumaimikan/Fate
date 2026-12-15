@@ -129,7 +129,9 @@ def write_outpost():
     write_structure("snowfield_outpost", (41, 13, 43), blocks, tile_entities)
 
 
-def write_structure(name, size, blocks, tile_entities):
+def write_structure(name, size, blocks, tile_entities, entities=()):
+    """{entities} are (x, y, z, nbt) with x, y, z the entity's position and nbt its compound payload: the block it is
+    anchored to is the one containing that position."""
     palette = sorted(set(blocks.values()))
     indices = {state: index for index, state in enumerate(palette)}
     states = []
@@ -155,7 +157,10 @@ def write_structure(name, size, blocks, tile_entities):
         tag(9, "size", list_of(3, [integer(value) for value in size])),
         tag(9, "palette", list_of(10, states)),
         tag(9, "blocks", list_of(10, records)),
-        tag(9, "entities", list_of(10, [])),
+        tag(9, "entities", list_of(10, [compound(
+            tag(9, "pos", list_of(6, [struct.pack(">d", v) for v in (x, y, z)])),
+            tag(9, "blockPos", list_of(3, [integer(int(v // 1)) for v in (x, y, z)])),
+            tag(10, "nbt", nbt)) for x, y, z, nbt in entities])),
     ))
     path = ROOT / f"data/grailwar/structure/{name}.nbt"
     path.parent.mkdir(parents=True, exist_ok=True)

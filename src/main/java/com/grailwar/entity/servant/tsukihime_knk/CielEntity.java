@@ -185,6 +185,14 @@ public class CielEntity extends ServantEntity {
             Vfx.of(VfxKind.CIEL_SCRIPTURE, position()).dir(direction).life(76).follow(this).range(96).send(level());
         }
         if (t == 35) speak("grailwar.speech.ciel.np2");
+        // the scripture's verses lock round the muzzle one ring after another as it charges
+        if (t >= 12 && t <= 52 && t % 8 == 4) {
+            int k = (t - 12) / 8;
+            Vec3 muzzle = local(0.35, 1.45, 1.3);
+            Vfx.circle(level(), muzzle, forward(), 0.9f + k * 0.35f, k % 2 == 0 ? 0xFFB04FFF : 0xFFE8F8FF, 26, Vfx.TEX_RUNE, k % 2 == 0 ? 2f : -2f);
+            Vfx.of(VfxKind.GATHER, muzzle).a(2.2f).b(2).colors(0xFFB04FFF, 0xFFFFFFFF).life(10).send(level());
+            if (k == 2) sound(GWSounds.RUNE, 1.2f, 1.3f);
+        }
         if (t == 58) {
             Vec3 start = position().add(0, 1.6, 0);
             Vec3 destination = tg != null && tg.isAlive() ? tg.getBoundingBox().getCenter() : actionAim;
@@ -196,9 +204,15 @@ public class CielEntity extends ServantEntity {
             bolt.shoot(direction, 2.5f);
             if (tg != null && isHostileTo(tg)) bolt.setHoming(tg);
             if (level().addFreshEntity(bolt)) {
-                sound(GWSounds.SHOOT, 1.8f, 0.75f);
+                sound(GWSounds.GUNSHOT, 2.4f, 0.55f);
                 sound(GWSounds.LASER, 1.3f, 1.2f);
                 Vfx.flare(level(), start.add(direction.scale(1)), 1.3f, 0xFFBDEEFF, 7);
+                // the recoil of a weapon made to kill the dead
+                Vfx.of(VfxKind.MACH_RINGS, start.add(direction.scale(1.2))).dir(direction).a(1.5f).b(4)
+                        .colors(0xFFB04FFF, 0xFFFFFFFF).life(14).range(96).send(level());
+                Vfx.shockwave(level(), position().add(0, 0.1, 0), 3.5f, 0xFFB16CFF, 12, true);
+                Vfx.speedlines(level(), start, 0.8f, 0xFFE8F8FF, 12);
+                Vfx.shake(level(), position(), 1.1f, 24, 8);
             }
         }
     }

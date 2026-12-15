@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "GPG",
+    " P "
+  ],
+  "key": {
+    "I": {
+      "item": "grailwar:seal_ink"
+    },
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "id": "grailwar:contract",
+    "count": 1
+  }
+}

@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 /** The hurled crimson spear: homes relentlessly and bursts into thirty barbs. */
-public class ThrownSpearEntity extends Projectile {
+public class ThrownSpearEntity extends Projectile implements com.grailwar.combat.ProjectileClash.Clashing {
     public static final int CRIMSON = 0xFFE0182D;
     private float damage = 40;
     @Nullable private LivingEntity homing;
@@ -66,8 +66,20 @@ public class ThrownSpearEntity extends Projectile {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {}
 
+    /** Scale of the Noble Phantasm that fired this, so its flight and impact effects match the rest. */
+    private final float vfxScale = Vfx.scale();
+
     @Override
     public void tick() {
+        float outer = Vfx.setScale(vfxScale);
+        try {
+            tickScaled();
+        } finally {
+            Vfx.setScale(outer);
+        }
+    }
+
+    private void tickScaled() {
         super.tick();
         Vec3 v = getDeltaMovement();
         if (level().isClientSide) {
@@ -103,11 +115,45 @@ public class ThrownSpearEntity extends Projectile {
         Vec3 to = from.add(v);
         HitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (hit.getType() != HitResult.Type.MISS) to = hit.getLocation();
+        if (com.grailwar.combat.ProjectileClash.sweep(this, from, to)) return;
         EntityHitResult eh = ProjectileUtil.getEntityHitResult(level(), this, from, to, getBoundingBox().expandTowards(v).inflate(1.2), this::canHitEntity);
         if (eh != null) to = eh.getLocation();
         setPos(to);
         face(v);
         if (eh != null || hit.getType() != HitResult.Type.MISS || tickCount > 80) explode(to);
+    }
+
+    // ---------------------------------------------------------------- meeting other shots in the air
+    /** Thrown with everything behind it: no shot in the air can stop it, only a shield made for it, and it breaks what it meets. */
+    @Override
+    public float clashWeight() {
+        return isRemoved() || interceptedAt != null ? 0 : 1000;
+    }
+
+    @Override
+    public double clashRadius() {
+        return 0.8;
+    }
+
+    @Override
+    public boolean clashSpend(float share) {
+        return true;
+    }
+
+    @Override
+    public void clashBreak(Vec3 at) {
+        setPos(at);
+        explode(at);
+    }
+
+    @Override
+    public int clashColor() {
+        return CRIMSON;
+    }
+
+    @Override
+    public boolean clashMetal() {
+        return true;
     }
 
     @Override
@@ -132,6 +178,17 @@ public class ThrownSpearEntity extends Projectile {
         Vfx.burst(level(), c.add(0, 1, 0), Vfx.P_SMOKE, 30, 0.4f, 1.8f, 0xFF4A2020, 50);
         Vfx.flash(level(), c, 0.7f, 48, CRIMSON, 16);
         Vfx.shake(level(), c, 1.4f, 56, 22);
+        // the spear splits into thirty barbs that rain down over everything around the target
+        Vec3 fall = getDeltaMovement().lengthSqr() > 1e-4 ? getDeltaMovement().normalize() : new Vec3(0, -1, 0);
+        for (int i = 0; i < 30; i++) {
+            double a = i * 2.399963;
+            double reach = 6.0 * Math.sqrt((i + 0.5) / 30);
+            Vec3 land = c.add(Math.cos(a) * reach, 0.1, Math.sin(a) * reach);
+            Vec3 from = land.subtract(fall.scale(9 + random.nextDouble() * 4)).add(0, 3, 0);
+            Vfx.of(VfxKind.BEAM, from).dir(land.subtract(from)).a(0.14f).b(2).colors(CRIMSON, 0xFFFFE0E0)
+                    .life(9).variant(2).range(128).send(level());
+        }
+        Vfx.impactFrame(level(), c, Vfx.INK_CRIMSON, 5);
         for (int i = 0; i < 30; i++) {
             double a = i / 30.0 * Math.PI * 2;
             Vec3 d = new Vec3(Math.cos(a), 0.3 + random.nextDouble() * 0.5, Math.sin(a));
