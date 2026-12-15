@@ -3881,6 +3881,74 @@ public final class AutoTest {
             for (ServantEntity s : duo) s.discard();
         }));
 
+        // --- the chase: Archer is sent flying, Lancer overtakes him in the air and drives him into the ground
+        double[] chase = new double[4];
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            ServantType[] types = {ServantType.CU_CHULAINN, ServantType.EMIYA};
+            for (int i = 0; i < 2; i++) {
+                ServantEntity s = com.grailwar.master.MasterManager.spawnRogueNear(p, types[i]);
+                if (s == null) throw new IllegalStateException("Could not call " + types[i]);
+                s.devStripAi();
+                s.devCooldown("evade", 200);
+                s.moveTo(x + 0.5 + (i == 0 ? -4 : 0), groundY, z + 130.5, i == 0 ? -90 : 90, 0);
+                duo[i] = s;
+            }
+            duo[0].setTarget(duo[1]);
+            duo[1].setTarget(duo[0]);
+            duo[1].setDeltaMovement(0.75, 0.95, 0);
+            duo[1].hurtMarked = true;
+            chase[0] = duo[1].getHealth();
+            chase[1] = duo[1].getX();
+            if (!duo[0].devPursuit(duo[1])) throw new IllegalStateException("Lancer would not give chase");
+        }));
+        camera(1, x, z + 130, 4, 3.2, -9, 4, 2.2, 0);
+        shot(3, "maneuver_pursuit_3");
+        step(1, () -> server(sl -> chase[2] = Math.max(chase[2], duo[1].getY() - groundY)));
+        shot(6, "maneuver_pursuit_10");
+        step(16, () -> server(sl -> {
+            ServantEntity cu = duo[0], him = duo[1];
+            float dealt = (float) chase[0] - him.getHealth();
+            double travelled = cu.getX() - (x + 0.5 - 4);
+            LOG.info("[Maneuvers] Lancer ran Archer down {} blocks away, {} up, and cut him for {}; he landed {}",
+                    String.format("%.1f", travelled), String.format("%.1f", chase[2]), String.format("%.1f", dealt), him.onGround() ? "hard" : "still falling");
+            if (dealt <= 0) throw new IllegalStateException("The chase never caught him");
+            if (travelled < 2.5) throw new IllegalStateException("Lancer did not give chase: " + travelled);
+            if (!him.onGround()) throw new IllegalStateException("Archer was never brought down");
+            if (cu.currentAction() != null) throw new IllegalStateException("The chase never ended");
+            for (ServantEntity s : duo) s.discard();
+        }));
+
+        // --- the stand-off: Saber circles Lancer at the edge of reach, keeping the gap
+        double[] circle = new double[3];
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            ServantType[] types = {ServantType.ARTHUR, ServantType.CU_CHULAINN};
+            for (int i = 0; i < 2; i++) {
+                ServantEntity s = com.grailwar.master.MasterManager.spawnRogueNear(p, types[i]);
+                if (s == null) throw new IllegalStateException("Could not call " + types[i]);
+                s.devStripAi();
+                s.moveTo(x + 0.5 + (i == 0 ? -5.5 : 0), groundY, z + 150.5, i == 0 ? -90 : 90, 0);
+                duo[i] = s;
+            }
+            duo[0].setTarget(duo[1]);
+            duo[1].setTarget(duo[0]);
+            circle[0] = Math.atan2(duo[0].getZ() - duo[1].getZ(), duo[0].getX() - duo[1].getX());
+            if (!duo[0].devStandoff(duo[1])) throw new IllegalStateException("Saber would not take the measure of her foe");
+        }));
+        camera(1, x, z + 150, -2.5, 3.0, -8, -2.5, 1.2, 0);
+        shot(12, "maneuver_standoff");
+        step(16, () -> server(sl -> {
+            ServantEntity saber = duo[0], cu = duo[1];
+            double angle = Math.atan2(saber.getZ() - cu.getZ(), saber.getX() - cu.getX());
+            double turned = Math.toDegrees(Math.abs(Math.atan2(Math.sin(angle - circle[0]), Math.cos(angle - circle[0]))));
+            double gap = saber.distanceTo(cu);
+            LOG.info("[Maneuvers] Saber circled Lancer through {} degrees, {} apart", String.format("%.0f", turned), String.format("%.1f", gap));
+            if (turned < 25) throw new IllegalStateException("Saber barely circled: " + turned);
+            if (gap < 3.8 || gap > 7.5) throw new IllegalStateException("The stand-off lost its distance: " + gap);
+            for (ServantEntity s : duo) s.discard();
+        }));
+
         // --- two beams meeting head-on push against each other
         ServantEntity[] beams = new ServantEntity[2];
         boolean[] seen = new boolean[2];

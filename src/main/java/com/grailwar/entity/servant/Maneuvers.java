@@ -62,6 +62,16 @@ final class Maneuvers {
             if (dist < 3.2 && s.ready(s.airRaidAction) && s.struckRecently(target, 30) && liftable(target) && r.nextInt(4) == 0) {
                 return s.airRaidAction;
             }
+            // a foe knocked flying is run down before it lands
+            if (dist >= 3.5 && dist <= 16 && s.ready(s.pursuitAction) && s.struckRecently(target, 14) && agility(s) >= 3.5f
+                    && flung(target) && liftable(target) && r.nextInt(2) == 0) {
+                return s.pursuitAction;
+            }
+            // two blades at the edge of each other's reach: they circle and read one another before the first cut
+            if (dist >= 4 && dist <= 9 && target instanceof ServantEntity foe && !fightsAtRange(foe) && s.onGround()
+                    && s.ready(s.standoffAction) && foe.currentAction() == null && r.nextInt(6) == 0) {
+                return s.standoffAction;
+            }
             if (dist >= 6 && dist <= 13 && s.onGround() && s.ready(s.leapAction) && s.hasLineOfSight(target) && r.nextInt(3) == 0) {
                 return s.leapAction;
             }
@@ -75,6 +85,11 @@ final class Maneuvers {
             return s.dashAction;
         }
         return null;
+    }
+
+    /** Off its feet or sliding away from a blow. */
+    static boolean flung(LivingEntity t) {
+        return !t.onGround() || t.getDeltaMovement().horizontalDistanceSqr() > 0.25;
     }
 
     static boolean liftable(LivingEntity t) {
@@ -392,6 +407,117 @@ final class Maneuvers {
                 s.endAction();
             }
         }
+    }
+
+    /**
+     * The chase: a foe sent flying is overtaken in a single flash step and struck again before it lands. Caught in the
+     * air it is driven straight back into the ground; caught on its feet it is thrown on along its way.
+     */
+    static void pursuit(ServantEntity s, int t, @Nullable LivingEntity tg) {
+        if (tg == null || !tg.isAlive()) {
+            s.endAction();
+            return;
+        }
+        int c = s.servantType().color;
+        s.fallDistance = 0;
+        if (t == 0) {
+            s.pursuitStruck = false;
+            s.pursuitSlam = false;
+            s.grantIFrames(8);
+            Vfx.burst(s.level(), s.position().add(0, 1, 0), Vfx.P_GLOW, 10, 0.12f, 0.35f, c, 10);
+            Vfx.of(VfxKind.SHOCKWAVE, s.position().add(0, 0.08, 0)).a(2.4f).b(1).color(c).life(8).variant(1).send(s.level());
+            Vfx.speedlines(s.level(), s.position().add(0, 1, 0), 0.7f, c, 10);
+            s.sound(GWSounds.WHOOSH, 1f, 1.3f);
+        }
+        if (s.pursuitStruck) {
+            // the rest is the fall: a foe driven down meets the ground hard
+            tg.fallDistance = 0;
+            if (s.pursuitSlam && (tg.onGround() || t == 17)) {
+                s.pursuitSlam = false;
+                Vec3 at = tg.position();
+                Vfx.of(VfxKind.SHOCKWAVE, at.add(0, 0.12, 0)).a(4.5f).b(1).color(c).life(14).variant(1).send(s.level());
+                Vfx.of(VfxKind.GROUND_CRACK, at.add(0, 0.05, 0)).a(2.4f).color(0xFF6A6050).life(60).send(s.level());
+                Vfx.burst(s.level(), at.add(0, 0.3, 0), Vfx.P_SMOKE, 18, 0.3f, 0.7f, 0xFF8A8070, 24);
+                Vfx.shake(s.level(), at, 0.5f, 22, 8);
+                s.strike(tg, s.attackDamage() * 0.25f, s.meleeSource(), 0, true);
+                s.sound(GWSounds.BIG_IMPACT, 1.1f, 1.05f);
+            }
+            return;
+        }
+        // overtake: aim where the foe is about to be, not where it is
+        Vec3 aim = tg.position().add(tg.getDeltaMovement().scale(2)).add(0, tg.getBbHeight() * 0.3, 0);
+        Vec3 to = aim.subtract(s.position());
+        double d = s.distanceTo(tg);
+        if (d > 2.4 && t < 10) {
+            Vec3 v = to.normalize().scale(Math.min(2.2, to.length() * 0.6 + 0.6));
+            s.setDeltaMovement(v);
+            s.hurtMarked = true;
+            Vfx.burst(s.level(), s.position().add(0, 1, 0), Vfx.P_GLOW, 2, 0.03f, 0.3f, c, 8);
+            return;
+        }
+        if (d > 3.4) {
+            s.endAction();
+            return;
+        }
+        boolean airborne = !tg.onGround();
+        if (s.strike(tg, s.attackDamage() * 0.85f, s.meleeSource(), 0, true)) {
+            s.hitSpark(tg, c);
+            if (airborne) {
+                tg.setDeltaMovement(0, -1.9, 0);
+                s.pursuitSlam = true;
+            } else {
+                Vec3 on = tg.position().subtract(s.position()).multiply(1, 0, 1);
+                on = on.lengthSqr() < 1e-4 ? s.forward() : on.normalize();
+                tg.setDeltaMovement(on.x * 0.9, 0.45, on.z * 0.9);
+            }
+            tg.hurtMarked = true;
+        }
+        s.setDeltaMovement(s.getDeltaMovement().scale(0.1));
+        s.hurtMarked = true;
+        Vec3 at = tg.getBoundingBox().getCenter();
+        Vfx.slash(s.level(), at, airborne ? s.dirLocal(1, 0, 0) : UP, 2.8f, 165, airborne ? -80 : 0, c, 0xFFFFFFFF, 9);
+        Vfx.impactFrame(s.level(), at, Vfx.INK_MONO, 3);
+        Vfx.timeDilation(s.level(), at, 0.5f, 7, 0.35f, 0.3f, 0.3f);
+        Vfx.screenSlash(s.level(), at, 1, airborne ? 70 : 20, c, 6);
+        s.sound(GWSounds.SWING_HEAVY, 1.1f, 0.9f);
+        s.sound(GWSounds.CRITICAL_HIT, 0.8f, 1.1f);
+        s.pursuitStruck = true;
+    }
+
+    /**
+     * The stand-off: two warriors at the edge of each other's reach step sideways around a common centre, blades ready,
+     * reading one another. A light catches the blade as it begins; once either commits to a swing the moment breaks.
+     */
+    static void standoff(ServantEntity s, int t, @Nullable LivingEntity tg) {
+        if (tg == null || !tg.isAlive()) {
+            s.endAction();
+            return;
+        }
+        Vec3 rel = s.position().subtract(tg.position()).multiply(1, 0, 1);
+        double r = rel.length();
+        if (r < 1e-3 || r > 12) {
+            s.endAction();
+            return;
+        }
+        int c = s.servantType().color;
+        if (t == 0) {
+            s.standoffDir = s.getRandom().nextBoolean() ? 1 : -1;
+            Vfx.lensStreak(s.level(), s.position().add(s.forward().scale(0.6)).add(0, 1.3, 0), 2.6f, c, 0xFFFFFFFF, 8);
+            s.sound(GWSounds.SHING, 0.6f, 1.4f);
+        }
+        // now and then a feint the other way
+        if (t == 14 && s.getRandom().nextInt(3) == 0) s.standoffDir = -s.standoffDir;
+        double want = Math.max(4.5, Math.min(6.5, r));
+        Vec3 radial = rel.scale(1 / r);
+        Vec3 tangent = new Vec3(-radial.z, 0, radial.x).scale(s.standoffDir);
+        Vec3 v = tangent.scale(0.17).add(radial.scale((want - r) * 0.12));
+        s.setDeltaMovement(v.x, s.getDeltaMovement().y, v.z);
+        s.hurtMarked = true;
+        if (t % 8 == 4 && s.onGround()) {
+            Vfx.burst(s.level(), s.position().add(0, 0.1, 0), Vfx.P_SMOKE, 3, 0.06f, 0.3f, 0xFF9A9080, 12);
+        }
+        // the foe commits: the reading is over
+        if (t >= 8 && tg instanceof ServantEntity f && f.currentAction() != null && ServantEntity.isBasic(f.currentAction())) s.endAction();
     }
 
     // ================================================================== blades meeting

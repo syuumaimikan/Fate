@@ -118,7 +118,11 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     private final ServantAction advanceAttack;
     private final ServantAction flankAttack;
     /** Moves every Servant shares between its own techniques (see {@link Maneuvers}). */
-    final ServantAction dashAction, evadeAction, leapAction, airRaidAction, bindAction, exchangeAction, riposteAction;
+    final ServantAction dashAction, evadeAction, leapAction, airRaidAction, bindAction, exchangeAction, riposteAction, pursuitAction, standoffAction;
+    /** Pursuit: the blow has landed (the rest is the fall); and whether it drove the foe down so the landing shakes the ground. */
+    boolean pursuitStruck, pursuitSlam;
+    /** Which way a stand-off circles: 1 or -1. */
+    int standoffDir = 1;
     /** The Servant whose blade this one is locked against. */
     @Nullable ServantEntity bindPartner;
     /** A foe whose blow this Servant has just slipped, and will answer as soon as its feet are under it. */
@@ -133,6 +137,18 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     public boolean devRiposte(LivingEntity foe) {
         if (current != null) endAction();
         return startAction(riposteAction, foe);
+    }
+
+    /** Dev tooling (autotest): runs {@code foe} down as if it had just been knocked flying. */
+    public boolean devPursuit(LivingEntity foe) {
+        if (current != null) endAction();
+        return startAction(pursuitAction, foe);
+    }
+
+    /** Dev tooling (autotest): circles {@code foe} at the edge of reach. */
+    public boolean devStandoff(LivingEntity foe) {
+        if (current != null) endAction();
+        return startAction(standoffAction, foe);
     }
 
     public int cooldownLeft(String key) {
@@ -185,6 +201,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         bindAction = act("bind", 24).rooted().onTick((t, tg) -> Maneuvers.bind(this, t, tg)).onEnd(() -> bindPartner = null);
         exchangeAction = act("exchange", 30).rooted().onTick((t, tg) -> Maneuvers.exchange(this, t, tg)).onEnd(() -> bindPartner = null);
         riposteAction = act("riposte", 12).rooted().cooldown(160).cooldownKey("riposte").onTick((t, tg) -> Maneuvers.riposte(this, t, tg));
+        pursuitAction = act("pursuit", 18).rooted().cooldown(150).cooldownKey("pursuit").onTick((t, tg) -> Maneuvers.pursuit(this, t, tg));
+        standoffAction = act("standoff", 32).rooted().cooldown(420).cooldownKey("standoff").onTick((t, tg) -> Maneuvers.standoff(this, t, tg));
     }
 
     /** Untouchable for the next few ticks (dashes and hops). */

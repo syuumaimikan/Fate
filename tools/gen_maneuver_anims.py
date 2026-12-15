@@ -1,4 +1,5 @@
-"""Adds the shared combat maneuvers (dash, evade, leap, air_raid) to every Servant animation file.
+"""Adds the shared combat maneuvers (dash, evade, leap, air_raid, bind, exchange, riposte, pursuit, standoff) to
+every Servant animation file.
 
 Every Servant model has the humanoid bones head/torso/arm_r/arm_l/leg_r/leg_l, so one set of keyframes serves all of
 them. Run from the repository root:  python tools/gen_maneuver_anims.py
@@ -122,6 +123,40 @@ def dump_like(raw, data):
         return json.dumps(data, ensure_ascii=False, separators=(",", ":")) + (nl if raw.endswith(nl) else "")
     indent = len(lines[1]) - len(lines[1].lstrip(" "))
     return json.dumps(data, ensure_ascii=False, indent=indent).replace("\n", nl) + (nl if raw.endswith(nl) else "")
+
+
+# the chase: crouched and pitched into a flash step, then a two-handed cut brought down from over the head
+MANEUVERS["pursuit"] = anim(0.9, {
+    "torso": [(0, 0, 0, 0), (0.1, 34, 0, 0), (0.4, 30, 0, 0), (0.5, -10, 0, 0), (0.6, 40, 0, 0), (0.75, 30, 0, 0), (0.9, 0, 0, 0)],
+    "head": [(0, 0, 0, 0), (0.1, -28, 0, 0), (0.5, -10, 0, 0), (0.6, -20, 0, 0), (0.9, 0, 0, 0)],
+    "arm_r": [(0, 0, 0, 0), (0.1, 50, 0, -20), (0.4, 46, 0, -14), (0.5, -175, 0, -8), (0.6, 30, 0, -4), (0.75, 24, 0, 0), (0.9, 0, 0, 0)],
+    "arm_l": [(0, 0, 0, 0), (0.1, 50, 0, 20), (0.4, 46, 0, 14), (0.5, -165, 0, 8), (0.6, 24, 0, 4), (0.75, 18, 0, 0), (0.9, 0, 0, 0)],
+    "leg_r": [(0, 0, 0, 0), (0.1, -50, 0, 0), (0.4, -44, 0, 0), (0.5, -20, 0, 0), (0.6, -56, 0, 0), (0.9, 0, 0, 0)],
+    "leg_l": [(0, 0, 0, 0), (0.1, 40, 0, 0), (0.4, 34, 0, 0), (0.5, 10, 0, 0), (0.6, 36, 0, 0), (0.9, 0, 0, 0)],
+})
+
+
+def _standoff():
+    """Low guard with the weapon held out towards the foe, knees bent, feet crossing and uncrossing as the body
+    steps sideways; the torso stays square to the enemy."""
+    length, step = 1.6, 0.4
+    times = [round(i * step / 2, 2) for i in range(int(length / (step / 2)) + 1)]
+    legs_r, legs_l = [], []
+    for i, t in enumerate(times):
+        out = 14 if i % 2 else -6
+        legs_r.append((t, -24, 0, -out))
+        legs_l.append((t, -18, 0, out))
+    return anim(length, {
+        "torso": [(0, 0, 0, 0), (0.2, 14, -14, 0), (0.8, 12, -10, 0), (1.4, 14, -14, 0), (1.6, 0, 0, 0)],
+        "head": [(0, 0, 0, 0), (0.2, -10, 14, 0), (1.4, -8, 12, 0), (1.6, 0, 0, 0)],
+        "arm_r": [(0, 0, 0, 0), (0.2, -58, 0, -6), (0.8, -54, 0, -10), (1.4, -58, 0, -6), (1.6, 0, 0, 0)],
+        "arm_l": [(0, 0, 0, 0), (0.2, -42, 0, 18), (0.8, -38, 0, 22), (1.4, -42, 0, 18), (1.6, 0, 0, 0)],
+        "leg_r": legs_r,
+        "leg_l": legs_l,
+    })
+
+
+MANEUVERS["standoff"] = _standoff()
 
 
 def main():
