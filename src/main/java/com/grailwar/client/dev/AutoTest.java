@@ -272,6 +272,10 @@ public final class AutoTest {
             paintings();
             return;
         }
+        if (ONLY.equals("castle")) {
+            castleSuite();
+            return;
+        }
         if (ONLY.equals("shader")) {
             shaderSuite();
             return;
@@ -4666,11 +4670,11 @@ public final class AutoTest {
     private static void wilds() {
         Minecraft mc = Minecraft.getInstance();
         step(30, () -> mc.options.hideGui = true);
-        BlockPos castle = new BlockPos(300, (int) groundY - 4, 0);
+        BlockPos castle = new BlockPos(260, (int) groundY - 4, 0);
         BlockPos workshop = new BlockPos(380, (int) groundY - 4, 0);
         BlockPos chapel = new BlockPos(420, (int) groundY - 4, 0);
         step(5, () -> server(sl -> {
-            for (int cx = 18; cx <= 28; cx++) for (int cz = -1; cz <= 5; cz++) sl.getChunk(cx, cz);
+            for (int cx = 15; cx <= 28; cx++) for (int cz = -1; cz <= 7; cz++) sl.getChunk(cx, cz);
             var reg = sl.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             for (String n : new String[]{"einzbern_castle", "magus_workshop", "church_chapel"}) {
                 if (reg.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", n)) == null) {
@@ -4694,14 +4698,12 @@ public final class AutoTest {
             }
             LOG.info("[Wilds] Placed the castle, the workshop and the chapel with {} loot chests", chests);
             if (chests < 4) throw new IllegalStateException("Expected at least four loot chests, found " + chests);
-            if (!sl.getBlockState(castle.offset(45, 5, 18)).is(GWBlocks.LEYLINE_ANCHOR.get())) throw new IllegalStateException("The castle's ritual anchor is missing");
+            if (!sl.getBlockState(castle.offset(48, 6, 13)).is(GWBlocks.LEYLINE_ANCHOR.get())) throw new IllegalStateException("The castle's ritual anchor is missing");
             if (!sl.getBlockState(chapel.offset(10, 3 + 9 + 7, 24)).is(Blocks.BELL)) throw new IllegalStateException("The chapel bell is missing");
         }));
-        camera(30, castle.getX(), castle.getZ(), 30, 34, 100, 30, 12, 30);
+        camera(30, castle.getX(), castle.getZ(), 48.5, 34, 130, 48, 16, 40);
         shot(30, "wilds_castle_front");
-        camera(5, castle.getX(), castle.getZ(), -30, 46, -26, 30, 10, 30);
-        shot(30, "wilds_castle_back");
-        camera(5, castle.getX(), castle.getZ(), 30, 7.5, 36, 30, 10, 14);
+        camera(5, castle.getX(), castle.getZ(), 48.5, 3.6, 47.5, 48, 8, 25);
         shot(25, "wilds_castle_hall");
         camera(5, workshop.getX(), workshop.getZ(), 12, 16, 32, 12, 4, 12);
         shot(25, "wilds_workshop");
@@ -4712,7 +4714,7 @@ public final class AutoTest {
         // the castle's guardian
         step(5, () -> server(sl -> {
             ServerPlayer p = player(sl);
-            p.teleportTo(sl, castle.getX() + 30.5, groundY, castle.getZ() + 50.5, 0, 0);
+            p.teleportTo(sl, castle.getX() + 48.5, groundY, castle.getZ() + 70.5, 0, 0);
             com.grailwar.world.StructureEncounters.guardian(p);
             var found = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30),
                     s -> s.servantType() == ServantType.HERACLES && s.isRogue());
@@ -6611,6 +6613,61 @@ public final class AutoTest {
     }
 
     /** Places the player's eye at base+(ox,oy,oz) looking at base+(lx,ly,lz). */
+    /** The Einzbern castle, outside and room by room. */
+    private static void castleSuite() {
+        Minecraft mc = Minecraft.getInstance();
+        BlockPos castle = new BlockPos(260, (int) groundY - 4, 0);
+        step(40, () -> {
+            mc.options.hideGui = true;
+            farView(12);
+        });
+        step(5, () -> server(sl -> {
+            for (int cx = 15; cx <= 23; cx++) for (int cz = -1; cz <= 7; cz++) sl.getChunk(cx, cz);
+            placeTemplate(sl, "einzbern_castle", castle);
+            run(sl, "time set 5000");
+            run(sl, "gamerule doDaylightCycle false");
+            run(sl, "weather clear");
+            if (!sl.getBlockState(castle.offset(48, 6, 13)).is(GWBlocks.LEYLINE_ANCHOR.get())) throw new IllegalStateException("The castle's ritual anchor is missing");
+            int chests = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(castle, castle.offset(96, 60, 107))) {
+                if (sl.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null) chests++;
+            }
+            LOG.info("[Castle] {} loot chests", chests);
+            if (chests != 3) throw new IllegalStateException("Expected three loot chests in the castle, found " + chests);
+        }));
+        camera(5, castle.getX(), castle.getZ(), 48.5, 34, 130, 48, 16, 40);
+        step(150, () -> {});
+        String[][] views = {
+                {"front", "48.5", "34", "130", "48", "16", "40"},
+                {"court", "48.5", "4", "84", "48", "14", "44"},
+                {"corner", "100", "26", "96", "48", "14", "40"},
+                {"back", "-18", "40", "-22", "48", "12", "30"},
+                {"hall", "48.5", "3.6", "47.5", "48", "8", "25"},
+                {"gallery", "36.5", "11.6", "42.5", "55", "7", "26"},
+                {"stair", "38.5", "11.6", "33.5", "52", "4", "30"},
+                {"hall_back", "48.5", "7.6", "25.5", "48", "5", "48"},
+                {"ritual", "48.5", "3.6", "10.5", "48", "5", "21"},
+                {"ritual_top", "48.5", "7.6", "21.5", "48", "1", "11"},
+                {"dining", "30.5", "3.6", "42.5", "22", "3", "28"},
+                {"library", "66.5", "3.6", "33.5", "75", "2.5", "29"},
+                {"bedroom", "30.5", "11.6", "42.5", "24", "10.5", "24"},
+                {"study", "67.5", "11.6", "40.5", "72", "10.5", "24"},
+                {"kitchen", "30.5", "3.6", "59.5", "24", "3", "70"},
+                {"servants", "30.5", "3.6", "46.5", "22", "3", "56"},
+                {"salon", "66.5", "3.6", "46.5", "74", "3", "55"},
+                {"winter", "66.5", "3.6", "60.5", "73", "3", "70"},
+                {"maids", "30.5", "11.6", "56.5", "23", "11", "46"},
+                {"guest", "66.5", "11.6", "56.5", "73", "11", "46"},
+                {"front", "48.5", "34", "130", "48", "16", "40"},
+        };
+        for (String[] v : views) {
+            camera(5, castle.getX(), castle.getZ(), Double.parseDouble(v[1]), Double.parseDouble(v[2]), Double.parseDouble(v[3]),
+                    Double.parseDouble(v[4]), Double.parseDouble(v[5]), Double.parseDouble(v[6]));
+            shot(40, "castle_" + v[0]);
+        }
+        step(5, () -> server(sl -> run(sl, "gamerule doDaylightCycle true")));
+    }
+
     /** The world shader: each scene is shot with it and without it, at the Kuonji house among its trees. */
     private static void shaderSuite() {
         Minecraft mc = Minecraft.getInstance();
