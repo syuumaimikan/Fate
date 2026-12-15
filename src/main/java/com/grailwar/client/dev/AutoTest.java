@@ -3797,6 +3797,90 @@ public final class AutoTest {
             for (ServantEntity s : pair) if (s != null) s.discard();
         }));
 
+        // --- an exchange of cuts: Archer and Lancer turn about each other trading blows until one gets through
+        ServantEntity[] duo = new ServantEntity[2];
+        double[] turn = new double[3];
+        step(10, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            ServantType[] types = {ServantType.EMIYA, ServantType.CU_CHULAINN};
+            for (int i = 0; i < 2; i++) {
+                ServantEntity s = com.grailwar.master.MasterManager.spawnRogueNear(p, types[i]);
+                if (s == null) throw new IllegalStateException("Could not call " + types[i]);
+                s.devStripAi();
+                s.devCooldown("evade", 200);
+                s.moveTo(x + 0.5 + (i == 0 ? -1.2 : 1.2), groundY, z + 90.5, i == 0 ? -90 : 90, 0);
+                s.setYHeadRot(i == 0 ? -90 : 90);
+                s.setYBodyRot(i == 0 ? -90 : 90);
+                duo[i] = s;
+            }
+            duo[0].setTarget(duo[1]);
+            duo[1].setTarget(duo[0]);
+            turn[0] = Math.atan2(duo[1].getZ() - duo[0].getZ(), duo[1].getX() - duo[0].getX());
+            turn[1] = duo[0].getHealth() + duo[1].getHealth();
+            duo[0].devExchange(duo[1]);
+            if (duo[0].bindPartnerForTest() != duo[1]) throw new IllegalStateException("The exchange did not begin");
+        }));
+        camera(1, x, z + 90, 0, 2.4, -6.5, 0, 1.2, 0);
+        int[] sparks = new int[1];
+        for (int t = 0; t < 34; t++) {
+            final int tick = t;
+            step(1, () -> server(sl -> {
+                if (duo[0].bindPartnerForTest() != null) {
+                    double a = Math.atan2(duo[1].getZ() - duo[0].getZ(), duo[1].getX() - duo[0].getX());
+                    double d = Math.abs(Mth.wrapDegrees(Math.toDegrees(a - turn[0])));
+                    turn[2] = Math.max(turn[2], d);
+                    if (tick % 3 == 0) sparks[0]++;
+                }
+            }));
+            if (t == 6) shot(0, "maneuver_exchange_" + t);
+        }
+        step(4, () -> server(sl -> {
+            float lost = (float) turn[1] - duo[0].getHealth() - duo[1].getHealth();
+            double gap = duo[0].distanceTo(duo[1]);
+            LOG.info("[Maneuvers] Archer and Lancer turned {} degrees about each other; {} was lost and they ended {} apart",
+                    String.format("%.0f", turn[2]), String.format("%.1f", lost), String.format("%.1f", gap));
+            if (duo[0].bindPartnerForTest() != null || duo[0].currentAction() != null) throw new IllegalStateException("The exchange never ended");
+            if (turn[2] < 60) throw new IllegalStateException("The pair did not turn about each other: " + turn[2]);
+            if (lost <= 0 && gap < 2.6) throw new IllegalStateException("The exchange ended with neither a cut nor a parting");
+            for (ServantEntity s : duo) s.discard();
+        }));
+
+        // --- a slipped blow answered: Lancer rounds behind Archer and cuts
+        double[] behind = new double[2];
+        step(4, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            ServantType[] types = {ServantType.CU_CHULAINN, ServantType.EMIYA};
+            for (int i = 0; i < 2; i++) {
+                ServantEntity s = com.grailwar.master.MasterManager.spawnRogueNear(p, types[i]);
+                if (s == null) throw new IllegalStateException("Could not call " + types[i]);
+                s.devStripAi();
+                s.devCooldown("evade", 200);
+                s.moveTo(x + 0.5 + (i == 0 ? -2.2 : 1.2), groundY, z + 110.5, i == 0 ? -90 : 90, 0);
+                s.setYHeadRot(i == 0 ? -90 : 90);
+                s.setYBodyRot(i == 0 ? -90 : 90);
+                duo[i] = s;
+            }
+            duo[0].setTarget(duo[1]);
+            duo[1].setTarget(duo[0]);
+            behind[0] = duo[1].getHealth();
+            if (!duo[0].devRiposte(duo[1])) throw new IllegalStateException("Lancer would not answer");
+        }));
+        camera(1, x, z + 110, 2, 2.6, -6.5, 0, 1.2, 0);
+        shot(1, "maneuver_riposte_1");
+        shot(2, "maneuver_riposte_3");
+        step(8, () -> server(sl -> {
+            ServantEntity cu = duo[0], her = duo[1];
+            Vec3 rel = cu.position().subtract(her.position()).multiply(1, 0, 1);
+            Vec3 facing = her.getLookAngle().multiply(1, 0, 1).normalize();
+            double dot = rel.normalize().dot(facing);
+            float dealt = (float) behind[0] - her.getHealth();
+            LOG.info("[Maneuvers] Lancer answered from {} Archer (facing {}) and cut him for {}", dot < -0.3 ? "behind" : dot < 0.3 ? "the flank of" : "in front of",
+                    String.format("%.2f", dot), String.format("%.1f", dealt));
+            if (dot > 0.3) throw new IllegalStateException("The riposte came from the front");
+            if (dealt <= 0) throw new IllegalStateException("The riposte did not cut");
+            for (ServantEntity s : duo) s.discard();
+        }));
+
         // --- two beams meeting head-on push against each other
         ServantEntity[] beams = new ServantEntity[2];
         boolean[] seen = new boolean[2];

@@ -118,9 +118,22 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     private final ServantAction advanceAttack;
     private final ServantAction flankAttack;
     /** Moves every Servant shares between its own techniques (see {@link Maneuvers}). */
-    final ServantAction dashAction, evadeAction, leapAction, airRaidAction, bindAction;
+    final ServantAction dashAction, evadeAction, leapAction, airRaidAction, bindAction, exchangeAction, riposteAction;
     /** The Servant whose blade this one is locked against. */
     @Nullable ServantEntity bindPartner;
+    /** A foe whose blow this Servant has just slipped, and will answer as soon as its feet are under it. */
+    @Nullable LivingEntity riposteFoe;
+
+    /** Dev tooling (autotest): sets two Servants trading cuts with each other at once. */
+    public void devExchange(ServantEntity other) {
+        Maneuvers.startExchange(this, other);
+    }
+
+    /** Dev tooling (autotest): answers {@code foe} from behind as if its blow had just been slipped. */
+    public boolean devRiposte(LivingEntity foe) {
+        if (current != null) endAction();
+        return startAction(riposteAction, foe);
+    }
 
     public int cooldownLeft(String key) {
         return cooldowns.getInt(key);
@@ -167,6 +180,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         leapAction = act("leap", 26).rooted().cooldown(170).cooldownKey("leap").onTick((t, tg) -> Maneuvers.leap(this, t, tg));
         airRaidAction = act("air_raid", 30).rooted().cooldown(280).cooldownKey("air_raid").onTick((t, tg) -> Maneuvers.airRaid(this, t, tg));
         bindAction = act("bind", 24).rooted().onTick((t, tg) -> Maneuvers.bind(this, t, tg)).onEnd(() -> bindPartner = null);
+        exchangeAction = act("exchange", 30).rooted().onTick((t, tg) -> Maneuvers.exchange(this, t, tg)).onEnd(() -> bindPartner = null);
+        riposteAction = act("riposte", 12).rooted().cooldown(160).cooldownKey("riposte").onTick((t, tg) -> Maneuvers.riposte(this, t, tg));
     }
 
     /** Untouchable for the next few ticks (dashes and hops). */

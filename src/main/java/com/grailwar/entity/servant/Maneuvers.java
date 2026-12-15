@@ -8,6 +8,7 @@ import com.grailwar.vfx.VfxKind;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -84,6 +85,13 @@ final class Maneuvers {
     // ================================================================== reacting
     /** Looks for a shot or a blade about to land and, if quick enough, hops out of its way. */
     static void react(ServantEntity s) {
+        if (s.riposteFoe != null) {
+            // the blow has been slipped and the feet are set: answer it at once
+            LivingEntity foe = s.riposteFoe;
+            s.riposteFoe = null;
+            if (s.currentAction() == null && foe.isAlive()) s.startAction(s.riposteAction, foe);
+            return;
+        }
         if (s.tickCount % 2 != 0 || s.isPossessed() || s.isNoAi() || s.isSceneActor() || s.isCinematic()
                 || s.cooldowns.getInt("evade") > 0) return;
         if (s.isContracted() && s.stance() == Stance.PASSIVE) return;
@@ -209,6 +217,63 @@ final class Maneuvers {
             Vfx.of(VfxKind.SPIRAL, s.position().add(0, 1, 0)).dir(dir.scale(-2)).a(0.4f).b(2).color(s.servantType().color).life(8)
                     .variant(Vfx.P_GLOW).send(s.level());
         }
+        // a quick enough Servant does not just get out of the way: it lands and answers
+        if (t == 4 && canRiposte(s, tg) && s.getRandom().nextFloat() < 0.55f) {
+            s.riposteFoe = tg;
+            s.endAction();
+        }
+    }
+
+    static boolean canRiposte(ServantEntity s, @Nullable LivingEntity tg) {
+        return tg != null && tg.isAlive() && !fightsAtRange(s) && agility(s) >= 4 && !s.isPossessed()
+                && s.cooldowns.getInt("riposte") <= 0 && tg.distanceToSqr(s) < 5.5 * 5.5;
+    }
+
+    /**
+     * The answer to a slipped blow: round behind the attacker before it has turned, and cut. If its back is against a
+     * wall the Servant takes its flank instead.
+     */
+    static void riposte(ServantEntity s, int t, @Nullable LivingEntity tg) {
+        if (tg == null || !tg.isAlive()) {
+            s.endAction();
+            return;
+        }
+        int c = s.servantType().color;
+        if (t == 0) {
+            Vec3 facing = tg.getLookAngle().multiply(1, 0, 1);
+            if (facing.lengthSqr() < 1e-4) facing = s.position().subtract(tg.position()).multiply(1, 0, 1);
+            facing = facing.lengthSqr() < 1e-4 ? s.forward().scale(-1) : facing.normalize();
+            Vec3 spot = tg.position().subtract(facing.scale(1.8));
+            if (!standable(s, spot)) spot = tg.position().add(facing.cross(UP).normalize().scale(s.getRandom().nextBoolean() ? 1.8 : -1.8));
+            if (!standable(s, spot)) {
+                s.endAction();
+                return;
+            }
+            Vec3 from = s.position();
+            Vfx.of(VfxKind.SPIRAL, from.add(0, 1, 0)).dir(spot.subtract(from)).a(0.45f).b(2).color(c).life(8).variant(Vfx.P_GLOW).send(s.level());
+            Vfx.burst(s.level(), from.add(0, 1, 0), Vfx.P_GLOW, 10, 0.06f, 0.35f, c, 10);
+            s.teleportTo(spot.x, spot.y, spot.z);
+            s.grantIFrames(6);
+            s.sound(GWSounds.WHOOSH, 1f, 1.6f);
+            Vfx.speedlines(s.level(), spot.add(0, 1, 0), 0.6f, 0xFFFFFFFF, 6);
+            return;
+        }
+        if (t == 3) {
+            Vec3 at = tg.position().add(0, tg.getBbHeight() * 0.55, 0);
+            boolean hit = s.strike(tg, s.attackDamage() * 1.1f, s.meleeSource(), 0.6, true);
+            Vfx.slash(s.level(), at, new Vec3(0.25, 1, 0).normalize(), 2.6f, 170, s.getRandom().nextFloat() * 360, c, 0xFFFFFFFF, 8);
+            if (hit) {
+                s.hitSpark(tg, c);
+                Vfx.impactFrame(s.level(), at, Vfx.INK_MONO, 2);
+                Vfx.timeDilation(s.level(), at, 0.5f, 6, 0.35f, 0.3f, 0.3f);
+                Vfx.screenSlash(s.level(), at, 1, 18, c, 6);
+            }
+            s.sound(GWSounds.SWING_HEAVY, 1f, 1.3f);
+        }
+    }
+
+    private static boolean standable(ServantEntity s, Vec3 spot) {
+        return s.level().noCollision(s, s.getBoundingBox().move(spot.subtract(s.position())));
     }
 
     /** Crouch, spring high, and come down on the enemy weapon-first. */
@@ -345,9 +410,14 @@ final class Maneuvers {
         Vfx.shake(defender.level(), mid, 0.35f, 20, 6);
         defender.level().playSound(null, mid.x, mid.y, mid.z, GWSounds.CLANG.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.6f, 0.75f);
         defender.level().playSound(null, mid.x, mid.y, mid.z, GWSounds.SHING.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.1f, 1.2f);
-        boolean lock = !fightsAtRange(defender) && !fightsAtRange(attacker) && defender.getRandom().nextInt(3) == 0
-                && !defender.isPossessed() && !attacker.isPossessed();
-        if (lock) {
+        boolean melee = !fightsAtRange(defender) && !fightsAtRange(attacker) && !defender.isPossessed() && !attacker.isPossessed();
+        int roll = defender.getRandom().nextInt(6);
+        if (melee && roll < 2 && agility(defender) >= 3 && agility(attacker) >= 3) {
+            // neither gives ground: they turn about each other trading cuts, each one turned aside
+            startExchange(defender, attacker);
+            return;
+        }
+        if (melee && roll < 3) {
             defender.bindPartner = attacker;
             attacker.bindPartner = defender;
             defender.startAction(defender.bindAction, attacker);
@@ -359,6 +429,89 @@ final class Maneuvers {
         defender.setDeltaMovement(apart.x * 0.75, 0.15, apart.z * 0.75);
         attacker.setDeltaMovement(-apart.x * 0.75, 0.15, -apart.z * 0.75);
         defender.hurtMarked = attacker.hurtMarked = true;
+    }
+
+    static void startExchange(ServantEntity a, ServantEntity b) {
+        a.bindPartner = b;
+        b.bindPartner = a;
+        a.startAction(a.exchangeAction, b);
+        b.startAction(b.exchangeAction, a);
+        Vec3 mid = a.getBoundingBox().getCenter().lerp(b.getBoundingBox().getCenter(), 0.5);
+        Vfx.speedlines(a.level(), mid, 0.5f, 0xFFFFF2D8, 10);
+    }
+
+    /**
+     * An exchange of cuts: the pair turn about the point between them at sword's length while the blades meet again
+     * and again, high and low, left and right, faster than the eye follows. At the end one of them gets through, or
+     * neither does and they spring apart.
+     */
+    static void exchange(ServantEntity s, int t, @Nullable LivingEntity tg) {
+        ServantEntity other = s.bindPartner;
+        if (other == null || !other.isAlive() || other.currentAction() != other.exchangeAction) {
+            s.endAction();
+            return;
+        }
+        Vec3 mid = s.position().lerp(other.position(), 0.5);
+        Vec3 axis = s.position().subtract(mid).multiply(1, 0, 1);
+        axis = axis.lengthSqr() < 1e-4 ? s.forward().scale(-1) : axis.normalize();
+        Vec3 want = mid.add(axis.yRot((float) Math.toRadians(5)).scale(1.2));
+        Vec3 v = want.subtract(s.position()).multiply(1, 0, 1);
+        s.setDeltaMovement(v.x * 0.6, s.getDeltaMovement().y, v.z * 0.6);
+        s.hurtMarked = true;
+        if (s.getId() > other.getId()) return; // one of the pair runs the shared effects and the verdict
+        Level level = s.level();
+        int ca = s.servantType().color, cb = other.servantType().color;
+        Vec3 c = s.getBoundingBox().getCenter().lerp(other.getBoundingBox().getCenter(), 0.5);
+        Vec3 side = axis.cross(UP).normalize();
+        if (t >= 2 && t <= 23 && t % 3 == 2) {
+            int k = (t - 2) / 3;
+            double hi = switch (k % 3) {
+                case 0 -> 0.55;
+                case 1 -> -0.25;
+                default -> 0.2;
+            };
+            Vec3 at = c.add(side.scale(k % 2 == 0 ? 0.45 : -0.45)).add(0, hi, 0);
+            Vfx.burst(level, at, Vfx.P_SPARK, 10, 0.45f, 0.13f, 0xFFFFE6B0, 9);
+            Vfx.slash(level, at, axis, 1.5f, 110, (k * 67) % 360, k % 2 == 0 ? ca : cb, 0xFFFFFFFF, 5);
+            if (k % 3 == 2) Vfx.flare(level, at, 1.3f, 0xFFFFFFFF, 4);
+            level.playSound(null, at.x, at.y, at.z, GWSounds.CLANG.get(), net.minecraft.sounds.SoundSource.HOSTILE, 0.8f, 0.85f + k * 0.06f);
+        }
+        if (t == 12) Vfx.speedlines(level, c, 0.45f, 0xFFFFF2D8, 8);
+        if (t == 26) {
+            float ps = agility(s) * 0.8f + strength(s) * 0.4f + s.getHealth() / s.getMaxHealth() * 1.5f + s.getRandom().nextFloat() * 2.5f;
+            float po = agility(other) * 0.8f + strength(other) * 0.4f + other.getHealth() / other.getMaxHealth() * 1.5f
+                    + other.getRandom().nextFloat() * 2.5f;
+            other.endAction();
+            s.endAction();
+            Vec3 apart = other.position().subtract(s.position()).multiply(1, 0, 1);
+            apart = apart.lengthSqr() < 1e-4 ? s.forward() : apart.normalize();
+            if (Math.abs(ps - po) < 0.6f) {
+                // neither got through: a last crossing of blades throws them apart
+                s.setDeltaMovement(-apart.x * 0.9, 0.2, -apart.z * 0.9);
+                other.setDeltaMovement(apart.x * 0.9, 0.2, apart.z * 0.9);
+                s.hurtMarked = other.hurtMarked = true;
+                Vfx.burst(level, c, Vfx.P_SPARK, 30, 0.7f, 0.18f, 0xFFFFE6B0, 14);
+                Vfx.of(VfxKind.SHOCKWAVE, c).a(3.5f).b(1).color(0xFFFFF2D8).life(9).send(level);
+                Vfx.impactFrame(level, c, Vfx.INK_MONO, 2);
+                level.playSound(null, c.x, c.y, c.z, GWSounds.CLANG.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.5f, 0.7f);
+                return;
+            }
+            ServantEntity winner = ps > po ? s : other, loser = winner == s ? other : s;
+            Vec3 shove = loser.position().subtract(winner.position()).multiply(1, 0, 1);
+            shove = shove.lengthSqr() < 1e-4 ? winner.forward() : shove.normalize();
+            winner.strike(loser, winner.attackDamage() * 0.6f, winner.meleeSource(), 0, true);
+            loser.setDeltaMovement(shove.x * 1.1, 0.3, shove.z * 1.1);
+            loser.hurtMarked = true;
+            loser.cooldowns.put("melee", 20);
+            int wc = winner.servantType().color;
+            Vec3 at = loser.getBoundingBox().getCenter();
+            winner.hitSpark(loser, wc);
+            Vfx.slash(level, at, new Vec3(-0.3, 1, 0.2).normalize(), 3f, 170, 0, wc, 0xFFFFFFFF, 9);
+            Vfx.impactFrame(level, at, Vfx.INK_MONO, 3);
+            Vfx.timeDilation(level, at, 0.6f, 10, 0.35f, 0.4f, 0.35f);
+            Vfx.shake(level, at, 0.45f, 22, 8);
+            level.playSound(null, at.x, at.y, at.z, GWSounds.BIG_IMPACT.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.1f, 1.3f);
+        }
     }
 
     /** Locked blades: both lean in, sparks grinding off the edges, until the stronger throws the other off. */

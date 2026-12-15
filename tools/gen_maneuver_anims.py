@@ -77,6 +77,43 @@ MANEUVERS["bind"] = anim(1.2, {
     "leg_l": [(0, 0, 0, 0), (0.1, 34, 0, 0), (1.0, 30, 0, 0), (1.2, 0, 0, 0)],
 })
 
+# an exchange of cuts: the sword arm whips from high right to low left and back, every 0.15 s, the body twisting
+# into each cut and the off hand balancing against it
+def _exchange():
+    arm_r, arm_l, torso = [(0, 0, 0, 0), (0.05, -100, 0, -55)], [(0, 0, 0, 0), (0.05, -40, 0, 30)], [(0, 0, 0, 0), (0.05, 14, 16, 0)]
+    t = 0.05
+    for k in range(9):
+        t += 0.15
+        high = k % 2 == 1
+        arm_r.append((round(t, 2), -112 if high else -58, 0, -58 if high else 48))
+        arm_l.append((round(t, 2), -46 if high else -30, 0, 34 if high else 18))
+        torso.append((round(t, 2), 14, 16 if high else -18, 0))
+    arm_r.append((1.5, 0, 0, 0))
+    arm_l.append((1.5, 0, 0, 0))
+    torso.append((1.5, 0, 0, 0))
+    return anim(1.5, {
+        "torso": torso,
+        "head": [(0, 0, 0, 0), (0.05, -10, 0, 0), (1.4, -10, 0, 0), (1.5, 0, 0, 0)],
+        "arm_r": arm_r,
+        "arm_l": arm_l,
+        "leg_r": [(0, 0, 0, 0), (0.05, -30, 0, -6), (0.7, -24, 0, -10), (1.35, -30, 0, -6), (1.5, 0, 0, 0)],
+        "leg_l": [(0, 0, 0, 0), (0.05, 28, 0, 6), (0.7, 22, 0, 10), (1.35, 28, 0, 6), (1.5, 0, 0, 0)],
+    })
+
+
+MANEUVERS["exchange"] = _exchange()
+
+# the riposte: a low turn out of the slip, the blade drawn back across the body, one flat sweeping cut, recover
+MANEUVERS["riposte"] = anim(0.6, {
+    "torso": [(0, 0, 0, 0), (0.05, 24, -30, 0), (0.15, 18, 36, 0), (0.3, 16, 30, 0), (0.6, 0, 0, 0)],
+    "head": [(0, 0, 0, 0), (0.05, -16, 18, 0), (0.15, -12, -10, 0), (0.6, 0, 0, 0)],
+    "arm_r": [(0, 0, 0, 0), (0.05, -78, 0, -78), (0.15, -86, 0, 62), (0.3, -70, 0, 54), (0.6, 0, 0, 0)],
+    "arm_l": [(0, 0, 0, 0), (0.05, -20, 0, 40), (0.15, -10, 0, -30), (0.3, -8, 0, -24), (0.6, 0, 0, 0)],
+    "leg_r": [(0, 0, 0, 0), (0.05, -48, 0, 0), (0.15, -36, 0, -10), (0.3, -30, 0, -8), (0.6, 0, 0, 0)],
+    "leg_l": [(0, 0, 0, 0), (0.05, 30, 0, 0), (0.15, 34, 0, 10), (0.3, 30, 0, 8), (0.6, 0, 0, 0)],
+})
+
+
 def dump_like(raw, data):
     """Writes data in the same layout the file already uses (newline, indent, trailing newline)."""
     nl = "\r\n" if "\r\n" in raw else "\n"
