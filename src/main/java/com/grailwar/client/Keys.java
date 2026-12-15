@@ -27,8 +27,12 @@ public final class Keys {
     public static final KeyMapping ROSTER = new KeyMapping("key.grailwar.roster", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
     /** Work the selected craft (sneak for its other form). */
     public static final KeyMapping CAST = new KeyMapping("key.grailwar.cast", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
-    /** Open the wheel of crafts and the bloodline profile. */
+    /** Open the grimoire: every craft at length, and the bloodline profile. */
     public static final KeyMapping SPELLS = new KeyMapping("key.grailwar.spells", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
+    /** Hold for the wheel of the Master's own crafts; let go over one to make it ready. */
+    public static final KeyMapping WHEEL = new KeyMapping("key.grailwar.wheel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY);
+    /** Hold for the wheel of the Servant's techniques; let go over one to order it. */
+    public static final KeyMapping ARTS = new KeyMapping("key.grailwar.arts", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
     /** Switch the mod's world shader on and off. */
     public static final KeyMapping SHADER = new KeyMapping("key.grailwar.shader", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F7, CATEGORY);
     public static final KeyMapping POSSESS = new KeyMapping("key.grailwar.possess", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
@@ -44,7 +48,7 @@ public final class Keys {
 
     public static void handle() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
+        if (mc.player == null || com.grailwar.client.gui.SkillWheel.isOpen()) return;
         boolean possessing = PossessionClient.possessed() != null;
         int aimed = possessing ? PossessionClient.lockTarget() : -2;
         while (NP.consumeClick()) send(GWNetwork.ServantCommand.NOBLE_PHANTASM, aimed != -2 ? aimed : lookTarget(mc.player));

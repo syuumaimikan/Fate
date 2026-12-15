@@ -86,7 +86,7 @@ public final class PossessionClient {
             return;
         }
         lockId = findLock(p, s);
-        if (mc.screen != null) {
+        if (mc.screen != null || com.grailwar.client.gui.SkillWheel.isOpen()) {
             attackHeld = 0;
             return;
         }
@@ -101,12 +101,10 @@ public final class PossessionClient {
         }
         if (!mc.options.keyAttack.isDown()) attackHeld = 0;
         while (mc.options.keyUse.consumeClick()) send(GWNetwork.ServantCommand.DASH, -1);
-        for (int i = 0; i < 3; i++) {
-            while (mc.options.keyHotbarSlots[i].consumeClick()) send(GWNetwork.ServantCommand.SKILL_1 + i, lockId);
-        }
-        for (int i = 3; i < 9; i++) {
+        for (int i = 0; i < 9; i++) {
             while (mc.options.keyHotbarSlots[i].consumeClick()) {
-                // the rest of the hotbar has nothing to hold
+                if (i < 3) send(GWNetwork.ServantCommand.SKILL_1 + i, lockId);
+                else if (i < p.getData(com.grailwar.registry.GWAttachments.MASTER).clientSkillCd.length) send(GWNetwork.ServantCommand.SKILL_SLOT + i, lockId);
             }
         }
         while (mc.options.keyPickItem.consumeClick()) {

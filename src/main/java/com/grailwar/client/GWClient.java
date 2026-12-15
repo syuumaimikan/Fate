@@ -71,6 +71,8 @@ public final class GWClient {
         e.register(Keys.ROSTER);
         e.register(Keys.CAST);
         e.register(Keys.SPELLS);
+        e.register(Keys.WHEEL);
+        e.register(Keys.ARTS);
         for (var k : Keys.SKILLS) e.register(k);
     }
 
@@ -82,6 +84,7 @@ public final class GWClient {
         e.registerAboveAll(GrailWar.id("skill_hud"), com.grailwar.client.gui.SkillHud::render);
         e.registerAboveAll(GrailWar.id("magus_hud"), com.grailwar.client.gui.MagusHud::render);
         e.registerAboveAll(GrailWar.id("screen_fx"), ScreenFx::render);
+        e.registerAboveAll(GrailWar.id("skill_wheel"), com.grailwar.client.gui.SkillWheel::render);
     }
 
     private GWClient() {}

@@ -422,6 +422,11 @@ public final class MasterManager {
                 && le.distanceToSqr(p) < 96 * 96) {
             target = le;
         }
+        if (action >= GWNetwork.ServantCommand.SKILL_SLOT && action < GWNetwork.ServantCommand.SKILL_SLOT + 32) {
+            if (s == null) p.displayClientMessage(Component.translatable("grailwar.msg.not_materialized"), true);
+            else orderSkill(p, s, action - GWNetwork.ServantCommand.SKILL_SLOT, target);
+            return;
+        }
         switch (action) {
             case GWNetwork.ServantCommand.NOBLE_PHANTASM -> {
                 // mid-struggle the key leans the Master's mana into the beam instead

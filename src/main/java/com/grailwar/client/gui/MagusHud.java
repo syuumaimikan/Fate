@@ -22,7 +22,7 @@ public final class MagusHud {
     public static void render(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) return;
-        if (mc.player.isSpectator()) return;
+        if (mc.player.isSpectator() || SkillWheel.isOpen() || com.grailwar.client.PossessionClient.possessed() != null) return;
         MasterData md = mc.player.getData(GWAttachments.MASTER);
         if (!md.born()) return;
         Spell s = MagusManager.selected(md);
@@ -41,20 +41,22 @@ public final class MagusHud {
         g.fill(x - 2, y - 2, x + w, y + h, 0x88000000);
         g.fill(x - 2, y - 2, x - 1, y + h, accent);
 
-        // a little turning sigil in the craft's colour
+        // the craft's own sign, and a little ring turning about it in its colour
         float t = mc.player.tickCount + pt;
         int cx = x + 8, cy = y + 8;
         for (int i = 0; i < 6; i++) {
             double a = t * 0.05 + i * Math.PI / 3;
-            int px = cx + (int) Math.round(Math.cos(a) * 5), py = cy + (int) Math.round(Math.sin(a) * 5);
+            int px = cx + (int) Math.round(Math.cos(a) * 8), py = cy + (int) Math.round(Math.sin(a) * 8);
             g.fill(px, py, px + 1, py + 1, accent);
         }
-        g.fill(cx - 1, cy - 1, cx + 2, cy + 2, cd > 0 ? 0xFF505050 : 0xFFFFFFFF);
+        SkillHud.icon(g, com.grailwar.GrailWar.id("textures/gui/spell/" + s.id + ".png"), cx - 6, cy - 6, 13, cd <= 0);
 
         Component name = s.displayName().copy().withStyle(st -> st.withColor(s.color & 0xFFFFFF).withBold(s.kind != Spell.Kind.COMMON));
         g.drawString(font, name, x + 18, y + 1, 0xFFFFFFFF, true);
         String key = "[" + Keys.CAST.getTranslatedKeyMessage().getString() + "]";
         g.drawString(font, key, x + w - 4 - font.width(key), y + 1, 0xFFB0B0B0, true);
+        Component turn = Component.translatable("grailwar.wheel.change", Keys.WHEEL.getTranslatedKeyMessage());
+        SkillHud.drawScaled(g, font, turn, x + w - 4 - (int) (font.width(turn) * 0.62f), y - 9, 0.62f, 0xFFB0A8B8);
 
         int by = y + 12;
         float ready = s.cooldown <= 0 ? 1 : 1 - Mth.clamp(cd / (float) s.cooldown, 0, 1);

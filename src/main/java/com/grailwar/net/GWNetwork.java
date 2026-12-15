@@ -75,6 +75,8 @@ public final class GWNetwork {
     public record ServantCommand(int action, int target) implements CustomPacketPayload {
         public static final int NOBLE_PHANTASM = 0, STANCE = 1, SPIRIT_FORM = 2, ATTACK = 3, SKILL_1 = 4, SKILL_2 = 5, SKILL_3 = 6,
                 BASIC = 7, DASH = 8, JUMP = 9, POSSESS = 10, BASIC_ADVANCE = 11, BASIC_LEFT = 12, BASIC_RIGHT = 13;
+        /** {@code SKILL_SLOT + n}: the n-th technique of the Servant, however many it has. */
+        public static final int SKILL_SLOT = 100;
         public static final Type<ServantCommand> TYPE = new Type<>(GrailWar.id("servant_command"));
         public static final StreamCodec<ByteBuf, ServantCommand> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, ServantCommand::action, ByteBufCodecs.VAR_INT, ServantCommand::target, ServantCommand::new);

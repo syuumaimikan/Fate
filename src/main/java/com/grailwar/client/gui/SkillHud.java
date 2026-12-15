@@ -34,7 +34,7 @@ public final class SkillHud {
         if (mc.player == null || mc.options.hideGui || mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) return;
         MasterData md = mc.player.getData(GWAttachments.MASTER);
         ServantType type = md.servant();
-        if (type == null) return;
+        if (type == null || SkillWheel.isOpen()) return;
         float pt = dt.getGameTimeDeltaPartialTick(false);
         float time = mc.player.tickCount + pt;
         long elapsed = Math.max(0, Util.getMillis() / 50 - md.clientSyncTick);
@@ -54,10 +54,13 @@ public final class SkillHud {
     // =================================================================== Master: order list under the panel
     private static void masterList(GuiGraphics g, Minecraft mc, MasterData md, ServantType type, long elapsed, float time, float pt) {
         Font font = mc.font;
-        int x = 3, y = 60 + ScreenFx.topInset(g.guiHeight(), pt), w = 181;
+        int x = 3, y = 60 + ScreenFx.topInset(g.guiHeight(), pt), w = 204;
         int n = Math.min(type == ServantType.ALICE_KUONJI ? 5 : 3, md.clientSkillCd.length);
-        g.fill(x, y, x + w, y + 3 + n * 11, 0x60000000);
-        g.fill(x, y, x + 1, y + 3 + n * 11, 0xFF000000 | type.color);
+        int tall = 3 + n * 11 + 9;
+        g.fill(x, y, x + w, y + tall, 0x60000000);
+        g.fill(x, y, x + 1, y + tall, 0xFF000000 | type.color);
+        Component more = Component.translatable("grailwar.wheel.all", Keys.ARTS.getTranslatedKeyMessage(), md.clientSkillCd.length + 1);
+        drawScaled(g, font, more, x + 5, y + tall - 8, 0.7f, 0xFFB8B0C0);
         for (int i = 0; i < n; i++) {
             int ry = y + 2 + i * 11;
             int cd = left(md, i, elapsed);
@@ -68,7 +71,8 @@ public final class SkillHud {
             int kw = font.width(key);
             g.fill(x + 4, ry, x + 8 + kw, ry + 9, ready ? 0xD0000000 | (type.color & 0xFFFFFF) : 0xC0303038);
             g.drawString(font, key, x + 6, ry + 1, ready ? 0xFF101010 : 0xFF9A9AA0, false);
-            int nx = x + 12 + kw;
+            icon(g, art(type, md, i), x + 10 + kw, ry - 1, 11, ready);
+            int nx = x + 23 + kw;
             int barX = x + w - 44;
             Component name = skillName(type, md, i);
             drawFit(g, font, name, nx, ry + 1, barX - nx - 4, ready ? 0xFFFFFFFF : 0xFF8A8A90);
@@ -95,10 +99,11 @@ public final class SkillHud {
         reticle(g, w / 2, h / 2, accent, time);
         lockFrame(g, mc, font, w / 2, h / 2 + 14);
 
-        int n = Math.min(3, md.clientSkillCd.length);
+        int n = Math.min(3, md.clientSkillCd.length), extra = Math.max(0, Math.min(9, md.clientSkillCd.length) - 3);
         boolean alternatePloys = type == ServantType.ALICE_KUONJI && md.clientSkillCd.length >= 5 && mc.options.keyShift.isDown();
-        int cardW = 78, cardH = 30, gap = 3, basicW = 64, npW = 74;
-        int total = basicW + gap + n * (cardW + gap) + npW;
+        int cardH = 30, gap = 3, basicW = 64, npW = 74, smallW = 22;
+        int cardW = Mth.clamp((w - 16 - basicW - gap - npW - extra * (smallW + gap)) / Math.max(1, n) - gap, 44, 78);
+        int total = basicW + gap + n * (cardW + gap) + extra * (smallW + gap) + npW;
         int x0 = (w - total) / 2, y0 = h - cardH - 6;
 
         // vitals above the bar
@@ -118,11 +123,8 @@ public final class SkillHud {
         // basic attack + dash
         int x = x0;
         card(g, x, y0, basicW, cardH, accent, false);
-        keyBadge(g, font, mc.options.keyAttack.getTranslatedKeyMessage(), x + 3, y0 + 3, accent, true);
+        keyBadge(g, font, Component.translatable("grailwar.hud.left_click"), x + 3, y0 + 3, accent, true);
         drawFit(g, font, Component.translatable("grailwar.hud.attack"), x + 4, y0 + 14, basicW - 8, 0xFFFFFFFF);
-        if (s.dashCooldown() == 0) {
-            drawFit(g, font, Component.translatable("grailwar.hud.attack_footwork"), x + 4, y0 + 23, basicW - 8, 0xFFBEDBF1);
-        }
         int len = Math.max(1, md.clientComboLen);
         for (int i = 0; i < len; i++) {
             int px = x + basicW - 6 - (len - i) * 6;
@@ -147,6 +149,7 @@ public final class SkillHud {
             readyFlash[i] = Math.max(0, readyFlash[i] - 0.04f);
             card(g, x, y0, cardW, cardH, accent, ready);
             keyBadge(g, font, mc.options.keyHotbarSlots[i].getTranslatedKeyMessage(), x + 3, y0 + 3, accent, ready);
+            icon(g, art(type, md, slot), x + 14, y0 + 1, 14, ready);
             drawFit(g, font, skillName(type, md, slot), x + 4, y0 + 15, cardW - 8, ready ? 0xFFFFFFFF : 0xFF7A7A82);
             if (!ready) {
                 int sh = (int) ((cardH - 2) * frac);
@@ -160,6 +163,23 @@ public final class SkillHud {
                 g.fill(x, y0, x + cardW, y0 + cardH, (a << 24) | 0xFFFFFF);
             }
             x += cardW + gap;
+        }
+
+        // the rest of its techniques, each a sign and a number
+        for (int i = 3; i < 3 + extra; i++) {
+            int cd = left(md, i, elapsed);
+            float frac = cd / (float) Math.max(1, md.clientSkillMax[i]);
+            boolean ready = cd <= 0;
+            card(g, x, y0, smallW, cardH, accent, ready);
+            icon(g, art(type, md, i), x + 2, y0 + 10, 18, ready);
+            drawScaled(g, font, mc.options.keyHotbarSlots[i].getTranslatedKeyMessage(), x + 3, y0 + 3, 0.75f, ready ? accent : 0xFF8A8A92);
+            if (!ready) {
+                int sh = (int) ((cardH - 2) * frac);
+                g.fill(x + 1, y0 + cardH - 1 - sh, x + smallW - 1, y0 + cardH - 1, 0x90000000);
+                drawScaledCentered(g, font, Component.literal(String.valueOf((int) Math.ceil(cd / 20f))), x + smallW / 2, y0 + 15, 0.9f, 0xFFE0E0E8);
+            }
+            g.fill(x + 1, y0 + cardH - 3, x + 1 + (int) ((smallW - 2) * (1 - frac)), y0 + cardH - 1, ready ? accent : 0xFF4A4A56);
+            x += smallW + gap;
         }
 
         // Noble Phantasm
@@ -182,6 +202,21 @@ public final class SkillHud {
         Component footwork = Component.translatable("grailwar.hud.attack_footwork");
         drawScaled(g, font, footwork, x0 + (total - (int) (font.width(footwork) * 0.6f)) / 2, y0 + cardH + 1,
                 0.6f, 0xFFBEDBF1);
+    }
+
+    private static net.minecraft.resources.ResourceLocation art(ServantType type, MasterData md, int i) {
+        return com.grailwar.GrailWar.id("textures/gui/skill/" + type.id + "_" + md.clientSkillLang[i] + ".png");
+    }
+
+    /** One of the wheel's signs, at whatever size the panel has room for. */
+    static void icon(GuiGraphics g, net.minecraft.resources.ResourceLocation tex, int x, int y, int size, boolean lit) {
+        SkillWheel.smooth(tex);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        float v = lit ? 1 : 0.45f;
+        g.setColor(v, v, v, 1);
+        g.blit(tex, x, y, size, size, 0, 0, 64, 64, 64, 64);
+        g.setColor(1, 1, 1, 1);
     }
 
     private static void card(GuiGraphics g, int x, int y, int w, int h, int accent, boolean lit) {

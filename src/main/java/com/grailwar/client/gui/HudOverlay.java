@@ -36,7 +36,7 @@ public final class HudOverlay {
         ServantType type = md.servant();
         int accent = type != null ? type.color : 0xFFB0B0B0;
         int bottom = y0 + (type == null ? 33 : 51);
-        g.fill(x0 - 3, y0 - 3, x0 + 178, bottom, 0x78000000);
+        g.fill(x0 - 3, y0 - 3, x0 + 201, bottom, 0x78000000);
         g.fill(x0 - 3, y0 - 3, x0 - 2, bottom, 0xFF000000 | accent);
 
         drawCrest(g, x0, y0, type == null ? 29 : 46, md.seals(), md.sealFlash > 0 ? md.sealFlash - pt : 0, time);
@@ -49,7 +49,7 @@ public final class HudOverlay {
         } else {
             Component head = type.servantClass.displayName().copy().withStyle(s -> s.withColor(type.color & 0xFFFFFF).withBold(true))
                     .append(Component.literal("  ").append(type.trueName().copy().withStyle(ChatFormatting.WHITE)));
-            g.drawString(font, head, tx, ty, 0xFFFFFFFF, true);
+            SkillHud.drawFit(g, font, head, tx, ty, 146, 0xFFFFFFFF);
             ty += 11;
             float max = Math.max(1, md.clientServantMaxHp);
             float hp = md.respawnCooldown() > 0 ? 0 : md.clientServantHp / max;

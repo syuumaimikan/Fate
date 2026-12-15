@@ -256,6 +256,10 @@ public final class AutoTest {
             poses();
             return;
         }
+        if (ONLY.equals("wheel")) {
+            wheelSuite();
+            return;
+        }
         if (ONLY.equals("maneuvers")) {
             maneuvers();
             return;
@@ -3718,6 +3722,90 @@ public final class AutoTest {
             player(sl).setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             LOG.info("[Poses] Every pose was filmed");
         }));
+    }
+
+    /** The skill wheel: the Master's crafts first, then a Servant's techniques, each chosen by letting go over a wedge. */
+    private static void wheelSuite() {
+        Minecraft mc = Minecraft.getInstance();
+        double x = 40.5, z = 40.5;
+        int[] chosen = new int[1], foe = {-1};
+        step(80, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            restoreGround(sl, x, z);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            p.teleportTo(sl, x, groundY, z, 0, 4);
+            var md = com.grailwar.master.MasterManager.data(p);
+            com.grailwar.magus.MagusManager.birth(p, com.grailwar.magus.Bloodline.TOHSAKA, false);
+            md.setMana(md.maxMana() * 0.5f);
+            com.grailwar.master.MasterManager.sync(p, md, null);
+            run(sl, "title @a clear");
+        }));
+        step(30, () -> {
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.player.setYRot(0);
+            mc.player.setXRot(4);
+            mc.gui.getChat().clearMessages(false);
+        });
+        shot(6, "wheel_00_hud");
+        step(2, () -> com.grailwar.client.gui.SkillWheel.devHold(com.grailwar.client.gui.SkillWheel.Mode.CRAFTS, -1));
+        shot(1, "wheel_01_opening");
+        shot(8, "wheel_02_crafts");
+        step(2, () -> com.grailwar.client.gui.SkillWheel.devHold(com.grailwar.client.gui.SkillWheel.Mode.CRAFTS, 3));
+        shot(8, "wheel_03_crafts_lean");
+        step(1, () -> {
+            var known = com.grailwar.magus.MagusManager.known(mc.player.getData(com.grailwar.registry.GWAttachments.MASTER));
+            chosen[0] = known.get(3).ordinal();
+            if (com.grailwar.client.gui.SkillWheel.devCount() != known.size()) throw new IllegalStateException("The wheel does not hold every craft");
+            com.grailwar.client.gui.SkillWheel.devRelease();
+        });
+        shot(2, "wheel_04_released");
+        step(8, () -> server(sl -> {
+            int now = com.grailwar.master.MasterManager.data(player(sl)).selectedSpell();
+            if (now != chosen[0]) throw new IllegalStateException("Letting go did not ready the craft: " + now + " instead of " + chosen[0]);
+            LOG.info("[Wheel] The craft under the pointer is ready");
+        }));
+        step(2, () -> com.grailwar.client.gui.SkillWheel.devHold(com.grailwar.client.gui.SkillWheel.Mode.CRAFTS, -1));
+        step(5, com.grailwar.client.gui.SkillWheel::cancel);
+        step(8, () -> server(sl -> {
+            if (com.grailwar.master.MasterManager.data(player(sl)).selectedSpell() != chosen[0]) throw new IllegalStateException("Leaving the wheel changed the craft");
+        }));
+        step(2, () -> server(sl -> {
+            com.grailwar.master.MasterManager.contract(player(sl), ServantType.ARTHUR, new Vec3(x - 3, groundY, z + 2));
+            run(sl, "title @a clear");
+            net.minecraft.world.entity.animal.IronGolem d = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(sl);
+            d.moveTo(x, groundY, z + 9, 180, 0);
+            d.setNoAi(true);
+            sl.addFreshEntity(d);
+            foe[0] = d.getId();
+        }));
+        step(90, () -> {
+            mc.options.hideGui = false;
+            mc.gui.getChat().clearMessages(false);
+            server(sl -> run(sl, "title @a clear"));
+        });
+        shot(6, "wheel_05_master_hud");
+        step(2, () -> com.grailwar.client.gui.SkillWheel.devHold(com.grailwar.client.gui.SkillWheel.Mode.SERVANT, 1));
+        shot(9, "wheel_06_servant");
+        step(1, () -> com.grailwar.client.gui.SkillWheel.devRelease());
+        step(4, () -> server(sl -> {
+            ServantEntity s = com.grailwar.master.MasterManager.findServant(player(sl));
+            var a = s == null ? null : s.currentAction();
+            LOG.info("[Wheel] After the order the Servant is doing {}", a == null ? "nothing" : a.name);
+            if (s == null || s.cooldownLeft(s.skillSlots().get(1).action()) <= 0) throw new IllegalStateException("The order from the wheel never reached the Servant");
+        }));
+        shot(4, "wheel_07_ordered");
+        step(20, () -> com.grailwar.client.gui.SkillWheel.devHold(com.grailwar.client.gui.SkillWheel.Mode.SERVANT, 1));
+        shot(9, "wheel_08_cooling");
+        step(1, com.grailwar.client.gui.SkillWheel::cancel);
+        step(2, () -> net.minecraft.client.KeyMapping.click(com.grailwar.client.Keys.POSSESS.getKey()));
+        shot(30, "wheel_09_possessed");
+        step(1, () -> com.grailwar.client.gui.SkillWheel.devHold(com.grailwar.client.gui.SkillWheel.Mode.SERVANT, 0));
+        shot(9, "wheel_10_possessed_wheel");
+        step(1, com.grailwar.client.gui.SkillWheel::devRelease);
+        step(10, () -> net.minecraft.client.KeyMapping.click(com.grailwar.client.Keys.POSSESS.getKey()));
     }
 
     private static void magecraft() {
