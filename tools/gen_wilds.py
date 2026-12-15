@@ -365,13 +365,13 @@ def church_chapel():
 
 # ================================================================================================= data files
 # ======================================================================================================= Fuyuki's old houses
-def from_fuyuki(name, build, crop, seed, below):
+def from_fuyuki(name, build, crop, seed, below, size=(320, 192)):
     """Builds one of Fuyuki's residences on a scratch grid, as the district does, and cuts it out as a structure of
     its own. {below} layers of ground are kept under the street level so a cellar has somewhere to go."""
     import numpy as np
     import fuyuki_miyama as mi
     from citylib import Grid
-    g = Grid(name, 320, 192, 64, mi.G, seed)
+    g = Grid(name, size[0], size[1], 64, mi.G, seed)
     g.reserved = []
     build(g)
     x1, z1, x2, z2 = crop
@@ -408,6 +408,17 @@ def tohsaka_mansion():
     cz = sum(z for _, z in cells) / len(cells)
     x, z = nearest(cells, cx, cz)
     chest(m, x, y, z, "tohsaka_mansion", facing="west")
+    m.save()
+
+
+def emiya_residence():
+    """The Emiya house: a samurai-style residence behind a plastered wall, with a dojo, a pond garden and the old
+    storehouse where a circle still lies drawn on the floor. One of the storehouse's chests holds what was left."""
+    import fuyuki_miyama as mi
+    x1, z1 = 0, 468
+    m = from_fuyuki("emiya_residence", mi.emiya_residence, (x1, z1, 119, 575), 41, 3, size=(128, 576))
+    # the storehouse's first chest (94 + 1, 480 + 1 on the district grid) becomes the one with something in it
+    chest(m, 95 - x1, mi.Y + 1 - (mi.G - 3), 481 - z1, "emiya_residence", facing="south")
     m.save()
 
 
@@ -474,6 +485,9 @@ def worldgen():
         "tohsaka_mansion": dict(biomes=["minecraft:plains", "minecraft:meadow", "minecraft:forest", "minecraft:flower_forest",
                                         "minecraft:cherry_grove", "minecraft:birch_forest"],
                                 spacing=80, separation=32, salt=91017319, height=-3, reach=80),
+        "emiya_residence": dict(biomes=["minecraft:plains", "minecraft:meadow", "minecraft:cherry_grove", "minecraft:forest",
+                                        "minecraft:sunflower_plains"],
+                                spacing=80, separation=32, salt=91017327, height=-3, reach=80),
         "matou_mansion": dict(biomes=["minecraft:dark_forest", "minecraft:forest", "minecraft:swamp", "minecraft:taiga",
                                       "minecraft:old_growth_spruce_taiga"],
                               spacing=80, separation=32, salt=91017323, height=-7, reach=80),
@@ -527,6 +541,13 @@ def worldgen():
             item("minecraft:lapis_lazuli", 3, (2, 6)), item("minecraft:redstone", 3, (2, 6)), item("minecraft:gold_ingot", 2, (1, 3)),
             item("seal_ink", 2), item("mercury_chalk", 1)]},
     ]})
+    write_json(DATA / "loot_table/chests/emiya_residence.json", {"type": "minecraft:chest", "pools": [
+        # the sheath that lay in the boy's body, the old tiger's bamboo sword, and lunch for the road
+        {"rolls": 1, "entries": [item("catalyst_arthur", 2), item("tiger_shinai", 3), item("catalyst_taiga", 1), item("master_grimoire", 1)]},
+        {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 5}, "entries": [
+            item("emiya_bento", 4, (1, 2)), item("minecraft:iron_ingot", 3, (2, 5)), item("minecraft:redstone", 2, (2, 6)),
+            item("minecraft:iron_sword", 1), item("minecraft:bread", 2, (2, 4)), item("seal_ink", 1), item("mercury_chalk", 1)]},
+    ]})
     write_json(DATA / "loot_table/chests/matou_mansion.json", {"type": "minecraft:chest", "pools": [
         {"rolls": 1, "entries": [item("catalyst_medusa", 3), item("catalyst_zouken", 1), item("catalyst_shinji", 1),
                                  item("catalyst_lancelot_berserker", 1)]},
@@ -550,5 +571,6 @@ if __name__ == "__main__":
     church_chapel()
     tohsaka_mansion()
     matou_mansion()
+    emiya_residence()
     worldgen()
-    print("castle, workshop, chapel and the Tohsaka and Matou houses written")
+    print("castle, workshop, chapel and the Tohsaka, Matou and Emiya houses written")

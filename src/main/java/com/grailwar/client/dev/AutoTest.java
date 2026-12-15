@@ -4406,6 +4406,49 @@ public final class AutoTest {
             });
             LOG.info("[Wilds] Rin kept the Tohsaka gate and Sakura came up from the Matou cellar");
         }));
+
+        // the Emiya house: its storehouse keeps a circle on the floor, a knight by night and a tiger in the dojo by day
+        BlockPos emiya = new BlockPos(740, (int) groundY - 4, 0);
+        step(5, () -> server(sl -> {
+            for (int cx = 45; cx <= 55; cx++) for (int cz = -1; cz <= 7; cz++) sl.getChunk(cx, cz);
+            if (sl.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                    .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", "emiya_residence")) == null)
+                throw new IllegalStateException("The Emiya house is not registered for world generation");
+            placeTemplate(sl, "emiya_residence", emiya);
+            BlockPos loot = null, anchor = null;
+            for (BlockPos pos : BlockPos.betweenClosed(emiya, emiya.offset(120, 24, 108))) {
+                if (sl.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null
+                        && c.getLootTable().location().getPath().equals("chests/emiya_residence")) loot = pos.immutable();
+                if (sl.getBlockState(pos).is(GWBlocks.LEYLINE_ANCHOR.get())) anchor = pos.immutable();
+            }
+            if (loot == null) throw new IllegalStateException("The storehouse has no chest worth opening");
+            if (anchor == null) throw new IllegalStateException("The storehouse lost its circle");
+            if (loot.distManhattan(anchor) > 16) throw new IllegalStateException("The chest is not in the storehouse: " + loot + " / " + anchor);
+            LOG.info("[Wilds] The Emiya storehouse keeps its circle at {} and its chest at {}", anchor.toShortString(), loot.toShortString());
+        }));
+        camera(30, emiya.getX(), emiya.getZ(), 60, 40, -30, 60, 6, 50);
+        shot(30, "wilds_emiya");
+        // the sky darkens on the tick after the clock is set, so the visit comes a few ticks later
+        step(5, () -> server(sl -> run(sl, "time set 18000")));
+        step(5, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.teleportTo(sl, emiya.getX() + 99.5, emiya.getY() + 5, emiya.getZ() + 30.5, 0, 0);
+            com.grailwar.world.StructureEncounters.emiyaHouse(p);
+            var knight = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30),
+                    s -> s.servantType() == ServantType.ARTHUR && s.isRogue());
+            if (knight.isEmpty()) throw new IllegalStateException("Nobody waited in the storehouse at night");
+            knight.forEach(Entity::discard);
+            run(sl, "time set 1000");
+        }));
+        step(5, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            com.grailwar.world.StructureEncounters.emiyaHouse(p);
+            var tiger = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30),
+                    s -> s.servantType() == ServantType.TAIGA && s.isRogue());
+            if (tiger.isEmpty()) throw new IllegalStateException("The dojo was empty by day");
+            tiger.forEach(Entity::discard);
+            LOG.info("[Wilds] A knight waited in the Emiya storehouse by night, and the tiger held the dojo by day");
+        }));
     }
 
     private static void rogueContracts() {

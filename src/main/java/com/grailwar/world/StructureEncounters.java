@@ -41,6 +41,8 @@ public final class StructureEncounters {
             ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "tohsaka_mansion"));
     public static final ResourceKey<Structure> MATOU_MANSION = ResourceKey.create(Registries.STRUCTURE,
             ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "matou_mansion"));
+    public static final ResourceKey<Structure> EMIYA_RESIDENCE = ResourceKey.create(Registries.STRUCTURE,
+            ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "emiya_residence"));
 
     private StructureEncounters() {
     }
@@ -55,6 +57,7 @@ public final class StructureEncounters {
         else if (entered(p, SNOWFIELD_OUTPOST, 5)) falseServant(p);
         else if (entered(p, TOHSAKA_MANSION, 6)) heiress(p);
         else if (entered(p, MATOU_MANSION, 7)) matouDaughter(p);
+        else if (entered(p, EMIYA_RESIDENCE, 8)) emiyaHouse(p);
     }
 
     /** Whether the player stands in a structure of this kind that nobody has set foot in before. */
@@ -137,6 +140,19 @@ public final class StructureEncounters {
         if (com.grailwar.war.RivalMasters.appear(p, com.grailwar.entity.master.RivalMasterEntity.Rival.SAKURA, 10) == null) {
             MasterManager.spawnRogueNear(p, ServantType.MEDUSA);
         }
+    }
+
+    /**
+     * The Emiya house. By night the storehouse door stands open and a knight in silver and blue waits in the old
+     * circle; by day the only one about is the tiger in the dojo.
+     */
+    public static void emiyaHouse(ServerPlayer p) {
+        boolean night = p.level().isNight();
+        ServantType who = night ? ServantType.ARTHUR : ServantType.TAIGA;
+        if (MasterManager.data(p).holds(who)) return;
+        p.displayClientMessage(Component.translatable(night ? "grailwar.encounter.emiya.night" : "grailwar.encounter.emiya.day")
+                .withStyle(night ? ChatFormatting.AQUA : ChatFormatting.GOLD, ChatFormatting.ITALIC), false);
+        MasterManager.spawnRogueNear(p, who);
     }
 
     /** Structures whose encounter has already happened, by the chunk their structure starts in. */
