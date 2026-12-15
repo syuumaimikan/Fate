@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "grailwar:kuonji_mansion",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 91017337,
+    "spacing": 84,
+    "separation": 34
+  }
+}

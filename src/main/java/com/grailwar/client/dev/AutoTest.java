@@ -4588,10 +4588,14 @@ public final class AutoTest {
     /** The houses generated as worldgen does, through their template pools: each one's paintings hang on its walls. */
     private static void paintings() {
         Minecraft mc = Minecraft.getInstance();
-        step(30, () -> mc.options.hideGui = true);
+        // a single-piece house is turned at random as it is placed, so load far enough round the player for any turn
+        step(30, () -> {
+            mc.options.hideGui = true;
+            farView(10);
+        });
         String[] houses = {"tohsaka_mansion", "einzbern_castle", "church_chapel", "tohno_mansion", "emiya_residence", "matou_mansion",
-                "magus_workshop"};
-        int[] expected = {3, 3, 1, 3, 2, 2, 1};
+                "magus_workshop", "kuonji_mansion"};
+        int[] expected = {3, 3, 1, 3, 2, 2, 1, 3};
         java.util.List<net.minecraft.world.entity.decoration.Painting> hung = new java.util.ArrayList<>();
         for (int i = 0; i < houses.length; i++) {
             String house = houses[i];
@@ -4604,7 +4608,12 @@ public final class AutoTest {
                 p.onUpdateAbilities();
                 p.teleportTo(sl, x + 0.5, groundY + 30, 0.5, 0, 30);
             }));
-            step(100, () -> server(sl -> run(sl, "place structure grailwar:" + house + " " + x + " " + (int) groundY + " 0")));
+            step(100, () -> server(sl -> runLogged(sl, "place structure grailwar:" + house + " " + x + " " + (int) groundY + " 0")));
+            // the command refuses a site whose chunks are still loading: if nothing was placed, wait and place it again
+            step(60, () -> server(sl -> {
+                var placed = sl.getEntitiesOfClass(net.minecraft.world.entity.decoration.Painting.class, new AABB(x - 180, -64, -180, x + 180, 320, 180));
+                if (placed.isEmpty()) runLogged(sl, "place structure grailwar:" + house + " " + x + " " + (int) groundY + " 0");
+            }));
             step(10, () -> server(sl -> {
                 var found = sl.getEntitiesOfClass(net.minecraft.world.entity.decoration.Painting.class,
                         new AABB(x - 180, -64, -180, x + 180, 320, 180),
@@ -4898,6 +4907,71 @@ public final class AutoTest {
             if (son.isEmpty()) throw new IllegalStateException("Nobody came along the forest path by day");
             son.forEach(Entity::discard);
             LOG.info("[Wilds] The princess sat on the Tohno windowsill by night, and the eldest son walked the forest by day");
+        }));
+
+        // the Kuonji house: an old mansion on a wooded hill, tea laid in the garden pavilion
+        BlockPos kuonji = new BlockPos(1040, (int) groundY - 4, 0);
+        step(5, () -> server(sl -> {
+            for (int cx = 64; cx <= 73; cx++) for (int cz = -1; cz <= 7; cz++) sl.getChunk(cx, cz);
+            if (sl.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                    .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", "kuonji_mansion")) == null)
+                throw new IllegalStateException("The Kuonji house is not registered for world generation");
+            placeTemplate(sl, "kuonji_mansion", kuonji);
+            BlockPos loot = null;
+            int trunks = 0, carpet = 0, pillars = 0, records = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(kuonji, kuonji.offset(111, 40, 111))) {
+                if (sl.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null
+                        && c.getLootTable().location().getPath().equals("chests/kuonji_mansion")) loot = pos.immutable();
+                var st = sl.getBlockState(pos);
+                if (st.is(net.minecraft.world.level.block.Blocks.DARK_OAK_LOG) || st.is(net.minecraft.world.level.block.Blocks.OAK_LOG)
+                        || st.is(net.minecraft.world.level.block.Blocks.BIRCH_LOG)) trunks++;
+                if (st.is(net.minecraft.world.level.block.Blocks.BLUE_CARPET)) carpet++;
+                if (st.is(net.minecraft.world.level.block.Blocks.QUARTZ_PILLAR)) pillars++;
+                if (st.is(net.minecraft.world.level.block.Blocks.JUKEBOX)) records++;
+            }
+            if (loot == null) throw new IllegalStateException("The Kuonji house has no chest");
+            if (trunks < 150) throw new IllegalStateException("The Kuonji wood is thin: " + trunks + " logs");
+            if (carpet < 10) throw new IllegalStateException("The mansion has no hall: " + carpet);
+            if (pillars < 24) throw new IllegalStateException("The garden pavilion is missing: " + pillars);
+            if (records != 1) throw new IllegalStateException("The salon has no gramophone");
+            // the house stands on a hill: its floor is well above the gate at the foot of the slope
+            int top = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, kuonji.getX() + 22, kuonji.getZ() + 46);
+            int foot = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, kuonji.getX() + 60, kuonji.getZ() + 109);
+            if (top - foot < 5) throw new IllegalStateException("The Kuonji house is not on a hill: " + top + " vs " + foot);
+            LOG.info("[Wilds] The Kuonji house's chest is at {}, the hill rises {} blocks, among {} logs of wood", loot.toShortString(), top - foot, trunks);
+            player(sl).addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 2400, 0, false, false));
+        }));
+        camera(30, kuonji.getX(), kuonji.getZ(), 118, 44, 150, 55, 6, 44);
+        shot(40, "wilds_kuonji");
+        camera(5, kuonji.getX(), kuonji.getZ(), 34, 11, 62, 22, 7, 46);
+        shot(40, "wilds_kuonji_pavilion");
+        camera(5, kuonji.getX(), kuonji.getZ(), 40.5, 7.6, 41.5, 37.5, 6.5, 38.5);
+        shot(40, "wilds_kuonji_salon");
+        camera(5, kuonji.getX(), kuonji.getZ(), 48.5, 5, 124, 53, 9, 70);
+        shot(40, "wilds_kuonji_gate");
+        step(5, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            p.teleportTo(sl, kuonji.getX() + 30.5, groundY + 6, kuonji.getZ() + 60.5, 90, 0);
+            run(sl, "time set 1000");
+            com.grailwar.world.StructureEncounters.kuonjiHouse(p);
+            var mistress = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30),
+                    s -> s.servantType() == ServantType.ALICE_KUONJI && s.isRogue());
+            if (mistress.isEmpty()) throw new IllegalStateException("Nobody took tea in the pavilion by day");
+            mistress.forEach(Entity::discard);
+            run(sl, "time set 18000");
+        }));
+        step(5, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            com.grailwar.world.StructureEncounters.kuonjiHouse(p);
+            var lodger = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30),
+                    s -> s.servantType() == ServantType.AOKO && s.isRogue());
+            if (lodger.isEmpty()) throw new IllegalStateException("Nobody came up the slope by night");
+            lodger.forEach(Entity::discard);
+            run(sl, "time set 1000");
+            p.removeAllEffects();
+            LOG.info("[Wilds] The mistress took tea in the Kuonji pavilion by day, and the lodger came home up the slope by night");
         }));
     }
 
@@ -6469,6 +6543,33 @@ public final class AutoTest {
     private static void run(ServerLevel sl, String cmd) {
         MinecraftServer srv = sl.getServer();
         srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput().withLevel(sl), cmd);
+    }
+
+    /** Runs a command and writes what it answers to the log, for commands whose failure would otherwise pass unseen. */
+    private static void runLogged(ServerLevel sl, String cmd) {
+        MinecraftServer srv = sl.getServer();
+        net.minecraft.commands.CommandSource logger = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                LOG.info("[Command] /{} -> {}", cmd, message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSource(logger).withLevel(sl), cmd);
     }
 
     private static void server(Consumer<ServerLevel> job) {

@@ -534,6 +534,172 @@ def tohno_mansion():
     m.save()
 
 
+def kuonji_residence(g):
+    """The Kuonji house in Misaki: an old western mansion with a black slate roof and a corner tower, alone on top
+    of a wooded hill. A gravel path winds up the slope from the gateposts at the foot; in the garden beside the
+    house a white pavilion keeps a table laid for tea."""
+    import fuyuki_miyama as mi
+    from citylib import View, tree, lamp_post, conifer
+    rng = Random(83)
+    G = mi.G
+    x1, z1, x2, z2 = 4, 4, 107, 107
+    cx, cz = 55, 44
+    RX, RZ, H, FALL = 40, 31, 6, 12
+
+    def height(x, z):
+        r = math.hypot((x - cx) / RX, (z - cz - 3) / RZ)
+        if r <= 1:
+            return H
+        return max(0, H - int((r - 1) * min(RX, RZ) * H / FALL + 0.5))
+
+    # the hill: forest floor below, a lawn on top
+    for x in range(x1, x2 + 1):
+        for z in range(z1, z2 + 1):
+            h = height(x, z)
+            k = rng.random()
+            top = "grass_block" if h == H else "podzol" if k < 0.14 else "coarse_dirt" if k < 0.2 else "grass_block"
+            if h > 0:
+                g.raise_column(x, z, h, top)
+            else:
+                g.set(x, G, z, top)
+    yt = G + H
+    style = {"wall": "calcite", "trim": "dark_oak_planks", "roof": "polished_blackstone_brick", "base": "polished_andesite",
+             "floor": "dark_oak_planks", "carpet": "blue_carpet", "chimney": "stone_bricks", "door": "dark_oak",
+             "glass": "glass_pane", "rail": "polished_blackstone_brick_wall", "step": "polished_andesite", "tower": True}
+    v = View.lot(g, cx - 30, cz - 24, cx + 30, cz + 24, "s", y=yt)
+    bu1, bv1, bu2, bv2 = mi.mansion(v, rng, style)
+    cu = (bu1 + bu2) // 2
+    # the salon west of the hall: a laid table, chairs round it, a gramophone in the corner
+    tu, tv = bu1 + 4, bv2 - 6
+    for du in (0, 1):
+        v.set(tu + du, yt + 1, tv, "dark_oak_fence", waterlogged="false")
+        v.set(tu + du, yt + 2, tv, "white_carpet")
+    v.set(tu - 1, yt + 1, tv, "dark_oak_stairs", facing="west", half="bottom", shape="straight", waterlogged="false")
+    v.set(tu + 2, yt + 1, tv, "dark_oak_stairs", facing="east", half="bottom", shape="straight", waterlogged="false")
+    v.set(tu, yt + 1, tv + 1, "dark_oak_stairs", facing="south", half="bottom", shape="straight", waterlogged="false")
+    v.set(tu + 1, yt + 1, tv - 1, "dark_oak_stairs", facing="north", half="bottom", shape="straight", waterlogged="false")
+    v.set(bu1 + 1, yt + 1, bv2 - 1, "jukebox", has_record="false")
+    v.set(bu1 + 1, yt + 1, bv2 - 2, "potted_blue_orchid")
+    # upstairs, the mistress's room: a bed, books, a window seat
+    v.set(bu1 + 2, yt + 7, bv1 + 2, "blue_bed", facing="north", part="head", occupied="false")
+    v.set(bu1 + 2, yt + 7, bv1 + 3, "blue_bed", facing="north", part="foot", occupied="false")
+    v.fill(bu1 + 4, yt + 7, bv1 + 1, bu1 + 7, yt + 8, bv1 + 1, "bookshelf")
+    v.fill(bu1 + 1, yt + 7, bv1 + 6, bu1 + 1, yt + 7, bv1 + 8, "blue_carpet")
+    # a lawn before the door, the path round it
+    fx, fz = v.to(cu, bv2 + 16)
+    for dx in range(-7, 8):
+        for dz in range(-7, 8):
+            r = (dx * dx + dz * dz) ** 0.5
+            if r <= 7.4:
+                g.set(fx + dx, yt, fz + dz, "gravel" if r > 4.6 else "grass_block")
+                g.fill(fx + dx, yt + 1, fz + dz, fx + dx, yt + 8, fz + dz, mi.VOID)
+    for dx in range(-1, 2):
+        for dz in range(-1, 2):
+            g.set(fx + dx, yt + 1, fz + dz, "allium" if (dx + dz) % 2 else "cornflower")
+    g.set(fx, yt + 1, fz, "lilac", half="lower")
+    g.set(fx, yt + 2, fz, "lilac", half="upper")
+    _, front = v.to(cu, bv2 + 8)
+    for z in range(front, fz - 4):
+        for x in range(fx - 2, fx + 3):
+            g.set(x, yt, z, "gravel")
+            g.fill(x, yt + 1, z, x, yt + 8, z, mi.VOID)
+    # the path winding down the slope to the gateposts at the foot of the hill
+    path = []
+    for z in range(fz + 5, z2 + 1):
+        px = fx + int(round(7 * math.sin((z - fz - 5) * 0.11)))
+        path.append((px, z))
+        for x in range(px - 1, px + 2):
+            h = height(x, z)
+            g.set(x, G + h, z, "gravel" if h == H else "dirt_path" if rng.random() < 0.7 else "gravel")
+            g.fill(x, G + h + 1, z, x, G + h + 6, z, mi.VOID)
+        if z % 9 == 0 and z < z2 - 4:
+            for dx in (-3, 3):
+                lamp_post(g, px + dx, z, G + height(px + dx, z) + 1, 3, "lantern")
+    gx, _ = path[-1]
+    for dx in (-3, 3):
+        g.fill(gx + dx, G + 1, z2, gx + dx, G + 4, z2, "polished_andesite")
+        g.set(gx + dx, G + 5, z2, "lantern", hanging="false", waterlogged="false")
+    g.sign(gx - 5, G + 2, z2, ["久遠寺邸", "Kuonji Residence"], facing="south")
+    # the garden pavilion west of the house, its table laid for tea
+    px, pz = cx - 33, cz + 2
+    for dx in range(-6, 7):
+        for dz in range(-6, 7):
+            r = math.hypot(dx, dz)
+            if r <= 6.2:
+                g.fill(px + dx, yt + 1, pz + dz, px + dx, yt + 9, pz + dz, mi.VOID)
+                g.set(px + dx, yt, pz + dz, "polished_diorite" if r <= 3.7 else "grass_block")
+    for i in range(8):
+        a = i * math.pi / 4
+        qx, qz = px + int(round(3.2 * math.cos(a))), pz + int(round(3.2 * math.sin(a)))
+        g.fill(qx, yt + 1, qz, qx, yt + 3, qz, "quartz_pillar", axis="y")
+    for dx in range(-5, 6):
+        for dz in range(-5, 6):
+            r = math.hypot(dx, dz)
+            if r <= 4.6:
+                g.set(px + dx, yt + 4, pz + dz, "polished_blackstone_brick_slab", type="bottom", waterlogged="false")
+            if r <= 3.0:
+                g.set(px + dx, yt + 4, pz + dz, "polished_blackstone_bricks")
+                g.set(px + dx, yt + 5, pz + dz, "polished_blackstone_brick_slab", type="bottom", waterlogged="false")
+            if r <= 1.5:
+                g.set(px + dx, yt + 5, pz + dz, "polished_blackstone_bricks")
+                g.set(px + dx, yt + 6, pz + dz, "polished_blackstone_brick_slab", type="bottom", waterlogged="false")
+    g.set(px, yt + 6, pz, "polished_blackstone_brick_wall", up="true", north="none", south="none", east="none", west="none",
+          waterlogged="false")
+    g.set(px, yt + 3, pz, "lantern", hanging="true", waterlogged="false")
+    g.set(px, yt + 1, pz, "dark_oak_fence", waterlogged="false")
+    g.set(px, yt + 2, pz, "white_carpet")
+    for (dx, dz, f) in ((-1, 0, "west"), (1, 0, "east"), (0, -1, "north"), (0, 1, "south")):
+        g.set(px + dx, yt + 1, pz + dz, "dark_oak_stairs", facing=f, half="bottom", shape="straight", waterlogged="false")
+    # flower beds round the pavilion
+    for i in range(14):
+        a = i * 2 * math.pi / 14
+        qx, qz = px + int(round(5.2 * math.cos(a))), pz + int(round(5.2 * math.sin(a)))
+        if abs(qz - pz) <= 1 and qx > px:
+            continue
+        flower = ("rose_bush", "lilac", "peony")[i % 3]
+        g.set(qx, yt + 1, qz, flower, half="lower")
+        g.set(qx, yt + 2, qz, flower, half="upper")
+    for x in range(px + 6, v.to(bu1, 0)[0] - 1):
+        g.set(x, yt, pz, "gravel")
+    # the wood: dense on the slope and below, thinning to a few old trees about the lawn on top
+    hx1, hz1 = v.to(bu1 - 4, bv1 - 3)
+    hx2, hz2 = v.to(bu2 + 6, bv2 + 24)
+    house = (min(hx1, hx2), min(hz1, hz2), max(hx1, hx2), max(hz1, hz2))
+    for _ in range(320):
+        x, z = rng.randint(x1 + 3, x2 - 3), rng.randint(z1 + 3, z2 - 3)
+        if house[0] <= x <= house[2] and house[1] <= z <= house[3]:
+            continue
+        if math.hypot(x - px, z - pz) < 9:
+            continue
+        if any(abs(x - qx) < 5 and abs(z - qz) < 3 for qx, qz in path):
+            continue
+        h = height(x, z)
+        if h == H and rng.random() < 0.7:
+            continue
+        y = G + h + 1
+        if any(g.a[x + dx, y, z + dz] > 1 for dx, dz in ((0, 0), (1, 0), (0, 1))):
+            continue
+        k = rng.random()
+        if k < 0.12:
+            conifer(g, x, z, y, rng, rng.randint(9, 13))
+        else:
+            tree(g, x, z, y, "dark_oak" if k < 0.45 else "oak" if k < 0.8 else "birch", rng, 1.1 + rng.random() * 0.4)
+    g.reserved.append((x1, z1, x2, z2))
+
+
+def kuonji_mansion():
+    """The Kuonji house: the hill, the wood, the house and its garden. What the family keeps is in a chest in the
+    middle of the ground floor."""
+    m = from_fuyuki("kuonji_mansion", kuonji_residence, (0, 0, 111, 111), 83, 3, size=(128, 128))
+    cells, y = floor_cells(m, "blue_carpet")
+    cx = sum(x for x, _ in cells) / len(cells)
+    cz = sum(z for _, z in cells) / len(cells)
+    x, z = nearest(cells, cx, cz + 2)
+    chest(m, x, y, z, "kuonji_mansion", facing="south")
+    hang(m)
+    m.save()
+
+
 def matou_mansion():
     """The Matou house: a dark manor behind a high wall in an overgrown yard. Under the floor is the cellar where the
     old man keeps his worms, and the chest of what the family still owns."""
@@ -579,6 +745,7 @@ PAINTINGS = {
     "emiya_residence": [("harbour_bridge", 3, 2), ("sword_hill", 3, 2)],
     "tohno_mansion": [("crimson_moon", 2, 2), ("temple_stairs", 2, 3), ("flower_field", 3, 2)],
     "matou_mansion": [("grail_altar", 2, 2), ("harbour_bridge", 3, 2)],
+    "kuonji_mansion": [("hillside_mansion", 3, 3), ("flower_field", 3, 2), ("clock_tower", 2, 2)],
 }
 
 
@@ -628,6 +795,9 @@ def worldgen():
         "matou_mansion": dict(biomes=["minecraft:dark_forest", "minecraft:forest", "minecraft:swamp", "minecraft:taiga",
                                       "minecraft:old_growth_spruce_taiga"],
                               spacing=80, separation=32, salt=91017323, height=-7, reach=80),
+        "kuonji_mansion": dict(biomes=["minecraft:forest", "minecraft:birch_forest", "minecraft:flower_forest",
+                                       "minecraft:old_growth_birch_forest", "minecraft:windswept_forest"],
+                               spacing=84, separation=34, salt=91017337, height=-3, reach=80),
     }
     for name, p in places.items():
         write_json(DATA / f"worldgen/structure/{name}.json", {
@@ -697,6 +867,15 @@ def worldgen():
             item("minecraft:book", 2, (1, 3)), item("minecraft:sweet_berries", 2, (2, 6)), item("seal_ink", 1),
             item("minecraft:emerald", 1, (1, 2))]},
     ]})
+    write_json(DATA / "loot_table/chests/kuonji_mansion.json", {"type": "minecraft:chest", "pools": [
+        # the mistress's old picture book, the lodger's school ribbon, the new boy's work gloves
+        {"rolls": 1, "entries": [item("catalyst_alice_kuonji", 3), item("catalyst_aoko", 3), item("catalyst_soujuurou", 2),
+                                 item("master_grimoire", 1)]},
+        {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 5}, "entries": [
+            item("black_tea", 5, (1, 3)), item("minecraft:cookie", 3, (2, 6)), item("minecraft:book", 3, (1, 3)),
+            item("minecraft:paper", 2, (2, 5)), item("minecraft:candle", 2, (1, 3)), item("seal_ink", 2),
+            item("minecraft:amethyst_shard", 2, (1, 3)), item("minecraft:emerald", 1, (1, 2))]},
+    ]})
     write_json(DATA / "loot_table/chests/matou_mansion.json", {"type": "minecraft:chest", "pools": [
         {"rolls": 1, "entries": [item("catalyst_medusa", 3), item("catalyst_zouken", 1), item("catalyst_shinji", 1),
                                  item("catalyst_lancelot_berserker", 1)]},
@@ -722,5 +901,6 @@ if __name__ == "__main__":
     matou_mansion()
     emiya_residence()
     tohno_mansion()
+    kuonji_mansion()
     worldgen()
-    print("castle, workshop, chapel and the Tohsaka, Matou, Emiya and Tohno houses written")
+    print("castle, workshop, chapel and the Tohsaka, Matou, Emiya, Tohno and Kuonji houses written")

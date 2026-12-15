@@ -45,6 +45,8 @@ public final class StructureEncounters {
             ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "emiya_residence"));
     public static final ResourceKey<Structure> TOHNO_MANSION = ResourceKey.create(Registries.STRUCTURE,
             ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "tohno_mansion"));
+    public static final ResourceKey<Structure> KUONJI_MANSION = ResourceKey.create(Registries.STRUCTURE,
+            ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "kuonji_mansion"));
 
     private StructureEncounters() {
     }
@@ -61,6 +63,7 @@ public final class StructureEncounters {
         else if (entered(p, MATOU_MANSION, 7)) matouDaughter(p);
         else if (entered(p, EMIYA_RESIDENCE, 8)) emiyaHouse(p);
         else if (entered(p, TOHNO_MANSION, 9)) tohnoHouse(p);
+        else if (entered(p, KUONJI_MANSION, 10)) kuonjiHouse(p);
     }
 
     /** Whether the player stands in a structure of this kind that nobody has set foot in before. */
@@ -168,6 +171,24 @@ public final class StructureEncounters {
         if (MasterManager.data(p).holds(who)) return;
         p.displayClientMessage(Component.translatable(night ? "grailwar.encounter.tohno.night" : "grailwar.encounter.tohno.day")
                 .withStyle(night ? ChatFormatting.WHITE : ChatFormatting.BLUE, ChatFormatting.ITALIC), false);
+        MasterManager.spawnRogueNear(p, who);
+    }
+
+    /**
+     * The Kuonji house on the hill. By day its young mistress takes her tea in the garden pavilion; by night the
+     * lodger comes home up the slope. Whoever is not about, the boy who came to live there last is.
+     */
+    public static void kuonjiHouse(ServerPlayer p) {
+        boolean night = p.level().isNight();
+        var md = MasterManager.data(p);
+        ServantType who = night ? ServantType.AOKO : ServantType.ALICE_KUONJI;
+        String line = night ? "grailwar.encounter.kuonji.night" : "grailwar.encounter.kuonji.day";
+        if (md.holds(who)) {
+            who = ServantType.SOUJUUROU;
+            line = "grailwar.encounter.kuonji.lodger";
+            if (md.holds(who)) return;
+        }
+        p.displayClientMessage(Component.translatable(line).withStyle(night ? ChatFormatting.AQUA : ChatFormatting.BLUE, ChatFormatting.ITALIC), false);
         MasterManager.spawnRogueNear(p, who);
     }
 
