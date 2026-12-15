@@ -29,6 +29,8 @@ public final class Keys {
     public static final KeyMapping CAST = new KeyMapping("key.grailwar.cast", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
     /** Open the wheel of crafts and the bloodline profile. */
     public static final KeyMapping SPELLS = new KeyMapping("key.grailwar.spells", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
+    /** Switch the mod's world shader on and off. */
+    public static final KeyMapping SHADER = new KeyMapping("key.grailwar.shader", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F7, CATEGORY);
     public static final KeyMapping POSSESS = new KeyMapping("key.grailwar.possess", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
     /** Skill orders (Alt+1..3 by default, so the hotbar keys stay free). While possessing, plain 1..3 work too. */
     public static final KeyMapping[] SKILLS = new KeyMapping[3];
@@ -47,6 +49,12 @@ public final class Keys {
         int aimed = possessing ? PossessionClient.lockTarget() : -2;
         while (NP.consumeClick()) send(GWNetwork.ServantCommand.NOBLE_PHANTASM, aimed != -2 ? aimed : lookTarget(mc.player));
         while (POSSESS.consumeClick()) send(GWNetwork.ServantCommand.POSSESS, -1);
+        while (SHADER.consumeClick()) {
+            boolean on = !com.grailwar.GWConfig.WORLD_SHADER.get();
+            com.grailwar.GWConfig.WORLD_SHADER.set(on);
+            com.grailwar.GWConfig.CLIENT_SPEC.save();
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable(on ? "grailwar.shader.on" : "grailwar.shader.off"), true);
+        }
         for (int i = 0; i < SKILLS.length; i++) {
             while (SKILLS[i].consumeClick()) send(GWNetwork.ServantCommand.SKILL_1 + i, aimed != -2 ? aimed : lookTarget(mc.player));
         }

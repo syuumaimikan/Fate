@@ -81,6 +81,20 @@ public final class GWConfig {
     public static final ModConfigSpec.BooleanValue VOXEL_MODELS = C
             .comment("Build each character's hair and outer layer out of small 3D blocks instead of drawing it flat on the body.")
             .define("voxelModels", true);
+    public static final ModConfigSpec.BooleanValue WORLD_SHADER = C
+            .comment("The mod's own shader: bloom from lamps, fire and crafts, light shafts from the sun and moon, a grade that follows",
+                     "the time of day (gold at dusk, deep blue on moonlit nights), distance haze and a soft vignette. It stands aside",
+                     "by itself when a shader pack loader (Iris or Oculus) is installed. Toggle it in game with F7.")
+            .define("worldShader", true);
+    public static final ModConfigSpec.DoubleValue SHADER_STRENGTH = C
+            .comment("How strongly the world shader grades colour and contrast (0 to 1).")
+            .defineInRange("shaderStrength", 1.0, 0.0, 1.0);
+    public static final ModConfigSpec.BooleanValue SHADER_BLOOM = C
+            .comment("Let bright things glow in the world shader.")
+            .define("shaderBloom", true);
+    public static final ModConfigSpec.BooleanValue SHADER_RAYS = C
+            .comment("Light shafts from the sun and moon in the world shader.")
+            .define("shaderRays", true);
     public static final ModConfigSpec.BooleanValue BLOCK_DEBRIS = C
             .comment("Show flying chunks of the real blocks when a Noble Phantasm blasts the terrain.")
             .define("blockDebris", true);

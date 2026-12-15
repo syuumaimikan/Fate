@@ -67,6 +67,7 @@ public final class GWClient {
         e.register(Keys.SPIRIT);
         e.register(Keys.SEALS);
         e.register(Keys.POSSESS);
+        e.register(Keys.SHADER);
         e.register(Keys.ROSTER);
         e.register(Keys.CAST);
         e.register(Keys.SPELLS);

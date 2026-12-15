@@ -272,6 +272,10 @@ public final class AutoTest {
             paintings();
             return;
         }
+        if (ONLY.equals("shader")) {
+            shaderSuite();
+            return;
+        }
         if (ONLY.equals("broker")) {
             broker();
             return;
@@ -6607,6 +6611,47 @@ public final class AutoTest {
     }
 
     /** Places the player's eye at base+(ox,oy,oz) looking at base+(lx,ly,lz). */
+    /** The world shader: each scene is shot with it and without it, at the Kuonji house among its trees. */
+    private static void shaderSuite() {
+        Minecraft mc = Minecraft.getInstance();
+        BlockPos house = new BlockPos(1040, (int) groundY - 4, 0);
+        step(40, () -> {
+            mc.options.hideGui = true;
+            farView(12);
+            com.grailwar.GWConfig.WORLD_SHADER.set(true);
+        });
+        step(5, () -> server(sl -> {
+            for (int cx = 62; cx <= 75; cx++) for (int cz = -3; cz <= 9; cz++) sl.getChunk(cx, cz);
+            placeTemplate(sl, "kuonji_mansion", house);
+            run(sl, "weather clear");
+            run(sl, "gamerule doDaylightCycle false");
+        }));
+        camera(5, house.getX(), house.getZ(), -12, 9, 40, 55, 24, 44);
+        step(200, () -> {});
+        record Scene(String name, int time, double ox, double oy, double oz, double lx, double ly, double lz) {}
+        Scene[] scenes = {
+                new Scene("morning", 1300, -12, 9, 40, 55, 24, 44),
+                new Scene("noon", 6000, 118, 30, 150, 55, 6, 44),
+                new Scene("sunset", 12100, 124, 11, 44, 55, 17, 44),
+                new Scene("night", 18000, 55.5, 9, 62.5, 55.5, 12, 40),
+                new Scene("hall_night", 18000, 55.5, 9.4, 45.5, 55.5, 8.5, 28),
+                new Scene("hall_day", 6000, 38.5, 7.6, 33.5, 37.5, 6.5, 27),
+        };
+        for (Scene s : scenes) {
+            step(5, () -> server(sl -> run(sl, "time set " + s.time())));
+            camera(5, house.getX(), house.getZ(), s.ox(), s.oy(), s.oz(), s.lx(), s.ly(), s.lz());
+            step(60, () -> {
+                if (!com.grailwar.client.vfx.WorldShader.active()) throw new IllegalStateException("The world shader is not running");
+                LOG.info("[Shader] {}: {}", s.name(), com.grailwar.client.vfx.WorldShader.lastUniforms);
+            });
+            shot(5, "shader_" + s.name() + "_on");
+            step(5, () -> com.grailwar.GWConfig.WORLD_SHADER.set(false));
+            shot(10, "shader_" + s.name() + "_off");
+            step(5, () -> com.grailwar.GWConfig.WORLD_SHADER.set(true));
+        }
+        step(5, () -> server(sl -> run(sl, "gamerule doDaylightCycle true")));
+    }
+
     private static void camera(int delay, double bx, double bz, double ox, double oy, double oz, double lx, double ly, double lz) {
         step(delay, () -> server(sl -> {
             ServerPlayer sp = player(sl);
