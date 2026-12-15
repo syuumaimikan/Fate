@@ -153,78 +153,9 @@ def magus_workshop():
 
 # ======================================================================================================= chapel
 def church_chapel():
-    """A small white chapel of the Church with a bell tower over the door, pews, an altar and a cross."""
-    W, D, G = 21, 31, 3
-    m = Location("church_chapel", W, D, G, 9305)
-    m.base("dirt", "grass_block")
-    m.surface(9, 25, 11, D - 1, "gravel")
-    nx1, nz1, nx2, nz2 = 4, 5, 16, 24
-    H = 9
-    m.box(nx1, G, nz1, nx2, G, nz2, "stone_bricks")
-    m.box(nx1 + 1, G, nz1 + 1, nx2 - 1, G, nz2 - 1, "polished_andesite")
-    for y in range(G + 1, G + H + 1):
-        for z in (nz1, nz2):
-            m.box(nx1, y, z, nx2, y, z, "smooth_quartz")
-        for x in (nx1, nx2):
-            m.box(x, y, nz1, x, y, nz2, "smooth_quartz")
-    for x, z in ((nx1, nz1), (nx2, nz1), (nx1, nz2), (nx2, nz2)):
-        m.box(x, G + 1, z, x, G + H, z, "quartz_pillar", axis="y")
-    for z in range(nz1 + 3, nz2 - 2, 4):
-        for x in (nx1, nx2):
-            m.box(x, G + 3, z, x, G + 6, z, "blue_stained_glass")
-            m.block(x, G + 7, z, "red_stained_glass")
-    # roof, ridge along z
-    for k in range((nx2 - nx1) // 2 + 2):
-        xa, xb = nx1 - 1 + k, nx2 + 1 - k
-        if xa > xb:
-            break
-        y = G + H + 1 + k
-        if xa == xb:
-            m.box(xa, y, nz1 - 1, xa, y, nz2 + 1, "deepslate_tiles")
-            break
-        m.box(xa, y, nz1 - 1, xa, y, nz2 + 1, "deepslate_tile_stairs", facing="east", half="bottom", shape="straight", waterlogged="false")
-        m.box(xb, y, nz1 - 1, xb, y, nz2 + 1, "deepslate_tile_stairs", facing="west", half="bottom", shape="straight", waterlogged="false")
-        if k > 0:
-            for z in (nz1, nz2):
-                m.box(xa + 1, y, z, xb - 1, y, z, "smooth_quartz")
-    # pews, aisle and altar
-    m.box(10, G + 1, nz1 + 4, 10, G + 1, nz2 - 1, "red_carpet")
-    for z in range(nz1 + 6, nz2 - 2, 2):
-        m.box(nx1 + 2, G + 1, z, 8, G + 1, z, "spruce_stairs", facing="north", half="bottom", shape="straight", waterlogged="false")
-        m.box(12, G + 1, z, nx2 - 2, G + 1, z, "spruce_stairs", facing="north", half="bottom", shape="straight", waterlogged="false")
-    m.box(7, G + 1, nz1 + 2, 13, G + 1, nz1 + 3, "polished_diorite")
-    m.box(8, G + 2, nz1 + 2, 12, G + 2, nz1 + 2, "quartz_slab", type="bottom", waterlogged="false")
-    for x in (8, 12):
-        m.block(x, G + 3, nz1 + 2, "candle", candles="3", lit="false", waterlogged="false")
-    m.block(10, G + 2, nz1 + 3, "lectern", facing="south", has_book="false", powered="false")
-    # the cross on the east-facing wall behind the altar
-    m.box(10, G + 3, nz1 + 1, 10, G + 8, nz1 + 1, "chiseled_quartz_block")
-    m.box(9, G + 7, nz1 + 1, 11, G + 7, nz1 + 1, "chiseled_quartz_block")
-    chest(m, 14, G + 1, nz1 + 1, "church_chapel", facing="south")
-    for z in range(nz1 + 3, nz2, 5):
-        for x in (nx1 + 1, nx2 - 1):
-            m.block(x, G + 7, z, "light", level="12", waterlogged="false")
-    # door and bell tower
-    m.box(9, G + 1, nz2, 11, G + 4, nz2, "air")
-    m.box(8, G + 1, nz2 + 1, 12, G + 1, nz2 + 1, "quartz_slab", type="bottom", waterlogged="false")
-    tx1, tz1, tx2, tz2 = 8, nz2 - 2, 12, nz2 + 2
-    for y in range(G + H + 1, G + H + 9):
-        for x in (tx1, tx2):
-            m.box(x, y, tz1, x, y, tz2, "smooth_quartz")
-        for z in (tz1, tz2):
-            m.box(tx1, y, z, tx2, y, z, "smooth_quartz")
-    for x in (tx1, tx2):
-        m.box(x, G + H + 5, tz1 + 1, x, G + H + 7, tz2 - 1, "air")
-    for z in (tz1, tz2):
-        m.box(tx1 + 1, G + H + 5, z, tx2 - 1, G + H + 7, z, "air")
-    m.box(tx1, G + H + 9, tz1, tx2, G + H + 9, tz2, "deepslate_tiles")
-    m.block(10, G + H + 7, nz2, "bell", attachment="ceiling", facing="north", powered="false")
-    m.block(10, G + H + 8, nz2, "smooth_quartz")
-    m.box(10, G + H + 10, nz2, 10, G + H + 12, nz2, "chiseled_quartz_block")
-    m.box(9, G + H + 11, nz2, 11, G + H + 11, nz2, "chiseled_quartz_block")
-    m.tree(2, 28)
-    m.tree(18, 2)
-    m.sign(13, G + 1, D - 2, "聖堂教会 礼拝堂", "Chapel of the Holy Church")
+    """A Gothic chapel of the Church: see chapel_church for the design."""
+    import chapel_church
+    m = chapel_church.build()
     hang(m)
     m.save()
 

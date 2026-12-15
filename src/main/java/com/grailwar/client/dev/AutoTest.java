@@ -4699,18 +4699,24 @@ public final class AutoTest {
             LOG.info("[Wilds] Placed the castle, the workshop and the chapel with {} loot chests", chests);
             if (chests < 4) throw new IllegalStateException("Expected at least four loot chests, found " + chests);
             if (!sl.getBlockState(castle.offset(48, 6, 13)).is(GWBlocks.LEYLINE_ANCHOR.get())) throw new IllegalStateException("The castle's ritual anchor is missing");
-            if (!sl.getBlockState(chapel.offset(10, 3 + 9 + 7, 24)).is(Blocks.BELL)) throw new IllegalStateException("The chapel bell is missing");
+            if (!sl.getBlockState(chapel.offset(15, 3 + 19, 40)).is(Blocks.BELL)) throw new IllegalStateException("The chapel bell is missing");
         }));
-        camera(30, castle.getX(), castle.getZ(), 48.5, 34, 130, 48, 16, 40);
-        shot(30, "wilds_castle_front");
+        camera(30, castle.getX(), castle.getZ(), 48.5, 34, 120, 48, 16, 40);
+        shot(160, "wilds_castle_front");
         camera(5, castle.getX(), castle.getZ(), 48.5, 3.6, 47.5, 48, 8, 25);
         shot(25, "wilds_castle_hall");
         camera(5, workshop.getX(), workshop.getZ(), 12, 16, 32, 12, 4, 12);
         shot(25, "wilds_workshop");
-        camera(5, chapel.getX(), chapel.getZ(), 26, 14, 42, 10, 8, 15);
+        camera(5, chapel.getX(), chapel.getZ(), 38, 14, 60, 15, 12, 26);
         shot(25, "wilds_chapel");
-        camera(5, chapel.getX(), chapel.getZ(), 10, 5.5, 22, 10, 5, 6);
+        camera(5, chapel.getX(), chapel.getZ(), -6, 10, 34, 12, 6, 24);
+        shot(25, "wilds_chapel_yard");
+        camera(5, chapel.getX(), chapel.getZ(), 15.5, 1.7, 35.5, 15, 4, 12);
         shot(25, "wilds_chapel_inside");
+        camera(5, chapel.getX(), chapel.getZ(), 15.5, 6.7, 33.5, 15, 3, 14);
+        shot(25, "wilds_chapel_loft");
+        camera(5, chapel.getX(), chapel.getZ(), 15.5, 2.7, 18.5, 15, 5, 36);
+        shot(25, "wilds_chapel_back");
         // the castle's guardian
         step(5, () -> server(sl -> {
             ServerPlayer p = player(sl);
