@@ -130,6 +130,10 @@ public final class Effects {
             case SCREEN_DISTORT -> new ScreenDistort(p, level);
             case PARTICLE_TRAIL -> new ParticleTrail(p, level);
             case THREAD -> new Strand(p, level);
+            case CAST_POSE -> {
+                com.grailwar.client.CastPoses.start(p.entity(), p.variant(), p.duration());
+                yield null;
+            }
             case MAGIC_CIRCLE_3D -> new MagicCircle3D(p, level);
             case REALITY_MARBLE -> new RealityMarble(p, level);
             case NP_CINEMATIC -> new NPCinematic(p, level);

@@ -15,6 +15,9 @@ Summon legendary Heroic Spirits, bind them with Command Seals, and unleash their
 [[accessTransformers]]
 file="META-INF/accesstransformer.cfg"
 
+[[mixins]]
+config="grailwar.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"

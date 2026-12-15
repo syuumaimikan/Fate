@@ -104,6 +104,7 @@ public final class VfxManager {
         if (level == null) {
             EFFECTS.clear();
             TrailManager.clear();
+            com.grailwar.client.CastPoses.clear();
             ScreenFx.clear();
             PhantasmDirector.clear();
             resetScreenEffects();

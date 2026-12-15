@@ -268,7 +268,9 @@ public final class MagusManager {
             p.displayClientMessage(Component.translatable("grailwar.spell." + s.id + ".chant").withStyle(s2 -> s2.withColor(s.color & 0xFFFFFF).withItalic(true)), true);
             Vfx.circle(p.level(), hand(p), p.getLookAngle(), 0.7f, s.color, s.chant + 4, Vfx.TEX_CASTER, 3f);
             p.level().playSound(null, p.blockPosition(), GWSounds.CHANT.get(), SoundSource.PLAYERS, 0.7f, 1.2f);
+            com.grailwar.vfx.CastPose.play(p.level(), p, com.grailwar.vfx.CastPose.CHANT, s.chant + 3);
         } else {
+            pose(p, s, alt);
             Spells.perform(p, md, s, alt, a);
             echo(p, a, s, alt);
         }
@@ -294,6 +296,7 @@ public final class MagusManager {
             Spell s = a.chanting;
             if (--a.chantLeft <= 0) {
                 a.chanting = null;
+                pose(p, s, a.alt);
                 Spells.perform(p, md, s, a.alt, a);
                 echo(p, a, s, a.alt);
             } else if (a.chantLeft % 4 == 0) {
@@ -313,6 +316,26 @@ public final class MagusManager {
             Spells.perform(p, md, s, a.echoAlt, a);
         }
         Spells.tickActive(p, md, a, now);
+    }
+
+    /** How the body moves as a craft leaves it: a finger for a curse, an arm flung for a thrown jewel, fists at the chest. */
+    static int poseOf(Spell s, boolean alt) {
+        return switch (s) {
+            case JEWEL, RUNE_FIRE, BLACK_KEYS, PLOY, GOKUSHI -> com.grailwar.vfx.CastPose.THROW;
+            case REINFORCEMENT, HEALING, BLOOD_OFFERING, DIVIDED_THOUGHT, TIME_ALTER, PROJECTION, BAPTISM_RITE,
+                 FRAGARACH, GOLEM -> alt && s == Spell.PROJECTION ? com.grailwar.vfx.CastPose.THROW : com.grailwar.vfx.CastPose.RAISE;
+            case BAJIQUAN -> com.grailwar.vfx.CastPose.STRIKE;
+            case HACHITENSHO -> com.grailwar.vfx.CastPose.SLASH;
+            case MYSTIC_EYES -> com.grailwar.vfx.CastPose.EYES;
+            case WORM_SWARM, VOLUMEN_HYDRARGYRUM, FAMILIAR, STASIS, ELEMENTAL, PLUNDER, BOUNDED_FIELD, UNLIMITED_BLADE_WORKS,
+                 STORCH_RITTER -> com.grailwar.vfx.CastPose.SPREAD;
+            default -> com.grailwar.vfx.CastPose.POINT;
+        };
+    }
+
+    private static void pose(ServerPlayer p, Spell s, boolean alt) {
+        int pose = poseOf(s, alt);
+        com.grailwar.vfx.CastPose.play(p.level(), p, pose, com.grailwar.vfx.CastPose.length(pose));
     }
 
     /** With the thought divided, a craft just worked is queued to be worked once more. */

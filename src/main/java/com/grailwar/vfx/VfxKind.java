@@ -77,6 +77,7 @@ package com.grailwar.vfx;
  * AVALON_BELL      pos=ground centre a=radius color=gold color2=blue (star of hope, bell rings, flowers, the sword)
  * LORDLESS_CAMELOT pos=castle base dir=facing a=scale color=stone color2=glow; variant 1 = holy spear from pos along dir
  * THREAD           pos=start dir=start to end a=width b=ticks to reach color=glow color2=core; variant 1 = a sheaf of swaying hair
+ * CAST_POSE        entity=the player duration=ticks variant=pose (see CastPose); moves the arms, draws nothing
  * </pre>
  */
 public enum VfxKind {
@@ -91,7 +92,7 @@ public enum VfxKind {
     MOLTEN_FIELD, BLUEPRINT_GRID, FIRE_SWEEP, TORRENT, CELESTIAL_CROSS, TREASURY_LATTICE, SCREEN_SLASH, TORII, NP_CUT_IN, BLOCK_DEBRIS, CLOCK_DIAL, CREST_WINGS, MAGIC_CREST, GLASS_BELL, STAR_SHELL, KICKSHAW_PARADE, TSUBAME_CAGE, RULE_BREAKER,
     // Fate/Grand Order heroes (see GrandOrderScenes)
     LILITH_SHEARS, METATRON_SERAPH, CHALDEAS_GLOBE, NOAH_ARK, VORTIGERN_ABYSS, AVALON_BELL, LORDLESS_CAMELOT,
-    THREAD;
+    THREAD, CAST_POSE;
 
     private static final VfxKind[] VALUES = values();
 

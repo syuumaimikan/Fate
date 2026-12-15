@@ -252,6 +252,10 @@ public final class AutoTest {
             magecraft();
             return;
         }
+        if (ONLY.equals("poses")) {
+            poses();
+            return;
+        }
         if (ONLY.equals("maneuvers")) {
             maneuvers();
             return;
@@ -3563,6 +3567,55 @@ public final class AutoTest {
         float dealt = 0;
         for (var d : DUMMIES) dealt += d.isAlive() ? d.getMaxHealth() - d.getHealth() : d.getMaxHealth();
         return dealt;
+    }
+
+    /** The casting poses, filmed from the front: each craft moves the arms its own way. */
+    private static void poses() {
+        int x = 60, z = 20;
+        Minecraft mc = Minecraft.getInstance();
+        step(90, () -> {
+            mc.options.hideGui = true;
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        });
+        step(2, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            if (p == null) throw new IllegalStateException("Missing player");
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getAbilities().flying = false;
+            run(sl, "time set noon");
+            run(sl, "weather clear");
+        }));
+        com.grailwar.magus.Spell[] crafts = {com.grailwar.magus.Spell.GANDR, com.grailwar.magus.Spell.JEWEL, com.grailwar.magus.Spell.FINN_SHOT,
+                com.grailwar.magus.Spell.REINFORCEMENT, com.grailwar.magus.Spell.HACHITENSHO, com.grailwar.magus.Spell.BAJIQUAN,
+                com.grailwar.magus.Spell.MYSTIC_EYES, com.grailwar.magus.Spell.WORM_SWARM};
+        int[] wait = {3, 4, 6, 5, 3, 2, 6, 6};
+        for (int i = 0; i < crafts.length; i++) {
+            var spell = crafts[i];
+            step(6, () -> server(sl -> {
+                ServerPlayer p = player(sl);
+                com.grailwar.magus.MagusManager.forget(p);
+                p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 0);
+                p.setYHeadRot(0);
+                p.setDeltaMovement(Vec3.ZERO);
+                p.setHealth(p.getMaxHealth() - 6);
+                magusFor(p, spell);
+                if (spell == com.grailwar.magus.Spell.JEWEL) p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 2));
+                if (!com.grailwar.magus.MagusManager.cast(p, spell, false)) throw new IllegalStateException("Could not cast " + spell.id);
+            }));
+            shot(spell.chant > 0 ? spell.chant / 2 : wait[i], "pose_" + spell.id);
+            step(spell.chant + 18, () -> server(sl -> {
+                for (var e : sl.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, player(sl).getBoundingBox().inflate(30),
+                        e -> !(e instanceof ServerPlayer))) e.discard();
+            }));
+        }
+        step(10, () -> {
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        });
+        step(2, () -> server(sl -> {
+            player(sl).setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            LOG.info("[Poses] Every pose was filmed");
+        }));
     }
 
     private static void magecraft() {
