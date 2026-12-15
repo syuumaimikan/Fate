@@ -419,6 +419,56 @@ def parabellum_rounds():
     return img
 
 
+def jewel_sword():
+    """The jewel sword: a long blade cut like a gem, its facets breaking light into colours; a plain gilt guard with
+    a red stone, a dark grip and a jewelled pommel."""
+    import math
+    img = Image.new("RGBA", (32, 32))
+    px = img.load()
+    base, tip = (11.5, 20.5), (29.5, 2.5)
+    ax, ay = tip[0] - base[0], tip[1] - base[1]
+    length = math.hypot(ax, ay)
+    ux, uy = ax / length, ay / length
+    facets = ["#f4fbff", "#cfe8ff", "#e2d4ff", "#ffd8ee", "#fff1c8", "#d4f6e4"]
+    for y in range(32):
+        for x in range(32):
+            rx, ry = x + 0.5 - base[0], y + 0.5 - base[1]
+            t = (rx * ux + ry * uy) / length
+            u = -rx * uy + ry * ux
+            if not 0 <= t <= 1:
+                continue
+            # wide near the guard, cut in steps like a stone, coming to a sharp point
+            half = 2.3 * (1 - t) ** 0.55 + 0.35 + (0.45 if int(t * 7) % 2 == 0 else 0)
+            if abs(u) > half:
+                continue
+            if abs(u) > half - 0.9:
+                colour = "#4c3a8c" if u > 0 else "#6a5ab0"
+            elif abs(u) < 0.45:
+                colour = "#ffffff"
+            else:
+                colour = facets[(int(t * 9) + (1 if u > 0 else 4)) % len(facets)]
+            px[x, y] = hexc(colour)
+    d = ImageDraw.Draw(img)
+    # glints along the facets
+    for gx, gy in ((18, 13), (23, 8), (27, 4)):
+        d.point([(gx, gy)], fill="#ffffff")
+    # gilt cross-guard with a red stone at its heart
+    d.line([(7, 17), (15, 25)], fill="#5e3c0c", width=3)
+    d.line([(8, 17), (15, 24)], fill="#e7b43c", width=1)
+    d.point([(7, 16), (16, 25)], fill="#ffe08a")
+    d.ellipse([(10, 19), (13, 22)], fill="#7a0a1c")
+    d.point([(11, 20)], fill="#ff5a70")
+    # grip
+    d.line([(5, 26), (10, 21)], fill="#241018", width=3)
+    d.line([(6, 25), (9, 22)], fill="#5a2034", width=1)
+    # pommel jewel
+    d.ellipse([(1, 26), (6, 31)], fill="#5e3c0c")
+    d.ellipse([(2, 27), (5, 30)], fill="#e7b43c")
+    d.ellipse([(2, 27), (4, 29)], fill="#c0102c")
+    d.point([(3, 27)], fill="#ff8090")
+    return img
+
+
 DISPLAY = {
     "kanshou": lambda: single_falchion(KANSHOU),
     "bakuya": lambda: single_falchion(BAKUYA),
@@ -432,6 +482,7 @@ WEAPONS = {
     "tiger_shinai": tiger_shinai,
     "contender": contender,
     "calico_m950": calico,
+    "jewel_sword": jewel_sword,
 }
 
 

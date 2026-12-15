@@ -176,6 +176,8 @@ public final class GWItems {
             () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.NANAYA_KNIFE));
     public static final DeferredItem<Item> TIGER_SHINAI = ITEMS.register("tiger_shinai",
             () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.TIGER_SHINAI));
+    public static final DeferredItem<Item> JEWEL_SWORD = ITEMS.register("jewel_sword",
+            () -> new com.grailwar.item.MysticWeaponItem(com.grailwar.item.MysticWeaponItem.Kind.JEWEL_SWORD));
 
     public static final Map<ServantType, DeferredItem<Item>> SPAWN_EGGS = new EnumMap<>(ServantType.class);
 

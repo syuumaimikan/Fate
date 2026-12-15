@@ -3991,10 +3991,10 @@ public final class AutoTest {
             ServerPlayer p = player(sl);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             String[] shown = {"mapo_tofu", "emiya_bento", "ciel_curry", "kohaku_medicine", "kings_wine", "hamburger", "obanyaki",
-                    "strawberry_ice_cream", "black_tea", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai"};
+                    "strawberry_ice_cream", "black_tea", "azoth_sword", "black_key", "kanshou_bakuya", "nanaya_knife", "tiger_shinai", "jewel_sword"};
             for (int i = 0; i < shown.length; i++) {
                 run(sl, String.format(java.util.Locale.ROOT, "summon item_display %.2f %.1f %d {item:{id:\"grailwar:%s\",count:1},billboard:\"fixed\",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.9f,0.9f,0.9f]},Tags:[\"gw_showcase\"]}",
-                        x - 5.7 + i * 0.95 + 0.5, groundY + 2, z + 4, shown[i]));
+                        x - 6.2 + i * 0.95 + 0.5, groundY + 2, z + 4, shown[i]));
             }
         }));
         camera(4, x + 0.5, z + 4, 0, 2.1, -5.8, 0, 2, 0);
@@ -4230,6 +4230,56 @@ public final class AutoTest {
             double flew = DUMMIES.get(1).getZ() - start3[0];
             LOG.info("[Provisions] The shinai knocked the husk back {} blocks", String.format("%.1f", flew));
             if (flew < 1.5) throw new IllegalStateException("The shinai barely moved its target");
+            for (var d : DUMMIES) d.discard();
+        }));
+
+        // the jewel sword: a Tohsaka lets the next world's light through and keeps some of its mana
+        var jewel = new net.minecraft.world.item.ItemStack[1];
+        step(10, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setHealth(p.getMaxHealth());
+            com.grailwar.magus.MagusManager.birth(p, com.grailwar.magus.Bloodline.TOHSAKA, false);
+            p.teleportTo(sl, x + 0.5, groundY, z + 0.5, 0, 3);
+            p.setYHeadRot(0);
+            dummies(sl, x, z);
+            jewel[0] = new net.minecraft.world.item.ItemStack(com.grailwar.registry.GWItems.JEWEL_SWORD.get());
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, jewel[0]);
+            var md = com.grailwar.master.MasterManager.data(p);
+            md.setMana(0);
+            int struck = com.grailwar.item.MysticWeaponItem.kaleidoscope(p, jewel[0], net.minecraft.world.InteractionHand.MAIN_HAND);
+            float dealt = dummyDamage();
+            LOG.info("[Provisions] The jewel sword's light struck {} for {}, returned {} mana, wore {}", struck, dealt, md.mana(), jewel[0].getDamageValue());
+            if (struck < 1 || dealt < 20) throw new IllegalStateException("The jewel sword's light missed: " + struck + " / " + dealt);
+            if (md.mana() < 11.9f) throw new IllegalStateException("No mana came through the jewel sword: " + md.mana());
+            if (jewel[0].getDamageValue() != 1) throw new IllegalStateException("The jewel sword did not wear as it should: " + jewel[0].getDamageValue());
+            if (p.getHealth() < p.getMaxHealth()) throw new IllegalStateException("A Tohsaka was hurt by the jewel sword");
+        }));
+        shot(2, "provisions_jewel_sword");
+        camera(1, x + 0.5, z + 0.5, -7, 3.2, 2, 0, 1.4, 9);
+        shot(1, "provisions_jewel_sword_side");
+        // anyone else pays for the draught with their own body; held in hand, the blade keeps mana seeping through
+        step(20, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            com.grailwar.magus.MagusManager.birth(p, com.grailwar.magus.Bloodline.COMMONER, false);
+            p.invulnerableTime = 0;
+            float before = p.getHealth();
+            com.grailwar.item.MysticWeaponItem.kaleidoscope(p, jewel[0], net.minecraft.world.InteractionHand.MAIN_HAND);
+            float lost = before - p.getHealth();
+            if (lost < 1.5f) throw new IllegalStateException("The jewel sword cost an outsider nothing: " + lost);
+            if (!p.hasEffect(net.minecraft.world.effect.MobEffects.CONFUSION)) throw new IllegalStateException("An outsider kept a steady head");
+            if (jewel[0].getDamageValue() != 3) throw new IllegalStateException("An outsider's swing did not wear the blade harder: " + jewel[0].getDamageValue());
+            LOG.info("[Provisions] An outsider paid {} health for the jewel sword's light", lost);
+            com.grailwar.master.MasterManager.data(p).setMana(0);
+        }));
+        step(45, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            float mana = com.grailwar.master.MasterManager.data(p).mana();
+            LOG.info("[Provisions] Holding the jewel sword drew {} mana from the next world", mana);
+            if (mana < 2.9f) throw new IllegalStateException("Holding the jewel sword drew no mana: " + mana);
+            p.removeAllEffects();
+            p.setHealth(p.getMaxHealth());
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             for (var d : DUMMIES) d.discard();
             LOG.info("[Provisions] Every food and weapon worked");
         }));

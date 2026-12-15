@@ -535,7 +535,9 @@ def worldgen():
     ]})
     write_json(DATA / "loot_table/chests/tohsaka_mansion.json", {"type": "minecraft:chest", "pools": [
         # the pendant that called the Archer, the dagger from the priest, the old fossil that called the King
-        {"rolls": 1, "entries": [item("catalyst_emiya", 3), item("azoth_sword", 2), item("catalyst_gilgamesh", 1), item("master_grimoire", 1)]},
+        # and, rarely, the jewel sword the family has been trying to make since the wizard's day
+        {"rolls": 1, "entries": [item("catalyst_emiya", 3), item("azoth_sword", 2), item("catalyst_gilgamesh", 1), item("master_grimoire", 1),
+                                 item("jewel_sword", 1)]},
         {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 5}, "entries": [
             item("minecraft:diamond", 2, (1, 2)), item("minecraft:emerald", 3, (1, 3)), item("minecraft:amethyst_shard", 3, (2, 5)),
             item("minecraft:lapis_lazuli", 3, (2, 6)), item("minecraft:redstone", 3, (2, 6)), item("minecraft:gold_ingot", 2, (1, 3)),

@@ -47,6 +47,7 @@ public final class GWCreativeTab {
                 out.accept(GWItems.KANSHOU_BAKUYA.get());
                 out.accept(GWItems.NANAYA_KNIFE.get());
                 out.accept(GWItems.TIGER_SHINAI.get());
+                out.accept(GWItems.JEWEL_SWORD.get());
                 out.accept(GWItems.CONTENDER.get());
                 out.accept(GWItems.CONTENDER_ROUND.get());
                 out.accept(GWItems.CALICO.get());
