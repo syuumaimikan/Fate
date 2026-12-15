@@ -422,6 +422,112 @@ def emiya_residence():
     m.save()
 
 
+def tohno_residence(g):
+    """The Tohno house in Misaki: a great western mansion with a dark green roof at the heart of its own forest,
+    behind a high stone wall. A long gravel drive climbs from the gate; off in the trees stands the Japanese-style
+    annex where the family keeps what it would rather not look at."""
+    import fuyuki_miyama as mi
+    import fuyuki_houses as fh
+    from citylib import View, tree, lamp_post, conifer
+    rng = Random(77)
+    y = mi.G
+    x1, z1, x2, z2 = 4, 4, 111, 117
+    # forest floor
+    for x in range(x1, x2 + 1):
+        for z in range(z1, z2 + 1):
+            r = rng.random()
+            g.set(x, y, z, "podzol" if r < 0.18 else "coarse_dirt" if r < 0.26 else "grass_block")
+    # high stone wall with a gate in the south side
+    gate = (x1 + x2) // 2
+    for x in range(x1, x2 + 1):
+        for z in (z1, z2):
+            g.fill(x, y + 1, z, x, y + 4, z, "stone_bricks" if rng.random() > 0.2 else "mossy_stone_bricks")
+            g.set(x, y + 5, z, "stone_brick_slab", type="bottom", waterlogged="false")
+    for z in range(z1, z2 + 1):
+        for x in (x1, x2):
+            g.fill(x, y + 1, z, x, y + 4, z, "stone_bricks" if rng.random() > 0.2 else "mossy_stone_bricks")
+            g.set(x, y + 5, z, "stone_brick_slab", type="bottom", waterlogged="false")
+    g.fill(gate - 3, y + 1, z2, gate + 3, y + 5, z2, mi.VOID)
+    g.fill(gate - 3, y + 1, z2, gate + 3, y + 4, z2, "iron_bars")
+    g.fill(gate - 1, y + 1, z2, gate + 1, y + 3, z2, mi.VOID)
+    for dx in (-4, 4):
+        g.fill(gate + dx, y + 1, z2, gate + dx, y + 6, z2, "polished_andesite")
+        g.set(gate + dx, y + 7, z2, "lantern", hanging="false", waterlogged="false")
+    g.sign(gate - 6, y + 2, z2 + 1, ["遠野邸", "Tohno Residence"], facing="south")
+    # the mansion itself, facing the drive
+    style = {"wall": "smooth_sandstone", "trim": "dark_oak_planks", "roof": "dark_prismarine", "base": "stone_bricks",
+             "floor": "dark_oak_planks", "carpet": "red_carpet", "chimney": "stone_bricks", "door": "dark_oak",
+             "glass": "glass_pane", "rail": "stone_brick_wall", "step": "stone_brick"}
+    v = View.lot(g, gate - 34, z1 + 6, gate + 34, z1 + 62, "s")
+    bu1, bv1, bu2, bv2 = mi.mansion(v, rng, style)
+    cu = (bu1 + bu2) // 2
+    # a round lawn before the portico with the drive running round it
+    fx, fz = v.to(cu, bv2 + 17)
+    for dx in range(-7, 8):
+        for dz in range(-7, 8):
+            r = (dx * dx + dz * dz) ** 0.5
+            if r <= 7.4:
+                g.set(fx + dx, y, fz + dz, "gravel" if r > 4.6 else "grass_block")
+                g.fill(fx + dx, y + 1, fz + dz, fx + dx, y + 8, fz + dz, mi.VOID)
+    for dx in range(-1, 2):
+        for dz in range(-1, 2):
+            g.set(fx + dx, y + 1, fz + dz, "red_tulip" if (dx + dz) % 2 else "white_tulip")
+    g.set(fx, y + 1, fz, "rose_bush", half="lower")
+    g.set(fx, y + 2, fz, "rose_bush", half="upper")
+    # the long drive from the gate, lined with lamps
+    _, front = v.to(cu, bv2 + 8)
+    for z in range(front, z2):
+        for x in range(gate - 2, gate + 3):
+            if (x - fx) ** 2 + (z - fz) ** 2 > 5.0 ** 2:
+                g.set(x, y, z, "gravel")
+            g.fill(x, y + 1, z, x, y + 8, z, mi.VOID)
+        if z % 8 == 0 and z > fz + 8:
+            for dx in (-4, 4):
+                lamp_post(g, gate + dx, z, y + 1, 3, "lantern")
+    # the annex: a Japanese house in a clearing among the trees, joined by a stepping-stone path
+    ax1, az1, ax2, az2 = x2 - 18, z1 + 70, x2 - 4, z1 + 90
+    for x in range(ax1 - 2, ax2 + 2):
+        for z in range(az1 - 2, az2 + 2):
+            g.set(x, y, z, "grass_block")
+    fh.jhouse(View.lot(g, ax1, az1, ax2, az2, "w"), rng)
+    for x in range(gate + 3, ax1 - 1, 2):
+        zz = (az1 + az2) // 2 + int(2 * math.sin(x * 0.3))
+        g.set(x, y, zz, "stone_slab", type="double", waterlogged="false")
+        g.fill(x, y + 1, zz, x, y + 3, zz, mi.VOID)
+    # the forest: dense, old, broken only by the house, the drive and the annex clearing
+    hx1, hz1 = v.to(bu1 - 3, bv1 - 3)
+    hx2, hz2 = v.to(bu2 + 3, bv2 + 26)
+    house = (min(hx1, hx2), min(hz1, hz2), max(hx1, hx2), max(hz1, hz2))
+    for _ in range(260):
+        x, z = rng.randint(x1 + 3, x2 - 3), rng.randint(z1 + 3, z2 - 3)
+        if house[0] <= x <= house[2] and house[1] <= z <= house[3]:
+            continue
+        if gate - 6 <= x <= gate + 6 and z > house[3] - 2:
+            continue
+        if ax1 - 5 <= x <= ax2 + 3 and az1 - 5 <= z <= az2 + 4:
+            continue
+        if any(g.a[x + dx, y + 1, z + dz] > 1 for dx, dz in ((0, 0), (1, 0), (0, 1))):
+            continue
+        k = rng.random()
+        if k < 0.15:
+            conifer(g, x, z, y + 1, rng, rng.randint(9, 13))
+        else:
+            tree(g, x, z, y + 1, "dark_oak" if k < 0.55 else "oak" if k < 0.85 else "birch", rng, 1.1 + rng.random() * 0.4)
+    g.reserved.append((x1, z1, x2, z2))
+
+
+def tohno_mansion():
+    """The Tohno house: the forest, the wall, the mansion and its annex. Whatever the family keeps of the night's
+    trade is in a chest in the middle of the ground floor."""
+    m = from_fuyuki("tohno_mansion", tohno_residence, (0, 0, 115, 121), 77, 3, size=(128, 128))
+    cells, y = floor_cells(m, "red_carpet")
+    cx = sum(x for x, _ in cells) / len(cells)
+    cz = sum(z for _, z in cells) / len(cells)
+    x, z = nearest(cells, cx, cz + 2)
+    chest(m, x, y, z, "tohno_mansion", facing="south")
+    m.save()
+
+
 def matou_mansion():
     """The Matou house: a dark manor behind a high wall in an overgrown yard. Under the floor is the cellar where the
     old man keeps his worms, and the chest of what the family still owns."""
@@ -488,6 +594,9 @@ def worldgen():
         "emiya_residence": dict(biomes=["minecraft:plains", "minecraft:meadow", "minecraft:cherry_grove", "minecraft:forest",
                                         "minecraft:sunflower_plains"],
                                 spacing=80, separation=32, salt=91017327, height=-3, reach=80),
+        "tohno_mansion": dict(biomes=["minecraft:forest", "minecraft:birch_forest", "minecraft:dark_forest",
+                                      "minecraft:old_growth_birch_forest"],
+                              spacing=84, separation=34, salt=91017331, height=-3, reach=80),
         "matou_mansion": dict(biomes=["minecraft:dark_forest", "minecraft:forest", "minecraft:swamp", "minecraft:taiga",
                                       "minecraft:old_growth_spruce_taiga"],
                               spacing=80, separation=32, salt=91017323, height=-7, reach=80),
@@ -550,6 +659,15 @@ def worldgen():
             item("emiya_bento", 4, (1, 2)), item("minecraft:iron_ingot", 3, (2, 5)), item("minecraft:redstone", 2, (2, 6)),
             item("minecraft:iron_sword", 1), item("minecraft:bread", 2, (2, 4)), item("seal_ink", 1), item("mercury_chalk", 1)]},
     ]})
+    write_json(DATA / "loot_table/chests/tohno_mansion.json", {"type": "minecraft:chest", "pools": [
+        # the knife of the clan that hunted demons, the glasses that keep the lines out of sight, a princess's ribbon
+        {"rolls": 1, "entries": [item("nanaya_knife", 3), item("catalyst_shiki_tohno", 3), item("catalyst_arcueid", 1),
+                                 item("catalyst_ciel", 1), item("master_grimoire", 1)]},
+        {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 5}, "entries": [
+            item("kohaku_medicine", 3, (1, 2)), item("black_tea", 3, (1, 2)), item("minecraft:gold_nugget", 3, (3, 8)),
+            item("minecraft:book", 2, (1, 3)), item("minecraft:sweet_berries", 2, (2, 6)), item("seal_ink", 1),
+            item("minecraft:emerald", 1, (1, 2))]},
+    ]})
     write_json(DATA / "loot_table/chests/matou_mansion.json", {"type": "minecraft:chest", "pools": [
         {"rolls": 1, "entries": [item("catalyst_medusa", 3), item("catalyst_zouken", 1), item("catalyst_shinji", 1),
                                  item("catalyst_lancelot_berserker", 1)]},
@@ -574,5 +692,6 @@ if __name__ == "__main__":
     tohsaka_mansion()
     matou_mansion()
     emiya_residence()
+    tohno_mansion()
     worldgen()
-    print("castle, workshop, chapel and the Tohsaka, Matou and Emiya houses written")
+    print("castle, workshop, chapel and the Tohsaka, Matou, Emiya and Tohno houses written")

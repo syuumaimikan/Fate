@@ -4567,6 +4567,51 @@ public final class AutoTest {
             tiger.forEach(Entity::discard);
             LOG.info("[Wilds] A knight waited in the Emiya storehouse by night, and the tiger held the dojo by day");
         }));
+
+        // the Tohno house: a mansion deep in its own forest; the princess by night, the eldest son by day
+        BlockPos tohno = new BlockPos(880, (int) groundY - 4, 0);
+        step(5, () -> server(sl -> {
+            for (int cx = 54; cx <= 63; cx++) for (int cz = -1; cz <= 8; cz++) sl.getChunk(cx, cz);
+            if (sl.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                    .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("grailwar", "tohno_mansion")) == null)
+                throw new IllegalStateException("The Tohno house is not registered for world generation");
+            placeTemplate(sl, "tohno_mansion", tohno);
+            BlockPos loot = null;
+            int trunks = 0, carpet = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(tohno, tohno.offset(116, 29, 122))) {
+                if (sl.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null
+                        && c.getLootTable().location().getPath().equals("chests/tohno_mansion")) loot = pos.immutable();
+                var st = sl.getBlockState(pos);
+                if (st.is(net.minecraft.world.level.block.Blocks.DARK_OAK_LOG) || st.is(net.minecraft.world.level.block.Blocks.OAK_LOG)) trunks++;
+                if (st.is(net.minecraft.world.level.block.Blocks.RED_CARPET)) carpet++;
+            }
+            if (loot == null) throw new IllegalStateException("The Tohno house has no chest");
+            if (trunks < 200) throw new IllegalStateException("The Tohno forest is thin: " + trunks + " logs");
+            if (carpet < 10) throw new IllegalStateException("The mansion has no hall: " + carpet);
+            LOG.info("[Wilds] The Tohno house's chest is at {}, among {} logs of forest", loot.toShortString(), trunks);
+        }));
+        camera(30, tohno.getX(), tohno.getZ(), 58, 46, 150, 58, 6, 40);
+        shot(30, "wilds_tohno");
+        step(5, () -> server(sl -> run(sl, "time set 18000")));
+        step(5, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            p.teleportTo(sl, tohno.getX() + 58.5, tohno.getY() + 5, tohno.getZ() + 100.5, 180, 0);
+            com.grailwar.world.StructureEncounters.tohnoHouse(p);
+            var princess = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30),
+                    s -> s.servantType() == ServantType.ARCUEID && s.isRogue());
+            if (princess.isEmpty()) throw new IllegalStateException("Nobody sat on the windowsill at night");
+            princess.forEach(Entity::discard);
+            run(sl, "time set 1000");
+        }));
+        step(5, () -> server(sl -> {
+            ServerPlayer p = player(sl);
+            com.grailwar.world.StructureEncounters.tohnoHouse(p);
+            var son = sl.getEntitiesOfClass(ServantEntity.class, p.getBoundingBox().inflate(30),
+                    s -> s.servantType() == ServantType.SHIKI_TOHNO && s.isRogue());
+            if (son.isEmpty()) throw new IllegalStateException("Nobody came along the forest path by day");
+            son.forEach(Entity::discard);
+            LOG.info("[Wilds] The princess sat on the Tohno windowsill by night, and the eldest son walked the forest by day");
+        }));
     }
 
     private static void rogueContracts() {

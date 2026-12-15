@@ -43,6 +43,8 @@ public final class StructureEncounters {
             ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "matou_mansion"));
     public static final ResourceKey<Structure> EMIYA_RESIDENCE = ResourceKey.create(Registries.STRUCTURE,
             ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "emiya_residence"));
+    public static final ResourceKey<Structure> TOHNO_MANSION = ResourceKey.create(Registries.STRUCTURE,
+            ResourceLocation.fromNamespaceAndPath(GrailWar.MODID, "tohno_mansion"));
 
     private StructureEncounters() {
     }
@@ -58,6 +60,7 @@ public final class StructureEncounters {
         else if (entered(p, TOHSAKA_MANSION, 6)) heiress(p);
         else if (entered(p, MATOU_MANSION, 7)) matouDaughter(p);
         else if (entered(p, EMIYA_RESIDENCE, 8)) emiyaHouse(p);
+        else if (entered(p, TOHNO_MANSION, 9)) tohnoHouse(p);
     }
 
     /** Whether the player stands in a structure of this kind that nobody has set foot in before. */
@@ -152,6 +155,19 @@ public final class StructureEncounters {
         if (MasterManager.data(p).holds(who)) return;
         p.displayClientMessage(Component.translatable(night ? "grailwar.encounter.emiya.night" : "grailwar.encounter.emiya.day")
                 .withStyle(night ? ChatFormatting.AQUA : ChatFormatting.GOLD, ChatFormatting.ITALIC), false);
+        MasterManager.spawnRogueNear(p, who);
+    }
+
+    /**
+     * The Tohno house. By day the eldest son walks the forest path from the annex, a folding knife turning in his
+     * fingers; by night a woman in white sits on his windowsill, as she has a habit of doing.
+     */
+    public static void tohnoHouse(ServerPlayer p) {
+        boolean night = p.level().isNight();
+        ServantType who = night ? ServantType.ARCUEID : ServantType.SHIKI_TOHNO;
+        if (MasterManager.data(p).holds(who)) return;
+        p.displayClientMessage(Component.translatable(night ? "grailwar.encounter.tohno.night" : "grailwar.encounter.tohno.day")
+                .withStyle(night ? ChatFormatting.WHITE : ChatFormatting.BLUE, ChatFormatting.ITALIC), false);
         MasterManager.spawnRogueNear(p, who);
     }
 
