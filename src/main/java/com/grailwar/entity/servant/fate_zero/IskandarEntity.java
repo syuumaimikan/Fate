@@ -159,6 +159,109 @@ public class IskandarEntity extends com.grailwar.entity.servant.ServantEntity {
     /** Ionioi Hetairoi (NP version): the full Army of the King. */
     private final ServantAction np = act("np", 200).rooted().cinematic().clash(60, 80, 0xFFF0C040).onTick(this::npTick);
 
+    /** Via Expugnatio - Gordius Wheel (Ultimate): The chariot's true lightning form. */
+    private final ServantAction gordiusUltimate = act("skill4", 40).cooldown(240).freeFacing().onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.iskandar.gordius_ultimate");
+            sound(GWSounds.WAR_HORN, 2.5f, 0.6f);
+            sound(GWSounds.THUNDER, 2f, 0.8f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(8f).b(5).color(GOLD).life(20).variant(Vfx.P_EMBER).follow(this).send(level());
+        }
+        if (t >= 6 && t <= 30) {
+            setNoGravity(true);
+            Vec3 d = aimDir();
+            if (d.horizontalDistance() < 0.1) d = forward();
+            dashTo(aim(), 4.5);
+            if (t % 2 == 0) {
+                FxUtil.particle(level(), GWParticles.SPARK.get().opt(GOLD, 0.6f, 14, -0.02f, 0.9f, FxOptions.GLOWY | FxOptions.ANIMATED),
+                        getX(), getY() + 1, getZ(), 12, 0.6, 0.8, 0.6, 0.05);
+                FxUtil.particle(level(), GWParticles.SMOKE.get().opt(RED, 0.5f, 10, 0, 0.85f, FxOptions.SHRINK),
+                        getX(), getY() + 0.5, getZ(), 8, 0.5, 0.4, 0.5, 0.03);
+            }
+            if (t % 2 == 0) {
+                for (LivingEntity e : enemiesNear(position().add(0, 1, 0), 5.5)) {
+                    if (strike(e, attackDamage() * 1.5f, meleeSource(), 2.0, true)) {
+                        e.setDeltaMovement(e.getDeltaMovement().add(0, 1.0, 0));
+                        e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 100, 1));
+                    }
+                }
+            }
+        }
+        if (t == 32) {
+            setNoGravity(false);
+            setDeltaMovement(getDeltaMovement().multiply(0.15, 1, 0.15));
+            sound(GWSounds.BIG_IMPACT, 2f, 0.9f);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(12).b(1).color(RED).life(18).send(level());
+            Vfx.flash(level(), position(), 1.5f, 100, 0xFFFFF0C0, 20);
+        }
+    });
+
+    /** King's Charisma (Ultimate): The conqueror's presence empowers all allies to legend. */
+    private final ServantAction charismaUltimate = act("skill5", 28).rooted().cooldown(400).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.iskandar.charisma_ultimate");
+            sound(GWSounds.HOLY_CHOIR, 2f, 1.1f);
+            sound(GWSounds.BARRIER, 1.6f, 1f);
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(16f).b(4).d(20).colors(GOLD, RED).life(30).variant(Vfx.TEX_SUMMON).send(level());
+        }
+        if (t == 14) {
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 800, 2));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 800, 2));
+            addEffect(new MobEffectInstance(MobEffects.REGENERATION, 800, 2));
+            addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 800, 1));
+            addEffect(new MobEffectInstance(MobEffects.LUCK, 800, 3));
+            addEffect(new MobEffectInstance(MobEffects.GLOWING, 800, 0));
+            for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(24),
+                    ent -> ent instanceof com.grailwar.entity.servant.ServantEntity s && s.isContracted() && s.getOwnerUUID().equals(getOwnerUUID()))) {
+                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 1));
+                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 1));
+                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 1));
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 0));
+                Vfx.burst(level(), e.position().add(0, 1, 0), Vfx.P_SPARK, 12, 0.3f, 0.3f, GOLD, 20);
+            }
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(5f).color(0x40F0C040).life(800).follow(this).send(level());
+            Vfx.of(VfxKind.AURA, position()).a(3f).color(GOLD).life(800).follow(this).variant(Vfx.P_GLOW).send(level());
+            Vfx.burst(level(), position().add(0, 1.8, 0), Vfx.P_FEATHER, 40, 0.5f, 0.4f, GOLD, 25);
+            Vfx.flash(level(), position(), 1.2f, 80, 0xFFFFF0C0, 15);
+            sound(GWSounds.BUFF, 2f, 1.2f);
+        }
+    });
+
+    /** Army of the King - Vanguard: Summons elite Spartoi champions. */
+    private final ServantAction ionioiVanguard = act("skill6", 35).rooted().cooldown(300).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.iskandar.vanguard");
+            sound(GWSounds.WAR_HORN, 2f, 0.7f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(6f).b(4).colors(GOLD, BRONZE).life(20).variant(Vfx.P_EMBER).send(level());
+        }
+        if (t == 18) {
+            clearArmy();
+            armyUntil = tickCount + 240;
+            for (int i = 0; i < 12; i++) {
+                double ang = Math.toRadians(i * 30);
+                double r = 5 + random.nextDouble() * 3;
+                Vec3 spawnPos = position().add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+                SpartoiEntity sp = new SpartoiEntity(level(), this);
+                sp.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, random.nextFloat() * 360, 0);
+                sp.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.army.champion", i + 1));
+                // Champion stats
+                sp.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(120.0);
+                sp.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).setBaseValue(20.0);
+                sp.heal(120.0f);
+                level().addFreshEntity(sp);
+                army.add(sp);
+                Vfx.of(VfxKind.PILLAR, spawnPos).a(1.5f).b(5).colors(GOLD, BRONZE).life(25).send(level());
+            }
+            sound(GWSounds.WAR_HORN, 1.8f, 1.2f);
+            if (tg != null) {
+                for (SpartoiEntity sp : army) {
+                    if (sp.isAlive()) sp.setTarget(tg);
+                }
+            }
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(8).b(1).color(GOLD).life(16).send(level());
+        }
+    });
+
     public IskandarEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
     }
@@ -191,8 +294,11 @@ public class IskandarEntity extends com.grailwar.entity.servant.ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
-        if (dist > 8 && dist < 25 && ready(gordiusWheel) && random.nextInt(40) == 0) return gordiusWheel;
+        if (dist > 10 && dist < 30 && ready(gordiusUltimate) && random.nextInt(180) == 0) return gordiusUltimate;
+        if (dist < 20 && ready(charismaUltimate) && (getHealth() < getMaxHealth() * 0.5f || army.size() < 3 || random.nextInt(200) == 0)) return charismaUltimate;
+        if (dist > 10 && dist < 25 && ready(gordiusWheel) && random.nextInt(50) == 0) return gordiusWheel;
         if (dist < 18 && ready(charisma) && (getHealth() < getMaxHealth() * 0.6f || random.nextInt(100) == 0)) return charisma;
+        if (ready(ionioiVanguard) && army.size() < 3 && random.nextInt(100) == 0) return ionioiVanguard;
         if (ready(ionioiHetairoi) && army.size() < 5 && random.nextInt(120) == 0) return ionioiHetairoi;
         if (dist <= 4.2 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 45;

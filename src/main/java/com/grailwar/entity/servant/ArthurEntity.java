@@ -137,6 +137,111 @@ public class ArthurEntity extends ServantEntity {
         if (t % 4 == 0) Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SPARK, 6, 0.1f, 0.15f, GOLD, 20);
     });
 
+    /** Airgetlam: The Holy Sword of Light - fires a concentrated beam of holy light. */
+    private final ServantAction airgetlam = act("skill4", 24).rooted().cooldown(180).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.arthur.airgetlam");
+            sound(GWSounds.NP_CHARGE, 1.5f, 0.8f);
+            Vfx.of(VfxKind.GATHER, local(0.2, 1.8, 0.8)).a(4f).b(4).color(GOLD).life(20).variant(Vfx.P_GLOW).send(level());
+        }
+        if (t == 12 && tg != null) {
+            sound(GWSounds.BEAM_ROAR, 2f, 1f);
+            sound(GWSounds.HOLY_CHOIR, 1.5f, 1.1f);
+            Vec3 from = local(0.2, 1.8, 1.0);
+            Vec3 to = tg.position().add(0, tg.getBbHeight() * 0.5, 0);
+            Vec3 dir = to.subtract(position().add(from)).normalize();
+
+            // Holy beam
+            Vfx.of(VfxKind.BEAM, position().add(from)).dir(dir.scale(30)).a(2.5f).b(5).c(4f).colors(GOLD, WHITE).life(25).variant(0).range(96).send(level());
+            Vfx.of(VfxKind.BEAM, position().add(from)).dir(dir.scale(25)).a(1.5f).b(3).c(2f).colors(0xFFFFF3C8, GOLD).life(18).variant(0).range(96).send(level());
+
+            // Volumetric light shaft
+            Vfx.of(VfxKind.VOLUMETRIC_LIGHT, position().add(from).add(dir.scale(2))).dir(dir).a(2f).b(30).color(GOLD).life(22).send(level());
+
+            // Particle trail
+            Vfx.of(VfxKind.PARTICLE_TRAIL, position().add(from)).dir(dir.scale(30)).a(0.5f).b(20).c(8).color(GOLD).variant(Vfx.P_FEATHER).send(level());
+
+            // Damage along beam
+            for (LivingEntity e : enemiesInCapsule(position().add(from), to, 2.0)) {
+                if (strike(e, magicPower() * 2.5f, magicSource(null), 1.2, true)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
+                    e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 100, 1));
+                }
+            }
+            Vfx.shake(level(), position().add(from), 0.8f, 40, 15);
+            Vfx.flash(level(), position().add(from), 1.2f, 64, 0xFFFFF3C8, 20);
+        }
+    });
+
+    /** Fairy Protection: Summons protective fairy shields that absorb damage. */
+    private final ServantAction fairyProtection = act("skill5", 20).rooted().cooldown(300).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.arthur.fairy_protection");
+            sound(GWSounds.BARRIER, 1.3f, 1.1f);
+            sound(GWSounds.HOLY_CHOIR, 0.8f, 1.2f);
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(3f).color(0x80CFE8FF).life(120).follow(this).send(level());
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(4f).b(4).d(8).colors(0x80CFE8FF, WHITE).life(120).variant(Vfx.TEX_SUMMON).follow(this).send(level());
+        }
+        if (t == 10) {
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3, false, false));
+            addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 2, false, false));
+            addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 2, false, false));
+            addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 4, false, false));
+
+            // Extend to nearby allies
+            for (LivingEntity e : alliesNear(position(), 12)) {
+                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 2, false, false));
+                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 400, 1, false, false));
+                e.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 400, 2, false, false));
+                Vfx.burst(level(), e.position().add(0, 1, 0), Vfx.P_SPARK, 8, 0.2f, 0.2f, 0x80CFE8FF, 20);
+            }
+            Vfx.of(VfxKind.BURST, position().add(0, 1.5, 0)).a(0.3f).b(20).colors(0x80CFE8FF, WHITE).life(25).send(level());
+            sound(GWSounds.HEAL, 1.5f, 1.1f);
+        }
+    });
+
+    /** Mana Burst (Air): Enhanced aerial dash with wind blades. */
+    private final ServantAction manaBurstAir = act("skill6", 18).cooldown(150).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.arthur.burst_air");
+            sound(GWSounds.WIND_BURST, 1.2f, 0.7f);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(5).b(1).color(BLUE).life(14).send(level());
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_FLAME, 35, 0.3f, 0.4f, BLUE, 16);
+            setNoGravity(true);
+        }
+        if (t >= 2 && t <= 12) {
+            Vec3 to = aim().subtract(position());
+            if (to.horizontalDistance() > 2.5) dashTo(aim(), 2.0);
+            else setDeltaMovement(getDeltaMovement().multiply(0.2, 1.2, 0.2));
+
+            // Wind blades trail
+            if (t % 2 == 0) {
+                FxUtil.particle(level(), GWParticles.WIND.get().opt(WIND, 0.6f, 10, 0, 0.85f, FxOptions.GLOWY | FxOptions.SPIN),
+                        getX(), getY() + 1, getZ(), 8, 0.5, 0.5, 0.5, 0.05);
+                FxUtil.particle(level(), GWParticles.SLASH.get().opt(0x80CFE8FF, 0.5f, 14, -0.02f, 0.9f, FxOptions.GLOWY | FxOptions.ANIMATED),
+                        getX(), getY() + 1.2, getZ(), 3, 0.3, 0.4, 0.3, 0.03);
+            }
+            // Slash projectiles while dashing
+            if (t % 3 == 0 && tg != null) {
+                Vec3 slashFrom = local(0, 1.3, 1.0);
+                Vec3 slashDir = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(slashFrom)).normalize();
+                Vfx.of(VfxKind.SLASH, position().add(slashFrom)).dir(slashDir).a(1.5f).b(60).c(45).colors(WIND, WHITE).life(10).send(level());
+                for (LivingEntity e : enemiesInCapsule(position().add(slashFrom), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 1.5)) {
+                    if (strike(e, attackDamage() * 0.8f, meleeSource(), 0.6, true)) {
+                        e.setDeltaMovement(e.getDeltaMovement().add(0, 0.4, 0));
+                    }
+                }
+            }
+        }
+        if (t == 14) {
+            setNoGravity(false);
+            setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+            sound(GWSounds.SWING_HEAVY, 1f, 1.3f);
+            swing(4.5, 100, 1.5f, 1.0, new Vec3(1, 0.5, 0.3), new Vec3(0, 0, 1), 200, 1.5f, BLUE, WHITE);
+            Vfx.of(VfxKind.SHOCKWAVE, local(0, 1.2, 1.8)).dir(forward()).a(4f).b(1).color(BLUE).life(12).send(level());
+        }
+    });
+
     public ArthurEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
     }
@@ -144,6 +249,10 @@ public class ArthurEntity extends ServantEntity {
     @Override
     public ServantType servantType() {
         return ServantType.ARTHUR;
+    }
+
+    protected float magicPower() {
+        return attackDamage() * 1.5f;
     }
 
     private void windPuff(Vec3 p, int n) {
@@ -163,8 +272,17 @@ public class ArthurEntity extends ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
+        // Long range: Airgetlam (beam)
+        if (dist > 8 && dist < 25 && ready(airgetlam) && random.nextInt(80) == 0) return airgetlam;
+        // Medium range: Mana Burst Air (aerial dash with wind blades)
+        if (dist > 5 && dist < 20 && ready(manaBurstAir) && random.nextInt(100) == 0) return manaBurstAir;
+        // Medium range: Fairy Protection (defensive buff for self + allies)
+        if (dist < 15 && ready(fairyProtection) && (getHealth() < getMaxHealth() * 0.5f || alliesNear(position(), 10).size() >= 2 || random.nextInt(150) == 0)) return fairyProtection;
+        // Medium range: Burst (original)
         if (dist > 5 && dist < 18 && ready(burst)) return burst;
+        // Close range: Gale Release (AoE wind hammer)
         if (dist < 11 && ready(gale) && (enemiesNear(position(), 6).size() >= 3 || random.nextInt(60) == 0)) return gale;
+        // Melee combo
         if (dist <= 3.4 && cooldowns.getInt("melee") <= 0) {
             comboTimer = 40;
             int c = combo++ % 3;

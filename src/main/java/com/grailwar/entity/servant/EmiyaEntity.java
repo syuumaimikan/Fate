@@ -108,6 +108,81 @@ public class EmiyaEntity extends ServantEntity {
         }
     });
 
+    /** Unlimited Blade Works (Manifested): Projects a localized reality marble, raining blades. */
+    private final ServantAction ubwManifested = act("skill4", 35).rooted().cooldown(200).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.emiya.ubw_manifested");
+            sound(GWSounds.NP_CHARGE, 1.5f, 0.8f);
+            Vfx.of(VfxKind.GATHER, local(0.24, 1.4, 0.62)).a(5f).b(3).colors(UBW_BLUE, PROJECTION_RED).life(20).follow(this).send(level());
+        }
+        if (t == 10) {
+            Vfx.of(VfxKind.BLUEPRINT_GRID, position()).dir(forward()).a(20).colors(0xFF5FE8FF, 0xFFE8FFFF).life(25).range(128).send(level());
+        }
+        if (t == 18) {
+            sound(GWSounds.WIND_BURST, 1.5f, 0.7f);
+            Vfx.of(VfxKind.UBW_FIELD, position()).a(16).life(30).range(48).send(level());
+            Vfx.atmosphere(level(), position(), 0xFF2A1208, 0xFFE0863A, 0xFFB45A2C, 0.5f, 0.6f, 8, (int) Math.toDegrees(Math.atan2(-forward().z, -forward().x)), 40);
+            Vfx.shockwave(level(), position().add(0, 0.06, 0), 18, 0xBBFD9455, 14, false);
+            swordsProjected = 20;
+        }
+        if (t >= 20 && t <= 30 && (t - 20) % 2 == 0 && tg != null) {
+            for (int i = -1; i <= 1; i++) {
+                projectedBlade(local(i * 1.0, 2.0 + 0.5 * Math.abs(i), -0.5), tg, (i + 1) % 3 == 0 ? 3 : 0, 3 + Math.abs(i), 0.85f);
+            }
+            Vfx.speedlines(level(), getEyePosition(), 0.4f, 0xFFFFE6E0, 8);
+        }
+    });
+
+    /** Rho Aias: The seven petals of the shield that blocks all. */
+    private final ServantAction rhoAiasSkill = act("skill5", 28).rooted().cooldown(180).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.emiya.rho_aias");
+            sound(GWSounds.SHIELD, 1.5f, 1.2f);
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(8f).b(3).d(12).colors(0xFFFF83C6, 0xFFFFDBF3).life(28).variant(Vfx.TEX_SUMMON).send(level());
+        }
+        if (t == 8) {
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3));
+            addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 2));
+            addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 4));
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(3f).color(0x80FF83C6).life(20).follow(this).send(level());
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(4f).b(7).d(12).colors(0xFFFF83C6, 0xFFFFDBF3).life(20).variant(Vfx.TEX_SUMMON).follow(this).send(level());
+            Vfx.of(VfxKind.BURST, position().add(0, 1.5, 0)).a(0.3f).b(15).colors(0xFFFF83C6, 0xFFFFDBF3).life(15).send(level());
+            sound(GWSounds.BUFF, 1.6f, 1.1f);
+        }
+        if (t >= 10 && t <= 25 && t % 3 == 0 && tg != null) {
+            // Counter-projectiles while shielded
+            projectedBlade(local(0, 1.5, 1.2), tg, 0, 1, 0.6f);
+        }
+    });
+
+    /** Kanshou & Bakuya: The married swords, twin crane and swallow. */
+    private final ServantAction kanshouBakuya = act("skill6", 20).rooted().cooldown(120).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.emiya.kanshou_bakuya");
+            sound(GWSounds.MAGIC_CAST, 1.4f, 1f);
+            Vfx.of(VfxKind.PROJECTION_WIRES, local(-0.24, 1.4, 0.62)).dir(aimDir()).a(4f).life(18).follow(this).send(level());
+            Vfx.of(VfxKind.PROJECTION_WIRES, local(0.24, 1.4, 0.62)).dir(aimDir()).a(4f).life(18).follow(this).send(level());
+        }
+        if (t == 8) {
+            sound(GWSounds.SWING_HEAVY, 1.3f, 1.1f);
+            // Project Kanshou (black)
+            projectedBlade(local(-0.5, 1.4, 0.7), tg, 1, 4, 0.9f);
+            // Project Bakuya (white)
+            projectedBlade(local(0.5, 1.4, 0.7), tg, 2, 4, 0.9f);
+            Vfx.of(VfxKind.BURST, position().add(0, 1.3, 0)).a(0.25f).b(10).colors(STEEL_GRAY, PROJECTION_RED).life(12).send(level());
+        }
+        if (t >= 10 && t <= 16 && t % 2 == 0 && tg != null) {
+            // Additional thrown pairs
+            projectedBlade(local(-0.5, 1.6, 0.9), tg, 1, 2, 0.7f);
+            projectedBlade(local(0.5, 1.6, 0.9), tg, 2, 2, 0.7f);
+        }
+        if (t == 18) {
+            // Final double slash
+            swing(4.0, 90, 1.4f, 0.8, new Vec3(0.5, 0.2, 0.3), new Vec3(0, 0, 1), 160, 1.3f, STEEL_GRAY, PROJECTION_RED);
+            if (tg != null) strike(tg, attackDamage() * 2.5f, meleeSource(), 1.5, true);
+        }
+    });
+
     /** Unlimited Blade Works: Infinite sword creation, reality marble. */
     private final ServantAction np = act("np", 145).rooted().cinematic().clash(36, 25, 0xFFFF9264).onTick(this::npTick);
     private final ServantAction rhoAias = act("counter_aias", 38).rooted().cinematic()
@@ -146,6 +221,9 @@ public class EmiyaEntity extends ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
+        if (dist > 8 && dist < 22 && ready(ubwManifested) && random.nextInt(180) == 0) return ubwManifested;
+        if (dist < 14 && ready(rhoAiasSkill) && (getHealth() < getMaxHealth() * 0.4f || random.nextInt(150) == 0)) return rhoAiasSkill;
+        if (dist < 16 && ready(kanshouBakuya) && random.nextInt(100) == 0) return kanshouBakuya;
         if (dist < 16 && ready(projection) && random.nextInt(80) == 0) return projection;
         if (dist < 18 && ready(brokenPhantasm) && random.nextInt(100) == 0) return brokenPhantasm;
         if (dist < 12 && ready(mindsEye) && random.nextInt(120) == 0) return mindsEye;

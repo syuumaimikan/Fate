@@ -3,7 +3,10 @@ package com.grailwar.entity.servant.fate_apocrypha;
 import com.grailwar.entity.servant.ServantEntity;
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.core.ServantType;
+import com.grailwar.particle.FxOptions;
+import com.grailwar.registry.GWParticles;
 import com.grailwar.registry.GWSounds;
+import com.grailwar.util.FxUtil;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
@@ -98,6 +101,91 @@ public class MordredEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
+    /** Mana Burst (Red): The rebellion's fire engulfs the blade. */
+    private final ServantAction manaBurstRed = act("skill4", 20).cooldown(120).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.mordred.burst_red");
+            sound(GWSounds.MAGIC_CAST, 1.5f, 1f);
+            sound(GWSounds.NP_CHARGE, 1.3f, 0.8f);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(5).b(1).color(BLOOD_RED).life(12).send(level());
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_FLAME, 35, 0.3f, 0.4f, BLOOD_RED, 14);
+        }
+        if (t >= 2 && t <= 12) {
+            Vec3 to = aim().subtract(position());
+            if (to.horizontalDistance() > 2.2) dashTo(aim(), 2.0);
+            else setDeltaMovement(getDeltaMovement().multiply(0.3, 1, 0.3));
+            FxUtil.particle(level(), GWParticles.FLAME.get().opt(BLOOD_RED, 0.6f, 12, -0.02f, 0.85f, FxOptions.GLOWY | FxOptions.ANIMATED),
+                    getX(), getY() + 1, getZ(), 8, 0.4, 0.5, 0.4, 0.05);
+            if (t % 2 == 0 && tg != null) {
+                swing(3.8, 85, 1.2f, 0.6, new Vec3(1, 0.2, 0.3), new Vec3(0, 0, 1), 140, 1.2f, BLOOD_RED, SILVER);
+                strike(tg, attackDamage() * 1.3f, meleeSource(), 0.8, true);
+            }
+        }
+        if (t == 14) {
+            setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+            sound(GWSounds.SWING_HEAVY, 1f, 1.2f);
+            swing(4.2, 90, 1.5f, 1.0, new Vec3(1, 0.3, 0.2), new Vec3(0, 0, 1), 180, 1.3f, BLOOD_RED, SILVER);
+            Vfx.of(VfxKind.SHOCKWAVE, local(0, 1.1, 1.5)).dir(forward()).a(4f).b(1).color(BLOOD_RED).life(10).send(level());
+        }
+    });
+
+    /** Blood of the Dragon: The dragon's blood surges, granting overwhelming power. */
+    private final ServantAction bloodOfDragon = act("skill5", 30).rooted().cooldown(300).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.mordred.dragon_blood");
+            sound(GWSounds.ROAR, 2f, 0.8f);
+            sound(GWSounds.NP_CHARGE, 2f, 0.7f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(7f).b(5).colors(BLOOD_RED, DARK_RED).life(20).variant(Vfx.P_EMBER).send(level());
+        }
+        if (t == 15) {
+            revealHelm();
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 3));
+            addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 2));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 2));
+            addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 2));
+            addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 4));
+            heal(getMaxHealth() * 0.3f);
+            sound(GWSounds.BUFF, 2f, 1.1f);
+            sound(GWSounds.HEAL, 1.5f, 1f);
+            Vfx.of(VfxKind.BURST, position().add(0, 1.5, 0)).a(0.5f).b(25).colors(BLOOD_RED, DARK_RED).life(20).send(level());
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(4f).color(0x608B0000).life(600).follow(this).send(level());
+            Vfx.flash(level(), position(), 1.5f, 100, 0xFFFF4054, 20);
+        }
+    });
+
+    /** Clarent - Rebellion Unleashed: The radiant sword's true radiance. */
+    private final ServantAction clarentUnleashed = act("skill6", 40).rooted().cinematic().cooldown(280).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.mordred.clarent_unleashed");
+            sound(GWSounds.NP_CHARGE, 2.2f, 0.7f);
+            Vfx.of(VfxKind.GATHER, local(0.24, 1.38, 0.7)).a(6f).b(4).colors(BLOOD_RED, SILVER).life(25).variant(Vfx.P_GLOW).send(level());
+        }
+        if (t == 22 && tg != null) {
+            sound(GWSounds.NP_RELEASE, 3f, 0.8f);
+            sound(GWSounds.SHING, 2f, 1.2f);
+            Vec3 from = local(0.24, 1.38, 0.7);
+            Vec3 d = aimDir();
+            double reach = tg == null ? 35 : Math.min(42, Math.max(5, from.distanceTo(tg.getBoundingBox().getCenter()) + 2.0));
+            Vec3 end = from.add(d.scale(reach));
+            Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(2.5f).b(6).c(5f)
+                    .colors(0xFFD22635, 0xFFFFD0B9).life(30).send(level());
+            Vfx.of(VfxKind.TORRENT, from).dir(end.subtract(from)).a(3.5f).colors(BLOOD_RED, SILVER).life(28).variant(1).send(level());
+            Vfx.of(VfxKind.LIGHTNING, from).dir(end.subtract(from)).a(0.1f).b(8)
+                    .colors(BLOOD_RED, SILVER).life(18).variant(2).send(level());
+            Vfx.shockwave(level(), position().add(0, 0.2, 0), 15, BLOOD_RED, 25, true);
+            Vfx.flash(level(), from, 1.8f, 100, 0xFFFF4054, 15);
+            Vfx.shake(level(), from, 1.3f, 70, 25);
+            for (LivingEntity e : enemiesInCapsule(from, end, 2.5)) {
+                if (strike(e, magicPower() * 3.5f, npSource(), 1.8, true)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 2));
+                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
+                }
+            }
+            Vfx.burst(level(), end, Vfx.P_SHARD, 20, 0.6f, 0.4f, SILVER, 18);
+            Vfx.burst(level(), end, Vfx.P_EMBER, 25, 1f, 0.5f, BLOOD_RED, 22);
+        }
+    });
+
     /** Clarent Blood Arthur: The Radiant Sword of Rebellion. */
     private final ServantAction np = act("np", 72).rooted().cinematic().clash(25, 40, 0xFFFF4054).onTick(this::npTick);
 
@@ -128,6 +216,9 @@ public class MordredEntity extends com.grailwar.entity.servant.ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
+        if (dist > 8 && dist < 22 && ready(manaBurstRed) && random.nextInt(100) == 0) return manaBurstRed;
+        if (dist < 15 && ready(bloodOfDragon) && (getHealth() < getMaxHealth() * 0.5f || random.nextInt(200) == 0)) return bloodOfDragon;
+        if (dist > 6 && dist < 20 && ready(clarentUnleashed) && helmRemoved() && random.nextInt(150) == 0) return clarentUnleashed;
         if (dist < 12 && ready(manaBurst) && random.nextInt(80) == 0) return manaBurst;
         if (!helmRemoved() && dist < 14 && ready(secretOfPedigree) && (getHealth() < getMaxHealth() * 0.6f || random.nextInt(120) == 0)) return secretOfPedigree;
         if (dist < 10 && ready(rebellion) && random.nextInt(100) == 0) return rebellion;

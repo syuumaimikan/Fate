@@ -136,6 +136,85 @@ public class GilgameshEntity extends ServantEntity {
         }
     });
 
+    /** Gate of Babylon (Expanded): Unleashes a storm of noble phantasms from the treasury. */
+    private final ServantAction gateExpanded = act("skill4", 40).rooted().cooldown(160).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.gilgamesh.gate_expanded");
+            sound(GWSounds.NP_CHARGE, 1.8f, 0.8f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(10f).b(5).color(GOLD).life(25).variant(Vfx.P_GLOW).send(level());
+        }
+        if (t == 8) {
+            Vec3 facing = aim().subtract(position()).multiply(1, 0, 1);
+            if (facing.lengthSqr() < 1.0E-4) facing = forward();
+            Vfx.of(VfxKind.VAULT_CANOPY, position()).dir(facing.normalize()).life(50).follow(this).range(128).send(level());
+            Vfx.atmosphere(level(), position(), 0xFF1A1006, 0xFFE8B040, 0xFFFFE8A0, 0.6f, 0.7f, 0, 0, 55);
+        }
+        if (t >= 12 && t <= 32 && t % 4 == 0) {
+            fireVolley(14, 5, 0.38f);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 1.5, 0)).a(4f).b(1).color(GOLD).life(12).send(level());
+            sound(GWSounds.SHOOT, 1.3f, 1.1f);
+        }
+    });
+
+    /** King's Treasury (Ultimate): Summons Ea's fragments for a moment of absolute authority. */
+    private final ServantAction kingTreasury = act("skill5", 30).rooted().cooldown(300).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.gilgamesh.treasury");
+            sound(GWSounds.MAGIC_CAST, 2f, 0.7f);
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(12f).b(3).d(16).colors(RED, GOLD).life(28).variant(Vfx.TEX_SUMMON).send(level());
+        }
+        if (t == 15) {
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 3));
+            addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 3));
+            addEffect(new MobEffectInstance(MobEffects.LUCK, 600, 4));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 2));
+            addEffect(new MobEffectInstance(MobEffects.GLOWING, 600, 0));
+            for (LivingEntity e : enemiesNear(position(), 25)) {
+                e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 600, 0));
+                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
+            }
+            Vfx.of(VfxKind.BURST, position().add(0, 1.8, 0)).a(0.5f).b(20).colors(RED, GOLD).life(20).send(level());
+            sound(GWSounds.BUFF, 2f, 1.1f);
+            Vfx.flash(level(), position(), 1.2f, 80, 0xFFFF304D, 15);
+        }
+    });
+
+    /** Enuma Elish - Proto: The primordial sword's resonance, a concentrated anti-world beam. */
+    private final ServantAction enumaProto = act("skill6", 45).rooted().cinematic().cooldown(400).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.gilgamesh.enuma_proto");
+            sound(GWSounds.NP_CHARGE, 2.5f, 0.6f);
+            Vfx.of(VfxKind.GATHER, local(0.62, 1.55, 0.6)).a(6f).b(4).colors(RED, GOLD).life(30).variant(Vfx.P_EMBER).follow(this).send(level());
+        }
+        if (t == 20 && tg != null) {
+            sound(GWSounds.LASER, 3.5f, 0.5f);
+            sound(GWSounds.NP_RELEASE, 3f, 0.8f);
+            Vec3 origin = local(0.62, 1.45, 0.35);
+            Vec3 dir = aimDir();
+            Vec3 end = position().add(origin).add(dir.scale(80));
+
+            Vfx.of(VfxKind.BEAM, position().add(origin)).dir(end.subtract(position().add(origin))).a(3f).b(6).c(7f)
+                    .colors(0xFFFF304D, 0xFFFFC0C9).life(35).variant(1).range(200).send(level());
+            Vfx.of(VfxKind.TORRENT, position().add(origin)).dir(end.subtract(position().add(origin))).a(5f).colors(0xFFFF304D, 0xFFFFC0C9).life(40).variant(1).range(200).send(level());
+            Vfx.of(VfxKind.MACH_RINGS, position().add(origin)).dir(dir.scale(50)).a(8f).b(10).colors(0xFFB0102A, 0xFFFFB0B8).life(30).range(200).send(level());
+            Vfx.of(VfxKind.SCREEN_DISTORT, position().add(origin)).a(2.5f).c(2f).d(0.8f).life(30).variant(0).send(level());
+
+            Vfx.shockwave(level(), position().add(0, 0.2, 0), 35, 0xFFFF5256, 40, true);
+            Vfx.flash(level(), position().add(origin), 2.5f, 160, 0xFFFF4058, 20);
+            Vfx.shake(level(), position().add(origin), 2.5f, 120, 40);
+
+            for (LivingEntity e : enemiesInCapsule(position().add(origin), end, 6.0)) {
+                if (strike(e, magicPower() * 6.0f, npSource(), 5.0, true)) {
+                    e.setDeltaMovement(e.getDeltaMovement().add(0, 4.0, 0));
+                    e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 400, 4));
+                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 4));
+                }
+            }
+            Vfx.burst(level(), position().add(origin), Vfx.P_GLOW, 60, 1.2f, 0.6f, GOLD, 35);
+            Vfx.burst(level(), position().add(origin), Vfx.P_SHARD, 50, 1.8f, 0.5f, RED, 30);
+        }
+    });
+
     /** Enuma Elish: The sword that splits heaven and earth. */
     private final ServantAction np = act("np", 130).rooted().cinematic().clash(35, 100, 0xFFFF3A52).onTick(this::npTick);
     private final ServantAction snowfieldClash = act("snowfield_clash", 80).rooted().freeFacing();
@@ -172,6 +251,9 @@ public class GilgameshEntity extends ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
+        if (dist > 10 && dist < 30 && ready(enumaProto) && random.nextInt(200) == 0) return enumaProto;
+        if (dist < 25 && ready(gateExpanded) && random.nextInt(120) == 0) return gateExpanded;
+        if (dist < 18 && ready(kingTreasury) && random.nextInt(180) == 0) return kingTreasury;
         if (dist < 20 && ready(gateOfBabylon) && random.nextInt(80) == 0) return gateOfBabylon;
         if (dist < 25 && ready(shaNaqbaImuru) && random.nextInt(150) == 0) return shaNaqbaImuru;
         if (dist < 15 && ready(goldenRule) && random.nextInt(100) == 0) return goldenRule;

@@ -123,6 +123,96 @@ public class SemiramisEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
+    /** Familiar (Eagle) - Gathers intelligence and deploys aerial strikes. */
+    private final ServantAction familiarEagle = act("skill4", 20).rooted().cooldown(120).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.semiramis.eagle");
+            sound(GWSounds.MAGIC_CAST, 1.2f, 1.3f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 2, 0)).a(5f).b(3).color(GARDEN_GREEN).life(18).variant(Vfx.P_FEATHER).send(level());
+        }
+        if (t == 10) {
+            addNp(20);
+            // Mark all enemies in range
+            for (LivingEntity e : enemiesNear(position(), 30)) {
+                e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 400, 0));
+            }
+            Vfx.of(VfxKind.BURST, position().add(0, 2, 0)).a(0.25f).b(15).colors(GARDEN_GREEN, ROYAL_GOLD).life(15).send(level());
+            sound(GWSounds.BUFF, 1.2f, 1.3f);
+        }
+    });
+
+    /** Sikera Usum - Calamity: The queen's deadliest poison, a cloud of death. */
+    private final ServantAction sikeraCalamity = act("skill5", 30).rooted().cinematic().cooldown(200).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.semiramis.sikera_calamity");
+            sound(GWSounds.NP_CHARGE, 2f, 0.8f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(8f).b(4).color(SIKERA_RED).life(25).variant(Vfx.P_GLOW).send(level());
+        }
+        if (t == 15 && tg != null) {
+            sound(GWSounds.LASER, 2.5f, 1f);
+            sound(GWSounds.EXPLOSION, 1.5f, 0.9f);
+            Vec3 from = position().add(0, 1.5, 0);
+            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(from).normalize();
+            Vfx.of(VfxKind.BEAM, from).dir(d.scale(60)).a(2f).b(4).c(5f)
+                    .colors(SIKERA_RED, POISON_PURPLE).life(25).variant(2).range(192).send(level());
+            Vfx.of(VfxKind.TORRENT, from).dir(d.scale(50)).a(3f).colors(SIKERA_RED, POISON_PURPLE).life(22).variant(1).send(level());
+            Vfx.of(VfxKind.CLOUD, tg.position()).a(8f).colors(POISON_PURPLE, SIKERA_RED).life(120).send(level());
+            Vfx.of(VfxKind.SCREEN_DISTORT, tg.position()).a(1.5f).c(1f).d(0.5f).life(20).variant(0).send(level());
+            Vfx.shockwave(level(), position().add(0, 0.2, 0), 15, SIKERA_RED, 22, true);
+            Vfx.flash(level(), from, 1.5f, 100, 0xFFDC143C, 15);
+            Vfx.shake(level(), from, 1.2f, 70, 20);
+            for (LivingEntity e : enemiesInCapsule(from, tg.position().add(0, tg.getBbHeight() * 0.5, 0), 3.0)) {
+                if (strike(e, magicPower() * 4.0f, magicSource(null), 2.0, true)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 600, 3));
+                    e.addEffect(new MobEffectInstance(MobEffects.POISON, 600, 4));
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 4));
+                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 2));
+                    e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 300, 1));
+                }
+            }
+            Vfx.burst(level(), tg.position().add(0, tg.getBbHeight() * 0.5, 0), Vfx.P_SHARD, 20, 0.6f, 0.4f, SIKERA_RED, 18);
+        }
+    });
+
+    /** Hanging Gardens - Siege: The gardens descend, bombarding the battlefield. */
+    private final ServantAction hangingGardensSiege = act("skill6", 40).rooted().cinematic().cooldown(250).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.semiramis.gardens_siege");
+            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
+            Vfx.of(VfxKind.HANGING_GARDENS, actionOrigin).dir(forward()).a(8f).b(15).colors(POISON_PURPLE, GARDEN_GREEN).life(35).range(150).send(level());
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(12f).b(3).d(16).colors(POISON_PURPLE, GARDEN_GREEN).life(30).variant(Vfx.TEX_RUNE).send(level());
+        }
+        if (t == 22 && tg != null) {
+            sound(GWSounds.NP_RELEASE, 3f, 0.8f);
+            sound(GWSounds.EXPLOSION, 2f, 0.8f);
+            Vec3 focus = tg.position().add(0, tg.getBbHeight() * 0.5, 0);
+            // Artillery barrage
+            for (int i = 0; i < 12; i++) {
+                double angle = i * Math.PI * 2 / 12;
+                Vec3 cannon = position().add(Math.cos(angle) * 8, 12, Math.sin(angle) * 8);
+                var ray = level().clip(new net.minecraft.world.level.ClipContext(cannon, focus,
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+                Vec3 impact = ray.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? ray.getLocation() : focus;
+                Vfx.of(VfxKind.BEAM, cannon).dir(impact.subtract(cannon)).a(0.5f).b(8).c(3)
+                        .colors(0xFF6630A6, 0xFFE8BFFF).life(16).range(130).send(level());
+            }
+            Vfx.of(VfxKind.RUPTURE, focus).dir(new Vec3(0, 1, 0)).a(6f).b(8)
+                    .colors(0xFF9069F0, 0xFFF0DBFF).life(30).send(level());
+            Vfx.shockwave(level(), focus, 10, 0xFF9672F5, 28, true);
+            Vfx.burst(level(), focus.add(0, 0.5, 0), Vfx.P_SHARD, 50, 0.5f, 0.6f, 0xFFC59AF4, 25);
+            Vfx.burst(level(), focus.add(0, 0.5, 0), Vfx.P_EMBER, 30, 0.8f, 0.5f, SIKERA_RED, 22);
+            for (LivingEntity enemy : enemiesNear(focus, 8)) {
+                var obstruction = level().clip(new net.minecraft.world.level.ClipContext(focus, enemy.getBoundingBox().getCenter(),
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+                if (obstruction.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK)
+                    strike(enemy, magicPower() * 4.5f, npSource(), 1.5, true);
+            }
+            // Create garden field
+            gardenCenter = focus;
+            gardenTicks = 120;
+        }
+    });
+
     /** Hanging Gardens of Babylon - Full Release: The floating gardens of poison. */
     private final ServantAction np = act("np", 130).rooted().cinematic().onTick(this::npTick);
 
@@ -154,7 +244,10 @@ public class SemiramisEntity extends com.grailwar.entity.servant.ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
+        if (dist > 8 && dist < 25 && ready(sikeraCalamity) && random.nextInt(180) == 0) return sikeraCalamity;
+        if (dist > 6 && dist < 20 && ready(hangingGardensSiege) && random.nextInt(200) == 0) return hangingGardensSiege;
         if (getNp() < 80 && ready(familiarDove) && random.nextInt(100) == 0) return familiarDove;
+        if (dist < 20 && ready(familiarEagle) && random.nextInt(80) == 0) return familiarEagle;
         if (dist < 18 && ready(sikeraUsum) && random.nextInt(80) == 0) return sikeraUsum;
         if (dist < 16 && ready(doubleSummon) && random.nextInt(120) == 0) return doubleSummon;
         if (dist <= 18 && cooldowns.getInt("ranged") <= 0) {

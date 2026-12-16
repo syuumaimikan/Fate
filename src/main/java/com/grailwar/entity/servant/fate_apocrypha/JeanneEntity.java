@@ -7,6 +7,7 @@ import com.grailwar.registry.GWSounds;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -118,6 +119,102 @@ public class JeanneEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
+    /** Flag of Revelation - Consecration: Plants multiple holy flags, creating a blessed zone. */
+    private final ServantAction flagConsecration = act("skill4", 30).rooted().cooldown(180).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.jeanne.flag_consecration");
+            sound(GWSounds.HOLY_CHOIR, 2f, 1f);
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(10f).b(3).d(14).colors(HOLY_WHITE, HOLY_GOLD).life(25).variant(Vfx.TEX_SUMMON).send(level());
+        }
+        if (t >= 10 && t <= 22 && t % 4 == 0 && flags < 6) {
+            Vec3 flagPos = position().add(forward().scale(3 + flags * 3));
+            Vfx.of(VfxKind.PILLAR, flagPos).a(2.5f).b(15).colors(HOLY_WHITE, HOLY_GOLD).life(800).send(level());
+            flags++;
+            for (LivingEntity e : alliesNear(flagPos, 15)) {
+                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 800, 1));
+                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 800, 1));
+                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 800, 2));
+                e.heal(getMaxHealth() * 0.15f);
+            }
+            Vfx.of(VfxKind.BURST, flagPos.add(0, 1, 0)).a(0.3f).b(15).colors(HOLY_WHITE, HOLY_GOLD).life(18).send(level());
+        }
+        if (t == 25) {
+            sound(GWSounds.BUFF, 1.8f, 1.1f);
+            Vfx.of(VfxKind.DOME, position()).a(12f).color(0x30FFFFFF).life(800).follow(this).send(level());
+        }
+    });
+
+    /** God's Resolution - Radiant: Divine judgment descends from the heavens. */
+    private final ServantAction godsResolutionRadiant = act("skill5", 35).rooted().cinematic().cooldown(250).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.jeanne.resolution_radiant");
+            sound(GWSounds.NP_CHARGE, 2.5f, 0.7f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.7, 0)).a(10f).b(5).color(HOLY_BLUE).life(30).variant(Vfx.P_GLOW).send(level());
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(15f).b(2).d(20).colors(HOLY_BLUE, HOLY_WHITE).life(30).variant(Vfx.TEX_RUNE).send(level());
+        }
+        if (t == 18 && tg != null) {
+            sound(GWSounds.LASER, 3f, 1f);
+            sound(GWSounds.HOLY_CHOIR, 2.5f, 1f);
+            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.7, 0)).normalize();
+            Vfx.of(VfxKind.BEAM, position().add(0, 1.7, 0)).dir(d.scale(100)).a(3.5f).b(6).c(7f)
+                    .colors(HOLY_BLUE, HOLY_WHITE).life(40).variant(1).range(256).send(level());
+            Vfx.of(VfxKind.TORRENT, position().add(0, 1.7, 0)).dir(d.scale(80)).a(4f).colors(HOLY_BLUE, HOLY_WHITE).life(38).variant(1).range(200).send(level());
+            Vfx.of(VfxKind.MACH_RINGS, position().add(0, 1.7, 0)).dir(d.scale(40)).a(6f).b(8).colors(HOLY_BLUE, HOLY_WHITE).life(30).range(200).send(level());
+            Vfx.of(VfxKind.SCREEN_DISTORT, position().add(0, 1.7, 0)).a(2f).c(1.5f).d(0.8f).life(35).variant(0).send(level());
+            Vfx.shockwave(level(), position().add(0, 0.2, 0), 20, HOLY_BLUE, 30, true);
+            Vfx.flash(level(), position().add(0, 1.7, 0), 2f, 128, 0xFFFFFFFF, 20);
+            Vfx.shake(level(), position(), 1.5f, 90, 30);
+            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.7, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 3.5)) {
+                if (strike(e, magicPower() * 4.0f, magicSource(null), 2.5, true)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 3));
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 3));
+                    e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 300, 2));
+                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 600, 0));
+                }
+            }
+            Vfx.burst(level(), tg.position().add(0, tg.getBbHeight() * 0.5, 0), Vfx.P_SPARK, 30, 0.6f, 0.5f, HOLY_BLUE, 25);
+            Vfx.burst(level(), tg.position().add(0, tg.getBbHeight() * 0.5, 0), Vfx.P_GLOW, 25, 1f, 0.5f, HOLY_WHITE, 22);
+        }
+    });
+
+    /** La Pucelle - Manifestation: The holy maiden's miracle, burning life for victory. */
+    private final ServantAction laPucelleManifest = act("skill6", 40).rooted().cinematic().cooldown(300).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.jeanne.la_pucelle");
+            sound(GWSounds.NP_CHARGE, 2f, 0.6f);
+            Vfx.of(VfxKind.GATHER, local(0.26, 0, 0.31)).a(8f).b(4).colors(HOLY_WHITE, HOLY_GOLD).life(28).variant(Vfx.P_GLOW).send(level());
+        }
+        if (t == 20 && tg != null) {
+            sound(GWSounds.NP_RELEASE, 3f, 0.8f);
+            sound(GWSounds.HOLY_CHOIR, 3f, 1f);
+            sound(GWSounds.EXPLOSION, 2f, 0.8f);
+            Vec3 from = local(0.26, 0, 0.31);
+            Vec3 d = aimDir();
+            double reach = tg == null ? 40 : Math.min(48, Math.max(6, from.distanceTo(tg.getBoundingBox().getCenter()) + 2.0));
+            Vec3 end = from.add(d.scale(reach));
+            Vfx.of(VfxKind.BEAM, from).dir(end.subtract(from)).a(3f).b(5).c(6f)
+                    .colors(HOLY_WHITE, HOLY_GOLD).life(35).variant(1).send(level());
+            Vfx.of(VfxKind.TORRENT, from).dir(end.subtract(from)).a(4f).colors(HOLY_WHITE, HOLY_GOLD).life(32).variant(1).send(level());
+            Vfx.of(VfxKind.PILLAR, end).a(4f).b(100).colors(HOLY_GOLD, HOLY_WHITE).life(45).range(200).send(level());
+            Vfx.of(VfxKind.SCREEN_DISTORT, from).a(2.5f).c(2f).d(1f).life(30).variant(0).send(level());
+            Vfx.shockwave(level(), position().add(0, 0.2, 0), 18, HOLY_GOLD, 28, true);
+            Vfx.flash(level(), from, 2f, 120, 0xFFFFFFFF, 15);
+            Vfx.shake(level(), from, 1.3f, 70, 25);
+            Vfx.impactFrame(level(), end, Vfx.INK_GOLD, 6);
+            for (LivingEntity e : enemiesInCapsule(from, end, 3.0)) {
+                if (strike(e, magicPower() * 3.5f, npSource(), 2.0, true)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 400, 0));
+                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
+                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 400, 0));
+                }
+            }
+            Vfx.burst(level(), end, Vfx.P_FEATHER, 40, 0.8f, 0.6f, HOLY_WHITE, 30);
+            Vfx.burst(level(), end, Vfx.P_GLOW, 35, 1f, 0.5f, HOLY_GOLD, 25);
+            // Self damage as cost
+            hurt(level().damageSources().magic(), getMaxHealth() * 0.1f);
+        }
+    });
+
     /** Luminosité Eternelle: the holy flag protects Jeanne and nearby allies. */
     private final ServantAction np = act("np", 92).rooted().cinematic().clashGuard(21, 0xFFFFE6A4).onTick(this::npTick);
 
@@ -148,6 +245,9 @@ public class JeanneEntity extends com.grailwar.entity.servant.ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
+        if (dist > 8 && dist < 25 && ready(godsResolutionRadiant) && random.nextInt(200) == 0) return godsResolutionRadiant;
+        if (dist < 16 && ready(flagConsecration) && flags < 3 && random.nextInt(150) == 0) return flagConsecration;
+        if (dist < 15 && ready(laPucelleManifest) && (getHealth() > getMaxHealth() * 0.5f) && random.nextInt(180) == 0) return laPucelleManifest;
         if (dist < 14 && ready(flagOfRevelation) && flags < 2 && random.nextInt(100) == 0) return flagOfRevelation;
         if (dist < 18 && ready(godsResolution) && random.nextInt(100) == 0) return godsResolution;
         if (dist < 12 && ready(trueNameRevelation) && (getHealth() < getMaxHealth() * 0.6f || random.nextInt(150) == 0)) return trueNameRevelation;

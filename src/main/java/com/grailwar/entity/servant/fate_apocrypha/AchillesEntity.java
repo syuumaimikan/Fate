@@ -3,7 +3,10 @@ package com.grailwar.entity.servant.fate_apocrypha;
 import com.grailwar.entity.servant.ServantEntity;
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.core.ServantType;
+import com.grailwar.particle.FxOptions;
+import com.grailwar.registry.GWParticles;
 import com.grailwar.registry.GWSounds;
+import com.grailwar.util.FxUtil;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
@@ -111,6 +114,87 @@ public class AchillesEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
+    /** Dromeus Komete - Ascension: The comet's true speed, transcending space. */
+    private final ServantAction dromeusAscension = act("skill4", 20).cooldown(150).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.achilles.dromeus_ascension");
+            sound(GWSounds.BUFF, 1.8f, 1.2f);
+            sound(GWSounds.WIND_BURST, 1.5f, 0.7f);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(6).b(1).color(GREEK_GOLD).life(14).send(level());
+        }
+        if (t >= 2 && t <= 14) {
+            setNoGravity(true);
+            Vec3 d = aimDir();
+            if (d.horizontalDistance() < 0.1) d = forward();
+            dashTo(aim(), 5.0);
+            if (t % 2 == 0) {
+                FxUtil.particle(level(), GWParticles.SPARK.get().opt(GREEK_GOLD, 0.5f, 12, -0.02f, 0.85f, FxOptions.GLOWY | FxOptions.ANIMATED),
+                        getX(), getY() + 1, getZ(), 10, 0.5, 0.6, 0.5, 0.05);
+            }
+            if (t % 3 == 0 && tg != null) {
+                strike(tg, attackDamage() * 1.5f, meleeSource(), 1.5, true);
+            }
+        }
+        if (t == 16) {
+            setNoGravity(false);
+            setDeltaMovement(getDeltaMovement().multiply(0.15, 1, 0.15));
+            sound(GWSounds.SWING_HEAVY, 1.2f, 1.1f);
+            swing(4.0, 90, 1.5f, 1.0, new Vec3(1, 0.2, 0.3), new Vec3(0, 0, 1), 160, 1.4f, GREEK_BRONZE, CHARIOT_SILVER);
+            Vfx.of(VfxKind.SHOCKWAVE, local(0, 1.2, 1.8)).dir(forward()).a(5f).b(1).color(GREEK_GOLD).life(12).send(level());
+        }
+    });
+
+    /** Troias Tragoudi - Phthia: The chariot of the father, divine steeds of Peleus. */
+    private final ServantAction troiasPhthia = act("skill5", 35).rooted().cooldown(250).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.achilles.phthia");
+            sound(GWSounds.NP_CHARGE, 2f, 0.7f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(10f).b(5).colors(GREEK_GOLD, CHARIOT_SILVER).life(30).variant(Vfx.P_GLOW).send(level());
+        }
+        if (t == 20) {
+            chariotActive = true;
+            addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 3));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 3));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 2));
+            addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 4));
+            Vfx.of(VfxKind.PILLAR, position()).a(3f).b(50).colors(GREEK_GOLD, CHARIOT_SILVER).life(80).range(256).send(level());
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(20).b(1).color(GREEK_GOLD).life(30).send(level());
+            Vfx.of(VfxKind.ACHILLES_CHARIOT, position()).dir(forward()).follow(this).life(120).range(256).send(level());
+            sound(GWSounds.EXPLOSION, 1.8f, 0.8f);
+            speak("grailwar.speech.achilles.chariot_ride");
+            Vfx.flash(level(), position(), 1.5f, 100, 0xFFFFD700, 20);
+        }
+    });
+
+    /** Akhilleus Kosmos - Aegis: The world-shield's true form, reflecting all. */
+    private final ServantAction akhilleusAegis = act("skill6", 30).rooted().cinematic().cooldown(280).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.achilles.aegis");
+            sound(GWSounds.SHIELD, 2f, 0.7f);
+            sound(GWSounds.HOLY_CHOIR, 1.5f, 0.9f);
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(12f).color(0x60CD7F32).life(120).follow(this).send(level());
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(15f).b(3).d(20).colors(GREEK_BRONZE, GREEK_GOLD).life(28).variant(Vfx.TEX_RUNE).send(level());
+        }
+        if (t == 15) {
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 5)); // Near absolute
+            addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 3));
+            addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 600, 5));
+            addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
+            addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 600, 0));
+            heal(getMaxHealth() * 0.3f);
+            // Reflect damage back to attackers
+            for (LivingEntity e : enemiesNear(position(), 12)) {
+                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 2));
+                Vfx.burst(level(), e.position().add(0, 1, 0), Vfx.P_SPARK, 8, 0.2f, 0.2f, GREEK_BRONZE, 16);
+            }
+            Vfx.of(VfxKind.BURST, position().add(0, 1.3, 0)).a(0.5f).b(25).colors(GREEK_BRONZE, GREEK_GOLD).life(25).send(level());
+            Vfx.flash(level(), position(), 1.8f, 120, 0xFFFFD700, 25);
+            sound(GWSounds.BUFF, 2f, 1.1f);
+            speak("grailwar.speech.achilles.aegis_active");
+        }
+    });
+
     /** Troias Tragōidia: the three-horse chariot charges along its chosen path. */
     private final ServantAction np = act("np", 92).rooted().cinematic().freeFacing().noGravity().onTick(this::npTick);
 
@@ -142,6 +226,9 @@ public class AchillesEntity extends com.grailwar.entity.servant.ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
+        if (dist > 8 && dist < 25 && ready(dromeusAscension) && random.nextInt(120) == 0) return dromeusAscension;
+        if (!chariotActive && dist < 18 && ready(troiasPhthia) && random.nextInt(180) == 0) return troiasPhthia;
+        if (dist < 12 && ready(akhilleusAegis) && (getHealth() < getMaxHealth() * 0.4f || random.nextInt(200) == 0)) return akhilleusAegis;
         if (dist < 12 && ready(dromeusKomete) && random.nextInt(80) == 0) return dromeusKomete;
         if (!chariotActive && dist < 16 && ready(troiasTragoudi) && random.nextInt(100) == 0) return troiasTragoudi;
         if (dist < 10 && ready(akhilleusKosmos) && (getHealth() < getMaxHealth() * 0.5f || random.nextInt(150) == 0)) return akhilleusKosmos;

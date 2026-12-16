@@ -112,6 +112,106 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
         }
     });
 
+    /** Brahmastra Kundala: The ultimate divine bow, sun incarnate. */
+    private final ServantAction brahmastraKundala = act("skill4", 45).rooted().cinematic().cooldown(300).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.karna.brahmastra_kundala");
+            sound(GWSounds.NP_CHARGE, 2.5f, 0.6f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(10f).b(5).color(SUN_GOLD).life(30).variant(Vfx.P_GLOW).send(level());
+            Vfx.of(VfxKind.SUN_WHEEL, position().add(0, 2.5, 0)).dir(forward()).a(5f).colors(SUN_GOLD, SUN_ORANGE).life(40).follow(this).range(120).send(level());
+        }
+        if (t == 22 && tg != null) {
+            sound(GWSounds.LASER, 3f, 0.8f);
+            sound(GWSounds.NP_RELEASE, 3f, 0.9f);
+            Vec3 d = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(position().add(0, 1.8, 0)).normalize();
+            Vfx.of(VfxKind.BEAM, position().add(0, 1.8, 0)).dir(d.scale(100)).a(4f).b(6).c(8f)
+                    .colors(SUN_GOLD, DIVINE_RED).life(40).variant(1).range(256).send(level());
+            Vfx.of(VfxKind.TORRENT, position().add(0, 1.8, 0)).dir(d.scale(80)).a(5f).colors(SUN_GOLD, SUN_ORANGE).life(45).variant(1).range(200).send(level());
+            Vfx.of(VfxKind.MACH_RINGS, position().add(0, 1.8, 0)).dir(d.scale(50)).a(7f).b(10).colors(SUN_ORANGE, 0xFFFFF0D0).life(35).range(200).send(level());
+            Vfx.of(VfxKind.SCREEN_DISTORT, position().add(0, 1.8, 0)).a(2f).c(1.5f).d(0.8f).life(35).variant(0).send(level());
+            Vfx.shockwave(level(), position().add(0, 0.2, 0), 25, SUN_ORANGE, 35, true);
+            Vfx.flash(level(), position().add(0, 1.8, 0), 2f, 128, 0xFFFF7238, 15);
+            Vfx.shake(level(), position(), 1.8f, 100, 40);
+            for (LivingEntity e : enemiesInCapsule(position().add(0, 1.8, 0), tg.position().add(0, tg.getBbHeight() * 0.5, 0), 4.0)) {
+                if (strike(e, magicPower() * 4.5f, magicSource(null), 3.0, true)) {
+                    e.igniteForSeconds(8);
+                    e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200, 2));
+                    e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 2));
+                }
+            }
+            Vfx.burst(level(), tg.position().add(0, tg.getBbHeight() * 0.5, 0), Vfx.P_EMBER, 40, 0.8f, 0.6f, SUN_GOLD, 30);
+            Vfx.burst(level(), tg.position().add(0, tg.getBbHeight() * 0.5, 0), Vfx.P_SHARD, 30, 1.2f, 0.5f, DIVINE_RED, 25);
+        }
+    });
+
+    /** Surya's Blessing: The sun god's grace restores armor and empowers. */
+    private final ServantAction suryaBlessing = act("skill5", 25).rooted().cooldown(400).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.karna.surya");
+            sound(GWSounds.HOLY_CHOIR, 2f, 1f);
+            sound(GWSounds.BARRIER, 1.8f, 0.9f);
+            Vfx.of(VfxKind.CIRCLE, position().add(0, 0.05, 0)).a(12f).b(3).d(16).colors(SUN_GOLD, KAVACHA_GOLD).life(25).variant(Vfx.TEX_SUMMON).send(level());
+        }
+        if (t == 15) {
+            // Restore armor
+            setFlag(F_KARNA_ARMOR_LOST, false);
+            // Massive self-buff
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 800, 3));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 800, 4));
+            addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 800, 0));
+            addEffect(new MobEffectInstance(MobEffects.REGENERATION, 800, 3));
+            addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 800, 2));
+            addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 800, 5));
+            addEffect(new MobEffectInstance(MobEffects.GLOWING, 800, 0));
+            heal(getMaxHealth() * 0.3f);
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(6f).color(0x60DAA520).life(800).follow(this).send(level());
+            Vfx.of(VfxKind.SUN_WHEEL, position().add(0, 2.5, 0)).dir(forward()).a(6f).colors(SUN_GOLD, KAVACHA_GOLD).life(800).follow(this).range(140).send(level());
+            Vfx.of(VfxKind.BURST, position().add(0, 1.6, 0)).a(0.5f).b(25).colors(SUN_GOLD, KAVACHA_GOLD).life(25).send(level());
+            Vfx.flash(level(), position(), 1.5f, 100, 0xFFFFD700, 20);
+            sound(GWSounds.BUFF, 2.5f, 1.1f);
+            sound(GWSounds.HEAL, 2f, 1f);
+            // Empower nearby allies
+            for (LivingEntity e : alliesNear(position(), 20)) {
+                e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 2));
+                e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 1));
+                e.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600, 0));
+                Vfx.burst(level(), e.position().add(0, 1, 0), Vfx.P_SPARK, 10, 0.2f, 0.2f, SUN_GOLD, 18);
+            }
+        }
+    });
+
+    /** Vasavi Shakti - Proto: The spear of Indra, unleashed without losing armor. */
+    private final ServantAction vasaviProto = act("skill6", 40).rooted().cinematic().cooldown(350).onTick((t, tg) -> {
+        if (!armorActive() && random.nextInt(2) == 0) { endAction(); return; } // Only use if armor is active (or 50% chance)
+        if (t == 0) {
+            speak("grailwar.speech.karna.vasavi_proto");
+            sound(GWSounds.NP_CHARGE, 2.2f, 0.7f);
+            Vfx.of(VfxKind.GATHER, local(0.22, 1.15, 0.52)).a(8f).b(5).colors(SUN_GOLD, DIVINE_RED).life(28).variant(Vfx.P_EMBER).follow(this).send(level());
+        }
+        if (t == 20 && tg != null) {
+            sound(GWSounds.NP_RELEASE, 3f, 0.8f);
+            sound(GWSounds.EXPLOSION, 2.5f, 0.7f);
+            Vec3 from = local(0.21, 1.55, 0.65);
+            Vec3 d = aimDir();
+            double reach = tg == null ? 45 : Math.min(52, Math.max(6, from.distanceTo(tg.getBoundingBox().getCenter()) + 2.0));
+            Vec3 end = from.add(d.scale(reach));
+            Vfx.of(VfxKind.SOLAR_SPEAR, from).dir(end.subtract(from)).a(2f).b(6).colors(SUN_GOLD, DIVINE_RED).life(35).variant(1).send(level());
+            Vfx.of(VfxKind.MACH_RINGS, from).dir(end.subtract(from)).a(4f).b(10).colors(SUN_ORANGE, 0xFFFFF0D0).life(30).range(180).send(level());
+            Vfx.of(VfxKind.SKY_PILLAR, end).a(3f).b(120).colors(SUN_ORANGE, 0xFFFFF4D8).life(45).range(200).send(level());
+            Vfx.shockwave(level(), position().add(0, 0.2, 0), 20, SUN_ORANGE, 30, true);
+            Vfx.flash(level(), from, 1.8f, 120, 0xFFFF7238, 15);
+            Vfx.shake(level(), from, 1.5f, 80, 30);
+            for (LivingEntity e : enemiesInCapsule(from, end, 3.5)) {
+                if (strike(e, magicPower() * 4.0f, npSource(), 2.5, true)) {
+                    e.igniteForSeconds(6);
+                    e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200, 2));
+                }
+            }
+            Vfx.burst(level(), end, Vfx.P_EMBER, 35, 0.7f, 0.6f, SUN_GOLD, 28);
+            Vfx.burst(level(), end, Vfx.P_SHARD, 25, 1f, 0.5f, DIVINE_RED, 22);
+        }
+    });
+
     /** Vasavi Shakti: The spear of Indra, anti-divine one-shot. */
     private final ServantAction np = act("np", 96).rooted().cinematic().clash(35, 60, 0xFFFF7238).onTick(this::npTick);
 
@@ -142,7 +242,10 @@ public class KarnaEntity extends com.grailwar.entity.servant.ServantEntity {
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
+        if (dist > 10 && dist < 30 && ready(brahmastraKundala) && random.nextInt(200) == 0) return brahmastraKundala;
+        if (armorActive() && getHealth() < getMaxHealth() * 0.4f && ready(suryaBlessing) && random.nextInt(200) == 0) return suryaBlessing;
         if (armorActive() && getHealth() < getMaxHealth() * 0.7f && ready(kavachaKundala) && random.nextInt(120) == 0) return kavachaKundala;
+        if (dist > 8 && dist < 25 && ready(vasaviProto) && armorActive() && random.nextInt(180) == 0) return vasaviProto;
         if (dist < 20 && ready(brahmastra) && random.nextInt(80) == 0) return brahmastra;
         if (dist < 15 && ready(discernment) && random.nextInt(150) == 0) return discernment;
         if (dist <= 4.2 && cooldowns.getInt("melee") <= 0) {

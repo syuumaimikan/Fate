@@ -124,6 +124,101 @@ public class ArtoriaAlterEntity extends com.grailwar.entity.servant.ServantEntit
         if (t % 4 == 0) Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SPARK, 4, 0.1f, 0.15f, CRIMSON, 18);
     });
 
+    /** Mana Burst (Black) - Surge: The void erupts, consuming all. */
+    private final ServantAction blackBurstSurge = act("skill4", 20).cooldown(150).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.artoria_alter.burst_surge");
+            sound(GWSounds.NP_CHARGE, 1.5f, 0.6f);
+            sound(GWSounds.WIND_BURST, 1.2f, 0.7f);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(6).b(1).color(CRIMSON).life(14).send(level());
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_FLAME, 40, 0.3f, 0.45f, CRIMSON, 16);
+            Vfx.burst(level(), position().add(0, 1, 0), Vfx.P_SMOKE, 20, 0.4f, 0.6f, VOID, 14);
+        }
+        if (t >= 2 && t <= 14) {
+            Vec3 to = aim().subtract(position());
+            if (to.horizontalDistance() > 2.5) dashTo(aim(), 2.2);
+            else setDeltaMovement(getDeltaMovement().multiply(0.25, 1.1, 0.25));
+            FxUtil.particle(level(), GWParticles.FLAME.get().opt(CRIMSON, 0.55f, 14, -0.02f, 0.9f, FxOptions.GLOWY | FxOptions.ANIMATED),
+                    getX(), getY() + 1, getZ(), 8, 0.4, 0.6, 0.4, 0.05);
+            FxUtil.particle(level(), GWParticles.SMOKE.get().opt(VOID, 0.7f, 10, 0, 0.85f, FxOptions.GLOWY | FxOptions.SPIN),
+                    getX(), getY() + 1, getZ(), 4, 0.5, 0.5, 0.5, 0.03);
+            if (t % 3 == 0) {
+                for (LivingEntity e : enemiesNear(position().add(0, 1, 0), 3.5)) {
+                    if (strike(e, attackDamage() * 1.0f, meleeSource(), 1.2, true)) {
+                        e.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
+                    }
+                }
+            }
+        }
+        if (t == 16) {
+            setDeltaMovement(getDeltaMovement().multiply(0.15, 1, 0.15));
+            sound(GWSounds.SWING_HEAVY, 1f, 1.2f);
+            swing(4.5, 100, 1.6f, 1.2, new Vec3(1, 0.4, 0.3), new Vec3(0, 0, 1), 200, 1.4f, CRIMSON, BLACK_GOLD);
+            Vfx.of(VfxKind.SHOCKWAVE, local(0, 1.2, 1.8)).dir(forward()).a(5f).b(1).color(CRIMSON).life(12).send(level());
+        }
+    });
+
+    /** Self-Modification (Ultimate): The black king transcends limits. */
+    private final ServantAction selfModUltimate = act("skill5", 35).rooted().cooldown(400).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.artoria_alter.selfmod_ultimate");
+            sound(GWSounds.NP_CHARGE, 2f, 0.5f);
+            sound(GWSounds.HOLY_CHOIR, 1.5f, 0.8f);
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(6f).b(5).color(CRIMSON).life(25).variant(Vfx.P_GLOW).send(level());
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(5f).color(CRIMSON).life(180).follow(this).send(level());
+        }
+        if (t < 20 && t % 2 == 0) {
+            Vfx.of(VfxKind.SPIRAL, position().add(0, 0.2, 0)).dir(new Vec3(0, 4, 0)).a(2f).b(3).color(CRIMSON).life(12).variant(Vfx.P_GLOW).send(level());
+        }
+        if (t == 20) {
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 800, 2, false, false));
+            addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 800, 2, false, false));
+            addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 800, 1, false, false));
+            addEffect(new MobEffectInstance(MobEffects.REGENERATION, 800, 1, false, false));
+            addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 800, 3, false, false));
+            heal(getMaxHealth() * 0.25f);
+            sound(GWSounds.BARRIER, 1.5f, 1.2f);
+            sound(GWSounds.BUFF, 1.8f, 1.1f);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 1, 0)).a(8).b(1).color(CRIMSON).life(18).send(level());
+            Vfx.burst(level(), position().add(0, 1.5, 0), Vfx.P_SPARK, 40, 0.5f, 0.7f, BLACK_GOLD, 20);
+            Vfx.burst(level(), position().add(0, 1.5, 0), Vfx.P_SMOKE, 30, 0.6f, 0.8f, VOID, 18);
+            Vfx.flash(level(), position(), 1.2f, 80, 0xFFB81B68, 15);
+        }
+    });
+
+    /** Excalibur Morgan - Vortigern: The black sword's true name, severing fate itself. */
+    private final ServantAction excaliburVortigern = act("skill6", 50).rooted().cinematic().cooldown(350).onTick((t, tg) -> {
+        if (t == 0) {
+            speak("grailwar.speech.artoria_alter.vortigern");
+            sound(GWSounds.NP_CHARGE, 2.5f, 0.6f);
+            Vfx.of(VfxKind.GATHER, local(0.15, 3.4, 0.35)).a(8f).b(4).colors(CRIMSON, BLACK_GOLD).life(30).variant(Vfx.P_GLOW).send(level());
+        }
+        if (t == 25 && tg != null) {
+            sound(GWSounds.NP_RELEASE, 3f, 0.8f);
+            sound(GWSounds.BEAM_ROAR, 3.5f, 0.9f);
+            Vec3 o = position().add(0, 1.3, 0).add(forward().scale(1.2));
+            Vec3 d = aimDir();
+            if (Math.abs(d.y) > 0.6) d = new Vec3(d.x, Math.signum(d.y) * 0.6, d.z).normalize();
+            Vec3 end = o.add(d.scale(60));
+            Vfx.of(VfxKind.BEAM, o).dir(end.subtract(o)).a(4f).b(6).c(5f).colors(CRIMSON, BLACK_GOLD).life(40).variant(0).range(192).send(level());
+            Vfx.of(VfxKind.TORRENT, o).dir(end.subtract(o)).a(4f).colors(CRIMSON, VOID).life(38).variant(1).range(192).send(level());
+            Vfx.of(VfxKind.MACH_RINGS, o).dir(d.scale(30)).a(6f).b(8).colors(CRIMSON, BLACK_GOLD).life(28).range(160).send(level());
+            Vfx.of(VfxKind.SCREEN_DISTORT, o).a(2f).c(1.5f).d(0.8f).life(35).variant(0).send(level());
+            Vfx.shockwave(level(), position().add(0, 0.2, 0), 18, CRIMSON, 28, true);
+            Vfx.flash(level(), o, 1.5f, 100, 0xFFB81B68, 20);
+            Vfx.shake(level(), o, 1.5f, 80, 35);
+            for (LivingEntity e : enemiesInCapsule(o, end, 3.2)) {
+                if (strike(e, attackDamage() * 2.5f, npSource(), 1.0, true)) {
+                    e.igniteForSeconds(6);
+                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 200, 2));
+                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
+                }
+            }
+            Vfx.burst(level(), end, Vfx.P_SMOKE, 30, 0.8f, 0.6f, VOID, 22);
+            Vfx.burst(level(), end, Vfx.P_EMBER, 25, 1f, 0.5f, CRIMSON, 20);
+        }
+    });
+
     public ArtoriaAlterEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
     }
@@ -149,6 +244,8 @@ public class ArtoriaAlterEntity extends com.grailwar.entity.servant.ServantEntit
     @Nullable
     @Override
     protected ServantAction chooseAction(LivingEntity target, double dist) {
+        if (dist > 8 && dist < 22 && ready(blackBurstSurge) && random.nextInt(120) == 0) return blackBurstSurge;
+        if (dist < 15 && ready(selfModUltimate) && (getHealth() < getMaxHealth() * 0.4f || random.nextInt(180) == 0)) return selfModUltimate;
         if (dist > 5 && dist < 18 && ready(blackBurst)) return blackBurst;
         if (dist < 12 && ready(selfMod) && (getHealth() < getMaxHealth() * 0.5f || random.nextInt(80) == 0)) return selfMod;
         if (dist <= 3.4 && cooldowns.getInt("melee") <= 0) {
