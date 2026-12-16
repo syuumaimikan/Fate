@@ -115,6 +115,19 @@ public final class GWItems {
     public static final DeferredItem<Item> CATALYST_OBERON = catalyst("catalyst_oberon", ServantTypeRef.OBERON);
     public static final DeferredItem<Item> CATALYST_CASTORIA = catalyst("catalyst_castoria", ServantTypeRef.CASTORIA);
     public static final DeferredItem<Item> CATALYST_MORGAN = catalyst("catalyst_morgan", ServantTypeRef.MORGAN);
+    // ---- Fate/Grand Order (Additional) catalysts
+    public static final DeferredItem<Item> CATALYST_SCATHACH = catalyst("catalyst_scathach", ServantTypeRef.SCATHACH);
+    public static final DeferredItem<Item> CATALYST_MERLIN = catalyst("catalyst_merlin", ServantTypeRef.MERLIN);
+    public static final DeferredItem<Item> CATALYST_ARTORIA_LANCER = catalyst("catalyst_artoria_lancer", ServantTypeRef.ARTORIA_LANCER);
+    // ---- Fate/Apocrypha (Additional) catalysts
+    public static final DeferredItem<Item> CATALYST_AMAKUSA = catalyst("catalyst_amakusa", ServantTypeRef.AMAKUSA);
+    public static final DeferredItem<Item> CATALYST_SHAKESPEARE = catalyst("catalyst_shakespeare", ServantTypeRef.SHAKESPEARE);
+    public static final DeferredItem<Item> CATALYST_ATALANTA = catalyst("catalyst_atalanta", ServantTypeRef.ATALANTA);
+    public static final DeferredItem<Item> CATALYST_CHIRON = catalyst("catalyst_chiron", ServantTypeRef.CHIRON);
+    public static final DeferredItem<Item> CATALYST_SPARTACUS = catalyst("catalyst_spartacus", ServantTypeRef.SPARTACUS);
+    // ---- Fate/GO (Additional) catalysts
+    public static final DeferredItem<Item> CATALYST_KAMA = catalyst("catalyst_kama", ServantTypeRef.KAMA);
+    public static final DeferredItem<Item> CATALYST_KIARA = catalyst("catalyst_kiara", ServantTypeRef.KIARA);
 
     public static final DeferredItem<Item> SPIRIT_ORIGIN = ITEMS.register("spirit_origin",
             () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
@@ -265,6 +278,18 @@ public final class GWItems {
         egg(ServantType.OBERON, 0x1B1E38, 0xCFE6FF);
         egg(ServantType.CASTORIA, 0xF3F0E6, 0x64A8DC);
         egg(ServantType.MORGAN, 0x121024, 0x8AA8E8);
+        // Fate/Grand Order (Additional)
+        egg(ServantType.SCATHACH, 0x1A1A2E, 0x4A90D9);
+        egg(ServantType.MERLIN, 0x1A1A2E, 0xFFF0E68C);
+        egg(ServantType.ARTORIA_LANCER, 0xFFFFD700, 0x1E90FF);
+        egg(ServantType.KAMA, 0x8A2BE2, 0xFF69B4);
+        egg(ServantType.KIARA, 0xFFFF1493, 0x8A2BE2);
+        // Fate/Apocrypha (Additional)
+        egg(ServantType.AMAKUSA, 0x4682B4, 0xFFFFF8DC);
+        egg(ServantType.SHAKESPEARE, 0x2A2A2A, 0x8B4513);
+        egg(ServantType.ATALANTA, 0xFFF0E68C, 0x2E8B57);
+        egg(ServantType.CHIRON, 0xFFFFD700, 0x4A7C59);
+        egg(ServantType.SPARTACUS, 0x1A1A1A, 0x8B0000);
     }
 
     private static void egg(ServantType type, int bg, int fg) {
@@ -303,7 +328,11 @@ public final class GWItems {
         // Fate/strange Fake (Additional)
         TSUBAKI("tsubaki"), ZELRETCH("zelretch"), LORD_LOGRES("lord_logres"), KAWAKAMI_GENSAI("kawakami_gensai"),
         // Fate/Grand Order (Lostbelt 6, the Ordeal Call chapters, Arcade)
-        LILITH("lilith"), METATRON_JEANNE("metatron_jeanne"), U_OLGA_MARIE("u_olga_marie"), NEMO_NOAH("nemo_noah"), OBERON("oberon"), CASTORIA("castoria"), MORGAN("morgan");
+        LILITH("lilith"), METATRON_JEANNE("metatron_jeanne"), U_OLGA_MARIE("u_olga_marie"), NEMO_NOAH("nemo_noah"), OBERON("oberon"), CASTORIA("castoria"), MORGAN("morgan"),
+        // Fate/Grand Order (Additional)
+        SCATHACH("scathach"), MERLIN("merlin"), ARTORIA_LANCER("artoria_lancer"), KAMA("kama"), KIARA("kiara"),
+        // Fate/Apocrypha (Additional)
+        AMAKUSA("amakusa"), SHAKESPEARE("shakespeare"), ATALANTA("atalanta"), CHIRON("chiron"), SPARTACUS("spartacus");
         final String id;
 
         ServantTypeRef(String id) {

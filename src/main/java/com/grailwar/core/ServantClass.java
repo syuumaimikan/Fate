@@ -15,7 +15,9 @@ public enum ServantClass {
     EXECUTOR("executor", 0xFF8B0000, 0xFFFFFFFF),
     AVENGER("avenger", 0xFF8B008B, 0xFFD700FF),
     PRETENDER("pretender", 0xFF6A5ACD, 0xFFE0D8FF),
-    UNBEAST("unbeast", 0xFFB8B4D0, 0xFFFF8A4C);
+    UNBEAST("unbeast", 0xFFB8B4D0, 0xFFFF8A4C),
+    ALTER_EGO("alter_ego", 0xFFE066AA, 0xFF8A2BE2),
+    MOON_CANCER("moon_cancer", 0xFF8A2BE2, 0xFFFF1493);
 
     public final String id;
     public final int color;

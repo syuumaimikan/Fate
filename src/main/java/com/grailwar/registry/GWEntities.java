@@ -1,6 +1,7 @@
 package com.grailwar.registry;
 
 import com.grailwar.GrailWar;
+import com.grailwar.core.ServantType;
 import com.grailwar.entity.master.ShirouEntity;
 import com.grailwar.entity.misc.PegasusEntity;
 import com.grailwar.entity.misc.PhantomEntity;
@@ -116,6 +117,19 @@ public final class GWEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<OberonEntity>> OBERON = servant("oberon", OberonEntity::new, 0.6f, 1.85f);
     public static final DeferredHolder<EntityType<?>, EntityType<CastoriaEntity>> CASTORIA = servant("castoria", CastoriaEntity::new, 0.6f, 1.75f);
     public static final DeferredHolder<EntityType<?>, EntityType<MorganEntity>> MORGAN = servant("morgan", MorganEntity::new, 0.6f, 1.9f);
+    // ---- Fate/Grand Order (Additional)
+    public static final DeferredHolder<EntityType<?>, EntityType<ServantEntity>> SCATHACH = servant("scathach", (type, level) -> new GenericServantEntity(type, level) { @Override public ServantType servantType() { return ServantType.SCATHACH; } }, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ServantEntity>> MERLIN = servant("merlin", (type, level) -> new GenericServantEntity(type, level) { @Override public ServantType servantType() { return ServantType.MERLIN; } }, 0.6f, 1.75f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ServantEntity>> ARTORIA_LANCER = servant("artoria_lancer", (type, level) -> new GenericServantEntity(type, level) { @Override public ServantType servantType() { return ServantType.ARTORIA_LANCER; } }, 0.6f, 1.9f);
+    // ---- Fate/Apocrypha (Additional)
+    public static final DeferredHolder<EntityType<?>, EntityType<ServantEntity>> AMAKUSA = servant("amakusa", (type, level) -> new GenericServantEntity(type, level) { @Override public ServantType servantType() { return ServantType.AMAKUSA; } }, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ServantEntity>> SHAKESPEARE = servant("shakespeare", (type, level) -> new GenericServantEntity(type, level) { @Override public ServantType servantType() { return ServantType.SHAKESPEARE; } }, 0.6f, 1.7f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ServantEntity>> ATALANTA = servant("atalanta", (type, level) -> new GenericServantEntity(type, level) { @Override public ServantType servantType() { return ServantType.ATALANTA; } }, 0.6f, 1.85f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ServantEntity>> CHIRON = servant("chiron", (type, level) -> new GenericServantEntity(type, level) { @Override public ServantType servantType() { return ServantType.CHIRON; } }, 0.6f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ServantEntity>> SPARTACUS = servant("spartacus", (type, level) -> new GenericServantEntity(type, level) { @Override public ServantType servantType() { return ServantType.SPARTACUS; } }, 0.7f, 2.0f);
+    // ---- Fate/GO (Additional)
+    public static final DeferredHolder<EntityType<?>, EntityType<ServantEntity>> KAMA = servant("kama", (type, level) -> new GenericServantEntity(type, level) { @Override public ServantType servantType() { return ServantType.KAMA; } }, 0.6f, 1.75f);
+    public static final DeferredHolder<EntityType<?>, EntityType<ServantEntity>> KIARA = servant("kiara", (type, level) -> new GenericServantEntity(type, level) { @Override public ServantType servantType() { return ServantType.KIARA; } }, 0.6f, 1.75f);
 
     public static final DeferredHolder<EntityType<?>, EntityType<GateWeaponEntity>> GATE_WEAPON = ENTITIES.register("gate_weapon",
             () -> EntityType.Builder.<GateWeaponEntity>of(GateWeaponEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
@@ -170,6 +184,19 @@ public final class GWEntities {
         e.put(OBERON.get(), ServantEntity.createAttributes().build());
         e.put(CASTORIA.get(), ServantEntity.createAttributes().build());
         e.put(MORGAN.get(), ServantEntity.createAttributes().build());
+        // Fate/Grand Order (Additional)
+        e.put(SCATHACH.get(), ServantEntity.createAttributes().build());
+        e.put(MERLIN.get(), ServantEntity.createAttributes().build());
+        e.put(ARTORIA_LANCER.get(), ServantEntity.createAttributes().build());
+        // Fate/Apocrypha (Additional)
+        e.put(AMAKUSA.get(), ServantEntity.createAttributes().build());
+        e.put(SHAKESPEARE.get(), ServantEntity.createAttributes().build());
+        e.put(ATALANTA.get(), ServantEntity.createAttributes().build());
+        e.put(CHIRON.get(), ServantEntity.createAttributes().build());
+        e.put(SPARTACUS.get(), ServantEntity.createAttributes().build());
+        // Fate/GO (Additional)
+        e.put(KAMA.get(), ServantEntity.createAttributes().build());
+        e.put(KIARA.get(), ServantEntity.createAttributes().build());
         // Fate/stay night
         e.put(ARTHUR.get(), ServantEntity.createAttributes().build());
         e.put(EMIYA.get(), ServantEntity.createAttributes().build());

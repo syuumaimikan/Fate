@@ -167,7 +167,30 @@ public enum ServantType {
     CASTORIA("castoria", ServantClass.CASTER, () -> GWEntities.CASTORIA.get(), () -> GWItems.CATALYST_CASTORIA.get(),
             0xFF64A8DC, 0xFFE8C45A, 175, 11, 9, 0.33, "C", "D", "B", "A", "B", "A"),
     MORGAN("morgan", ServantClass.BERSERKER, () -> GWEntities.MORGAN.get(), () -> GWItems.CATALYST_MORGAN.get(),
-            0xFF8AA8E8, 0xFF121024, 245, 17, 12, 0.32, "B", "A", "C", "EX", "C", "EX");
+            0xFF8AA8E8, 0xFF121024, 245, 17, 12, 0.32, "B", "A", "C", "EX", "C", "EX"),
+    // ---- Fate/Grand Order (Additional)
+    SCATHACH("scathach", ServantClass.LANCER, () -> GWEntities.SCATHACH.get(), () -> GWItems.CATALYST_SCATHACH.get(),
+            0xFF4A90D9, 0xFF1A1A2E, 180, 14, 13, 0.36, "B", "B", "A", "B", "A", "EX"),
+    MERLIN("merlin", ServantClass.CASTER, () -> GWEntities.MERLIN.get(), () -> GWItems.CATALYST_MERLIN.get(),
+            0xFFF0E68C, 0xFF1A1A2E, 140, 8, 12, 0.30, "E", "E", "C", "EX", "A+", "EX"),
+    ARTORIA_LANCER("artoria_lancer", ServantClass.LANCER, () -> GWEntities.ARTORIA_LANCER.get(), () -> GWItems.CATALYST_ARTORIA_LANCER.get(),
+            0xFF1E90FF, 0xFFFFD700, 220, 16, 14, 0.33, "B", "A", "A", "A", "B", "EX"),
+    // ---- Fate/Apocrypha (Additional)
+    AMAKUSA("amakusa", ServantClass.RULER, () -> GWEntities.AMAKUSA.get(), () -> GWItems.CATALYST_AMAKUSA.get(),
+            0xFFFFF8DC, 0xFF4682B4, 170, 12, 11, 0.31, "C", "B", "B", "A", "A", "EX"),
+    SHAKESPEARE("shakespeare", ServantClass.CASTER, () -> GWEntities.SHAKESPEARE.get(), () -> GWItems.CATALYST_SHAKESPEARE.get(),
+            0xFF8B4513, 0xFF2A2A2A, 120, 6, 8, 0.28, "E", "E", "D", "A+", "A", "A+"),
+    ATALANTA("atalanta", ServantClass.ARCHER, () -> GWEntities.ATALANTA.get(), () -> GWItems.CATALYST_ATALANTA.get(),
+            0xFF2E8B57, 0xFFF0E68C, 155, 11, 12, 0.37, "D", "C", "A", "B", "B", "A"),
+    CHIRON("chiron", ServantClass.ARCHER, () -> GWEntities.CHIRON.get(), () -> GWItems.CATALYST_CHIRON.get(),
+            0xFF4A7C59, 0xFFFFD700, 170, 13, 10, 0.35, "C", "B", "A", "B", "A", "A+"),
+    SPARTACUS("spartacus", ServantClass.BERSERKER, () -> GWEntities.SPARTACUS.get(), () -> GWItems.CATALYST_SPARTACUS.get(),
+            0xFF8B0000, 0xFF1A1A1A, 280, 18, 16, 0.30, "A", "A", "A", "B", "E", "A+"),
+    // ---- Fate/GO (Additional)
+    KAMA("kama", ServantClass.ALTER_EGO, () -> GWEntities.KAMA.get(), () -> GWItems.CATALYST_KAMA.get(),
+            0xFFFF69B4, 0xFF8A2BE2, 150, 10, 9, 0.34, "D", "C", "B", "A", "A", "EX"),
+    KIARA("kiara", ServantClass.MOON_CANCER, () -> GWEntities.KIARA.get(), () -> GWItems.CATALYST_KIARA.get(),
+            0xFF8A2BE2, 0xFFFF1493, 160, 9, 11, 0.32, "E", "C", "B", "EX", "A", "EX");
 
     public final String id;
     public final ServantClass servantClass;
@@ -225,6 +248,16 @@ public enum ServantType {
             case ZELRETCH -> 1.1f;
             case ARAYA_SOUREN -> 1.2f;
             case U_OLGA_MARIE -> 1.45f;
+            case SCATHACH -> 1.2f;
+            case MERLIN -> 1.0f;
+            case ARTORIA_LANCER -> 1.4f;
+            case AMAKUSA -> 1.1f;
+            case SHAKESPEARE -> 1.0f;
+            case ATALANTA -> 1.0f;
+            case CHIRON -> 1.15f;
+            case SPARTACUS -> 1.6f;
+            case KAMA -> 1.0f;
+            case KIARA -> 1.0f;
             default -> 1f;
         };
     }
@@ -257,7 +290,8 @@ public enum ServantType {
     /** Whether this servant originates from Fate/Apocrypha. */
     public boolean fateApocrypha() {
         return switch (this) {
-            case MORDRED, JEANNE, SIEGFRIED, KARNA, VLAD_APOCRYPHA, ACHILLES, ASTOLFO, FRAN, SEMIRAMIS -> true;
+            case MORDRED, JEANNE, SIEGFRIED, KARNA, VLAD_APOCRYPHA, ACHILLES, ASTOLFO, FRAN, SEMIRAMIS,
+                 AMAKUSA, SHAKESPEARE, ATALANTA, CHIRON, SPARTACUS -> true;
             default -> false;
         };
     }
@@ -266,7 +300,8 @@ public enum ServantType {
     public boolean fateGO() {
         return switch (this) {
             case MASH, ORION, LORD_LOGRES, KAWAKAMI_GENSAI,
-                 LILITH, METATRON_JEANNE, U_OLGA_MARIE, NEMO_NOAH, OBERON, CASTORIA, MORGAN -> true;
+                 LILITH, METATRON_JEANNE, U_OLGA_MARIE, NEMO_NOAH, OBERON, CASTORIA, MORGAN,
+                 SCATHACH, MERLIN, ARTORIA_LANCER, KAMA, KIARA -> true;
             default -> false;
         };
     }

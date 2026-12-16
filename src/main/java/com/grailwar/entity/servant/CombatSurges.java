@@ -93,6 +93,16 @@ final class CombatSurges {
             case OBERON -> new Appearance(0xFFCFE6FF, 0xFF6A5ACD, 2);
             case CASTORIA -> new Appearance(0xFF64A8DC, 0xFFFFF0B0, 0);
             case MORGAN -> new Appearance(0xFF8AA8E8, 0xFF2A1A4A, 1);
+            case SCATHACH -> new Appearance(0xFF4A90D9, 0xFF1A1A2E, 1);
+            case MERLIN -> new Appearance(0xFFF0E68C, 0xFF1A1A2E, 0);
+            case ARTORIA_LANCER -> new Appearance(0xFF1E90FF, 0xFFFFD700, 1);
+            case AMAKUSA -> new Appearance(0xFFFFF8DC, 0xFF4682B4, 0);
+            case SHAKESPEARE -> new Appearance(0xFF8B4513, 0xFF2A2A2A, 0);
+            case ATALANTA -> new Appearance(0xFF2E8B57, 0xFFF0E68C, 1);
+            case CHIRON -> new Appearance(0xFF4A7C59, 0xFFFFD700, 1);
+            case SPARTACUS -> new Appearance(0xFF8B0000, 0xFF1A1A1A, 2);
+            case KAMA -> new Appearance(0xFFFF69B4, 0xFF8A2BE2, 0);
+            case KIARA -> new Appearance(0xFF8A2BE2, 0xFFFF1493, 0);
         };
     }
 
@@ -175,6 +185,16 @@ final class CombatSurges {
             case OBERON -> new Stage(0xFF000004, 0xFF1A1E48, 0xFF8FA8FF, 0, Vfx.INK_MONO);
             case CASTORIA -> new Stage(0xFF2A4A8A, 0xFFFFE6A0, 0xFFFFFFFF, 10, Vfx.INK_GOLD);
             case MORGAN -> new Stage(0xFF04040E, 0xFF3A4A8A, 0xFFC9D6FF, 0, Vfx.INK_CYAN);
+            case SCATHACH -> new Stage(0xFF02020E, 0xFF3A9AE0, 0xFFF1FCFF, 0, Vfx.INK_CYAN);
+            case MERLIN -> new Stage(0xFF120E08, 0xFF8A6A2A, 0xFFD8B870, 0, Vfx.INK_GOLD);
+            case ARTORIA_LANCER -> new Stage(0xFF02040E, 0xFF3AB0E0, 0xFFFFAF9A, 0, Vfx.INK_CYAN);
+            case AMAKUSA -> new Stage(0xFF4A70B0, 0xFFFFF0D0, 0xFFFFE4A0, 10, Vfx.INK_GOLD);
+            case SHAKESPEARE -> new Stage(0xFF140806, 0xFFD0794E, 0xFFF4C774, 0, Vfx.INK_MONO);
+            case ATALANTA -> new Stage(0xFF0A2A3A, 0xFF7AD0C0, 0xFFFFD67F, 8, Vfx.INK_GOLD);
+            case CHIRON -> new Stage(0xFF0A2A3A, 0xFF7AD0C0, 0xFFFFD67F, 8, Vfx.INK_GOLD);
+            case SPARTACUS -> new Stage(0xFF08020A, 0xFF5A1038, 0xFFE56AA2, 0, Vfx.INK_CRIMSON);
+            case KAMA -> new Stage(0xFF0A0610, 0xFFB02030, 0xFFFFB874, 0, Vfx.INK_CRIMSON);
+            case KIARA -> new Stage(0xFF080208, 0xFF5A1038, 0xFFE56AA2, 0, Vfx.INK_CRIMSON);
             default -> {
                 Appearance a = appearance(type);
                 yield new Stage(0xFF08080C, a.primary(), a.accent(), 0, Vfx.INK_MONO);
@@ -346,6 +366,8 @@ final class CombatSurges {
             case CU_CHULAINN, DIARMUID, EMIYA, EMIYA_ASSASSIN, ROBIN_HOOD, NERO, DUMAS, TAIGA, SHINJI,
                  SOUJUUROU, WATCHER, KIREI_ASSASSIN -> new Scar(3.5, Terrain.Theme.RUBBLE);
             // assassins' precise kills, support and healing phantasms leave the ground alone
+            case SCATHACH, MERLIN, ARTORIA_LANCER, AMAKUSA, ATALANTA, CHIRON -> new Scar(0, Terrain.Theme.RUBBLE);
+            case SHAKESPEARE, SPARTACUS, KAMA, KIARA -> new Scar(0, Terrain.Theme.RUBBLE);
             default -> new Scar(0, Terrain.Theme.RUBBLE);
         };
     }
