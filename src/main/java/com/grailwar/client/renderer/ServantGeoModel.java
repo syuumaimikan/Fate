@@ -54,6 +54,9 @@ public class ServantGeoModel<T extends ServantEntity> extends DefaultedEntityGeo
     @Override
     public void setCustomAnimations(T animatable, long instanceId, AnimationState<T> state) {
         super.setCustomAnimations(animatable, instanceId, state);
+        var manager = animatable.getAnimatableInstanceCache().<T>getManagerForId(instanceId);
+        if (!(animatable.poseMemory instanceof PoseBlend)) animatable.poseMemory = new PoseBlend();
+        ((PoseBlend) animatable.poseMemory).apply(getAnimationProcessor().getRegisteredBones(), PoseBlend.playing(manager), manager.getLastUpdateTime());
         GeoBone head = getAnimationProcessor().getBone("head_tracking");
         if (head == null) return;
         EntityModelData d = state.getData(DataTickets.ENTITY_MODEL_DATA);

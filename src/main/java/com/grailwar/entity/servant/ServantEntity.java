@@ -170,6 +170,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     private int evaluatedAt;
     /** Client: recent fast positions, drawn as afterimages: {x, y, z, bodyYaw, gameTime}. */
     public final java.util.ArrayDeque<double[]> ghosts = new java.util.ArrayDeque<>();
+    /** Client: how fast the ground goes by, whether the body is moving away from where it faces, and the renderer's memory of the last pose. */
+    double groundSpeed;
+    boolean backpedals;
+    @Nullable public Object poseMemory;
     @Nullable private ServantAction followUp;
     private Footwork footwork = Footwork.STAND;
     private int lastImpactTick = -1;
@@ -870,16 +874,17 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     // =================================================================== geckolib
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "movement", 4, this::movementPredicate));
+        // nothing here fades by itself: PoseBlend carries the body from any motion to any other
+        controllers.add(new GaitController(this, this::movementPredicate));
         // a flinch plays over the stance and the stride, and any technique plays over the flinch
-        AnimationController<ServantEntity> hurt = new AnimationController<>(this, "hurt", 1, s -> PlayState.STOP);
+        AnimationController<ServantEntity> hurt = new AnimationController<>(this, "hurt", 0, s -> PlayState.STOP);
         hurt.triggerableAnim("damage", RawAnimation.begin().thenPlay("damage"));
         hurt.triggerableAnim("death", RawAnimation.begin().thenPlayAndHold("death"));
         hurt.triggerableAnim("victory", RawAnimation.begin().thenPlay("victory"));
         hurt.triggerableAnim("eat", RawAnimation.begin().thenPlay("eat"));
         hurt.triggerableAnim("fidget", RawAnimation.begin().thenPlay("fidget"));
         controllers.add(hurt);
-        AnimationController<ServantEntity> action = new AnimationController<>(this, "action", 2, s -> PlayState.STOP);
+        AnimationController<ServantEntity> action = new AnimationController<>(this, "action", 0, s -> PlayState.STOP);
         for (ServantAction a : actions) action.triggerableAnim(a.name, RawAnimation.begin().thenPlay(a.name));
         controllers.add(action);
         registerExtraControllers(controllers);
@@ -890,7 +895,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     protected PlayState movementPredicate(AnimationState<ServantEntity> state) {
         if (hasFlag(F_HOVER) && !onGround()) return state.setAndContinue(FLY);
         if (state.isMoving()) {
-            return state.setAndContinue(state.getLimbSwingAmount() > 0.55f ? RUN : WALK);
+            return state.setAndContinue(state.getLimbSwingAmount() > 0.42f && !backpedals ? RUN : WALK);
         }
         return state.setAndContinue(IDLE);
     }
@@ -1088,6 +1093,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
                 clientActionTicks++;
             }
             trackGhosts();
+            trackGait();
             clientTick();
             return;
         }
@@ -1212,6 +1218,18 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     protected void clientTick() {}
+
+    private void trackGait() {
+        double dx = getX() - xo, dz = getZ() - zo, d = Math.sqrt(dx * dx + dz * dz);
+        groundSpeed += (Math.min(d, 1) - groundSpeed) * 0.5;
+        if (d > 0.03) {
+            float yaw = yBodyRot * Mth.DEG_TO_RAD;
+            double ahead = (-Mth.sin(yaw) * dx + Mth.cos(yaw) * dz) / d;
+            backpedals = ahead < (backpedals ? -0.2 : -0.5);
+        } else if (groundSpeed < 0.01) {
+            backpedals = false;
+        }
+    }
 
     /** Client: remembers where the body was while it moved fast, for the afterimage trail. */
     private void trackGhosts() {

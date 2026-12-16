@@ -16,6 +16,8 @@ import sys
 
 from PIL import Image
 
+import rig_joints
+
 ROOT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "grailwar")
 GEO = os.path.join(ROOT, "geo", "entity")
 TEX = os.path.join(ROOT, "textures", "entity")
@@ -186,6 +188,7 @@ def convert(path):
     name = os.path.basename(path).replace(".geo.json", "")
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
+    cut = rig_joints.join(data)
     geo = data["minecraft:geometry"][0]
     desc = geo["description"]
     size = (int(desc["texture_width"]), int(desc["texture_height"]))
@@ -211,6 +214,14 @@ def convert(path):
             bone["cubes"] = new
     if not changed:
         return None
+    if cut:
+        rig_joints.OVER.clear()
+        for bone in json.load(open(path, encoding="utf-8"))["minecraft:geometry"][0]["bones"]:
+            for c in bone.get("cubes", []):
+                c = c.get("whole", c)
+                if bone["name"][:3] in ("arm", "leg") and c.get("inflate") and isinstance(c["uv"], list):
+                    rig_joints.OVER[bone["name"]] = c["uv"]
+        rig_joints.split(data)
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, f"{name}.geo.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, separators=(",", ":"))
