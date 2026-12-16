@@ -56,6 +56,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.*;
+import java.util.stream.Collectors;
 import software.bernie.geckolib.animation.AnimationState;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -130,6 +133,10 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     @Nullable ServantEntity bindPartner;
     /** A foe whose blow this Servant has just slipped, and will answer as soon as its feet are under it. */
     @Nullable LivingEntity riposteFoe;
+
+    /** Skill tree progress - tracks unlocked skill nodes by name. */
+    private final Set<String> unlockedSkillNodes = new HashSet<>();
+    private int skillPoints = 0;
 
     /** Dev tooling (autotest): sets two Servants trading cuts with each other at once. */
     public void devExchange(ServantEntity other) {
@@ -391,7 +398,23 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
 
     @Nullable
     private SkillSynergy checkSynergy(String from, String to) {
-        // Define synergies: from -> to = effect
+        // First check servant-specific synergies
+        SkillSynergy specific = checkSpecificSynergy(from, to);
+        if (specific != null) return specific;
+
+        // Then check branch-based synergies (more flexible)
+        SkillSlot fromSlot = findSkillSlot(from);
+        SkillSlot toSlot = findSkillSlot(to);
+        if (fromSlot != null && toSlot != null) {
+            return checkBranchSynergy(fromSlot, toSlot);
+        }
+
+        return null;
+    }
+
+    /** Servant-specific synergies - override in subclasses. */
+    @Nullable
+    protected SkillSynergy checkSpecificSynergy(String from, String to) {
         return switch (from + "->" + to) {
             case "skill1->skill2", "skill2->skill1" -> new SkillSynergy("Twin Strike", from, to, SynergyEffect.DAMAGE_BOOST, 1.3f);
             case "skill1->skill3", "skill3->skill1" -> new SkillSynergy("Mana Surge", from, to, SynergyEffect.NP_GAIN, 15f);
@@ -399,6 +422,48 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             case "skill4->skill5", "skill5->skill4" -> new SkillSynergy("Ultimate Preparation", from, to, SynergyEffect.COOLDOWN_REDUCTION, 0.5f);
             case "skill5->skill6", "skill6->skill5" -> new SkillSynergy("Crescendo", from, to, SynergyEffect.DAMAGE_BOOST, 1.5f);
             case "skill6->skill4", "skill4->skill6" -> new SkillSynergy("Cycle of Power", from, to, SynergyEffect.NP_GAIN, 20f);
+            default -> null;
+        };
+    }
+
+    /** Finds a skill slot by action name. */
+    @Nullable
+    private SkillSlot findSkillSlot(String actionName) {
+        return skillSlots().stream().filter(s -> s.action().name.equals(actionName)).findFirst().orElse(null);
+    }
+
+    /** Branch-based synergies - works for any skill combination. */
+    @Nullable
+    private SkillSynergy checkBranchSynergy(SkillSlot from, SkillSlot to) {
+        SkillBranch fromBranch = from.branch();
+        SkillBranch toBranch = to.branch();
+        SkillType fromType = from.type();
+        SkillType toType = to.type();
+
+        // Same branch combos
+        if (fromBranch == toBranch) {
+            return switch (fromBranch) {
+                case OFFENSE -> new SkillSynergy("Relentless Assault", from.action().name, to.action().name, SynergyEffect.DAMAGE_BOOST, 1.25f);
+                case DEFENSE -> new SkillSynergy("Iron Wall", from.action().name, to.action().name, SynergyEffect.BUFF_EXTEND, 1.4f);
+                case SUPPORT -> new SkillSynergy("Harmonious Aid", from.action().name, to.action().name, SynergyEffect.HEAL, 0.15f);
+                case UTILITY -> new SkillSynergy("Fluid Motion", from.action().name, to.action().name, SynergyEffect.COOLDOWN_REDUCTION, 0.3f);
+            };
+        }
+
+        // Cross-branch combos
+        return switch (fromBranch + "->" + toBranch) {
+            case "OFFENSE->DEFENSE" -> new SkillSynergy("Parry Riposte", from.action().name, to.action().name, SynergyEffect.CRIT_CHANCE, 1.0f);
+            case "DEFENSE->OFFENSE" -> new SkillSynergy("Counter Strike", from.action().name, to.action().name, SynergyEffect.PIERCE_DEFENSE, 1.0f);
+            case "OFFENSE->SUPPORT" -> new SkillSynergy("Battle Inspiration", from.action().name, to.action().name, SynergyEffect.NP_GAIN, 10f);
+            case "SUPPORT->OFFENSE" -> new SkillSynergy("Empowered Blow", from.action().name, to.action().name, SynergyEffect.DAMAGE_BOOST, 1.35f);
+            case "DEFENSE->SUPPORT" -> new SkillSynergy("Protective Blessing", from.action().name, to.action().name, SynergyEffect.BUFF_EXTEND, 1.3f);
+            case "SUPPORT->DEFENSE" -> new SkillSynergy("Fortified Ward", from.action().name, to.action().name, SynergyEffect.AREA_EXPAND, 1.0f);
+            case "OFFENSE->UTILITY" -> new SkillSynergy("Momentum Strike", from.action().name, to.action().name, SynergyEffect.CRIT_CHANCE, 1.0f);
+            case "UTILITY->OFFENSE" -> new SkillSynergy("Opening Strike", from.action().name, to.action().name, SynergyEffect.DAMAGE_BOOST, 1.3f);
+            case "DEFENSE->UTILITY" -> new SkillSynergy("Tactical Shift", from.action().name, to.action().name, SynergyEffect.COOLDOWN_REDUCTION, 0.4f);
+            case "UTILITY->DEFENSE" -> new SkillSynergy("Evasive Guard", from.action().name, to.action().name, SynergyEffect.AREA_EXPAND, 1.0f);
+            case "SUPPORT->UTILITY" -> new SkillSynergy("Swift Blessing", from.action().name, to.action().name, SynergyEffect.BUFF_EXTEND, 1.2f);
+            case "UTILITY->SUPPORT" -> new SkillSynergy("Mobile Aid", from.action().name, to.action().name, SynergyEffect.HEAL, 0.1f);
             default -> null;
         };
     }
@@ -665,11 +730,108 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     public enum SkillBranch {
         OFFENSE("sword", 0xFFE03030),
         DEFENSE("shield", 0xFF3060E0),
-        SUPPORT("heart", 0xFF30E060);
+        SUPPORT("heart", 0xFF30E060),
+        UTILITY("star", 0xFFE0A030);
 
         public final String icon;
         public final int color;
         SkillBranch(String icon, int color) { this.icon = icon; this.color = color; }
+    }
+
+    /** Skill tree node representing a skill upgrade path. */
+    public static class SkillNode {
+        public final String skillName;
+        public final String displayName;
+        public final SkillBranch branch;
+        public final int tier; // 1 = base, 2 = upgraded, 3 = master
+        public final SkillNode parent; // null for base skills
+        public SkillNode[] children; // Up to 2 branching paths
+        public final int cost; // Skill points required
+        public final String description;
+        public final java.util.function.Consumer<ServantEntity> onUnlock; // Effect when unlocked
+
+        private SkillNode(String skillName, String displayName, SkillBranch branch, int tier,
+                          SkillNode parent, SkillNode[] children, int cost, String description,
+                          java.util.function.Consumer<ServantEntity> onUnlock) {
+            this.skillName = skillName;
+            this.displayName = displayName;
+            this.branch = branch;
+            this.tier = tier;
+            this.parent = parent;
+            this.children = children;
+            this.cost = cost;
+            this.description = description;
+            this.onUnlock = onUnlock;
+        }
+
+        public static Builder builder(String skillName, String displayName, SkillBranch branch) {
+            return new Builder(skillName, displayName, branch);
+        }
+
+        public static class Builder {
+            private final String skillName;
+            private final String displayName;
+            private final SkillBranch branch;
+            private int tier = 1;
+            private SkillNode parent = null;
+            private SkillNode[] children = new SkillNode[0];
+            private int cost = 1;
+            private String description = "";
+            private java.util.function.Consumer<ServantEntity> onUnlock = e -> {};
+
+            Builder(String skillName, String displayName, SkillBranch branch) {
+                this.skillName = skillName;
+                this.displayName = displayName;
+                this.branch = branch;
+            }
+
+            public Builder tier(int tier) { this.tier = tier; return this; }
+            public Builder parent(SkillNode parent) { this.parent = parent; return this; }
+            public Builder children(SkillNode... children) { this.children = children; return this; }
+            public Builder cost(int cost) { this.cost = cost; return this; }
+            public Builder description(String description) { this.description = description; return this; }
+            public Builder onUnlock(java.util.function.Consumer<ServantEntity> onUnlock) { this.onUnlock = onUnlock; return this; }
+
+            public SkillNode build() {
+                return new SkillNode(skillName, displayName, branch, tier, parent, children, cost, description, onUnlock);
+            }
+        }
+
+        public boolean isBase() { return tier == 1; }
+        public boolean isUnlocked(ServantEntity servant) {
+            // Check if parent is unlocked
+            if (parent != null && !parent.isUnlocked(servant)) return false;
+            // Check servant's skill tree progress
+            return servant.getSkillTreeProgress().contains(skillName);
+        }
+    }
+
+    /** Skill tree for a servant - defines upgrade paths and branching choices. */
+    public static class SkillTree {
+        private final Map<String, SkillNode> nodes = new HashMap<>();
+        private final Set<String> baseSkills = new HashSet<>();
+
+        public SkillTree addNode(SkillNode node) {
+            nodes.put(node.skillName, node);
+            if (node.isBase()) baseSkills.add(node.skillName);
+            return this;
+        }
+
+        public SkillNode getNode(String skillName) { return nodes.get(skillName); }
+        public Collection<SkillNode> getAllNodes() { return nodes.values(); }
+        public Set<String> getBaseSkills() { return baseSkills; }
+
+        /** Get available upgrades for a given skill. */
+        public List<SkillNode> getUpgradesFor(String skillName) {
+            SkillNode node = nodes.get(skillName);
+            if (node == null) return List.of();
+            return Arrays.stream(node.children).filter(Objects::nonNull).toList();
+        }
+
+        /** Get all unlocked skills for a servant. */
+        public List<SkillNode> getUnlockedSkills(ServantEntity servant) {
+            return nodes.values().stream().filter(n -> n.isUnlocked(servant)).toList();
+        }
     }
 
     /** What became of an order. */
@@ -775,6 +937,66 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         comboChain = 0;
         comboWindow = 0;
         lastSkillUsed = "";
+    }
+
+    // =================================================================== Skill Tree System
+
+    /** Returns the skill tree for this servant. Override to provide custom tree. */
+    protected SkillTree createSkillTree() {
+        return new SkillTree();
+    }
+
+    /** Cached skill tree instance. */
+    @Nullable private SkillTree skillTree;
+
+    public SkillTree getSkillTree() {
+        if (skillTree == null) skillTree = createSkillTree();
+        return skillTree;
+    }
+
+    /** Gets the set of unlocked skill node names. */
+    public Set<String> getSkillTreeProgress() {
+        return unlockedSkillNodes;
+    }
+
+    /** Unlocks a skill node if requirements are met. Returns true if successful. */
+    public boolean unlockSkillNode(String skillName) {
+        SkillTree tree = getSkillTree();
+        SkillNode node = tree.getNode(skillName);
+        if (node == null) return false;
+        if (node.isUnlocked(this)) return true; // Already unlocked
+        if (!node.isBase() && (node.parent == null || !node.parent.isUnlocked(this))) return false; // Parent not unlocked
+        if (skillPoints < node.cost) return false; // Not enough skill points
+
+        skillPoints -= node.cost;
+        unlockedSkillNodes.add(skillName);
+        if (node.onUnlock != null) node.onUnlock.accept(this);
+        syncSkillTree();
+        return true;
+    }
+
+    /** Awards skill points (e.g., on level up, bond increase). */
+    public void awardSkillPoints(int points) {
+        skillPoints += points;
+        syncSkillTree();
+    }
+
+    /** Gets available skill points. */
+    public int getSkillPoints() {
+        return skillPoints;
+    }
+
+    /** Syncs skill tree to client. */
+    private void syncSkillTree() {
+        // Will be called after unlock/award to sync with client
+    }
+
+    /** Returns available upgrades for a given base skill. */
+    public List<SkillNode> getAvailableUpgrades(String baseSkillName) {
+        return getSkillTree().getUpgradesFor(baseSkillName).stream()
+                .filter(n -> n.isUnlocked(this) || (n.parent != null && n.parent.isUnlocked(this)))
+                .filter(n -> !n.isUnlocked(this))
+                .toList();
     }
 
     @Nullable

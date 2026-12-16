@@ -18,6 +18,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Saber — the King of Knights. Wind-veiled sword, Mana Burst dashes, Gale Release, the protective
@@ -63,7 +65,7 @@ public class ArthurEntity extends ServantEntity {
     });
 
     /** Mana Burst: a jet of blue prana propels the knight forward. */
-    private final ServantAction burst = act("skill1", 16).cooldown(90).onTick((t, tg) -> {
+    private ServantAction burst = act("skill1", 16).cooldown(90).onTick((t, tg) -> {
         if (t == 0) {
             sound(GWSounds.WIND_BURST, 1f, 0.8f);
             Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(4).b(1).color(BLUE).life(12).send(level());
@@ -87,7 +89,7 @@ public class ArthurEntity extends ServantEntity {
     });
 
     /** Gale Release: the wind sheath is unleashed as a hammer of air. */
-    private final ServantAction gale = act("skill2", 28).rooted().cooldown(260).onTick((t, tg) -> {
+    private ServantAction gale = act("skill2", 28).rooted().cooldown(260).onTick((t, tg) -> {
         if (t == 0) {
             sound(GWSounds.WIND_BURST, 0.6f, 0.6f);
             Vfx.of(VfxKind.GATHER, local(0.2, 1.6, 0.6)).a(3f).b(3).color(WIND).life(16).variant(Vfx.P_WIND).send(level());
@@ -120,7 +122,7 @@ public class ArthurEntity extends ServantEntity {
     private final ServantAction excalibur = act("np", 100).rooted().cinematic().clash(58, 48, 0xFFFFDB71)
             .onTick(this::excaliburTick).onEnd(() -> setFlag(F_REVEALED, false));
 
-    private final ServantAction avalon = act("skill3", 30).rooted().cooldown(2400).cinematic().onTick((t, tg) -> {
+    private ServantAction avalon = act("skill3", 30).rooted().cooldown(2400).cinematic().onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.arthur.avalon");
             sound(GWSounds.BARRIER, 1.2f, 1.1f);
@@ -138,7 +140,7 @@ public class ArthurEntity extends ServantEntity {
     });
 
     /** Airgetlam: The Holy Sword of Light - fires a concentrated beam of holy light. */
-    private final ServantAction airgetlam = act("skill4", 24).rooted().cooldown(180).onTick((t, tg) -> {
+    private ServantAction airgetlam = act("skill4", 24).rooted().cooldown(180).onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.arthur.airgetlam");
             sound(GWSounds.NP_CHARGE, 1.5f, 0.8f);
@@ -174,7 +176,7 @@ public class ArthurEntity extends ServantEntity {
     });
 
     /** Fairy Protection: Summons protective fairy shields that absorb damage. */
-    private final ServantAction fairyProtection = act("skill5", 20).rooted().cooldown(300).onTick((t, tg) -> {
+    private ServantAction fairyProtection = act("skill5", 20).rooted().cooldown(300).onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.arthur.fairy_protection");
             sound(GWSounds.BARRIER, 1.3f, 1.1f);
@@ -201,7 +203,7 @@ public class ArthurEntity extends ServantEntity {
     });
 
     /** Mana Burst (Air): Enhanced aerial dash with wind blades. */
-    private final ServantAction manaBurstAir = act("skill6", 18).cooldown(150).onTick((t, tg) -> {
+    private ServantAction manaBurstAir = act("skill6", 18).cooldown(150).onTick((t, tg) -> {
         if (t == 0) {
             speak("grailwar.speech.arthur.burst_air");
             sound(GWSounds.WIND_BURST, 1.2f, 0.7f);
@@ -474,5 +476,441 @@ public class ArthurEntity extends ServantEntity {
             }
         }
         if (t == 99) setFlag(F_REVEALED, false);
+    }
+
+    @Override
+    protected SkillTree createSkillTree() {
+        SkillTree tree = new SkillTree();
+
+        // Base skills (tier 1)
+        SkillNode skill1 = SkillNode.builder("skill1", "Mana Burst", SkillBranch.OFFENSE)
+                .tier(1).cost(0).description("Jet of prana propels forward for a devastating strike")
+                .build();
+        SkillNode skill2 = SkillNode.builder("skill2", "Gale Release", SkillBranch.OFFENSE)
+                .tier(1).cost(0).description("Unleash the wind sheath as a hammer of air")
+                .build();
+        SkillNode skill3 = SkillNode.builder("skill3", "Avalon", SkillBranch.DEFENSE)
+                .tier(1).cost(0).description("The Everdistant Utopia - absolute defense and regeneration")
+                .build();
+        SkillNode skill4 = SkillNode.builder("skill4", "Airgetlam", SkillBranch.OFFENSE)
+                .tier(1).cost(0).description("Holy sword of light - concentrated beam of holy light")
+                .build();
+        SkillNode skill5 = SkillNode.builder("skill5", "Fairy Protection", SkillBranch.SUPPORT)
+                .tier(1).cost(0).description("Summons protective fairy shields for self and allies")
+                .build();
+        SkillNode skill6 = SkillNode.builder("skill6", "Mana Burst (Air)", SkillBranch.UTILITY)
+                .tier(1).cost(0).description("Enhanced aerial dash with wind blades")
+                .build();
+
+        // Tier 2 upgrades - branching paths
+        // Mana Burst -> Mana Burst: Overdrive (more damage) OR Mana Burst: Chain (multi-target)
+        SkillNode skill1a = SkillNode.builder("skill1_overdrive", "Mana Burst: Overdrive", SkillBranch.OFFENSE)
+                .tier(2).cost(2).parent(skill1)
+                .description("Increased dash distance and damage, leaves explosive wake")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.burst = a.act("skill1", 16).cooldown(80).onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.sound(GWSounds.WIND_BURST, 1f, 0.7f);
+                                Vfx.of(VfxKind.SHOCKWAVE, a.position().add(0, 0.2, 0)).a(5).b(1).color(BLUE).life(14).send(a.level());
+                                Vfx.burst(a.level(), a.position().add(0, 1, 0), Vfx.P_FLAME, 40, 0.3f, 0.4f, BLUE, 16);
+                            }
+                            if (t >= 2 && t <= 10) {
+                                Vec3 to = a.aim().subtract(a.position());
+                                if (to.horizontalDistance() > 2.5) a.dashTo(a.aim(), 1.8);
+                                else a.setDeltaMovement(a.getDeltaMovement().multiply(0.2, 1, 0.2));
+                                if (t % 3 == 0) Vfx.of(VfxKind.SHOCKWAVE, a.position()).a(2).b(1).color(BLUE).life(8).send(a.level());
+                            }
+                            if (t == 12) {
+                                a.sound(GWSounds.SWING_HEAVY, 1.1f, 1.3f);
+                                a.swing(4.5, 100, 1.6f, 1.1f, new Vec3(1, 0.4, 0.3), new Vec3(0, 0, 1), 200, 1.3f, BLUE, WHITE);
+                                Vfx.of(VfxKind.BURST, a.local(0, 1.2, 2.0)).dir(a.forward()).a(4f).b(2).color(BLUE).life(12).send(a.level());
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        SkillNode skill1b = SkillNode.builder("skill1_chain", "Mana Burst: Chain", SkillBranch.OFFENSE)
+                .tier(2).cost(2).parent(skill1)
+                .description("Shorter cooldown, strikes up to 3 enemies in a line")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.burst = a.act("skill1", 14).cooldown(60).onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.sound(GWSounds.WIND_BURST, 1f, 0.8f);
+                                Vfx.of(VfxKind.SHOCKWAVE, a.position().add(0, 0.2, 0)).a(3).b(1).color(BLUE).life(10).send(a.level());
+                            }
+                            if (t >= 2 && t <= 8) {
+                                Vec3 to = a.aim().subtract(a.position());
+                                if (to.horizontalDistance() > 2.0) a.dashTo(a.aim(), 1.3);
+                                else a.setDeltaMovement(a.getDeltaMovement().multiply(0.3, 1, 0.3));
+                            }
+                            if (t == 8) {
+                                a.setDeltaMovement(a.getDeltaMovement().multiply(0.2, 1, 0.2));
+                                a.sound(GWSounds.SWING_HEAVY, 1f, 1.2f);
+                                for (int i = 0; i < 3; i++) {
+                                    a.swing(3.5, 70, 1.0f, 0.7f, new Vec3(1, 0.2, 0.2), new Vec3(0, 0, 1), 150, 1.0f, BLUE, WHITE);
+                                    if (tg != null && i < 2) a.dashTo(a.aim(), 0.8);
+                                }
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        skill1.children = new SkillNode[]{skill1a, skill1b};
+
+        // Gale Release -> Gale Release: Storm (wider AoE) OR Gale Release: Vacuum (pulls enemies)
+        SkillNode skill2a = SkillNode.builder("skill2_storm", "Gale Release: Storm", SkillBranch.OFFENSE)
+                .tier(2).cost(3).parent(skill2)
+                .description("Massive AoE windstorm, hits all enemies in 16 block radius")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.gale = a.act("skill2", 32).rooted().cooldown(240).onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.sound(GWSounds.WIND_BURST, 0.8f, 0.5f);
+                                Vfx.of(VfxKind.GATHER, a.local(0.2, 1.6, 0.6)).a(4f).b(4).color(WIND).life(20).variant(Vfx.P_WIND).send(a.level());
+                            }
+                            if (t < 18 && t % 2 == 0) {
+                                Vfx.of(VfxKind.SPIRAL, a.position().add(0, 0.2, 0)).dir(new Vec3(0, 3, 0)).a(1.5f).b(3).color(WIND).life(12).variant(Vfx.P_WIND).send(a.level());
+                            }
+                            if (t == 20) {
+                                Vec3 o = a.position().add(0, 1.2, 0);
+                                a.sound(GWSounds.WIND_BURST, 2f, 1.1f);
+                                a.sound(GWSounds.BIG_IMPACT, 0.8f, 1.8f);
+                                for (LivingEntity en : a.enemiesNear(o, 16)) {
+                                    if (a.strike(en, a.attackDamage() * 1.2f, a.meleeSource(), 2.0, true)) {
+                                        en.setDeltaMovement(en.getDeltaMovement().add(0, 0.8, 0));
+                                        en.hurtMarked = true;
+                                    }
+                                }
+                                Vfx.of(VfxKind.SHOCKWAVE, o).a(8f).b(2).color(WIND).life(16).send(a.level());
+                                Vfx.burst(a.level(), o, Vfx.P_WIND, 50, 0.8f, 1.2f, WIND, 20);
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        SkillNode skill2b = SkillNode.builder("skill2_vacuum", "Gale Release: Vacuum", SkillBranch.OFFENSE)
+                .tier(2).cost(3).parent(skill2)
+                .description("Pulls enemies toward center before unleashing wind hammer")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.gale = a.act("skill2", 30).rooted().cooldown(280).onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.sound(GWSounds.WIND_BURST, 0.6f, 0.6f);
+                                Vfx.of(VfxKind.GATHER, a.local(0.2, 1.6, 0.6)).a(3f).b(3).color(WIND).life(16).variant(Vfx.P_WIND).send(a.level());
+                            }
+                            if (t < 15 && t % 3 == 0) {
+                                Vfx.of(VfxKind.SPIRAL, a.position().add(0, 0.2, 0)).dir(new Vec3(0, 2.5, 0)).a(1.2f).b(2).color(WIND).life(10).variant(Vfx.P_WIND).send(a.level());
+                            }
+                            if (t >= 5 && t <= 14) {
+                                // Pull enemies
+                                for (LivingEntity en : a.enemiesNear(a.position(), 12)) {
+                                    Vec3 toCenter = a.position().subtract(en.position());
+                                    double dist = toCenter.horizontalDistance();
+                                    if (dist > 1.5) en.setDeltaMovement(en.getDeltaMovement().add(toCenter.normalize().scale(0.4)));
+                                }
+                            }
+                            if (t == 16) {
+                                Vec3 o = a.position().add(0, 1.2, 0);
+                                Vec3 d = a.aimDir();
+                                a.sound(GWSounds.WIND_BURST, 1.6f, 1f);
+                                a.sound(GWSounds.BIG_IMPACT, 0.6f, 1.6f);
+                                Vfx.of(VfxKind.SPIRAL, o).dir(d.scale(13)).a(1.6f).b(5).color(WIND).life(14).variant(Vfx.P_WIND).send(a.level());
+                                for (LivingEntity en : a.enemiesInCapsule(o, o.add(d.scale(13)), 2.8)) {
+                                    if (a.strike(en, a.attackDamage() * 1.6f, a.meleeSource(), 3.0, true)) {
+                                        en.setDeltaMovement(en.getDeltaMovement().add(d.x * 0.8, 0.6, d.z * 0.8));
+                                        en.hurtMarked = true;
+                                    }
+                                }
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        skill2.children = new SkillNode[]{skill2a, skill2b};
+
+        // Avalon -> Avalon: Everdistant (longer duration, full heal) OR Avalon: Sanctuary (protects allies)
+        SkillNode skill3a = SkillNode.builder("skill3_everdistant", "Avalon: Everdistant", SkillBranch.DEFENSE)
+                .tier(2).cost(4).parent(skill3)
+                .description("Extends duration to 30s, full heal, grants temporary immortality")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.avalon = a.act("skill3", 40).rooted().cooldown(2000).cinematic().onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.speak("grailwar.speech.arthur.avalon");
+                                a.sound(GWSounds.BARRIER, 1.5f, 1.2f);
+                                a.sound(GWSounds.HOLY_CHOIR, 1f, 1.4f);
+                                Vfx.of(VfxKind.DOME, a.position().add(0, 0.1, 0)).a(3.5f).color(GOLD).life(120).follow(a).send(a.level());
+                                Vfx.of(VfxKind.CIRCLE, a.position().add(0, 0.05, 0)).a(4f).b(4).d(8).colors(GOLD, WHITE).life(120).variant(Vfx.TEX_SUMMON).follow(a).send(a.level());
+                                a.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 5, false, false));
+                                a.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 180, 5, false, false));
+                                a.heal(a.getMaxHealth());
+                            }
+                            if (t % 3 == 0) Vfx.burst(a.level(), a.position().add(0, 1, 0), Vfx.P_SPARK, 8, 0.15f, 0.2f, GOLD, 25);
+                        });
+                    }
+                })
+                .build();
+
+        SkillNode skill3b = SkillNode.builder("skill3_sanctuary", "Avalon: Sanctuary", SkillBranch.SUPPORT)
+                .tier(2).cost(3).parent(skill3)
+                .description("Creates a sanctuary zone protecting all allies within 20 blocks")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.avalon = a.act("skill3", 35).rooted().cooldown(1800).cinematic().onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.speak("grailwar.speech.arthur.avalon");
+                                a.sound(GWSounds.BARRIER, 1.3f, 1.1f);
+                                a.sound(GWSounds.HOLY_CHOIR, 0.8f, 1.3f);
+                                Vec3 center = a.position();
+                                Vfx.of(VfxKind.DOME, center.add(0, 0.1, 0)).a(6f).color(0xA0CFE8FF).life(200).send(a.level());
+                                Vfx.of(VfxKind.CIRCLE, center.add(0, 0.05, 0)).a(7f).b(5).d(20).colors(0xA0CFE8FF, WHITE).life(200).variant(Vfx.TEX_SUMMON).send(a.level());
+                                for (LivingEntity ally : a.alliesNear(center, 20)) {
+                                    ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 400, 3, false, false));
+                                    ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 3, false, false));
+                                    ally.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 400, 2, false, false));
+                                    ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 400, 5, false, false));
+                                    ally.heal(ally.getMaxHealth() * 0.3f);
+                                    Vfx.burst(a.level(), ally.position().add(0, 1, 0), Vfx.P_SPARK, 6, 0.2f, 0.2f, 0xA0CFE8FF, 20);
+                                }
+                                Vfx.of(VfxKind.BURST, center.add(0, 1.5, 0)).a(0.5f).b(30).colors(0xA0CFE8FF, WHITE).life(30).send(a.level());
+                                a.sound(GWSounds.HEAL, 2f, 1.2f);
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        skill3.children = new SkillNode[]{skill3a, skill3b};
+
+        // Airgetlam -> Airgetlam: Radiant (wider beam, more damage) OR Airgetlam: Judgment (homing beams)
+        SkillNode skill4a = SkillNode.builder("skill4_radiant", "Airgetlam: Radiant", SkillBranch.OFFENSE)
+                .tier(2).cost(3).parent(skill4)
+                .description("Wider beam, applies holy fire, ignores armor")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.airgetlam = a.act("skill4", 28).rooted().cooldown(160).onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.speak("grailwar.speech.arthur.airgetlam");
+                                a.sound(GWSounds.NP_CHARGE, 1.8f, 0.7f);
+                                Vfx.of(VfxKind.GATHER, a.local(0.2, 1.8, 0.8)).a(5f).b(5).color(GOLD).life(24).variant(Vfx.P_GLOW).send(a.level());
+                            }
+                            if (t == 14 && tg != null) {
+                                a.sound(GWSounds.BEAM_ROAR, 2.5f, 1.1f);
+                                a.sound(GWSounds.HOLY_CHOIR, 2f, 1.2f);
+                                Vec3 from = a.local(0.2, 1.8, 1.0);
+                                Vec3 to = tg.position().add(0, tg.getBbHeight() * 0.5, 0);
+                                Vec3 dir = to.subtract(a.position().add(from)).normalize();
+
+                                Vfx.of(VfxKind.BEAM, a.position().add(from)).dir(dir.scale(35)).a(3.5f).b(6).c(5f).colors(GOLD, WHITE).life(30).variant(0).range(96).send(a.level());
+                                Vfx.of(VfxKind.VOLUMETRIC_LIGHT, a.position().add(from).add(dir.scale(2))).dir(dir).a(3f).b(40).color(GOLD).life(25).send(a.level());
+
+                                for (LivingEntity en : a.enemiesInCapsule(a.position().add(from), to, 3.0)) {
+                                    if (a.strike(en, a.magicPower() * 3.0f, a.magicSource(null), 1.5, true)) {
+                                        en.addEffect(new MobEffectInstance(MobEffects.GLOWING, 300, 0));
+                                        en.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 100, 1));
+                                        en.igniteForSeconds(5);
+                                    }
+                                }
+                                Vfx.shake(a.level(), a.position().add(from), 1.0f, 50, 20);
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        SkillNode skill4b = SkillNode.builder("skill4_judgment", "Airgetlam: Judgment", SkillBranch.OFFENSE)
+                .tier(2).cost(3).parent(skill4)
+                .description("Fires 3 homing beams that track enemies")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.airgetlam = a.act("skill4", 30).rooted().cooldown(200).onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.speak("grailwar.speech.arthur.airgetlam");
+                                a.sound(GWSounds.NP_CHARGE, 1.5f, 0.8f);
+                                Vfx.of(VfxKind.GATHER, a.local(0.2, 1.8, 0.8)).a(4f).b(4).color(GOLD).life(20).variant(Vfx.P_GLOW).send(a.level());
+                            }
+                            if (t == 12 && tg != null) {
+                                a.sound(GWSounds.BEAM_ROAR, 2f, 1f);
+                                a.sound(GWSounds.HOLY_CHOIR, 1.5f, 1.1f);
+                                Vec3 from = a.local(0.2, 1.8, 1.0);
+                                List<LivingEntity> targets = new ArrayList<>(a.enemiesNear(a.position(), 30));
+                                targets.sort(Comparator.comparingDouble(ent -> ent.distanceToSqr(tg)));
+                                for (int i = 0; i < Math.min(3, targets.size()); i++) {
+                                    LivingEntity target = targets.get(i);
+                                    Vec3 to = target.position().add(0, target.getBbHeight() * 0.5, 0);
+                                    Vec3 dir = to.subtract(a.position().add(from)).normalize();
+                                    Vfx.of(VfxKind.BEAM, a.position().add(from)).dir(dir.scale(25)).a(2f).b(4).c(3f).colors(GOLD, WHITE).life(20).variant(0).range(96).send(a.level());
+                                    for (LivingEntity en : a.enemiesInCapsule(a.position().add(from), to, 1.5)) {
+                                        if (a.strike(en, a.magicPower() * 2.0f, a.magicSource(null), 1.0, true)) {
+                                            en.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
+                                        }
+                                    }
+                                }
+                                Vfx.shake(a.level(), a.position().add(from), 0.8f, 40, 15);
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        skill4.children = new SkillNode[]{skill4a, skill4b};
+
+        // Fairy Protection -> Fairy Protection: Blessing (stronger buffs) OR Fairy Protection: Ward (reflects damage)
+        SkillNode skill5a = SkillNode.builder("skill5_blessing", "Fairy Blessing", SkillBranch.SUPPORT)
+                .tier(2).cost(2).parent(skill5)
+                .description("Stronger buffs, adds magic resistance and speed boost to allies")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.fairyProtection = a.act("skill5", 22).rooted().cooldown(280).onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.speak("grailwar.speech.arthur.fairy_protection");
+                                a.sound(GWSounds.BARRIER, 1.5f, 1.2f);
+                                a.sound(GWSounds.HOLY_CHOIR, 1f, 1.3f);
+                                Vfx.of(VfxKind.DOME, a.position().add(0, 0.1, 0)).a(3.5f).color(0xA0CFE8FF).life(160).follow(a).send(a.level());
+                            }
+                            if (t == 12) {
+                                a.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 800, 4, false, false));
+                                a.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 800, 3, false, false));
+                                a.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 800, 1, false, false));
+                                for (LivingEntity ally : a.alliesNear(a.position(), 15)) {
+                                    ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3, false, false));
+                                    ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 2, false, false));
+                                    ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 1, false, false));
+                                    Vfx.burst(a.level(), ally.position().add(0, 1, 0), Vfx.P_SPARK, 10, 0.2f, 0.2f, 0xA0CFE8FF, 25);
+                                }
+                                Vfx.of(VfxKind.BURST, a.position().add(0, 1.5, 0)).a(0.4f).b(25).colors(0xA0CFE8FF, WHITE).life(30).send(a.level());
+                                a.sound(GWSounds.HEAL, 1.8f, 1.2f);
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        SkillNode skill5b = SkillNode.builder("skill5_ward", "Fairy Ward", SkillBranch.DEFENSE)
+                .tier(2).cost(3).parent(skill5)
+                .description("Reflects 50% of damage back to attackers, grants thorns effect")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.fairyProtection = a.act("skill5", 20).rooted().cooldown(320).onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.speak("grailwar.speech.arthur.fairy_protection");
+                                a.sound(GWSounds.BARRIER, 1.3f, 1.1f);
+                                a.sound(GWSounds.HOLY_CHOIR, 0.8f, 1.2f);
+                                Vfx.of(VfxKind.DOME, a.position().add(0, 0.1, 0)).a(3f).color(0x80FFD700).life(120).follow(a).send(a.level());
+                            }
+                            if (t == 10) {
+                                a.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3, false, false));
+                                a.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 3, false, false));
+                                a.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 2, false, false));
+                                for (LivingEntity ally : a.alliesNear(a.position(), 12)) {
+                                    ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 2, false, false));
+                                    ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 2, false, false));
+                                    ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 400, 3, false, false));
+                                    Vfx.burst(a.level(), ally.position().add(0, 1, 0), Vfx.P_SPARK, 8, 0.2f, 0.2f, 0x80FFD700, 20);
+                                }
+                                Vfx.of(VfxKind.BURST, a.position().add(0, 1.5, 0)).a(0.3f).b(20).colors(0x80FFD700, WHITE).life(25).send(a.level());
+                                a.sound(GWSounds.HEAL, 1.5f, 1.1f);
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        skill5.children = new SkillNode[]{skill5a, skill5b};
+
+        // Mana Burst Air -> Mana Burst: Skyward (vertical mobility) OR Mana Burst: Tempest (AoE wind slash)
+        SkillNode skill6a = SkillNode.builder("skill6_skyward", "Mana Burst: Skyward", SkillBranch.UTILITY)
+                .tier(2).cost(2).parent(skill6)
+                .description("Launches high into air, enables aerial combat, ground slam on landing")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.manaBurstAir = a.act("skill6", 25).cooldown(180).onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.speak("grailwar.speech.arthur.burst_air");
+                                a.sound(GWSounds.WIND_BURST, 1.4f, 0.6f);
+                                Vfx.of(VfxKind.SHOCKWAVE, a.position().add(0, 0.2, 0)).a(6).b(1).color(BLUE).life(16).send(a.level());
+                                a.setDeltaMovement(0, 1.5, 0);
+                                a.setNoGravity(true);
+                            }
+                            if (t >= 2 && t <= 15) {
+                                a.setNoGravity(true);
+                                if (t % 2 == 0) {
+                                    Vfx.burst(a.level(), a.position().add(0, 1, 0), Vfx.P_FLAME, 20, 0.3f, 0.4f, BLUE, 14);
+                                }
+                                if (tg != null && t % 4 == 0) {
+                                    Vec3 slashFrom = a.local(0, 1.3, 1.0);
+                                    Vec3 slashDir = tg.position().add(0, tg.getBbHeight() * 0.5, 0).subtract(a.position().add(slashFrom)).normalize();
+                                    Vfx.of(VfxKind.SLASH, a.position().add(slashFrom)).dir(slashDir).a(1.5f).b(80).c(60).colors(WIND, WHITE).life(12).send(a.level());
+                                }
+                            }
+                            if (t == 20) {
+                                a.setNoGravity(false);
+                                a.sound(GWSounds.SLAM, 1.5f, 1.2f);
+                                Vfx.of(VfxKind.SHOCKWAVE, a.position().add(0, 0.1, 0)).a(8f).b(2).color(BLUE).life(16).send(a.level());
+                                for (LivingEntity en : a.enemiesNear(a.position(), 6)) {
+                                    a.strike(en, a.attackDamage() * 2.0f, a.meleeSource(), 2.5, true);
+                                    en.setDeltaMovement(en.getDeltaMovement().add(0, 0.8, 0));
+                                }
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        SkillNode skill6b = SkillNode.builder("skill6_tempest", "Mana Burst: Tempest", SkillBranch.OFFENSE)
+                .tier(2).cost(3).parent(skill6)
+                .description("Creates a swirling tempest of wind blades around the knight")
+                .onUnlock(e -> {
+                    if (e instanceof ArthurEntity a) {
+                        a.manaBurstAir = a.act("skill6", 30).cooldown(200).onTick((t, tg) -> {
+                            if (t == 0) {
+                                a.speak("grailwar.speech.arthur.burst_air");
+                                a.sound(GWSounds.WIND_BURST, 1.2f, 0.7f);
+                                Vfx.of(VfxKind.SHOCKWAVE, a.position().add(0, 0.2, 0)).a(5).b(1).color(BLUE).life(14).send(a.level());
+                            }
+                            if (t >= 2 && t <= 20) {
+                                // Spinning wind blades
+                                double angle = (t - 2) * Math.PI / 4;
+                                for (int i = 0; i < 4; i++) {
+                                    double a2 = angle + i * Math.PI / 2;
+                                    Vec3 dir = new Vec3(Math.cos(a2), 0, Math.sin(a2));
+                                    Vec3 pos = a.position().add(dir.scale(3)).add(0, 1.5, 0);
+                                    Vfx.of(VfxKind.SLASH, pos).dir(dir).a(2f).b(40).c(30).colors(WIND, WHITE).life(10).send(a.level());
+                                }
+                                // Damage enemies in radius
+                                if (t % 3 == 0) {
+                                    for (LivingEntity en : a.enemiesNear(a.position(), 5)) {
+                                        a.strike(en, a.attackDamage() * 0.8f, a.meleeSource(), 0.5, true);
+                                    }
+                                }
+                            }
+                            if (t == 22) {
+                                a.sound(GWSounds.SWING_HEAVY, 1f, 1.3f);
+                                a.swing(4.5, 100, 1.5f, 1.0, new Vec3(1, 0.5, 0.3), new Vec3(0, 0, 1), 200, 1.5f, BLUE, WHITE);
+                                Vfx.of(VfxKind.SHOCKWAVE, a.local(0, 1.2, 1.8)).dir(a.forward()).a(4f).b(1).color(BLUE).life(12).send(a.level());
+                            }
+                        });
+                    }
+                })
+                .build();
+
+        skill6.children = new SkillNode[]{skill6a, skill6b};
+
+        // Add all nodes to tree
+        tree.addNode(skill1).addNode(skill2).addNode(skill3).addNode(skill4).addNode(skill5).addNode(skill6);
+        tree.addNode(skill1a).addNode(skill1b);
+        tree.addNode(skill2a).addNode(skill2b);
+        tree.addNode(skill3a).addNode(skill3b);
+        tree.addNode(skill4a).addNode(skill4b);
+        tree.addNode(skill5a).addNode(skill5b);
+        tree.addNode(skill6a).addNode(skill6b);
+
+        return tree;
     }
 }
