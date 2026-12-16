@@ -11,6 +11,9 @@
         { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
         { "name": "InSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
         { "name": "OutSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
-        { "name": "Threshold", "type": "float", "count": 1, "values": [ 0.75 ] }
+        { "name": "Threshold", "type": "float", "count": 1, "values": [ 0.75 ] },
+        { "name": "HDRThreshold", "type": "float", "count": 1, "values": [ 0.5 ] },
+        { "name": "ColorBleed", "type": "float", "count": 1, "values": [ 0.25 ] },
+        { "name": "SaturationBoost", "type": "float", "count": 1, "values": [ 0.15 ] }
     ]
 }

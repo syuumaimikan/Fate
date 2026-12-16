@@ -36,11 +36,11 @@ public final class Keys {
     /** Switch the mod's world shader on and off. */
     public static final KeyMapping SHADER = new KeyMapping("key.grailwar.shader", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F7, CATEGORY);
     public static final KeyMapping POSSESS = new KeyMapping("key.grailwar.possess", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
-    /** Skill orders (Alt+1..3 by default, so the hotbar keys stay free). While possessing, plain 1..3 work too. */
-    public static final KeyMapping[] SKILLS = new KeyMapping[3];
+    /** Skill orders (Alt+1..8 by default, so the hotbar keys stay free). While possessing, plain 1..8 work too. */
+    public static final KeyMapping[] SKILLS = new KeyMapping[8];
 
     static {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 8; i++) {
             SKILLS[i] = new KeyMapping("key.grailwar.skill" + (i + 1), net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
                     net.neoforged.neoforge.client.settings.KeyModifier.ALT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_1 + i, CATEGORY);
         }
@@ -60,7 +60,10 @@ public final class Keys {
             mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable(on ? "grailwar.shader.on" : "grailwar.shader.off"), true);
         }
         for (int i = 0; i < SKILLS.length; i++) {
-            while (SKILLS[i].consumeClick()) send(GWNetwork.ServantCommand.SKILL_1 + i, aimed != -2 ? aimed : lookTarget(mc.player));
+            while (SKILLS[i].consumeClick()) {
+                int action = i < 3 ? GWNetwork.ServantCommand.SKILL_1 + i : GWNetwork.ServantCommand.SKILL_SLOT + i;
+                send(action, aimed != -2 ? aimed : lookTarget(mc.player));
+            }
         }
         while (ATTACK.consumeClick()) send(GWNetwork.ServantCommand.ATTACK, lookTarget(mc.player));
         while (STANCE.consumeClick()) send(GWNetwork.ServantCommand.STANCE, -1);

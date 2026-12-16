@@ -6,7 +6,8 @@
     "samplers": [
         { "name": "DiffuseSampler" },
         { "name": "BloomSampler" },
-        { "name": "DepthSampler" }
+        { "name": "DepthSampler" },
+        { "name": "PrevFrameSampler" }
     ],
     "uniforms": [
         { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
@@ -28,6 +29,10 @@
         { "name": "FogG", "type": "float", "count": 1, "values": [ 0.8 ] },
         { "name": "FogB", "type": "float", "count": 1, "values": [ 1.0 ] },
         { "name": "Near", "type": "float", "count": 1, "values": [ 0.05 ] },
-        { "name": "Far", "type": "float", "count": 1, "values": [ 512.0 ] }
+        { "name": "Far", "type": "float", "count": 1, "values": [ 512.0 ] },
+        { "name": "HDRExposure", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "HDRWhitePoint", "type": "float", "count": 1, "values": [ 2.2 ] },
+        { "name": "TemporalAA", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] }
     ]
 }

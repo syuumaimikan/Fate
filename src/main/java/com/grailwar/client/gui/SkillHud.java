@@ -1,5 +1,6 @@
 package com.grailwar.client.gui;
 
+import com.grailwar.GWConfig;
 import com.grailwar.client.Keys;
 import com.grailwar.client.PossessionClient;
 import com.grailwar.core.ServantType;
@@ -24,8 +25,8 @@ import net.minecraft.world.entity.LivingEntity;
 public final class SkillHud {
     private static final int BG = 0xB80E0D14, EDGE = 0xFF000000;
     private static float hpShown = 1, lockHpShown = 1;
-    private static final float[] readyFlash = new float[3];
-    private static final boolean[] wasCooling = new boolean[3];
+    private static final float[] readyFlash = new float[8];
+    private static final boolean[] wasCooling = new boolean[8];
 
     private SkillHud() {}
 
@@ -54,13 +55,17 @@ public final class SkillHud {
     // =================================================================== Master: order list under the panel
     private static void masterList(GuiGraphics g, Minecraft mc, MasterData md, ServantType type, long elapsed, float time, float pt) {
         Font font = mc.font;
-        int x = 3, y = 60 + ScreenFx.topInset(g.guiHeight(), pt), w = 204;
-        int n = Math.min(type == ServantType.ALICE_KUONJI ? 5 : 3, md.clientSkillCd.length);
+        // Apply UI scaling
+        double uiScale = GWConfig.UI_SCALE_GLOBAL.get() * GWConfig.UI_SCALE_HUD.get();
+        float minFontSize = GWConfig.UI_MIN_FONT_SIZE.get();
+
+        int x = 3, y = 60 + ScreenFx.topInset(g.guiHeight(), pt), w = (int) (204 * uiScale);
+        int n = Math.min(md.clientSkillCd.length, 8); // Support up to 8 skills
         int tall = 3 + n * 11 + 9;
         g.fill(x, y, x + w, y + tall, 0x60000000);
         g.fill(x, y, x + 1, y + tall, 0xFF000000 | type.color);
         Component more = Component.translatable("grailwar.wheel.all", Keys.ARTS.getTranslatedKeyMessage(), md.clientSkillCd.length + 1);
-        drawScaled(g, font, more, x + 5, y + tall - 8, 0.7f, 0xFFB8B0C0);
+        drawScaled(g, font, more, x + 5, y + tall - 8, 0.7f * (float) uiScale, 0xFFB8B0C0);
         for (int i = 0; i < n; i++) {
             int ry = y + 2 + i * 11;
             int cd = left(md, i, elapsed);
@@ -138,19 +143,38 @@ public final class SkillHud {
         drawScaled(g, font, dash, x + 4, y0 + cardH + 1, 0.6f, 0xFFB0C8D8);
         x += basicW + gap;
 
-        // skills
-        for (int i = 0; i < n; i++) {
+        // skills - support up to 8 skills
+        int maxVisible = GWConfig.UI_SKILL_BAR_SLOTS.get(); // 3-8
+        int skillCount = md.clientSkillCd.length;
+        int mainSkills = Math.min(maxVisible, skillCount);
+
+        // Show skills 0 to mainSkills-1 as full cards
+        for (int i = 0; i < mainSkills; i++) {
             int slot = alternatePloys && i < 2 ? i + 3 : i;
             int cd = left(md, slot, elapsed);
             float frac = cd / (float) Math.max(1, md.clientSkillMax[slot]);
             boolean ready = cd <= 0;
-            if (wasCooling[i] && ready) readyFlash[i] = 1;
-            wasCooling[i] = !ready;
-            readyFlash[i] = Math.max(0, readyFlash[i] - 0.04f);
+            if (wasCooling[slot] && ready) readyFlash[slot] = 1;
+            wasCooling[slot] = !ready;
+            readyFlash[slot] = Math.max(0, readyFlash[slot] - 0.04f);
             card(g, x, y0, cardW, cardH, accent, ready);
             keyBadge(g, font, mc.options.keyHotbarSlots[i].getTranslatedKeyMessage(), x + 3, y0 + 3, accent, ready);
             icon(g, art(type, md, slot), x + 14, y0 + 1, 14, ready);
-            drawFit(g, font, skillName(type, md, slot), x + 4, y0 + 15, cardW - 8, ready ? 0xFFFFFFFF : 0xFF7A7A82);
+
+            // Show skill type color indicator
+            int skillTypeColor = 0xFFFFFFFF;
+            if (md.clientSkillType != null && slot < md.clientSkillType.length) {
+                skillTypeColor = ServantEntity.SkillType.values()[md.clientSkillType[slot]].color;
+            }
+            drawFit(g, font, skillName(type, md, slot), x + 4, y0 + 15, cardW - 8, ready ? skillTypeColor : 0xFF7A7A82);
+
+            // Combo indicator
+            if (md.clientComboChain > 1 && md.clientComboWindow > 0) {
+                int comboX = x + cardW - 12;
+                g.fill(comboX, y0 + 1, comboX + 10, y0 + 9, 0xFFFFD700);
+                drawScaledCentered(g, font, Component.literal("×" + md.clientComboChain), comboX + 5, y0 + 2, 0.7f, 0xFF000000);
+            }
+
             if (!ready) {
                 int sh = (int) ((cardH - 2) * frac);
                 g.fill(x + 1, y0 + cardH - 1 - sh, x + cardW - 1, y0 + cardH - 1, 0x90000000);
@@ -158,15 +182,15 @@ public final class SkillHud {
                 g.drawString(font, sec, x + cardW - 4 - font.width(sec), y0 + 4, 0xFFD8D8E0, true);
             }
             g.fill(x + 1, y0 + cardH - 3, x + 1 + (int) ((cardW - 2) * (1 - frac)), y0 + cardH - 1, ready ? accent : 0xFF4A4A56);
-            if (readyFlash[i] > 0) {
-                int a = (int) (readyFlash[i] * 200);
+            if (readyFlash[slot] > 0) {
+                int a = (int) (readyFlash[slot] * 200);
                 g.fill(x, y0, x + cardW, y0 + cardH, (a << 24) | 0xFFFFFF);
             }
             x += cardW + gap;
         }
 
-        // the rest of its techniques, each a sign and a number
-        for (int i = 3; i < 3 + extra; i++) {
+        // the rest of its techniques (beyond maxVisible), each a sign and a number
+        for (int i = mainSkills; i < skillCount && i < 8; i++) {
             int cd = left(md, i, elapsed);
             float frac = cd / (float) Math.max(1, md.clientSkillMax[i]);
             boolean ready = cd <= 0;

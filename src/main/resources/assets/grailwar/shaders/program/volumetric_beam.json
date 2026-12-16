@@ -1,0 +1,33 @@
+{
+    "blend": {
+        "func": "add",
+        "srcrgb": "one",
+        "dstrgb": "zero"
+    },
+    "vertex": "sobel",
+    "fragment": "grailwar:volumetric_beam",
+    "attributes": [ "Position" ],
+    "samplers": [
+        { "name": "DiffuseSampler" },
+        { "name": "DepthSampler" },
+        { "name": "NoiseSampler" }
+    ],
+    "uniforms": [
+        { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "InSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+        { "name": "OutSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+        { "name": "BeamRadius", "type": "float", "count": 1, "values": [ 2.0 ] },
+        { "name": "BeamLength", "type": "float", "count": 1, "values": [ 50.0 ] },
+        { "name": "BeamIntensity", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "BeamColor", "type": "float", "count": 3, "values": [ 1.0, 0.9, 0.7 ] },
+        { "name": "BeamColorEnd", "type": "float", "count": 3, "values": [ 1.0, 0.5, 0.2 ] },
+        { "name": "BeamDirection", "type": "float", "count": 3, "values": [ 0.0, -1.0, 0.0 ] },
+        { "name": "BeamCenter", "type": "float", "count": 2, "values": [ 0.5, 0.5 ] },
+        { "name": "ScatterDensity", "type": "float", "count": 1, "values": [ 0.1 ] },
+        { "name": "NoiseScale", "type": "float", "count": 1, "values": [ 64.0 ] },
+        { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "PhaseG", "type": "float", "count": 1, "values": [ 0.5 ] },
+        { "name": "FalloffPower", "type": "float", "count": 1, "values": [ 2.0 ] },
+        { "name": "SampleCount", "type": "int", "count": 1, "values": [ 16 ] }
+    ]
+}

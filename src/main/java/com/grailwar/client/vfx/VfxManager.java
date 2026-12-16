@@ -40,6 +40,7 @@ public final class VfxManager {
     private static float globalChromaticAberration = 0f;
     private static float globalRadialDistortion = 0f;
     private static float globalDirectionalDistortion = 0f;
+    private static float globalDistortion = 0f;
     private static float globalVignette = 0f;
     private static float hitPauseTimer = 0f;
     private static float screenFlashIntensity = 0f;
@@ -89,6 +90,9 @@ public final class VfxManager {
 
     public static float getGlobalVignette() { return globalVignette; }
     public static void setGlobalVignette(float intensity) { globalVignette = Mth.clamp(intensity, 0, 1); }
+
+    public static float getGlobalDistortion() { return globalDistortion; }
+    public static void setGlobalDistortion(float intensity) { globalDistortion = Math.max(0, intensity); }
 
     public static float getHitPauseTimer() { return hitPauseTimer; }
     public static void setHitPauseTimer(float ticks) { hitPauseTimer = Math.max(0, ticks); }
@@ -142,6 +146,7 @@ public final class VfxManager {
         // Decay distortions
         if (globalRadialDistortion > 0) globalRadialDistortion = Math.max(0, globalRadialDistortion - 0.08f);
         if (globalDirectionalDistortion > 0) globalDirectionalDistortion = Math.max(0, globalDirectionalDistortion - 0.08f);
+        if (globalDistortion > 0) globalDistortion = Math.max(0, globalDistortion - 0.1f);
 
         // Decay vignette
         if (globalVignette > 0) globalVignette = Math.max(0, globalVignette - 0.03f);
@@ -158,6 +163,7 @@ public final class VfxManager {
         globalChromaticAberration = 0f;
         globalRadialDistortion = 0f;
         globalDirectionalDistortion = 0f;
+        globalDistortion = 0f;
         globalVignette = 0f;
         hitPauseTimer = 0f;
         screenFlashIntensity = 0f;

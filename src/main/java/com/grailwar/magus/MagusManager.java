@@ -388,6 +388,14 @@ public final class MagusManager {
         return out;
     }
 
+    /** Returns a random hostile entity near the given position, or null if none found. */
+    @Nullable
+    public static LivingEntity randomFoeNear(@Nullable LivingEntity caster, Vec3 c, double r) {
+        List<LivingEntity> foes = foesNear(caster, c, r);
+        if (foes.isEmpty()) return null;
+        return foes.get(caster != null ? caster.getRandom().nextInt(foes.size()) : new java.util.Random().nextInt(foes.size()));
+    }
+
     /** Roughly where the casting hand is. */
     public static Vec3 hand(Player p) {
         Vec3 look = p.getLookAngle();

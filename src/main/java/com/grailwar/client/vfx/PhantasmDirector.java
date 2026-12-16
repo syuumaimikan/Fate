@@ -694,11 +694,12 @@ public final class PhantasmDirector {
         float aberration = Math.min(VfxManager.getGlobalChromaticAberration(), 1) * 0.004f + lines * 0.0035f + (ink > 0 ? 0.004f : 0);
         float bloom = weight * 0.8f + bloomKick * 0.9f;
         float vignette = weight * 0.42f + VfxManager.getGlobalVignette() * 0.6f;
+        float distortion = Math.min(VfxManager.getGlobalDistortion(), 1) * 0.5f + (ink > 0 ? 0.3f : 0);
         boolean grading = GWConfig.PHANTASM_GRADING.get();
         if (!grading) {
-            grade = radial = aberration = bloom = vignette = 0;
+            grade = radial = aberration = bloom = vignette = distortion = 0;
         }
-        if (ink < 0.01f && grade < 0.01f && radial < 0.001f && aberration < 0.0005f && bloom < 0.01f && vignette < 0.01f) return;
+        if (ink < 0.01f && grade < 0.01f && radial < 0.001f && aberration < 0.0005f && bloom < 0.01f && vignette < 0.01f && distortion < 0.01f) return;
         PostChain chain = chain();
         if (chain == null) return;
         int tint = sky == null ? 0xFFFFFFFF : sky.horizon();
@@ -716,6 +717,13 @@ public final class PhantasmDirector {
         chain.setUniform("Aberration", aberration);
         chain.setUniform("Vignette", Mth.clamp(vignette, 0, 0.9f));
         chain.setUniform("Bloom", Mth.clamp(bloom, 0, 1.6f));
+        chain.setUniform("DistortionStrength", distortion);
+        chain.setUniform("DistortionScale", 64.0f);
+        chain.setUniform("Time", clientTicks + pt);
+        chain.setUniform("HDRExposure", 1.0f);
+        chain.setUniform("HDRWhitePoint", 2.2f);
+        chain.setUniform("TemporalAA", 0.3f);
+        chain.setUniform("MotionVectorScale", 1.0f);
         chain.process(Minecraft.getInstance().getTimer().getGameTimeDeltaTicks());
         Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
     }

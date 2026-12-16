@@ -339,13 +339,85 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             case "skill1" -> ServantDialogueSystem.DialogueTrigger.SKILL_1_USE;
             case "skill2" -> ServantDialogueSystem.DialogueTrigger.SKILL_2_USE;
             case "skill3" -> ServantDialogueSystem.DialogueTrigger.SKILL_3_USE;
+            case "skill4" -> ServantDialogueSystem.DialogueTrigger.SKILL_4_USE;
+            case "skill5" -> ServantDialogueSystem.DialogueTrigger.SKILL_5_USE;
+            case "skill6" -> ServantDialogueSystem.DialogueTrigger.SKILL_6_USE;
+            case "skill7" -> ServantDialogueSystem.DialogueTrigger.SKILL_7_USE;
+            case "skill8" -> ServantDialogueSystem.DialogueTrigger.SKILL_8_USE;
             default -> a.name.startsWith("np") && !servantType().usesChargedTechnique()
                     ? ServantDialogueSystem.DialogueTrigger.NP_ACTIVATE
                     : a.name.startsWith("attack") ? ServantDialogueSystem.DialogueTrigger.ATTACK_COMBO_START : null;
         };
         if (trigger != null) ServantDialogueSystem.speak(this, trigger, target, Map.of());
 
+        // Track combo chains for skill synergies
+        if (a.name.startsWith("skill")) {
+            updateSkillCombo(a.name);
+        }
+
         return true;
+    }
+
+    /** Updates the skill combo chain for synergy effects. */
+    private void updateSkillCombo(String skillName) {
+        if (comboWindow > 0 && !lastSkillUsed.isEmpty()) {
+            // Check for synergy between last skill and current
+            SkillSynergy synergy = checkSynergy(lastSkillUsed, skillName);
+            if (synergy != null) applySynergy(synergy);
+            comboChain++;
+        } else {
+            comboChain = 1;
+        }
+        lastSkillUsed = skillName;
+        comboWindow = 100; // 5 seconds at 20 TPS
+    }
+
+    /** Skill synergy types. */
+    public record SkillSynergy(String name, String from, String to, SynergyEffect effect, float power) {}
+
+    public enum SynergyEffect {
+        DAMAGE_BOOST, COOLDOWN_REDUCTION, NP_GAIN, HEAL, BUFF_EXTEND, AREA_EXPAND, CRIT_CHANCE, PIERCE_DEFENSE
+    }
+
+    @Nullable
+    private SkillSynergy checkSynergy(String from, String to) {
+        // Define synergies: from -> to = effect
+        return switch (from + "->" + to) {
+            case "skill1->skill2", "skill2->skill1" -> new SkillSynergy("Twin Strike", from, to, SynergyEffect.DAMAGE_BOOST, 1.3f);
+            case "skill1->skill3", "skill3->skill1" -> new SkillSynergy("Mana Surge", from, to, SynergyEffect.NP_GAIN, 15f);
+            case "skill2->skill3", "skill3->skill2" -> new SkillSynergy("Fortified Assault", from, to, SynergyEffect.BUFF_EXTEND, 1.5f);
+            case "skill4->skill5", "skill5->skill4" -> new SkillSynergy("Ultimate Preparation", from, to, SynergyEffect.COOLDOWN_REDUCTION, 0.5f);
+            case "skill5->skill6", "skill6->skill5" -> new SkillSynergy("Crescendo", from, to, SynergyEffect.DAMAGE_BOOST, 1.5f);
+            case "skill6->skill4", "skill4->skill6" -> new SkillSynergy("Cycle of Power", from, to, SynergyEffect.NP_GAIN, 20f);
+            default -> null;
+        };
+    }
+
+    private void applySynergy(SkillSynergy synergy) {
+        switch (synergy.effect) {
+            case DAMAGE_BOOST -> addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, (int) (synergy.power - 1)));
+            case COOLDOWN_REDUCTION -> recoverSkillCooldowns((int) (synergy.power * 100));
+            case NP_GAIN -> addNp(synergy.power);
+            case HEAL -> heal(getMaxHealth() * synergy.power * 0.1f);
+            case BUFF_EXTEND -> getActiveEffects().forEach(e -> {
+                if (e.getEffect().value().isBeneficial()) addEffect(new MobEffectInstance(e.getEffect(), (int) (e.getDuration() * synergy.power), e.getAmplifier()));
+            });
+            case AREA_EXPAND -> { /* Handled in action tick */ }
+            case CRIT_CHANCE -> addEffect(new MobEffectInstance(MobEffects.LUCK, 200, 2));
+            case PIERCE_DEFENSE -> { /* Handled in strike */ }
+        }
+        // Visual feedback
+        Vfx.of(VfxKind.BURST, position().add(0, 1.5, 0)).a(0.4f).b(20).colors(0xFFFFD700, servantType().color).life(20).send(level());
+        sound(GWSounds.CRITICAL_HIT.get(), 0.8f, 1.2f);
+    }
+
+    /** Decrements combo window each tick. */
+    private void tickComboWindow() {
+        if (comboWindow > 0) comboWindow--;
+        else {
+            comboChain = 0;
+            lastSkillUsed = "";
+        }
     }
 
     public void endAction() {
@@ -549,8 +621,32 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
 
 
     // =================================================================== direct control: Master orders and possession
-    /** One of the servant's active skills as its Master sees it: the move, and its grimoire entry (1-based). */
-    public record SkillSlot(ServantAction action, int lang) {}
+    /** One of the servant's active skills as its Master sees it: the move, its grimoire entry (1-based), type, and branch. */
+    public record SkillSlot(ServantAction action, int lang, SkillType type, SkillBranch branch) {}
+
+    public enum SkillType {
+        OFFENSIVE(0xFFE03030, "sword"),
+        DEFENSIVE(0xFF3060E0, "shield"),
+        SUPPORT(0xFF30E060, "heart"),
+        UTILITY(0xFFE0A030, "star"),
+        ULTIMATE(0xFFB030E0, "crown"),
+        COUNTER(0xFFFF8040, "arrow");
+
+        public final int color;
+        public final String icon;
+        SkillType(int color, String icon) { this.color = color; this.icon = icon; }
+    }
+
+    /** Skill branch classification for synergy system. */
+    public enum SkillBranch {
+        OFFENSE("sword", 0xFFE03030),
+        DEFENSE("shield", 0xFF3060E0),
+        SUPPORT("heart", 0xFF30E060);
+
+        public final String icon;
+        public final int color;
+        SkillBranch(String icon, int color) { this.icon = icon; this.color = color; }
+    }
 
     /** What became of an order. */
     public enum Order { STARTED, QUEUED, COOLDOWN, NO_TARGET, NONE, BUSY }
@@ -566,19 +662,95 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     private Footwork bufferedFootwork = Footwork.STAND;
     private int dashCooldown, dashIFrames;
 
-    /** Active skills in grimoire order. Servants whose moves don't line up with skill1..3 override this. */
+    /** Combo chain tracking for skill synergies. */
+    private String lastSkillUsed = "";
+    private int comboChain = 0;
+    private int comboWindow = 0;
+
+    /** Active skills in grimoire order. Servants whose moves don't line up with skill1..8 override this. */
     protected List<SkillSlot> buildSkillSlots() {
         List<SkillSlot> out = new ArrayList<>();
-        for (int i = 1; i <= 3; i++) {
+        // Support up to 8 skills now
+        for (int i = 1; i <= 8; i++) {
             ServantAction a = action("skill" + i);
-            if (a != null) out.add(new SkillSlot(a, i));
+            if (a != null) {
+                SkillType type = inferSkillType(a);
+                SkillBranch branch = inferSkillBranch(a);
+                out.add(new SkillSlot(a, i, type, branch));
+            }
         }
         return out;
+    }
+
+    /** Infers skill type from action properties. Override for custom classification. */
+    protected SkillType inferSkillType(ServantAction a) {
+        String name = a.name;
+        if (name.contains("burst") || name.contains("attack") || name.contains("strike") || name.contains("slash") || name.contains("shot")) return SkillType.OFFENSIVE;
+        if (name.contains("shield") || name.contains("guard") || name.contains("barrier") || name.contains("protect") || name.contains("defense") || name.contains("resist")) return SkillType.DEFENSIVE;
+        if (name.contains("heal") || name.contains("buff") || name.contains("support") || name.contains("ally") || name.contains("bless")) return SkillType.SUPPORT;
+        if (name.contains("dash") || name.contains("move") || name.contains("teleport") || name.contains("evade") || name.contains("leap")) return SkillType.UTILITY;
+        if (a.cinematic && a.cooldown() > 200) return SkillType.ULTIMATE;
+        if (name.contains("counter") || name.contains("riposte") || name.contains("parry")) return SkillType.COUNTER;
+        return SkillType.OFFENSIVE;
+    }
+
+    /** Infers skill branch from action properties. Override for custom classification. */
+    protected SkillBranch inferSkillBranch(ServantAction a) {
+        String name = a.name;
+        if (name.contains("burst") || name.contains("attack") || name.contains("strike") || name.contains("slash") || name.contains("shot") || name.contains("np")) return SkillBranch.OFFENSE;
+        if (name.contains("shield") || name.contains("guard") || name.contains("barrier") || name.contains("protect") || name.contains("defense") || name.contains("resist") || name.contains("endure")) return SkillBranch.DEFENSE;
+        if (name.contains("heal") || name.contains("buff") || name.contains("support") || name.contains("ally") || name.contains("bless") || name.contains("mana")) return SkillBranch.SUPPORT;
+        return SkillBranch.OFFENSE;
     }
 
     public List<SkillSlot> skillSlots() {
         if (skillSlots == null) skillSlots = List.copyOf(buildSkillSlots());
         return skillSlots;
+    }
+
+    /** Gets skills filtered by type. */
+    public List<SkillSlot> skillsOfType(SkillType type) {
+        return skillSlots().stream().filter(s -> s.type() == type).toList();
+    }
+
+    /** Gets skills filtered by branch. */
+    public List<SkillSlot> skillsOfBranch(SkillBranch branch) {
+        return skillSlots().stream().filter(s -> s.branch() == branch).toList();
+    }
+
+    /** Gets the ultimate skill if any. */
+    @Nullable
+    public SkillSlot ultimateSkill() {
+        return skillSlots().stream().filter(s -> s.type() == SkillType.ULTIMATE).findFirst().orElse(null);
+    }
+
+    /** Skill synergy: returns true if using {@code next} after {@code last} grants a bonus. */
+    protected boolean hasSynergy(String last, String next) {
+        return false; // Override per servant
+    }
+
+    /** Called when a skill is used to track combo chains. */
+    protected void onSkillUsed(ServantAction a) {
+        lastSkillUsed = a.name;
+        comboChain++;
+        comboWindow = 40; // 2 seconds to continue combo
+    }
+
+    /** Checks if a combo chain is active. */
+    public boolean isComboActive() {
+        return comboWindow > 0 && comboChain > 1;
+    }
+
+    /** Gets the current combo chain length. */
+    public int comboChain() {
+        return comboChain;
+    }
+
+    /** Resets the combo chain. */
+    public void resetCombo() {
+        comboChain = 0;
+        comboWindow = 0;
+        lastSkillUsed = "";
     }
 
     @Nullable
@@ -659,6 +831,38 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             int remaining = cooldowns.getInt(key);
             if (remaining > 0) cooldowns.put(key, Math.max(0, remaining - ticks));
         }
+    }
+
+    /** Skill cooldown reduction rate per tick (0.0 to 1.0). Override for passives like "Mana Burst" or "Battle Continuation". */
+    protected float skillCooldownReductionRate() {
+        float rate = 0f;
+        // Bond level bonus: up to 20% at bond 10
+        rate += bondLevel() * 0.02f;
+        // Class-based bonuses
+        rate += switch (servantType().servantClass) {
+            case CASTER -> 0.05f; // Casters have faster cooldowns
+            case BERSERKER -> -0.05f; // Berserkers slower
+            default -> 0f;
+        };
+        return Mth.clamp(rate, 0f, 0.5f);
+    }
+
+    /** Passive cooldown recovery applied each tick. */
+    private void tickSkillCooldownRecovery() {
+        float rate = skillCooldownReductionRate();
+        if (rate > 0) {
+            recoverSkillCooldowns(Math.max(1, (int) (rate * 20))); // Convert rate to ticks per second
+        }
+    }
+
+    /** Called when landing a critical hit - reduces skill cooldowns. */
+    public void onCriticalHit() {
+        recoverSkillCooldowns(20); // 1 second reduction
+    }
+
+    /** Called when dodging an attack - reduces skill cooldowns. */
+    public void onDodge() {
+        recoverSkillCooldowns(10); // 0.5 second reduction
     }
 
     /** Orders skill {@code slot} now, or as soon as the current move ends. */
@@ -748,6 +952,8 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         if (playerComboTimer > 0) playerComboTimer--;
         if (dashCooldown > 0) dashCooldown--;
         if (dashIFrames > 0) dashIFrames--;
+        if (comboWindow > 0) comboWindow--;
+        if (comboWindow == 0 && comboChain > 0) resetCombo();
         if (bufferedTicks > 0) {
             bufferedTicks--;
             if (current == null) {
@@ -768,20 +974,27 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     /** Client sync for the Master's skill bar: remaining and full cooldown of every active skill. */
     public void writeSkillSync(CompoundTag t) {
         List<SkillSlot> list = skillSlots();
-        int[] cd = new int[list.size()], max = new int[list.size()], lang = new int[list.size()];
+        int[] cd = new int[list.size()], max = new int[list.size()], lang = new int[list.size()], type = new int[list.size()], branch = new int[list.size()];
         for (int i = 0; i < list.size(); i++) {
-            ServantAction a = list.get(i).action();
+            SkillSlot slot = list.get(i);
+            ServantAction a = slot.action();
             cd[i] = cooldownLeft(a);
             max[i] = Math.max(1, a.cooldown());
-            lang[i] = list.get(i).lang();
+            lang[i] = slot.lang();
+            type[i] = slot.type().ordinal();
+            branch[i] = slot.branch().ordinal();
         }
         t.putIntArray("skCd", cd);
         t.putIntArray("skMax", max);
         t.putIntArray("skLang", lang);
+        t.putIntArray("skType", type);
+        t.putIntArray("skBranch", branch);
         t.putInt("dashCd", dashCooldown);
         List<ServantAction> chain = basicAttacks();
         t.putInt("combo", playerComboTimer > 0 ? playerCombo + 1 : 0);
         t.putInt("comboLen", chain.size());
+        t.putInt("comboChain", comboChain);
+        t.putInt("comboWindow", comboWindow);
     }
 
     // ---- possession: the Master rides inside the servant and drives it
@@ -1144,6 +1357,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             FxUtil.particle(level(), GWParticles.SPARK.get().opt(random.nextBoolean() ? 0xFFE0A030 : 0xFFE02838, 0.12f, 18, 0.01f, 0.92f,
                     com.grailwar.particle.FxOptions.GLOWY), getRandomX(0.7), getRandomY(), getRandomZ(0.7), 1, 0.05, 0.1, 0.05, 0.01);
         }
+        tickSkillCooldownRecovery();
         serverTick();
     }
 

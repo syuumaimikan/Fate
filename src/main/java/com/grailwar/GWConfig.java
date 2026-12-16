@@ -104,6 +104,38 @@ public final class GWConfig {
             .comment("Show flying chunks of the real blocks when a Noble Phantasm blasts the terrain.")
             .define("blockDebris", true);
 
+    // --- UI scaling options ---
+    public static final ModConfigSpec.DoubleValue UI_SCALE_GLOBAL = C
+            .comment("Global UI scale multiplier (0.5 to 2.0). Affects all mod UI elements.")
+            .defineInRange("uiScaleGlobal", 1.0, 0.5, 2.0);
+    public static final ModConfigSpec.DoubleValue UI_SCALE_HUD = C
+            .comment("HUD-specific scale multiplier (0.5 to 2.0). Multiplied with global scale.")
+            .defineInRange("uiScaleHud", 1.0, 0.5, 2.0);
+    public static final ModConfigSpec.DoubleValue UI_SCALE_GRIMOIRE = C
+            .comment("Grimoire screen scale multiplier (0.5 to 2.0). Multiplied with global scale.")
+            .defineInRange("uiScaleGrimoire", 1.0, 0.5, 2.0);
+    public static final ModConfigSpec.DoubleValue UI_SCALE_SKILL_BAR = C
+            .comment("Possession skill bar scale multiplier (0.5 to 2.0). Multiplied with global scale.")
+            .defineInRange("uiScaleSkillBar", 1.0, 0.5, 2.0);
+    public static final ModConfigSpec.DoubleValue UI_SCALE_SKILL_WHEEL = C
+            .comment("Skill wheel scale multiplier (0.5 to 2.0). Multiplied with global scale.")
+            .defineInRange("uiScaleSkillWheel", 1.0, 0.5, 2.0);
+    public static final ModConfigSpec.IntValue UI_MIN_FONT_SIZE = C
+            .comment("Minimum font size in pixels (8-16). Prevents text from becoming unreadable at small GUI scales.")
+            .defineInRange("uiMinFontSize", 10, 8, 16);
+    public static final ModConfigSpec.BooleanValue UI_DYNAMIC_SCALING = C
+            .comment("Automatically scale UI based on GUI scale setting. When off, uses fixed multipliers above.")
+            .define("uiDynamicScaling", true);
+    public static final ModConfigSpec.BooleanValue UI_SHOW_SERVANT_PORTRAIT = C
+            .comment("Show servant portrait in the HUD and possession bar.")
+            .define("uiShowServantPortrait", true);
+    public static final ModConfigSpec.BooleanValue UI_SKILL_BAR_TOOLTIPS = C
+            .comment("Show skill tooltips when hovering over skill icons in the possession bar.")
+            .define("uiSkillBarTooltips", true);
+    public static final ModConfigSpec.IntValue UI_SKILL_BAR_SLOTS = C
+            .comment("Number of skill slots in the possession bar (3-8). Requires server support for more than 3.")
+            .defineInRange("uiSkillBarSlots", 6, 3, 8);
+
     public static final ModConfigSpec.BooleanValue ORIGINAL_SCORE = C
             .comment("Play the mod's own score in place of the vanilla music: battle music when servants fight nearby, a night theme",
                      "during the Grail War, the summoning ritual at a prepared circle and a waltz in the amusement park. Follows the Music volume slider.")

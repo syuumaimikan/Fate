@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import java.util.ArrayList;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -339,8 +340,16 @@ public class AliceEntity extends ServantEntity {
 
     @Override
     protected List<SkillSlot> buildSkillSlots() {
-        return List.of(new SkillSlot(diddle, 1), new SkillSlot(twins, 2), new SkillSlot(thames, 3),
-                new SkillSlot(starlings, 4), new SkillSlot(dumpty, 5));
+        List<SkillSlot> slots = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) {
+            ServantAction a = action("skill" + i);
+            if (a != null) {
+                SkillType type = inferSkillType(a);
+                SkillBranch branch = inferSkillBranch(a);
+                slots.add(new SkillSlot(a, i, type, branch));
+            }
+        }
+        return slots;
     }
 
     @Override

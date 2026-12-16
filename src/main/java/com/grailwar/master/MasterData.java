@@ -59,7 +59,13 @@ public class MasterData implements INBTSerializable<CompoundTag> {
     public int clientNpCooldown;
     /** Client: per active skill, cooldown left / full cooldown / grimoire index, as of {@link #clientSyncTick}. */
     public int[] clientSkillCd = new int[0], clientSkillMax = new int[0], clientSkillLang = new int[0];
+    /** Client: per active skill, SkillType for display coloring. */
+    public int[] clientSkillType = new int[0];
     public int clientDashCd, clientCombo, clientComboLen;
+    /** Client: active combo chain length (number of skills in current combo). */
+    public int clientComboChain;
+    /** Client: remaining combo window ticks (time left to continue combo). */
+    public int clientComboWindow;
     public long clientSyncTick;
 
     // ---------------------------------------------------------- transient server state
@@ -518,6 +524,12 @@ public class MasterData implements INBTSerializable<CompoundTag> {
             t.putIntArray("spellCd", spellCooldown.clone());
             t.putIntArray("spellCasts", spellCasts.clone());
         }
+        // Skill data for HUD
+        if (clientSkillType.length > 0) t.putIntArray("skType", clientSkillType);
+        t.putInt("combo", clientCombo);
+        t.putInt("comboLen", clientComboLen);
+        t.putInt("comboChain", clientComboChain);
+        t.putInt("comboWindow", clientComboWindow);
         return t;
     }
 
@@ -560,9 +572,12 @@ public class MasterData implements INBTSerializable<CompoundTag> {
         clientSkillCd = t.getIntArray("skCd");
         clientSkillMax = t.getIntArray("skMax");
         clientSkillLang = t.getIntArray("skLang");
+        clientSkillType = t.getIntArray("skType");
         clientDashCd = t.getInt("dashCd");
         clientCombo = t.getInt("combo");
         clientComboLen = t.getInt("comboLen");
+        clientComboChain = t.getInt("comboChain");
+        clientComboWindow = t.getInt("comboWindow");
         clientSyncTick = net.minecraft.Util.getMillis() / 50;
         if (oldSeals != seals) sealFlash = 30;
     }

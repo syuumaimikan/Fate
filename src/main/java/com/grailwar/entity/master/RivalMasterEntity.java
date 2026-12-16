@@ -1,12 +1,14 @@
 package com.grailwar.entity.master;
 
 import com.grailwar.core.ServantType;
+import com.grailwar.core.Stance;
 import com.grailwar.entity.proj.SpellBoltEntity;
 import com.grailwar.entity.servant.ServantEntity;
 import com.grailwar.magus.MagusManager;
 import com.grailwar.registry.GWDamage;
 import com.grailwar.registry.GWEntities;
 import com.grailwar.registry.GWSounds;
+import com.grailwar.registry.GWEffects;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import net.minecraft.nbt.CompoundTag;
@@ -39,12 +41,17 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * A Master of the war, out at night beside their Servant. They keep the Servant between themselves and the enemy, work
@@ -96,7 +103,7 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
 
     private static final EntityDataAccessor<Integer> DATA_WHO = SynchedEntityData.defineId(RivalMasterEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_STATE = SynchedEntityData.defineId(RivalMasterEntity.class, EntityDataSerializers.BYTE);
-    private static final byte CASTING = 1, YIELDED = 2;
+    private static final byte CASTING = 1, YIELDED = 2, ORDERING = 4;
     private static final int SEAL_RED = 0xFFE0203A;
 
     @Nullable private UUID servantId;
@@ -113,6 +120,28 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
     /** Their Servant goes with them when they leave (dawn), rather than staying behind as a stray. */
     private boolean takeServant;
     private boolean greeted;
+
+    // ==== Enhanced AI fields ====
+    private int orderCd = 0;
+    private int tacticStep = 0;
+    private int lastSealUse = -1000;
+    private int retreatCooldown = 0;
+    private boolean hasUsedSealForEmpower = false;
+    private boolean hasUsedSealForHeal = false;
+    private boolean hasUsedSealForTeleport = false;
+    private int structureSpawnCooldown = 0;
+    private int coordinationTimer = 0;
+    private Stance orderedStance = Stance.AGGRESSIVE;
+    private int stanceCd = 0;
+
+    // Archetype-specific spell state
+    private int rinJewelCharge = 0;
+    private int illyaBirdSwarm = 0;
+    private int kireiBlackKeyBurst = 0;
+    private int sakuraShadowTendrils = 0;
+    private int waverStrategy = 0;
+    private int kuzukiSnakeStrikes = 0;
+    private int kaynethMercuryVolley = 0;
 
     public RivalMasterEntity(EntityType<? extends RivalMasterEntity> type, Level level) {
         super(type, level);
@@ -231,6 +260,12 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
         super.customServerAiStep();
         Rival r = rival();
         if (castTicks > 0 && --castTicks == 0) setState(CASTING, false);
+        if (orderCd > 0) orderCd--;
+        if (sealCd > 0) sealCd--;
+        if (retreatCooldown > 0) retreatCooldown--;
+        if (stanceCd > 0) stanceCd--;
+        if (structureSpawnCooldown > 0) structureSpawnCooldown--;
+
         if (leaveTicks >= 0) {
             tickLeaving();
             return;
@@ -250,20 +285,45 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
                 say(r.line("greet"));
             }
         }
+
         LivingEntity t = pickTarget(s);
         if (t != getTarget()) setTarget(t);
         // a Servant guards its Master: whoever the Master is fighting, the Servant turns to
         if (t != null && s.getTarget() == null) s.setTarget(guardTarget(t));
 
-        if (sealCd > 0) sealCd--;
-        if (seals > 0 && sealCd <= 0 && s.getTarget() != null && s.getHealth() < s.getMaxHealth() * 0.35f) useSeal(s);
+        // --- Master-Servant Coordination ---
+        if (step % 20 == 0 && s.isAlive()) {
+            coordinateWithServant(s, t);
+        }
+
+        // --- Command Seal Usage Logic ---
+        if (seals > 0 && sealCd <= 0 && s.getTarget() != null) {
+            evaluateSealUsage(s, t);
+        }
+
+        // --- Stance Orders ---
+        if (stanceCd <= 0 && t != null) {
+            evaluateStanceOrder(s, t);
+        }
+
+        // --- Archetype-specific spell casting ---
         if (castCd > 0) castCd--;
         if (step % 10 == 0) move(r, s, t);
         if (t != null) {
             getLookControl().setLookAt(t, 30, 30);
             double d = distanceTo(t);
-            if (castCd <= 0 && d < 24 && hasLineOfSight(t)) cast(r, t, d);
+            if (castCd <= 0 && d < 24 && hasLineOfSight(t)) {
+                cast(r, t, d);
+                // Also cast archetype-specific advanced spells
+                castAdvanced(r, t, d);
+            }
         }
+
+        // --- Retreat/Yield Evaluation ---
+        if (retreatCooldown <= 0 && shouldRetreat(s, t)) {
+            initiateRetreat(s);
+        }
+
         // morning ends the night's war; they withdraw unless a fight still holds them
         if (step % 100 == 0 && level().isDay() && t == null && s.getTarget() == null) leave(true);
     }
@@ -568,5 +628,194 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
         servantId = tag.hasUUID("Servant") ? tag.getUUID("Servant") : null;
         seals = tag.getInt("Seals");
         greeted = tag.getBoolean("Greeted");
+    }
+
+    // =================================================================== Missing AI Methods
+
+    private void coordinateWithServant(ServantEntity s, @Nullable LivingEntity t) {
+        if (t == null || !s.isAlive()) return;
+        // Master coordinates with servant: set target if servant has none
+        if (s.getTarget() == null) {
+            s.setTarget(t);
+        }
+        // If master is in danger and servant is far, call servant back
+        if (distanceTo(t) < 6 && s.distanceTo(this) > 10) {
+            s.getNavigation().moveTo(this, 1.5);
+        }
+        // Share target positioning for combo setups
+        if (coordinationTimer > 0) coordinationTimer--;
+        if (coordinationTimer == 0 && s.currentAction() != null && s.currentAction().isCinematic()) {
+            coordinationTimer = 60;
+            // Signal servant to prepare follow-up
+            if (s.stance() == Stance.AGGRESSIVE) {
+                s.setStance(Stance.HOLD);
+            }
+        }
+    }
+
+    private void evaluateSealUsage(ServantEntity s, LivingEntity t) {
+        if (seals <= 0 || sealCd > 0) return;
+        // Use seal for empowerment when servant is low and we haven't used empower seal yet
+        if (s.getHealth() < s.getMaxHealth() * 0.25f && !hasUsedSealForEmpower && seals > 0) {
+            useSeal(s);
+            hasUsedSealForEmpower = true;
+            sealCd = 200;
+            return;
+        }
+        // Use seal for heal when servant is critically low
+        if (s.getHealth() < s.getMaxHealth() * 0.1f && !hasUsedSealForHeal && seals > 0) {
+            useSeal(s);
+            hasUsedSealForHeal = true;
+            sealCd = 200;
+            return;
+        }
+        // Use seal for teleport when master is about to die
+        if (getHealth() < getMaxHealth() * 0.2f && !hasUsedSealForTeleport && seals > 0) {
+            useSeal(s);
+            hasUsedSealForTeleport = true;
+            sealCd = 200;
+            return;
+        }
+    }
+
+    private void evaluateStanceOrder(ServantEntity s, @Nullable LivingEntity t) {
+        if (t == null || s.getHealth() > s.getMaxHealth() * 0.7f) return;
+        Stance current = s.stance();
+        Stance desired = switch (current) {
+            case AGGRESSIVE -> s.getHealth() < s.getMaxHealth() * 0.4f ? Stance.GUARD : Stance.HOLD;
+            case GUARD -> s.getHealth() < s.getMaxHealth() * 0.2f ? Stance.PASSIVE : Stance.HOLD;
+            case HOLD -> s.getHealth() < s.getMaxHealth() * 0.5f ? Stance.GUARD : Stance.AGGRESSIVE;
+            case PASSIVE -> Stance.GUARD;
+        };
+        if (desired != current) {
+            s.setStance(desired);
+            say(rival().line("stance_" + desired.name().toLowerCase()));
+        }
+        stanceCd = 200;
+    }
+
+    private void castAdvanced(Rival r, LivingEntity t, double d) {
+        if (d > 30 || castCd > 0) return;
+        Vec3 hand = position().add(0, getBbHeight() * 0.78, 0).add(getLookAngle().multiply(1, 0, 1).scale(0.5));
+        Vec3 aim = t.position().add(0, t.getBbHeight() * 0.55, 0).subtract(hand).normalize();
+        castTicks = 15;
+        setState(CASTING, true);
+        swing(InteractionHand.MAIN_HAND);
+
+        switch (r) {
+            case RIN -> {
+                // Jewel Rain - multiple high-damage projectiles
+                for (int i = -2; i <= 2; i++) {
+                    bolt(hand, aim.yRot((float) Math.toRadians(i * 15)), SpellBoltEntity.JEWEL, 8, 2.5f, 0xFFE03040, 0)
+                            .variant(SpellBoltEntity.GEM_RUBY);
+                }
+                Vfx.burst(level(), hand, Vfx.P_SPARK, 20, 0.2f, 0.3f, 0xFFE03040, 15);
+                sound(GWSounds.MAGIC_CAST, 1.5f, 1f);
+                castCd = 80;
+            }
+            case ILLYA -> {
+                // Dress of Heaven - massive heal + buff to servant
+                ServantEntity s = servant();
+                if (s != null) {
+                    s.heal(s.getMaxHealth() * 0.5f);
+                    s.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 400, 2));
+                    s.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 2));
+                    Vfx.of(VfxKind.DOME, s.position()).a(3f).color(0x40E8E4F2).life(400).follow(s).send(level());
+                }
+                sound(GWSounds.HEAL, 2f, 1f);
+                castCd = 120;
+            }
+            case KIREI -> {
+                // Baptism Rite - area purification
+                for (LivingEntity e : MagusManager.foesNear(this, t.position(), 6)) {
+                    e.invulnerableTime = 0;
+                    e.hurt(GWDamage.source(level(), GWDamage.MAGECRAFT, this, this), 10);
+                    e.removeEffect(MobEffects.REGENERATION);
+                    e.removeEffect(MobEffects.DAMAGE_BOOST);
+                }
+                Vfx.of(VfxKind.CIRCLE, t.position().add(0, 0.05, 0)).a(5f).b(3).d(8).colors(0xFFB8A06A, 0xFFFFFFFF).life(30).variant(Vfx.TEX_RUNE).send(level());
+                sound(GWSounds.HOLY_CHOIR, 2f, 1f);
+                castCd = 100;
+            }
+            case SAKURA -> {
+                // Shadow Tendrils - multiple target immobilization
+                for (int i = 0; i < 4; i++) {
+                    LivingEntity target = (i == 0) ? t : MagusManager.randomFoeNear(this, t.position(), 10);
+                    if (target != null) {
+                        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 2));
+                        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200, 1));
+                        Vfx.of(VfxKind.BEAM, position().add(0, 1.5, 0)).dir(target.position().subtract(position())).a(0.15f).b(2).colors(0xFF1A0A20, 0xFFB0283C).life(12).variant(Vfx.TEX_BLOOD).send(level());
+                    }
+                }
+                sound(GWSounds.CURSE, 1.5f, 0.8f);
+                castCd = 70;
+            }
+            case WAVER -> {
+                // Tactical Analysis - mark targets, buff servant
+                ServantEntity s = servant();
+                if (s != null) {
+                    s.addEffect(new MobEffectInstance(MobEffects.LUCK, 600, 2));
+                    s.addEffect(new MobEffectInstance(MobEffects.GLOWING, 600, 0));
+                }
+                for (LivingEntity e : MagusManager.foesNear(this, t.position(), 12)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 600, 0));
+                }
+                Vfx.of(VfxKind.BURST, position().add(0, 1, 0)).a(0.25f).b(15).colors(0xFF5A7AAA, 0xFFFFFFFF).life(15).send(level());
+                sound(GWSounds.BUFF, 1.5f, 1.2f);
+                castCd = 60;
+            }
+            case KUZUKI -> {
+                // Snake Fist - melee combo if close
+                if (d < 4) {
+                    for (int i = 0; i < 3; i++) {
+                        t.invulnerableTime = 0;
+                        if (t.hurt(GWDamage.source(level(), GWDamage.PHYSICAL, this, this), 4)) {
+                            Vec3 push = t.position().subtract(position()).multiply(1, 0, 1).normalize();
+                            t.knockback(0.3, -push.x, -push.z);
+                        }
+                    }
+                    Vfx.slash(level(), t.position().add(0, t.getBbHeight() * 0.6, 0), aim.cross(new Vec3(0, 1, 0)).normalize(), 0.7f, 120, random.nextInt(360), 0xFF8A6AB8, 0xFFF0E8FF, 5);
+                    sound(GWSounds.SWING, 1.2f, 1.4f);
+                }
+                castCd = 25;
+            }
+            case KAYNETH -> {
+                // Volumen Hydrargyrum - mercury blade
+                Vec3 at = t.position().add(0, t.getBbHeight() * 0.5, 0);
+                Vec3 from = position().add(0, 1.2, 0);
+                Vfx.of(VfxKind.BEAM, from).dir(at.subtract(from)).a(0.2f).b(5).c(1).colors(0xFFC8CCD8, 0xFFFFFFFF).life(12).variant(2).send(level());
+                for (LivingEntity e : MagusManager.foesNear(this, at, 2.5)) {
+                    e.invulnerableTime = 0;
+                    e.hurt(GWDamage.source(level(), GWDamage.MAGECRAFT, this, this), 8);
+                }
+                sound(GWSounds.SHING, 1.2f, 0.8f);
+                castCd = 55;
+            }
+        }
+    }
+
+    private boolean shouldRetreat(ServantEntity s, @Nullable LivingEntity t) {
+        if (t == null) return false;
+        // Retreat if servant is dead/dying and master is low health
+        if ((s == null || !s.isAlive() || s.getHealth() < s.getMaxHealth() * 0.15f) && getHealth() < getMaxHealth() * 0.3f) return true;
+        // Retreat if vastly outnumbered
+        long foes = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(20), this::isFoe).stream().filter(e -> e instanceof ServantEntity || e instanceof Player).count();
+        return foes >= 3 && getHealth() < getMaxHealth() * 0.4f;
+    }
+
+    private void initiateRetreat(ServantEntity s) {
+        retreatCooldown = 600;
+        leaveTicks = 80;
+        say(rival().line("retreat"));
+        if (s != null && s.isAlive()) {
+            s.setTarget(null);
+            Vec3 retreatPos = position().add(0, 1, 0);
+            s.getNavigation().moveTo(retreatPos.x, retreatPos.y, retreatPos.z, 1.5);
+        }
+        // Use a command seal to empower servant for escape
+        if (seals > 0 && s != null) {
+            useSeal(s);
+            seals--;
+        }
     }
 }

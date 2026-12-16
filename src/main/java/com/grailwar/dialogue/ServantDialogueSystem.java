@@ -47,6 +47,12 @@ public class ServantDialogueSystem {
         SKILL_1_USE,              // Skill 1 used
         SKILL_2_USE,              // Skill 2 used
         SKILL_3_USE,              // Skill 3 used
+        SKILL_4_USE,              // Skill 4 used
+        SKILL_5_USE,              // Skill 5 used
+        SKILL_6_USE,              // Skill 6 used
+        SKILL_7_USE,              // Skill 7 used
+        SKILL_8_USE,              // Skill 8 used
+        SKILL_SYNERGY,            // Skill synergy activated
         ATTACK_COMBO_START,       // Starting combo
         ATTACK_COMBO_END,         // Finishing combo
         CRITICAL_HIT,             // Landed critical
@@ -404,6 +410,36 @@ public class ServantDialogueSystem {
                 new DialogueLine("arthur_vs_mordred", "grailwar.speech.arthur.vs.mordred", 100,
                         List.of(Conditions.VS_SERVANT), 0, true, false, ChatFormatting.GOLD,
                         new String[]{"Mordred"})
+        ));
+
+        // Skill dialogues
+        lines.put(DialogueTrigger.SKILL_1_USE, List.of(
+                new DialogueLine("arthur_skill1_1", "grailwar.speech.arthur.skill1.1", 100,
+                        List.of(Conditions.ALWAYS), 10, false, false, ChatFormatting.GOLD, null)
+        ));
+        lines.put(DialogueTrigger.SKILL_2_USE, List.of(
+                new DialogueLine("arthur_skill2_1", "grailwar.speech.arthur.skill2.1", 100,
+                        List.of(Conditions.ALWAYS), 10, false, false, ChatFormatting.GOLD, null)
+        ));
+        lines.put(DialogueTrigger.SKILL_3_USE, List.of(
+                new DialogueLine("arthur_skill3_1", "grailwar.speech.arthur.skill3.1", 100,
+                        List.of(Conditions.ALWAYS), 10, false, false, ChatFormatting.GOLD, null)
+        ));
+        lines.put(DialogueTrigger.SKILL_4_USE, List.of(
+                new DialogueLine("arthur_skill4_1", "grailwar.speech.arthur.skill4.1", 100,
+                        List.of(Conditions.ALWAYS), 15, false, false, ChatFormatting.GOLD, null)
+        ));
+        lines.put(DialogueTrigger.SKILL_5_USE, List.of(
+                new DialogueLine("arthur_skill5_1", "grailwar.speech.arthur.skill5.1", 100,
+                        List.of(Conditions.ALWAYS), 15, false, false, ChatFormatting.GOLD, null)
+        ));
+        lines.put(DialogueTrigger.SKILL_6_USE, List.of(
+                new DialogueLine("arthur_skill6_1", "grailwar.speech.arthur.skill6.1", 100,
+                        List.of(Conditions.ALWAYS), 15, false, false, ChatFormatting.GOLD, null)
+        ));
+        lines.put(DialogueTrigger.SKILL_SYNERGY, List.of(
+                new DialogueLine("arthur_synergy_1", "grailwar.speech.arthur.synergy.1", 100,
+                        List.of(Conditions.ALWAYS), 0, false, false, ChatFormatting.YELLOW, null)
         ));
 
         return new ServantDialogue(ServantType.ARTHUR, lines, Map.of(), Map.of(), List.of());

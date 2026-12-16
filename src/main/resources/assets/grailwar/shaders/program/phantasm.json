@@ -8,7 +8,10 @@
     "fragment": "grailwar:phantasm",
     "attributes": [ "Position" ],
     "samplers": [
-        { "name": "DiffuseSampler" }
+        { "name": "DiffuseSampler" },
+        { "name": "BloomSampler" },
+        { "name": "DistortionSampler" },
+        { "name": "PrevFrameSampler" }
     ],
     "uniforms": [
         { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
@@ -26,6 +29,13 @@
         { "name": "CenterY", "type": "float", "count": 1, "values": [ 0.5 ] },
         { "name": "Aberration", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Vignette", "type": "float", "count": 1, "values": [ 0.0 ] },
-        { "name": "Bloom", "type": "float", "count": 1, "values": [ 0.0 ] }
+        { "name": "Bloom", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "DistortionStrength", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "DistortionScale", "type": "float", "count": 1, "values": [ 64.0 ] },
+        { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "HDRExposure", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "HDRWhitePoint", "type": "float", "count": 1, "values": [ 2.2 ] },
+        { "name": "TemporalAA", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "MotionVectorScale", "type": "float", "count": 1, "values": [ 1.0 ] }
     ]
 }
