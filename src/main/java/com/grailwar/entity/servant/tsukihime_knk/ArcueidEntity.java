@@ -3,7 +3,10 @@ package com.grailwar.entity.servant.tsukihime_knk;
 import com.grailwar.entity.servant.ServantEntity;
 import com.grailwar.entity.servant.ServantAction;
 import com.grailwar.core.ServantType;
+import com.grailwar.particle.FxOptions;
+import com.grailwar.registry.GWParticles;
 import com.grailwar.registry.GWSounds;
+import com.grailwar.util.FxUtil;
 import com.grailwar.vfx.Vfx;
 import com.grailwar.vfx.VfxKind;
 import com.grailwar.vfx.VfxMath;
@@ -27,6 +30,7 @@ public class ArcueidEntity extends com.grailwar.entity.servant.ServantEntity {
     private int combo;
     private int comboTimer;
     private boolean archetypeEarthActive = false;
+    private Vec3 npImpact = Vec3.ZERO;
 
     private final ServantAction atk1 = act("attack1", 8).rooted().cooldown(1).cooldownKey("melee").onTick((t, tg) -> {
         if (t == 1) sound(GWSounds.SWING, 1.2f, 1.3f);
@@ -116,7 +120,7 @@ public class ArcueidEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** FGO's Marble Phantasm: moonlight, falling petals and the lunar flower field. */
-    private final ServantAction np = act("np", 140).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 180).rooted().cinematic().clash(70, 50, 0xFF4682B4).onTick(this::npTick);
 
     public ArcueidEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -170,27 +174,143 @@ public class ArcueidEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private void npTick(int t, @Nullable LivingEntity tg) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.arcueid", MOON_WHITE, MOON_BLUE, 140);
+            // Phase 0: Charge - Moonlight gathers, the princess of True Ancestors awakens
+            Vfx.npTitle(level(), position(), "grailwar.np.arcueid", MOON_WHITE, MOON_BLUE, 180);
             speak("grailwar.speech.arcueid.np1");
-            sound(GWSounds.NP_CHARGE, 3f, 0.5f);
-            Vfx.of(VfxKind.ARCUEID_MOON_FIELD, position()).dir(forward()).a(15f).life(260).range(96).send(level());
+            sound(GWSounds.NP_CHARGE, 3f, 0.45f);
+            sound(GWSounds.HOLY_CHOIR, 1.5f, 0.7f);
+
+            // Cinematic charge: time dilation, chromatic aberration
+            Vfx.timeDilation(level(), position(), 1f, 80, 0.5f, 0.8f, 0.5f);
+            Vfx.chromaticAberration(level(), position(), 0.6f, 70, 0.3f, 0.2f);
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(6f).color(0x184682B4).life(50).follow(this).send(level());
+
+            // Moon field expands
+            Vfx.of(VfxKind.ARCUEID_MOON_FIELD, position()).dir(forward()).a(18f).life(300).range(128).send(level());
+            Vfx.of(VfxKind.MAGIC_CIRCLE_3D, position().add(0, 0.05, 0)).dir(new Vec3(0, 1, 0)).a(8f).b(6).c(1.5f).colors(MOON_WHITE, MOON_BLUE).life(160).variant(Vfx.TEX_SUMMON).follow(this).range(128).send(level());
+
+            // Moonlight particles gathering
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.5, 0)).a(12f).b(5).color(MOON_BLUE).life(50).variant(Vfx.P_GLOW).follow(this).send(level());
+            Vfx.burst(level(), position().add(0, 2, 0), Vfx.P_FEATHER, 50, 0.4f, 0.3f, MOON_WHITE, 40);
+            Vfx.burst(level(), position().add(0, 2, 0), Vfx.P_PETAL, 40, 0.3f, 0.25f, MOON_BLUE, 35);
         }
-        if (t == 30) speak("grailwar.speech.arcueid.np2");
-        if (t == 82) {
-            sound(GWSounds.RUPTURE, 3f, 0.6f);
-            sound(GWSounds.HOLY_CHOIR, 2.5f, 0.9f);
-            Vec3 impact = tg != null && tg.isAlive() ? tg.position() : local(0, 0, 6);
-            Vfx.of(VfxKind.SHOCKWAVE, impact.add(0, 0.15, 0)).a(12).b(1).color(0xFF60DBFF).life(24).send(level());
-            Vfx.of(VfxKind.BURST, impact.add(0, 0.8, 0)).a(0.45f).b(36).colors(0xFFB9F8FF, 0xFF278BFF).life(25).send(level());
-            for (int i = 0; i < 12; i++) {
-                double angle = i * Math.PI * 2 / 12;
-                Vec3 ray = new Vec3(Math.cos(angle) * 5, 3.5 + (i % 3) * 1.2, Math.sin(angle) * 5);
-                Vfx.of(VfxKind.BEAM, impact.add(0, 0.4, 0)).dir(ray).a(0.24f).b(2)
-                        .colors(0xFF24AAFF, 0xFFC0FAFF).life(14).variant(2).send(level());
+        if (t >= 4 && t < 70 && t % 2 == 0) {
+            // Moonlight gathering intensifies
+            Vfx.of(VfxKind.GATHER, position().add((random.nextDouble() - 0.5) * 12, 0.5 + random.nextDouble() * 3, (random.nextDouble() - 0.5) * 12))
+                    .a(8f + t * 0.06f).b(4).color(t % 4 == 0 ? MOON_WHITE : MOON_BLUE).life(12).variant(Vfx.P_GLOW).send(level());
+            if (t % 6 == 0) {
+                Vec3 p = position().add((random.nextDouble() - 0.5) * 20, 0.1, (random.nextDouble() - 0.5) * 20);
+                FxUtil.particleVel(level(), GWParticles.SPARK.get().opt(MOON_WHITE, 0.2f, 60, -0.04f, 0.98f, FxOptions.GLOWY | FxOptions.FADE_IN), p, new Vec3(0, 0.15, 0));
             }
-            Vfx.shake(level(), impact, 0.8f, 32, 12);
-            for (LivingEntity e : enemiesNear(impact, 12)) {
-                strike(e, magicPower() * 5.0f, npSource(), 1.2, true);
+        }
+        if (t == 15) {
+            sound(GWSounds.HOLY_CHOIR, 2.5f, 0.8f);
+            Vfx.of(VfxKind.FLARE, position().add(0, 3, 0)).a(1.5f).color(MOON_WHITE).life(60).follow(this).send(level());
+        }
+        if (t == 30) {
+            speak("grailwar.speech.arcueid.np2");
+            Vfx.shake(level(), position(), 0.4f, 40, 30);
+            Vfx.screenDistort(level(), position(), 0.8f, 20, 0.5f, 0.4f, 0.4f, 0);
+        }
+        if (t == 45) {
+            Vfx.timeDilation(level(), position(), 0.6f, 15, 0.7f, 0.9f, 0.5f);
+            Vfx.flash(level(), position().add(0, 2, 0), 1f, 80, 0xFFFFFFFF, 15);
+        }
+        if (t == 70) {
+            // Phase 1: Name card - Marble Phantasm
+            Vfx.npCinematic(level(), position(), 1, 25, true, true, ServantType.ARCUEID.ordinal(), this);
+        }
+        if (t == 75) {
+            // Phase 2: Reality Marble - The Millennium Castle Brunestud manifests
+            sound(GWSounds.RUPTURE, 2.5f, 0.55f);
+            sound(GWSounds.HOLY_CHOIR, 2.8f, 0.85f);
+            sound(GWSounds.NP_RELEASE, 2.5f, 0.9f);
+
+            npImpact = tg != null && tg.isAlive() ? tg.position().add(0, 0.5, 0) : local(0, 0, 8);
+            actionOrigin = position();
+            actionAim = npImpact;
+
+            // The moon shines down - pillar of moonlight
+            Vfx.of(VfxKind.PILLAR, npImpact).a(6f).b(120).colors(MOON_WHITE, MOON_BLUE).life(100).range(256).send(level());
+            Vfx.of(VfxKind.BEAM, position().add(0, 100, 0)).dir(new Vec3(0, -100, 0)).a(3f).b(8).c(5f).colors(MOON_WHITE, MOON_BLUE).life(80).variant(0).range(256).send(level());
+            Vfx.of(VfxKind.VOLUMETRIC_LIGHT, npImpact.add(0, -20, 0)).dir(new Vec3(0, 1, 0)).a(4f).b(80).color(MOON_WHITE).life(80).send(level());
+
+            // Moon field expands to cover battlefield
+            Vfx.of(VfxKind.ARCUEID_MOON_FIELD, position()).dir(forward()).a(40f).life(160).range(192).send(level());
+            Vfx.of(VfxKind.REALITY_MARBLE, position()).dir(forward()).a(30f).b(4).colors(0xFF87CEEB, 0xFFB0E0E6).life(140).follow(this).range(192).send(level());
+
+            // Shockwave of moonlight
+            Vfx.of(VfxKind.SHOCKWAVE, npImpact.add(0, 0.15, 0)).a(18).b(1).color(0xFF60DBFF).life(30).send(level());
+            Vfx.shake(level(), npImpact, 1.5f, 64, 30);
+            Vfx.flash(level(), npImpact, 1.8f, 128, 0xFFFFFFFF, 25);
+            Vfx.fovPunch(level(), npImpact, 0.15f, 20);
+
+            // Petals and moonlight burst
+            Vfx.of(VfxKind.BURST, npImpact.add(0, 0.8, 0)).a(0.6f).b(50).colors(0xFFB9F8FF, 0xFF278BFF).life(35).send(level());
+            for (int i = 0; i < 16; i++) {
+                double angle = i * Math.PI * 2 / 16;
+                Vec3 ray = new Vec3(Math.cos(angle) * 8, 4 + (i % 4) * 1.5, Math.sin(angle) * 8);
+                Vfx.of(VfxKind.BEAM, npImpact.add(0, 0.5, 0)).dir(ray).a(0.3f).b(3)
+                        .colors(0xFF24AAFF, 0xFFC0FAFF).life(18).variant(2).send(level());
+            }
+        }
+        if (t >= 75 && t <= 150) {
+            // Ongoing moonlight rain
+            if (t % 3 == 0) {
+                Vec3 p = npImpact.add((random.nextDouble() - 0.5) * 16, 0.5, (random.nextDouble() - 0.5) * 16);
+                Vfx.of(VfxKind.PILLAR, p).a(1.5f).b(20).colors(MOON_WHITE, MOON_BLUE).life(25).send(level());
+            }
+            if (t % 8 == 0) {
+                for (LivingEntity e : enemiesNear(npImpact, 16)) {
+                    if (strike(e, magicPower() * 3.0f, npSource(), 0.4, true)) {
+                        e.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 80, 1));
+                        e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
+                    }
+                }
+            }
+            if (t % 12 == 0) {
+                Vfx.of(VfxKind.SCREEN_DISTORT, npImpact).a(0.4f).c(0.25f).d(0.5f).life(10).variant(1).send(level());
+            }
+        }
+        if (t == 120) {
+            // Phase 3: Full moon descends
+            Vfx.npCinematic(level(), position(), 3, 15, true, false, ServantType.ARCUEID.ordinal(), this);
+            sound(GWSounds.HOLY_CHOIR, 3f, 0.9f);
+            Vfx.timeDilation(level(), npImpact, 0.5f, 10, 0.8f, 1.0f, 0.5f);
+            Vfx.flash(level(), npImpact, 2.5f, 192, 0xFFFFFFFF, 30);
+            Vfx.shake(level(), npImpact, 2.0f, 100, 40);
+
+            // Massive moonlight pillar
+            Vfx.of(VfxKind.SKY_PILLAR, npImpact).a(8f).b(180).colors(MOON_WHITE, MOON_BLUE).life(50).range(256).send(level());
+            Vfx.of(VfxKind.MOLTEN_FIELD, npImpact).a(25).colors(0xFFB9F8FF, 0xFFFFFFFF).life(80).range(160).send(level());
+            Vfx.impactFrame(level(), npImpact.add(0, 1, 0), Vfx.INK_CYAN, 8);
+        }
+        if (t >= 130 && t <= 150) {
+            // Final damage wave
+            for (LivingEntity e : enemiesNear(npImpact, 20)) {
+                if (strike(e, magicPower() * 4.0f, npSource(), 0.8, true)) {
+                    e.igniteForSeconds(4);
+                    e.addEffect(new MobEffectInstance(MobEffects.WITHER, 200, 1));
+                }
+            }
+        }
+        if (t == 155) {
+            // Phase 4: Moonlight fades - falling petals
+            Vfx.npCinematic(level(), position(), 4, 40, false, false, ServantType.ARCUEID.ordinal(), this);
+            for (int i = 0; i < 24; i++) {
+                double angle = i * Math.PI * 2 / 24;
+                double r = 6 + i * 2;
+                Vec3 p = npImpact.add(Math.cos(angle) * r, 0.1, Math.sin(angle) * r);
+                FxUtil.particle(level(), GWParticles.FEATHER.get().opt(MOON_WHITE, 0.4f, 40, 0.02f, 0.96f, FxOptions.SPIN | FxOptions.FADE_IN | FxOptions.NO_COLLIDE | FxOptions.GLOWY),
+                        p.x, p.y, p.z, 2, 0, 0.08, 0, 0.01);
+                FxUtil.particle(level(), GWParticles.PETAL.get().opt(MOON_BLUE, 0.3f, 50, 0.01f, 0.98f, FxOptions.SPIN | FxOptions.FADE_IN | FxOptions.NO_COLLIDE | FxOptions.GLOWY),
+                        p.x, p.y + 1, p.z, 3, 0, 0.1, 0, 0.02);
+            }
+            // Gentle moonlight particles
+            for (int i = 0; i < 3; i++) {
+                Vec3 p = npImpact.add((random.nextDouble() - 0.5) * 30, 0.2, (random.nextDouble() - 0.5) * 30);
+                FxUtil.particle(level(), GWParticles.SMOKE.get().opt(0xFF404080, 2.0f, 80, -0.01f, 0.95f, FxOptions.SHRINK | FxOptions.NO_COLLIDE),
+                        p.x, p.y, p.z, 8, 2, 1, 2, 0.03);
             }
         }
     }

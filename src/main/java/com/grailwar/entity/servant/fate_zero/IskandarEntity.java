@@ -29,7 +29,7 @@ import java.util.List;
  * Via Expugnatio (Gordius Wheel), Ionioi Hetairoi (Army of the King), Charisma, Divinity.
  */
 public class IskandarEntity extends com.grailwar.entity.servant.ServantEntity {
-    public static final int GOLD = 0xFFF0C040, RED = 0xFFC03020, BRONZE = 0xFFB8860B, WHITE = 0xFFFFFFFF;
+    public static final int GOLD = 0xFFF0C040, RED = 0xFFC03020, BRONZE = 0xFFB8860B, WHITE = 0xFFFFFFFF, SILVER = 0xFFC0C0C0;
 
     private int combo;
     private int comboTimer;
@@ -157,7 +157,7 @@ public class IskandarEntity extends com.grailwar.entity.servant.ServantEntity {
     });
 
     /** Ionioi Hetairoi (NP version): the full Army of the King. */
-    private final ServantAction np = act("np", 140).rooted().cinematic().onTick(this::npTick);
+    private final ServantAction np = act("np", 200).rooted().cinematic().clash(60, 80, 0xFFF0C040).onTick(this::npTick);
 
     public IskandarEntity(EntityType<? extends ServantEntity> type, Level level) {
         super(type, level);
@@ -214,35 +214,133 @@ public class IskandarEntity extends com.grailwar.entity.servant.ServantEntity {
 
     private void npTick(int t, @Nullable LivingEntity tg) {
         if (t == 0) {
-            Vfx.npTitle(level(), position(), "grailwar.np.iskandar", GOLD, RED, 140);
+            // Phase 0: Charge - The King of Conquerors calls his army
+            Vfx.npTitle(level(), position(), "grailwar.np.iskandar", GOLD, RED, 200);
             speak("grailwar.speech.iskandar.np1");
-            clearArmy();
-            sound(GWSounds.WAR_HORN, 2f, 0.75f);
-            sound(GWSounds.WIND_BURST, 1.2f, 0.8f);
-            Vfx.of(VfxKind.IONIOI_FIELD, position()).a(30).life(250).range(96).send(level());
+            sound(GWSounds.NP_CHARGE, 2.5f, 0.6f);
+            sound(GWSounds.WAR_HORN, 2.2f, 0.7f);
+
+            // Cinematic charge sequence
+            Vfx.timeDilation(level(), position(), 1f, 70, 0.4f, 0.7f, 0.5f);
+            Vfx.chromaticAberration(level(), position(), 0.5f, 60, 0.3f, 0.15f);
+            Vfx.of(VfxKind.DOME, position().add(0, 0.1, 0)).a(8f).color(0x18F0C040).life(40).follow(this).send(level());
+
+            // Lightning crackles around the chariot
+            Vfx.of(VfxKind.GATHER, position().add(0, 1.8, 0)).a(10f).b(6).color(GOLD).life(40).variant(Vfx.P_EMBER).follow(this).send(level());
+            Vfx.burst(level(), position().add(0, 2, 0), Vfx.P_EMBER, 40, 0.8f, 1.2f, GOLD, 30);
+            Vfx.burst(level(), position().add(0, 2, 0), Vfx.P_SPARK, 30, 0.5f, 0.4f, RED, 25);
+            Vfx.of(VfxKind.LIGHTNING, position().add(0, 2.5, 0)).dir(new Vec3(0, -5, 0)).a(0.15f).b(8).colors(GOLD, WHITE).life(12).range(64).send(level());
         }
-        if (t == 25) {
+        if (t == 12) {
+            // War horn echoes across the battlefield
+            sound(GWSounds.WAR_HORN, 3f, 0.6f);
+            sound(GWSounds.THUNDER, 2f, 0.8f);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 1, 0)).a(15).b(1).color(GOLD).life(30).send(level());
+            Vfx.flash(level(), position().add(0, 2, 0), 1f, 80, 0xFFFFF0C0, 15);
+        }
+        if (t >= 4 && t < 60 && t % 3 == 0) {
+            // Lightning gathering
+            Vfx.of(VfxKind.GATHER, position().add((random.nextDouble() - 0.5) * 8, 1.5 + random.nextDouble() * 2, (random.nextDouble() - 0.5) * 8))
+                    .a(5f + t * 0.05f).b(3).color(t % 6 == 0 ? GOLD : WHITE).life(10).variant(Vfx.P_EMBER).send(level());
+        }
+        if (t == 20) {
+            Vfx.shake(level(), position(), 0.5f, 50, 40);
+            Vfx.screenDistort(level(), position(), 1.0f, 25, 0.6f, 0.5f, 0.5f, 0);
+        }
+        if (t == 40) {
+            sound(GWSounds.WAR_HORN, 2.5f, 0.8f);
+            Vfx.timeDilation(level(), position(), 0.7f, 20, 0.6f, 0.8f, 0.5f);
+        }
+        if (t == 60) {
             speak("grailwar.speech.iskandar.np2");
-            // Form the infantry behind the king, facing the enemy.
-            armyUntil = tickCount + 225;
-            for (int i = 0; i < 50; i++) {
-                int row = i / 10, column = i % 10;
-                Vec3 raw = local((column - 4.5) * 2.0, 0, -4 - row * 2.0);
+            // Phase 1: Name card - Ionioi Hetairoi
+            Vfx.npCinematic(level(), position(), 1, 25, true, true, ServantType.ISKANDAR.ordinal(), this);
+        }
+        if (t == 65) {
+            // Phase 2: Reality Marble deploys - The endless plains
+            Vfx.of(VfxKind.IONIOI_FIELD, position()).a(50).life(300).range(192).send(level());
+            Vfx.of(VfxKind.REALITY_MARBLE, position()).dir(forward()).a(25f).b(3).colors(0xFFD4B88A, 0xFFF0D8A0).life(240).follow(this).range(192).send(level());
+            Vfx.of(VfxKind.VAULT_STORM, position()).a(12f).colors(0xFFE8C060, 0xFFFFF0C0).life(60).range(160).send(level());
+
+            // The vast army forms in ranked rows behind the King
+            clearArmy();
+            armyUntil = tickCount + 300;
+            for (int i = 0; i < 100; i++) {
+                int row = i / 15, column = i % 15;
+                Vec3 raw = local((column - 7.0) * 1.8, 0, -8 - row * 2.2);
                 Vec3 spawnPos = groundAt(raw.x, raw.z, raw.y);
                 SpartoiEntity sp = new SpartoiEntity(level(), this);
                 sp.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, getYRot(), 0);
-                if (level().addFreshEntity(sp)) army.add(sp);
+                if (level().addFreshEntity(sp)) {
+                    army.add(sp);
+                    sp.setCustomName(net.minecraft.network.chat.Component.translatable("grailwar.army.warrior", i + 1));
+                }
             }
-            sound(GWSounds.WAR_HORN, 2f, 1.0f);
-            Vfx.burst(level(), position().add(0, 0.3, -1), Vfx.P_SMOKE, 30, 0.3f, 0.6f, 0xFFD5B887, 28);
+
+            sound(GWSounds.WAR_HORN, 3f, 0.7f);
+            sound(GWSounds.HOLY_CHOIR, 2f, 0.9f);
+            Vfx.burst(level(), position().add(0, 0.5, -2), Vfx.P_SMOKE, 60, 0.5f, 1.0f, 0xFFD5B887, 40);
+            Vfx.of(VfxKind.SHOCKWAVE, position().add(0, 0.2, 0)).a(20).b(1).color(GOLD).life(40).send(level());
+            Vfx.shake(level(), position(), 1.2f, 100, 50);
+            Vfx.flash(level(), position().add(0, 1.5, 0), 1.5f, 128, 0xFFFFF0C0, 30);
         }
-        if (t >= 28 && t <= 120) {
-            // Army charges
-            if (tg != null && t % 10 == 0) {
+        if (t >= 70 && t <= 180) {
+            // Army charges in waves
+            if (tg != null && t % 8 == 0) {
                 for (SpartoiEntity sp : army) {
                     if (sp.isAlive()) sp.setTarget(tg);
                 }
             }
+
+            // Ongoing effects
+            if (t % 4 == 0) {
+                Vec3 o = position();
+                Vec3 d = forward();
+                for (int i = 1; i <= 5; i++) {
+                    Vec3 p = o.add(d.scale(i * 6 + (t - 70) * 0.8)).add(0, 0.1, 0);
+                    Vfx.of(VfxKind.SHOCKWAVE, p).dir(d).a(4 + random.nextFloat() * 3).b(1).color(GOLD).life(12).send(level());
+                    Vfx.burst(level(), p, Vfx.P_EMBER, 12, 0.4f, 0.3f, GOLD, 16);
+                }
+            }
+            if (t % 12 == 0) {
+                sound(GWSounds.WAR_HORN, 1.2f, 0.9f + random.nextFloat() * 0.3f);
+            }
+        }
+        if (t == 90) {
+            // Phase 3: The charge impacts
+            Vfx.npCinematic(level(), position(), 3, 15, true, false, ServantType.ISKANDAR.ordinal(), this);
+            Vec3 o = position().add(forward().scale(20));
+            Vfx.shockwave(level(), o, 15, GOLD, 40, true);
+            Vfx.of(VfxKind.CRITICAL_HIT, o).a(2f).b(6).color(WHITE).life(8).send(level());
+            Vfx.of(VfxKind.TORRENT, position()).dir(forward().scale(80)).a(3.5f).colors(GOLD, RED).life(40).variant(1).range(256).send(level());
+        }
+        if (t == 120) {
+            // Phase 4: The King leads from the front
+            sound(GWSounds.WAR_HORN, 2.8f, 0.65f);
+            sound(GWSounds.BIG_IMPACT, 2f, 0.7f);
+            Vec3 o = position().add(forward().scale(30));
+            Vfx.of(VfxKind.FLARE, o.add(0, 3, 0)).a(3f).color(GOLD).life(50).send(level());
+            Vfx.of(VfxKind.LORDLESS_CAMELOT, o.add(0, -2, 0)).dir(forward()).a(12f).colors(SILVER, GOLD).life(40).range(200).send(level());
+        }
+        if (t >= 130 && t <= 180 && t % 5 == 0) {
+            // Area damage along the charge path
+            Vec3 o = position().add(forward().scale(15 + (t - 130) * 2.5));
+            for (LivingEntity e : enemiesNear(o, 8)) {
+                if (strike(e, attackDamage() * 2.5f, npSource(), 1.5, true)) {
+                    e.setDeltaMovement(e.getDeltaMovement().add(0, 2.0, 0));
+                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
+                }
+            }
+        }
+        if (t == 160) {
+            // Finale
+            Vfx.npCinematic(level(), position(), 4, 40, false, false, ServantType.ISKANDAR.ordinal(), this);
+            Vec3 o = position().add(forward().scale(50));
+            Vfx.of(VfxKind.CELESTIAL_CROSS, o.add(0, -1.5, 0)).dir(forward()).a(20).colors(GOLD, WHITE).life(40).range(256).send(level());
+            Vfx.impactFrame(level(), o.add(0, 0.5, 0), Vfx.INK_GOLD, 8);
+            Vfx.shockwave(level(), o, 25, GOLD, 60, true);
+            Vfx.burst(level(), o, Vfx.P_FEATHER, 80, 1.0f, 0.8f, WHITE, 40);
+            Vfx.burst(level(), o, Vfx.P_EMBER, 50, 1.2f, 0.6f, GOLD, 35);
         }
     }
 }
