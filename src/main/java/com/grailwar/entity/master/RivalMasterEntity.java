@@ -208,6 +208,76 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
         return sl.getEntity(servantId) instanceof ServantEntity s && s.isAlive() ? s : null;
     }
 
+    /** Summons the Servant if it's not already present. */
+    public void summonServantIfMissing() {
+        if (servantId != null) return; // Already has a servant
+        if (!(level() instanceof ServerLevel sl)) return;
+
+        Rival r = rival();
+        ServantEntity s = r.servant.entityType().create(sl);
+        if (s == null) return;
+
+        s.moveTo(getX(), getY(), getZ(), getYRot(), 0);
+        s.finalizeSpawn(sl, sl.getCurrentDifficultyAt(s.blockPosition()), MobSpawnType.EVENT, null);
+        s.endRogueVigor();
+        sl.addFreshEntity(s);
+
+        servantId = s.getUUID();
+        s.bindRival(getUUID(), r.id);
+
+        Vfx.of(VfxKind.PILLAR, s.position()).a(1.0f).b(18).colors(r.servant.color, 0xFFFFFFFF).life(36).range(160).send(sl);
+        Vfx.of(VfxKind.SHOCKWAVE, s.position().add(0, 0.2, 0)).a(7).b(1).color(r.servant.color).life(22).variant(1).send(sl);
+        sl.playSound(null, s.blockPosition(), GWSounds.MATERIALIZE.get(), SoundSource.HOSTILE, 2f, 0.9f);
+
+        say(r.line("summon"));
+    }
+
+    /** Orders the Servant to use a specific skill by index (0-7). Returns true if order was given. */
+    public boolean orderServantSkill(int skillIndex) {
+        ServantEntity s = servant();
+        if (s == null) return false;
+        if (orderCd > 0) return false;
+
+        var slots = s.skillSlots();
+        if (skillIndex < 0 || skillIndex >= slots.size()) return false;
+
+        var slot = slots.get(skillIndex);
+        var action = slot.action();
+        if (s.cooldownLeft(action) > 0) return false;
+
+        LivingEntity target = getTarget();
+        if (action.needsTargetFlag() && target == null) {
+            target = pickTarget(s);
+        }
+
+        if (action.needsTargetFlag() && target == null) return false;
+
+        s.startAction(action, target);
+        orderCd = 40;
+        say(rival().line("order_skill" + (skillIndex + 1)));
+        return true;
+    }
+
+    /** Orders the Servant to use Noble Phantasm. Returns true if order was given. */
+    public boolean orderServantNP() {
+        ServantEntity s = servant();
+        if (s == null) return false;
+        if (orderCd > 0) return false;
+        if (s.getNp() < 100) return false;
+
+        LivingEntity target = getTarget();
+        if (target == null) {
+            target = pickTarget(s);
+        }
+        if (target == null) return false;
+
+        s.npOrdered = true;
+        s.npAimOverride = target.position().add(0, target.getBbHeight() * 0.5, 0);
+        orderCd = 60;
+        say(rival().line("order_np"));
+        return true;
+    }
+
     public int seals() {
         return seals;
     }
@@ -272,8 +342,13 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
         }
         ServantEntity s = servant();
         if (s == null) {
-            // the Servant is out of the world (an unloaded chunk, a removal): the Master does not linger alone
-            if (++missing > 200) leave(false);
+            // Try to summon Servant if missing
+            if (++missing > 100) {
+                if (random.nextInt(5) == 0) {
+                    summonServantIfMissing();
+                }
+            }
+            if (missing > 300) leave(false);
             return;
         }
         missing = 0;
@@ -304,6 +379,11 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
         // --- Stance Orders ---
         if (stanceCd <= 0 && t != null) {
             evaluateStanceOrder(s, t);
+        }
+
+        // --- Strategic Skill/NP Orders ---
+        if (t != null && orderCd <= 0 && step % 40 == 0) {
+            evaluateSkillOrders(s, t);
         }
 
         // --- Archetype-specific spell casting ---
@@ -692,6 +772,54 @@ public class RivalMasterEntity extends PathfinderMob implements Enemy {
             say(rival().line("stance_" + desired.name().toLowerCase()));
         }
         stanceCd = 200;
+    }
+
+    /** Evaluates and orders the Servant to use skills or NP based on the situation. */
+    private void evaluateSkillOrders(ServantEntity s, LivingEntity t) {
+        double dist = distanceTo(t);
+
+        // Order NP if Servant has full NP gauge and target is in range
+        if (s.getNp() >= 100 && dist < 30 && random.nextInt(3) == 0) {
+            if (orderServantNP()) return;
+        }
+
+        // Order specific skills based on situation
+        var slots = s.skillSlots();
+        if (slots.isEmpty()) return;
+
+        // Find skills by type
+        var offensiveSkills = s.skillsOfType(ServantEntity.SkillType.OFFENSIVE);
+        var defensiveSkills = s.skillsOfType(ServantEntity.SkillType.DEFENSIVE);
+        var supportSkills = s.skillsOfType(ServantEntity.SkillType.SUPPORT);
+        var utilitySkills = s.skillsOfType(ServantEntity.SkillType.UTILITY);
+
+        // If servant is low health, order defensive/support skills
+        if (s.getHealth() < s.getMaxHealth() * 0.4f) {
+            if (!defensiveSkills.isEmpty() && random.nextInt(2) == 0) {
+                int idx = slots.indexOf(defensiveSkills.get(random.nextInt(defensiveSkills.size())));
+                if (idx >= 0) orderServantSkill(idx);
+                return;
+            }
+            if (!supportSkills.isEmpty()) {
+                int idx = slots.indexOf(supportSkills.get(random.nextInt(supportSkills.size())));
+                if (idx >= 0) orderServantSkill(idx);
+                return;
+            }
+        }
+
+        // If target is far, order utility skills (mobility)
+        if (dist > 15 && !utilitySkills.isEmpty() && random.nextInt(3) == 0) {
+            int idx = slots.indexOf(utilitySkills.get(random.nextInt(utilitySkills.size())));
+            if (idx >= 0) orderServantSkill(idx);
+            return;
+        }
+
+        // Default: order offensive skills
+        if (!offensiveSkills.isEmpty() && random.nextInt(2) == 0) {
+            int idx = slots.indexOf(offensiveSkills.get(random.nextInt(offensiveSkills.size())));
+            if (idx >= 0) orderServantSkill(idx);
+            return;
+        }
     }
 
     private void castAdvanced(Rival r, LivingEntity t, double d) {
