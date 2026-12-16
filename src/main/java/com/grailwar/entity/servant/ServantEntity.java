@@ -3,6 +3,8 @@ package com.grailwar.entity.servant;
 import com.grailwar.GWConfig;
 import com.grailwar.combat.NPClashSystem;
 import com.grailwar.dialogue.RivalEncounters;
+import com.grailwar.core.SealingDesignation;
+import com.grailwar.core.SealingRestriction;
 import com.grailwar.core.ServantType;
 import com.grailwar.core.Stance;
 import com.grailwar.dialogue.ServantDialogueSystem;
@@ -76,6 +78,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     private static final EntityDataAccessor<Integer> DATA_STANCE = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_LIVES = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_SEALING = SynchedEntityData.defineId(ServantEntity.class, EntityDataSerializers.INT);
 
     public static final int F_ROGUE = 1, F_CINEMATIC = 2, F_EMPOWERED = 4, F_HOVER = 8, F_UNVEILED = 16, F_REVEALED = 32,
             F_MOUNTED = 64, F_UNLEASHED = 128, F_STEALTH = 256, F_FALSE = 512, F_AOKO_SUPER = 1024,
@@ -316,7 +319,14 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     public boolean ready(ServantAction a) {
-        return current == null && cooldowns.getInt(a.cooldownKey()) <= 0;
+        if (current != null) return false;
+        if (cooldowns.getInt(a.cooldownKey()) > 0) return false;
+        // Check sealing restrictions
+        SealingDesignation d = sealingDesignation();
+        if (d.hasRestriction(SealingRestriction.SKILL_SEAL_TOTAL)) return false;
+        if (d.hasRestriction(SealingRestriction.SKILL_SEAL_MAJOR) && a.cooldown() > 100) return false;
+        if (d.hasRestriction(SealingRestriction.SKILL_SEAL_MINOR) && a.cooldown() > 200) return false;
+        return true;
     }
 
     public boolean startAction(ServantAction a, @Nullable LivingEntity target) {
@@ -566,13 +576,27 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     }
 
     private boolean spendNoblePhantasm(boolean notifyOwner) {
+        // Check sealing restrictions
+        SealingDesignation d = sealingDesignation();
+        if (d.hasRestriction(SealingRestriction.NP_BLOCKED)) {
+            if (notifyOwner && isContracted()) {
+                ServerPlayer owner = getOwnerPlayer();
+                if (owner != null) tellOwner(Component.translatable("grailwar.msg.np_sealed"));
+            }
+            return false;
+        }
         if (isContracted()) {
             ServerPlayer owner = getOwnerPlayer();
             if (owner == null) return false;
             MasterData md = owner.getData(GWAttachments.MASTER);
             boolean free = hasFlag(F_UNLEASHED);
-            if (!free && !owner.isCreative() && !md.consumeMana(npManaCost())) {
-                if (notifyOwner) tellOwner(Component.translatable("grailwar.msg.np_no_mana", (int) npManaCost()));
+            float cost = npManaCost();
+            // Apply NP_DELAY restriction
+            if (d.hasRestriction(SealingRestriction.NP_DELAY)) {
+                cost *= (1f + d.restrictions.length * 0.5f); // Increase cost
+            }
+            if (!free && !owner.isCreative() && !md.consumeMana(cost)) {
+                if (notifyOwner) tellOwner(Component.translatable("grailwar.msg.np_no_mana", (int) cost));
                 npOrdered = false;
                 return false;
             }
@@ -1128,6 +1152,7 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         b.define(DATA_STANCE, 0);
         b.define(DATA_LIVES, 0);
         b.define(DATA_ACTION, -1);
+        b.define(DATA_SEALING, 0);
     }
 
     @Nullable
@@ -1246,6 +1271,60 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         entityData.set(DATA_STANCE, s.ordinal());
     }
 
+    /** The Clock Tower's sealing designation on this Servant. */
+    public SealingDesignation sealingDesignation() {
+        return SealingDesignation.byOrdinal(entityData.get(DATA_SEALING));
+    }
+
+    public void setSealingDesignation(SealingDesignation d) {
+        entityData.set(DATA_SEALING, d.ordinal());
+        if (d.hasRestrictions()) {
+            applySealingRestrictions(d);
+        }
+    }
+
+    /** Applies the restrictions of a sealing designation to this Servant. */
+    protected void applySealingRestrictions(SealingDesignation d) {
+        for (SealingRestriction r : d.restrictions) {
+            switch (r) {
+                case MANA_DRAIN_LOW, MANA_DRAIN_MEDIUM, MANA_DRAIN_HIGH, MANA_DRAIN_TOTAL -> {
+                    // Mana drain handled in tickSpellCooldowns/mana regen
+                }
+                case SKILL_SEAL_MINOR, SKILL_SEAL_MAJOR, SKILL_SEAL_TOTAL -> {
+                    // Skill sealing handled in ready() check
+                }
+                case NP_DELAY, NP_BLOCKED -> {
+                    // NP blocking handled in spendNoblePhantasm()
+                }
+                case STATS_HALVED -> {
+                    Objects.requireNonNull(getAttribute(Attributes.MAX_HEALTH)).setBaseValue(
+                            Objects.requireNonNull(getAttribute(Attributes.MAX_HEALTH)).getBaseValue() * r.value);
+                    Objects.requireNonNull(getAttribute(Attributes.ATTACK_DAMAGE)).setBaseValue(
+                            Objects.requireNonNull(getAttribute(Attributes.ATTACK_DAMAGE)).getBaseValue() * r.value);
+                    Objects.requireNonNull(getAttribute(Attributes.ARMOR)).setBaseValue(
+                            Objects.requireNonNull(getAttribute(Attributes.ARMOR)).getBaseValue() * r.value);
+                    Objects.requireNonNull(getAttribute(Attributes.MOVEMENT_SPEED)).setBaseValue(
+                            Objects.requireNonNull(getAttribute(Attributes.MOVEMENT_SPEED)).getBaseValue() * r.value);
+                    setHealth(Math.min(getHealth(), getMaxHealth()));
+                }
+                case SPIRIT_FORM_ONLY -> {
+                    // Force spirit form via master data
+                    if (isContracted()) {
+                        ServerPlayer owner = getOwnerPlayer();
+                        if (owner != null) {
+                            owner.getData(GWAttachments.MASTER).setSpirit(true);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Whether this Servant is under a sealing designation. */
+    public boolean isSealed() {
+        return sealingDesignation() != SealingDesignation.NONE;
+    }
+
     public int lives() {
         return entityData.get(DATA_LIVES);
     }
@@ -1318,6 +1397,27 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         cooldowns.object2IntEntrySet().forEach(e -> {
             if (e.getIntValue() > 0) e.setValue(e.getIntValue() - 1);
         });
+        // Apply sealing designation mana drain
+        SealingDesignation d = sealingDesignation();
+        if (d.hasRestriction(SealingRestriction.MANA_DRAIN_LOW) ||
+            d.hasRestriction(SealingRestriction.MANA_DRAIN_MEDIUM) ||
+            d.hasRestriction(SealingRestriction.MANA_DRAIN_HIGH) ||
+            d.hasRestriction(SealingRestriction.MANA_DRAIN_TOTAL)) {
+            float drain = 0f;
+            for (SealingRestriction r : d.restrictions) {
+                if (r == SealingRestriction.MANA_DRAIN_LOW) drain = Math.max(drain, 0.15f);
+                else if (r == SealingRestriction.MANA_DRAIN_MEDIUM) drain = Math.max(drain, 0.35f);
+                else if (r == SealingRestriction.MANA_DRAIN_HIGH) drain = Math.max(drain, 0.6f);
+                else if (r == SealingRestriction.MANA_DRAIN_TOTAL) drain = Math.max(drain, 0.9f);
+            }
+            if (isContracted()) {
+                ServerPlayer owner = getOwnerPlayer();
+                if (owner != null) {
+                    MasterData md = owner.getData(GWAttachments.MASTER);
+                    md.setMana(Math.max(0, md.mana() - md.maxMana() * drain * 0.01f));
+                }
+            }
+        }
         tickAction();
         tickMeal();
         tickFidget();

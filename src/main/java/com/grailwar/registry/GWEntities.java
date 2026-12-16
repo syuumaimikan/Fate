@@ -7,6 +7,7 @@ import com.grailwar.entity.misc.PegasusEntity;
 import com.grailwar.entity.misc.PhantomEntity;
 import com.grailwar.entity.misc.MahoyoConstruct;
 import com.grailwar.entity.misc.SpartoiEntity;
+import com.grailwar.entity.misc.EnforcerEntity;
 import com.grailwar.magecraft.PuppetSystem.PuppetEntity;
 import com.grailwar.magecraft.PuppetSystem.PuppetType;
 import com.grailwar.entity.proj.GateWeaponEntity;
@@ -165,6 +166,9 @@ public final class GWEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<MahoyoConstruct>> MAHOYO_CONSTRUCT = ENTITIES.register("mahoyo_construct",
             () -> EntityType.Builder.<MahoyoConstruct>of(MahoyoConstruct::new, MobCategory.MISC).sized(0.9f, 1.85f)
                     .clientTrackingRange(12).updateInterval(2).noSave().build("mahoyo_construct"));
+    public static final DeferredHolder<EntityType<?>, EntityType<EnforcerEntity>> ENFORCER = ENTITIES.register("enforcer",
+            () -> EntityType.Builder.<EnforcerEntity>of(EnforcerEntity::new, MobCategory.MISC).sized(0.6f, 1.9f)
+                    .clientTrackingRange(16).updateInterval(2).fireImmune().build("enforcer"));
 
     private static <T extends ServantEntity> DeferredHolder<EntityType<?>, EntityType<T>> servant(String name, EntityType.EntityFactory<T> f, float w, float h) {
         return ENTITIES.register(name, () -> EntityType.Builder.of(f, MobCategory.MISC).sized(w, h)
@@ -274,6 +278,7 @@ public final class GWEntities {
         e.put(SPARTOI.get(), SpartoiEntity.createAttributes().build());
         e.put(PUPPET.get(), PuppetEntity.createAttributes(PuppetType.KICKSHAW).build());
         e.put(MAHOYO_CONSTRUCT.get(), MahoyoConstruct.attributes().build());
+        e.put(ENFORCER.get(), EnforcerEntity.createAttributes().build());
     }
 
     private GWEntities() {}
