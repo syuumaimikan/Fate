@@ -35,6 +35,16 @@ public final class GWParticles {
     public static final DeferredHolder<ParticleType<?>, FxParticleType> STAR_FRAGMENT = reg("star_fragment");
     public static final DeferredHolder<ParticleType<?>, FxParticleType> VOID_PARTICLE = reg("void_particle");
 
+    // Enhanced VFX particle types
+    public static final DeferredHolder<ParticleType<?>, FxParticleType> LENS_FLARE = reg("lens_flare");
+    public static final DeferredHolder<ParticleType<?>, FxParticleType> PRISMATIC_DUST = reg("prismatic_dust");
+    public static final DeferredHolder<ParticleType<?>, FxParticleType> MANA_RIPPLE = reg("mana_ripple");
+    public static final DeferredHolder<ParticleType<?>, FxParticleType> COMMAND_SEAL = reg("command_seal");
+    public static final DeferredHolder<ParticleType<?>, FxParticleType> NP_CHARGE = reg("np_charge");
+    public static final DeferredHolder<ParticleType<?>, FxParticleType> REALITY_MARBLE_FIELD = reg("reality_marble_field");
+    public static final DeferredHolder<ParticleType<?>, FxParticleType> TIME_DILATION = reg("time_dilation");
+    public static final DeferredHolder<ParticleType<?>, FxParticleType> CHROMATIC_SPLIT = reg("chromatic_split");
+
     private static DeferredHolder<ParticleType<?>, FxParticleType> reg(String name) {
         return PARTICLES.register(name, FxParticleType::new);
     }

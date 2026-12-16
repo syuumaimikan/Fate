@@ -1,0 +1,34 @@
+{
+  "vertex": "minecraft:post/random",
+  "fragment": "grailwar:program/enhanced_post",
+  "samplers": [
+    "DiffuseSampler",
+    "BloomSampler",
+    "DepthSampler",
+    "NormalSampler",
+    "PrevFrameSampler",
+    "VelocitySampler",
+    "LUTSampler"
+  ],
+  "uniforms": {
+    "InSize": { "type": "vec2", "value": [ 1920.0, 1080.0 ] },
+    "oneTexel": { "type": "vec2", "value": [ 0.0005, 0.0009 ] },
+    "Time": { "type": "float", "value": 0.0 },
+    "HDRExposure": { "type": "float", "value": 1.0 },
+    "HDRWhitePoint": { "type": "float", "value": 1.0 },
+    "BloomStrength": { "type": "float", "value": 1.0 },
+    "LensFlareStrength": { "type": "float", "value": 1.0 },
+    "DoFStrength": { "type": "float", "value": 1.0 },
+    "DoFFocusDist": { "type": "float", "value": 50.0 },
+    "DoFFarPlane": { "type": "float", "value": 256.0 },
+    "MotionBlurStrength": { "type": "float", "value": 1.0 },
+    "ChromaticAberration": { "type": "float", "value": 0.0 },
+    "VignetteStrength": { "type": "float", "value": 0.38 },
+    "FilmGrainStrength": { "type": "float", "value": 0.0 },
+    "ColorGradeStrength": { "type": "float", "value": 1.0 },
+    "LUTEnabled": { "type": "int", "value": 0 },
+    "SunX": { "type": "float", "value": 0.5 },
+    "SunY": { "type": "float", "value": 0.5 },
+    "SunIntensity": { "type": "float", "value": 1.0 }
+  }
+}

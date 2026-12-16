@@ -13,7 +13,9 @@ public final class Vfx {
             P_RUNE = 7, P_SHARD = 8, P_FLAME = 9, P_WIND = 10, P_SLASH = 11,
             P_MAGIC_RUNE_3D = 12, P_REALITY_TEAR = 13, P_DIVINE_LIGHT = 14, P_CURSED_MUD = 15,
             P_HOLY_FEATHER = 16, P_CHAIN_LINK = 17, P_SWORD_RIBBON = 18, P_BLOOD_ROSE = 19,
-            P_STAR_FRAGMENT = 20, P_VOID_PARTICLE = 21;
+            P_STAR_FRAGMENT = 20, P_VOID_PARTICLE = 21,
+            P_LENS_FLARE = 22, P_PRISMATIC_DUST = 23, P_MANA_RIPPLE = 24, P_COMMAND_SEAL = 25,
+            P_NP_CHARGE = 26, P_REALITY_MARBLE_FIELD = 27, P_TIME_DILATION = 28, P_CHROMATIC_SPLIT = 29;
     public static final int TEX_SUMMON = 0, TEX_CASTER = 1, TEX_RUNE = 2, TEX_BLOOD = 3, TEX_GATE = 4;
 
     // Screen effect parameters (packed into existing fields)
@@ -321,6 +323,67 @@ public final class Vfx {
     /** Critical hit effect */
     public static void criticalHit(Level l, Vec3 p, float damageMult, int duration, float screenFlash, float numberPopup, int elementType) {
         of(VfxKind.CRITICAL_HIT, p).a(damageMult).c(screenFlash).d(numberPopup).life(duration).variant(elementType).send(l);
+    }
+
+    // --- Enhanced VFX shorthands ---
+    /** Lens flare effect at position */
+    public static void lensFlare(Level l, Vec3 p, float intensity, int color, int life) {
+        of(VfxKind.LENS_FLARE, p).a(intensity).color(color).life(life).send(l);
+    }
+
+    /** Prismatic dust burst - multi-colored magical particles */
+    public static void prismaticDust(Level l, Vec3 p, float speed, int count, float size, int life) {
+        of(VfxKind.PRISMATIC_DUST, p).a(speed).b(count).c(size).life(life).send(l);
+    }
+
+    /** Mana ripple - expanding ring of magical energy */
+    public static void manaRipple(Level l, Vec3 p, float radius, float speed, int color, int life) {
+        of(VfxKind.MANA_RIPPLE, p).a(radius).b(speed).color(color).life(life).send(l);
+    }
+
+    /** Command Seal visual effect */
+    public static void commandSeal(Level l, Vec3 p, int sealIndex, int color, int life) {
+        of(VfxKind.COMMAND_SEAL_EFFECT, p).a(sealIndex).color(color).life(life).send(l);
+    }
+
+    /** NP Charge visual effect */
+    public static void npChargeEffect(Level l, Vec3 p, float progress, int color, int life) {
+        of(VfxKind.NP_CHARGE_EFFECT, p).a(progress).color(color).life(life).send(l);
+    }
+
+    /** Reality Marble field effect */
+    public static void realityMarbleField(Level l, Vec3 p, float radius, int color, int color2, int life) {
+        of(VfxKind.REALITY_MARBLE_FIELD, p).a(radius).colors(color, color2).life(life).send(l);
+    }
+
+    /** Time dilation field effect */
+    public static void timeDilationField(Level l, Vec3 p, float timeScale, float intensity, int duration, float chromatic, float vignette) {
+        of(VfxKind.TIME_DILATION_FIELD, p).a(intensity).b(timeScale).c(chromatic).d(vignette).life(duration).send(l);
+    }
+
+    /** Chromatic split effect */
+    public static void chromaticSplit(Level l, Vec3 p, float intensity, int duration, float radial, float directional) {
+        of(VfxKind.CHROMATIC_SPLIT_EFFECT, p).a(intensity).c(radial).d(directional).life(duration).send(l);
+    }
+
+    /** Depth of field effect */
+    public static void depthOfField(Level l, Vec3 p, float focusDist, float aperture, int duration) {
+        of(VfxKind.DEPTH_OF_FIELD, p).a(focusDist).b(aperture).life(duration).send(l);
+    }
+
+    /** Motion blur effect */
+    public static void motionBlur(Level l, Vec3 p, float intensity, int duration) {
+        of(VfxKind.MOTION_BLUR_EFFECT, p).a(intensity).life(duration).send(l);
+    }
+
+    /** Film grain effect */
+    public static void filmGrain(Level l, Vec3 p, float intensity, int duration) {
+        of(VfxKind.FILM_GRAIN, p).a(intensity).life(duration).send(l);
+    }
+
+    /** LUT color grading effect */
+    public static void lutGrade(Level l, Vec3 p, float strength, int duration) {
+        of(VfxKind.LUT_GRADE, p).a(strength).life(duration).send(l);
     }
 
     private Vfx() {
