@@ -22,6 +22,21 @@ import java.util.UUID;
 
 /** Persistent ownership and temporary bounded fields, local to each dimension. */
 public final class LeylineSites extends SavedData {
+    /** Types of leyline sites. */
+    public enum NodeType {
+        /** Standard leyline intersection node. */
+        NODE,
+        /** Powerful spiritual land with thin world boundary. */
+        SPIRITUAL_LAND,
+        /** Mage Association branch office. */
+        MAGE_ASSOCIATION,
+        /** Holy Church headquarters. */
+        CHURCH_HQ,
+        /** Clock Tower (unique). */
+        CLOCK_TOWER,
+        /** Magus Workshop. */
+        WORKSHOP
+    }
     private static final int CAPTURE_TICKS = 100;
     private static final int FIELD_TICKS = 1200;
     private static final int FIELD_RADIUS = 20;
@@ -29,6 +44,27 @@ public final class LeylineSites extends SavedData {
     private static final double CAPTURE_DISTANCE_SQR = 36;
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private final Map<BlockPos, Site> sites = new HashMap<>();
+
+    /**
+     * Registers a leyline node at the given position.
+     * Creates a new site entry if one doesn't exist.
+     */
+    public void registerNode(BlockPos pos, NodeType type) {
+        Site site = sites.computeIfAbsent(pos.immutable(), key -> new Site());
+        site.nodeType = type;
+        setDirty();
+    }
+
+    /** Gets the node type at the given position, or NODE if none registered. */
+    public NodeType getNodeType(BlockPos pos) {
+        Site site = sites.get(pos);
+        return site != null ? site.nodeType : NodeType.NODE;
+    }
+
+    /** Checks if a position has a registered leyline node. */
+    public boolean hasNode(BlockPos pos) {
+        return sites.containsKey(pos);
+    }
 
     public static LeylineSites get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new Factory<>(LeylineSites::new, LeylineSites::load), "grailwar_leylines");
@@ -221,6 +257,7 @@ public final class LeylineSites extends SavedData {
             if (values.contains("OwnerName")) site.ownerName = values.getString("OwnerName");
             site.wardExpires = values.getLong("WardExpires");
             site.integrity = values.getInt("Integrity");
+            if (values.contains("NodeType")) site.nodeType = NodeType.values()[values.getInt("NodeType")];
             data.sites.put(BlockPos.of(values.getLong("Pos")), site);
         }
         return data;
@@ -237,6 +274,7 @@ public final class LeylineSites extends SavedData {
             if (site.ownerName != null) values.putString("OwnerName", site.ownerName);
             values.putLong("WardExpires", site.wardExpires);
             values.putInt("Integrity", site.integrity);
+            values.putInt("NodeType", site.nodeType.ordinal());
             rows.add(values);
         });
         tag.put("Sites", rows);
@@ -252,5 +290,6 @@ public final class LeylineSites extends SavedData {
         long wardExpires;
         long nextSever;
         final Set<UUID> insiders = new HashSet<>();
+        NodeType nodeType = NodeType.NODE;
     }
 }
