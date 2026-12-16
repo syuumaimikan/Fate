@@ -1,6 +1,7 @@
 package com.grailwar.client;
 
 import com.grailwar.GrailWar;
+import com.grailwar.client.NPClashCinematic;
 import com.grailwar.client.gui.HudOverlay;
 import com.grailwar.client.gui.ScreenFx;
 import com.grailwar.client.particle.FxParticle;
@@ -85,6 +86,8 @@ public final class GWClient {
         e.registerAboveAll(GrailWar.id("magus_hud"), com.grailwar.client.gui.MagusHud::render);
         e.registerAboveAll(GrailWar.id("screen_fx"), ScreenFx::render);
         e.registerAboveAll(GrailWar.id("skill_wheel"), com.grailwar.client.gui.SkillWheel::render);
+        // NP Clash split-screen cinematic (topmost layer)
+        e.registerAboveAll(GrailWar.id("np_clash_cinematic"), (guiGraphics, deltaTracker) -> NPClashCinematic.render(guiGraphics, deltaTracker));
     }
 
     private GWClient() {}

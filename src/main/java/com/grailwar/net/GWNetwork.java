@@ -24,6 +24,7 @@ public final class GWNetwork {
         r.playToClient(VfxPayload.TYPE, VfxPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.vfx(p)));
         r.playToClient(WarSync.TYPE, WarSync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.warSync(p)));
         r.playToClient(MusicZone.TYPE, MusicZone.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.musicZone(p)));
+        r.playToClient(NPClashPayload.TYPE, NPClashPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.grailwar.client.ClientPayloads.npClash(p)));
         r.playToServer(ServantCommand.TYPE, ServantCommand.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) MasterManager.handleCommand(sp, p.action(), p.target());
         }));
