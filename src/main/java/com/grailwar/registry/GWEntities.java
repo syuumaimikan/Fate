@@ -7,6 +7,14 @@ import com.grailwar.entity.misc.PegasusEntity;
 import com.grailwar.entity.misc.PhantomEntity;
 import com.grailwar.entity.misc.MahoyoConstruct;
 import com.grailwar.entity.misc.SpartoiEntity;
+import com.grailwar.entity.misc.WispEntity;
+import com.grailwar.entity.misc.ShadeEntity;
+import com.grailwar.entity.misc.HomunculusEntity;
+import com.grailwar.entity.misc.BoneSoldierEntity;
+import com.grailwar.entity.misc.ShadowBeastEntity;
+import com.grailwar.entity.misc.ElementalEntity;
+import com.grailwar.entity.misc.PhantomBeastEntity;
+import com.grailwar.entity.misc.DragonToothWarriorEntity;
 import com.grailwar.entity.misc.EnforcerEntity;
 import com.grailwar.magecraft.PuppetSystem.PuppetEntity;
 import com.grailwar.magecraft.PuppetSystem.PuppetType;
@@ -170,6 +178,32 @@ public final class GWEntities {
             () -> EntityType.Builder.<EnforcerEntity>of(EnforcerEntity::new, MobCategory.MISC).sized(0.6f, 1.9f)
                     .clientTrackingRange(16).updateInterval(2).fireImmune().build("enforcer"));
 
+    // Familiar entities
+    public static final DeferredHolder<EntityType<?>, EntityType<WispEntity>> WISP = ENTITIES.register("wisp",
+            () -> EntityType.Builder.<WispEntity>of(WispEntity::new, MobCategory.MISC).sized(0.4f, 0.4f)
+                    .clientTrackingRange(10).updateInterval(2).noSave().fireImmune().build("wisp"));
+    public static final DeferredHolder<EntityType<?>, EntityType<ShadeEntity>> SHADE = ENTITIES.register("shade",
+            () -> EntityType.Builder.<ShadeEntity>of(ShadeEntity::new, MobCategory.MISC).sized(0.6f, 1.8f)
+                    .clientTrackingRange(12).updateInterval(2).fireImmune().build("shade"));
+    public static final DeferredHolder<EntityType<?>, EntityType<HomunculusEntity>> HOMUNCULUS = ENTITIES.register("homunculus",
+            () -> EntityType.Builder.<HomunculusEntity>of(HomunculusEntity::new, MobCategory.MISC).sized(0.5f, 1.5f)
+                    .clientTrackingRange(10).updateInterval(2).build("homunculus"));
+    public static final DeferredHolder<EntityType<?>, EntityType<BoneSoldierEntity>> BONE_SOLDIER = ENTITIES.register("bone_soldier",
+            () -> EntityType.Builder.<BoneSoldierEntity>of(BoneSoldierEntity::new, MobCategory.MISC).sized(0.6f, 1.9f)
+                    .clientTrackingRange(10).updateInterval(2).build("bone_soldier"));
+    public static final DeferredHolder<EntityType<?>, EntityType<ShadowBeastEntity>> SHADOW_BEAST = ENTITIES.register("shadow_beast",
+            () -> EntityType.Builder.<ShadowBeastEntity>of(ShadowBeastEntity::new, MobCategory.MISC).sized(0.8f, 2.0f)
+                    .clientTrackingRange(16).updateInterval(2).fireImmune().build("shadow_beast"));
+    public static final DeferredHolder<EntityType<?>, EntityType<ElementalEntity>> ELEMENTAL = ENTITIES.register("elemental",
+            () -> EntityType.Builder.<ElementalEntity>of(ElementalEntity::new, MobCategory.MISC).sized(0.6f, 1.8f)
+                    .clientTrackingRange(12).updateInterval(2).fireImmune().build("elemental"));
+    public static final DeferredHolder<EntityType<?>, EntityType<PhantomBeastEntity>> PHANTOM_BEAST = ENTITIES.register("phantom_beast",
+            () -> EntityType.Builder.<PhantomBeastEntity>of(PhantomBeastEntity::new, MobCategory.MISC).sized(1.0f, 2.0f)
+                    .clientTrackingRange(16).updateInterval(2).fireImmune().build("phantom_beast"));
+    public static final DeferredHolder<EntityType<?>, EntityType<DragonToothWarriorEntity>> DRAGON_TOOTH_WARRIOR = ENTITIES.register("dragon_tooth_warrior",
+            () -> EntityType.Builder.<DragonToothWarriorEntity>of(DragonToothWarriorEntity::new, MobCategory.MISC).sized(0.6f, 1.9f)
+                    .clientTrackingRange(16).updateInterval(2).fireImmune().build("dragon_tooth_warrior"));
+
     private static <T extends ServantEntity> DeferredHolder<EntityType<?>, EntityType<T>> servant(String name, EntityType.EntityFactory<T> f, float w, float h) {
         return ENTITIES.register(name, () -> EntityType.Builder.of(f, MobCategory.MISC).sized(w, h)
                 .clientTrackingRange(16).updateInterval(2).fireImmune().build(name));
@@ -279,6 +313,15 @@ public final class GWEntities {
         e.put(PUPPET.get(), PuppetEntity.createAttributes(PuppetType.KICKSHAW).build());
         e.put(MAHOYO_CONSTRUCT.get(), MahoyoConstruct.attributes().build());
         e.put(ENFORCER.get(), EnforcerEntity.createAttributes().build());
+        // Familiars
+        e.put(WISP.get(), WispEntity.createAttributes().build());
+        e.put(SHADE.get(), ShadeEntity.createAttributes().build());
+        e.put(HOMUNCULUS.get(), HomunculusEntity.createAttributes().build());
+        e.put(BONE_SOLDIER.get(), BoneSoldierEntity.createAttributes().build());
+        e.put(SHADOW_BEAST.get(), ShadowBeastEntity.createAttributes().build());
+        e.put(ELEMENTAL.get(), ElementalEntity.createAttributes().build());
+        e.put(PHANTOM_BEAST.get(), PhantomBeastEntity.createAttributes(PhantomBeastEntity.BeastType.GRIFFIN).build());
+        e.put(DRAGON_TOOTH_WARRIOR.get(), DragonToothWarriorEntity.createAttributes(DragonToothWarriorEntity.Rank.RECRUIT).build());
     }
 
     private GWEntities() {}
