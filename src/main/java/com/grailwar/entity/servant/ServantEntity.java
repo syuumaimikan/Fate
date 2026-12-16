@@ -1335,6 +1335,16 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         // nothing here fades by itself: PoseBlend carries the body from any motion to any other
         controllers.add(new GaitController(this, this::movementPredicate));
+
+        // Upper body controller for actions that can play while moving (attacks, spells, gestures)
+        AnimationController<ServantEntity> upperBody = new AnimationController<>(this, "upper_body", 0, this::upperBodyPredicate);
+        for (ServantAction a : actions) {
+            if (a.canPlayWhileMoving) {
+                upperBody.triggerableAnim(a.name, RawAnimation.begin().thenPlay(a.name));
+            }
+        }
+        controllers.add(upperBody);
+
         // a flinch plays over the stance and the stride, and any technique plays over the flinch
         AnimationController<ServantEntity> hurt = new AnimationController<>(this, "hurt", 0, s -> PlayState.STOP);
         hurt.triggerableAnim("damage", RawAnimation.begin().thenPlay("damage"));
@@ -1343,9 +1353,20 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
         hurt.triggerableAnim("eat", RawAnimation.begin().thenPlay("eat"));
         hurt.triggerableAnim("fidget", RawAnimation.begin().thenPlay("fidget"));
         controllers.add(hurt);
+
+        // Full body controller for cinematic actions (NP, big skills)
         AnimationController<ServantEntity> action = new AnimationController<>(this, "action", 0, s -> PlayState.STOP);
         for (ServantAction a : actions) action.triggerableAnim(a.name, RawAnimation.begin().thenPlay(a.name));
         controllers.add(action);
+
+        // Facial expression controller
+        AnimationController<ServantEntity> face = new AnimationController<>(this, "face", 0, this::facePredicate);
+        face.triggerableAnim("focus", RawAnimation.begin().thenLoop("focus"));
+        face.triggerableAnim("pain", RawAnimation.begin().thenPlay("pain"));
+        face.triggerableAnim("determined", RawAnimation.begin().thenLoop("determined"));
+        face.triggerableAnim("calm", RawAnimation.begin().thenLoop("calm"));
+        controllers.add(face);
+
         registerExtraControllers(controllers);
     }
 
@@ -1357,6 +1378,35 @@ public abstract class ServantEntity extends PathfinderMob implements GeoEntity, 
             return state.setAndContinue(state.getLimbSwingAmount() > 0.42f && !backpedals ? RUN : WALK);
         }
         return state.setAndContinue(IDLE);
+    }
+
+    /** Upper body predicate: plays actions that can run while moving (light attacks, gestures). */
+    protected PlayState upperBodyPredicate(AnimationState<ServantEntity> state) {
+        if (current != null) {
+            ServantAction a = action(current.name);
+            if (a != null && a.canPlayWhileMoving) {
+                return state.setAndContinue(RawAnimation.begin().thenPlay(a.name));
+            }
+        }
+        return PlayState.STOP;
+    }
+
+    /** Facial expression predicate: plays expressions based on state. */
+    protected PlayState facePredicate(AnimationState<ServantEntity> state) {
+        // Pain expression when low health
+        if (getHealth() < getMaxHealth() * 0.3f && !isPossessed()) {
+            return state.setAndContinue(RawAnimation.begin().thenPlay("pain"));
+        }
+        // Focused expression during combat
+        if (getTarget() != null && distanceTo(getTarget()) < 20) {
+            return state.setAndContinue(RawAnimation.begin().thenLoop("focus"));
+        }
+        // Determined expression when empowered
+        if (hasFlag(F_EMPOWERED)) {
+            return state.setAndContinue(RawAnimation.begin().thenLoop("determined"));
+        }
+        // Calm expression when idle
+        return state.setAndContinue(RawAnimation.begin().thenLoop("calm"));
     }
 
     @Override

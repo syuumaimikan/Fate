@@ -27,6 +27,7 @@ public final class ServantAction {
     boolean faceTarget = true;
     boolean noGravity;
     boolean needsTarget;
+    boolean canPlayWhileMoving;
     Tick tick = (t, tg) -> {};
     Runnable onEnd = () -> {};
 
@@ -95,6 +96,12 @@ public final class ServantAction {
     /** The move does nothing without an enemy to aim at: a Master's order without one is refused. */
     public ServantAction needsTarget() {
         needsTarget = true;
+        return this;
+    }
+
+    /** Allows this action to play on the upper body controller while the servant is moving. */
+    public ServantAction canPlayWhileMoving() {
+        canPlayWhileMoving = true;
         return this;
     }
 
