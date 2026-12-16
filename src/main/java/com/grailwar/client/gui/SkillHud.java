@@ -55,17 +55,19 @@ public final class SkillHud {
     // =================================================================== Master: order list under the panel
     private static void masterList(GuiGraphics g, Minecraft mc, MasterData md, ServantType type, long elapsed, float time, float pt) {
         Font font = mc.font;
-        // Apply UI scaling
+        // Apply UI scaling with minimum font size enforcement
         double uiScale = GWConfig.UI_SCALE_GLOBAL.get() * GWConfig.UI_SCALE_HUD.get();
+        double dynamicScale = GWConfig.UI_DYNAMIC_SCALING.get() ? mc.getWindow().getGuiScale() : 1.0;
+        double effectiveScale = uiScale * dynamicScale;
         float minFontSize = GWConfig.UI_MIN_FONT_SIZE.get();
 
-        int x = 3, y = 60 + ScreenFx.topInset(g.guiHeight(), pt), w = (int) (204 * uiScale);
+        int x = 3, y = 60 + ScreenFx.topInset(g.guiHeight(), pt), w = (int) (204 * effectiveScale);
         int n = Math.min(md.clientSkillCd.length, 8); // Support up to 8 skills
         int tall = 3 + n * 11 + 9;
         g.fill(x, y, x + w, y + tall, 0x60000000);
         g.fill(x, y, x + 1, y + tall, 0xFF000000 | type.color);
         Component more = Component.translatable("grailwar.wheel.all", Keys.ARTS.getTranslatedKeyMessage(), md.clientSkillCd.length + 1);
-        drawScaled(g, font, more, x + 5, y + tall - 8, 0.7f * (float) uiScale, 0xFFB8B0C0);
+        drawScaled(g, font, more, x + 5, y + tall - 8, (float) Math.max(minFontSize / 12.0, 0.7f * effectiveScale), 0xFFB8B0C0);
         for (int i = 0; i < n; i++) {
             int ry = y + 2 + i * 11;
             int cd = left(md, i, elapsed);
@@ -75,7 +77,7 @@ public final class SkillHud {
                     : mc.options.keyShift.getTranslatedKeyMessage().copy().append("+").append(Keys.SKILLS[i - 3].getTranslatedKeyMessage());
             int kw = font.width(key);
             g.fill(x + 4, ry, x + 8 + kw, ry + 9, ready ? 0xD0000000 | (type.color & 0xFFFFFF) : 0xC0303038);
-            g.drawString(font, key, x + 6, ry + 1, ready ? 0xFF101010 : 0xFF9A9AA0, false);
+            drawStringWithShadow(g, font, key, x + 6, ry + 1, ready ? 0xFF101010 : 0xFF9A9AA0, true);
             icon(g, art(type, md, i), x + 10 + kw, ry - 1, 11, ready);
             int nx = x + 23 + kw;
             int barX = x + w - 44;
@@ -88,9 +90,25 @@ public final class SkillHud {
             } else {
                 g.fill(barX, ry + 3, barX + (int) (40 * (1 - frac)), ry + 6, 0xFF5A5A66);
                 String sec = String.format("%.0f", Math.ceil(cd / 20f));
-                g.drawString(font, sec, barX - font.width(sec) - 3, ry + 1, 0xFFB0B0B8, true);
+                drawStringWithShadow(g, font, sec, barX - font.width(sec) - 3, ry + 1, 0xFFB0B0B8, true);
             }
         }
+    }
+
+    /** Draws a string with a shadow for better readability at small scales. */
+    private static void drawStringWithShadow(GuiGraphics g, Font font, String text, int x, int y, int color, boolean shadow) {
+        if (shadow) {
+            g.drawString(font, text, x + 1, y + 1, color & 0x00FFFFFF | 0x80000000, true);
+        }
+        g.drawString(font, text, x, y, color, true);
+    }
+
+    /** Draws a component with a shadow for better readability at small scales. */
+    private static void drawStringWithShadow(GuiGraphics g, Font font, Component text, int x, int y, int color, boolean shadow) {
+        if (shadow) {
+            g.drawString(font, text, x + 1, y + 1, color & 0x00FFFFFF | 0x80000000, true);
+        }
+        g.drawString(font, text, x, y, color, true);
     }
 
     // =================================================================== possession: action bar
@@ -125,23 +143,29 @@ public final class SkillHud {
         String hpTxt = (int) Math.ceil(s.getHealth()) + " / " + (int) max;
         g.drawString(font, hpTxt, x0 + hpW - font.width(hpTxt), y0 - 23, 0xFFF0B0B0, true);
 
+        // Apply UI scaling for possession bar
+        double uiScale = GWConfig.UI_SCALE_GLOBAL.get() * GWConfig.UI_SCALE_SKILL_BAR.get();
+        double dynamicScale = GWConfig.UI_DYNAMIC_SCALING.get() ? mc.getWindow().getGuiScale() : 1.0;
+        double effectiveScale = uiScale * dynamicScale;
+        float minFontSize = GWConfig.UI_MIN_FONT_SIZE.get();
+
         // basic attack + dash
         int x = x0;
-        card(g, x, y0, basicW, cardH, accent, false);
+        card(g, x, y0, (int)(basicW * effectiveScale), cardH, accent, false);
         keyBadge(g, font, Component.translatable("grailwar.hud.left_click"), x + 3, y0 + 3, accent, true);
-        drawFit(g, font, Component.translatable("grailwar.hud.attack"), x + 4, y0 + 14, basicW - 8, 0xFFFFFFFF);
+        drawFit(g, font, Component.translatable("grailwar.hud.attack"), x + 4, y0 + 14, (int)(basicW - 8), 0xFFFFFFFF);
         int len = Math.max(1, md.clientComboLen);
         for (int i = 0; i < len; i++) {
-            int px = x + basicW - 6 - (len - i) * 6;
+            int px = x + (int)(basicW * effectiveScale) - 6 - (len - i) * 6;
             boolean lit = i < md.clientCombo;
             g.fill(px, y0 + 5, px + 4, y0 + 9, lit ? accent : 0xFF3A3A44);
         }
         int dashCd = (int) Math.max(0, md.clientDashCd - elapsed);
-        g.fill(x + 4, y0 + cardH - 5, x + basicW - 4, y0 + cardH - 3, 0xFF202028);
-        g.fill(x + 4, y0 + cardH - 5, x + 4 + (int) ((basicW - 8) * (1 - dashCd / 16f)), y0 + cardH - 3, dashCd > 0 ? 0xFF5A5A66 : 0xFFB8E0FF);
+        g.fill(x + 4, y0 + cardH - 5, x + (int)(basicW * effectiveScale) - 4, y0 + cardH - 3, 0xFF202028);
+        g.fill(x + 4, y0 + cardH - 5, x + 4 + (int) (((basicW - 8) * effectiveScale) * (1 - dashCd / 16f)), y0 + cardH - 3, dashCd > 0 ? 0xFF5A5A66 : 0xFFB8E0FF);
         Component dash = Component.translatable("grailwar.hud.dash", mc.options.keyUse.getTranslatedKeyMessage());
-        drawScaled(g, font, dash, x + 4, y0 + cardH + 1, 0.6f, 0xFFB0C8D8);
-        x += basicW + gap;
+        drawScaled(g, font, dash, x + 4, y0 + cardH + 1, (float) Math.max(minFontSize / 12.0, 0.6f * effectiveScale), 0xFFB0C8D8);
+        x += (int)(basicW * effectiveScale) + gap;
 
         // skills - support up to 8 skills
         int maxVisible = GWConfig.UI_SKILL_BAR_SLOTS.get(); // 3-8
@@ -157,7 +181,7 @@ public final class SkillHud {
             if (wasCooling[slot] && ready) readyFlash[slot] = 1;
             wasCooling[slot] = !ready;
             readyFlash[slot] = Math.max(0, readyFlash[slot] - 0.04f);
-            card(g, x, y0, cardW, cardH, accent, ready);
+            card(g, x, y0, (int)(cardW * effectiveScale), cardH, accent, ready);
             keyBadge(g, font, mc.options.keyHotbarSlots[i].getTranslatedKeyMessage(), x + 3, y0 + 3, accent, ready);
             icon(g, art(type, md, slot), x + 14, y0 + 1, 14, ready);
 
@@ -166,7 +190,7 @@ public final class SkillHud {
             if (md.clientSkillType != null && slot < md.clientSkillType.length) {
                 skillTypeColor = ServantEntity.SkillType.values()[md.clientSkillType[slot]].color;
             }
-            drawFit(g, font, skillName(type, md, slot), x + 4, y0 + 15, cardW - 8, ready ? skillTypeColor : 0xFF7A7A82);
+            drawFit(g, font, skillName(type, md, slot), x + 4, y0 + 15, (int)(cardW - 8), ready ? skillTypeColor : 0xFF7A7A82);
 
             // Combo indicator
             if (md.clientComboChain > 1 && md.clientComboWindow > 0) {
@@ -194,16 +218,16 @@ public final class SkillHud {
             int cd = left(md, i, elapsed);
             float frac = cd / (float) Math.max(1, md.clientSkillMax[i]);
             boolean ready = cd <= 0;
-            card(g, x, y0, smallW, cardH, accent, ready);
+            card(g, x, y0, (int)(smallW * effectiveScale), cardH, accent, ready);
             icon(g, art(type, md, i), x + 2, y0 + 10, 18, ready);
-            drawScaled(g, font, mc.options.keyHotbarSlots[i].getTranslatedKeyMessage(), x + 3, y0 + 3, 0.75f, ready ? accent : 0xFF8A8A92);
+            drawScaled(g, font, mc.options.keyHotbarSlots[i].getTranslatedKeyMessage(), x + 3, y0 + 3, (float) Math.max(minFontSize / 12.0, 0.75f * effectiveScale), ready ? accent : 0xFF8A8A92);
             if (!ready) {
                 int sh = (int) ((cardH - 2) * frac);
-                g.fill(x + 1, y0 + cardH - 1 - sh, x + smallW - 1, y0 + cardH - 1, 0x90000000);
-                drawScaledCentered(g, font, Component.literal(String.valueOf((int) Math.ceil(cd / 20f))), x + smallW / 2, y0 + 15, 0.9f, 0xFFE0E0E8);
+                g.fill(x + 1, y0 + cardH - 1 - sh, x + (int)(smallW * effectiveScale) - 1, y0 + cardH - 1, 0x90000000);
+                drawScaledCentered(g, font, Component.literal(String.valueOf((int) Math.ceil(cd / 20f))), x + (int)(smallW * effectiveScale) / 2, y0 + 15, (float) Math.max(minFontSize / 12.0, 0.9f * effectiveScale), 0xFFE0E0E8);
             }
-            g.fill(x + 1, y0 + cardH - 3, x + 1 + (int) ((smallW - 2) * (1 - frac)), y0 + cardH - 1, ready ? accent : 0xFF4A4A56);
-            x += smallW + gap;
+            g.fill(x + 1, y0 + cardH - 3, x + 1 + (int) (((smallW - 2) * effectiveScale) * (1 - frac)), y0 + cardH - 1, ready ? accent : 0xFF4A4A56);
+            x += (int)(smallW * effectiveScale) + gap;
         }
 
         // Noble Phantasm
@@ -211,21 +235,21 @@ public final class SkillHud {
         boolean npReady = np >= 1;
         float pulse = npReady ? 0.5f + 0.5f * Mth.sin(time * 0.3f) : 0;
         int gold = npReady ? HudOverlay.lerpColor(0xFFE0A020, 0xFFFFF4C0, pulse) : 0xFF8A6410;
-        card(g, x, y0, npW, cardH, gold, npReady);
+        card(g, x, y0, (int)(npW * effectiveScale), cardH, gold, npReady);
         keyBadge(g, font, Keys.NP.getTranslatedKeyMessage(), x + 3, y0 + 3, gold, npReady);
         String pct = (int) (np * 100) + "%";
-        g.drawString(font, pct, x + npW - 4 - font.width(pct), y0 + 4, npReady ? gold : 0xFFE0C080, true);
+        drawStringWithShadow(g, font, pct, x + (int)(npW * effectiveScale) - 4 - font.width(pct), y0 + 4, npReady ? gold : 0xFFE0C080, true);
         String npName = alternatePloys ? "grailwar.np.alice_kuonji.wandersnatch"
                 : type.usesChargedTechnique() ? "grailwar.grimoire.charge_art" : "grailwar.hud.np";
-        drawFit(g, font, Component.translatable(npName), x + 4, y0 + 15, npW - 8, npReady ? 0xFFFFF0C0 : 0xFFB09060);
-        g.fill(x + 1, y0 + cardH - 3, x + npW - 1, y0 + cardH - 1, 0xFF2A2008);
-        g.fill(x + 1, y0 + cardH - 3, x + 1 + (int) ((npW - 2) * np), y0 + cardH - 1, gold);
+        drawFit(g, font, Component.translatable(npName), x + 4, y0 + 15, (int)(npW - 8), npReady ? 0xFFFFF0C0 : 0xFFB09060);
+        g.fill(x + 1, y0 + cardH - 3, x + (int)(npW * effectiveScale) - 1, y0 + cardH - 1, 0xFF2A2008);
+        g.fill(x + 1, y0 + cardH - 3, x + 1 + (int) (((npW - 2) * effectiveScale) * np), y0 + cardH - 1, gold);
 
         Component release = Component.translatable("grailwar.hud.release", mc.options.keyShift.getTranslatedKeyMessage(), Keys.POSSESS.getTranslatedKeyMessage());
-        drawScaled(g, font, release, x0 + total - (int) (font.width(release) * 0.6f), y0 + cardH + 1, 0.6f, 0xFFB0B0B8);
+        drawScaled(g, font, release, x0 + total - (int) (font.width(release) * 0.6f), y0 + cardH + 1, (float) Math.max(minFontSize / 12.0, 0.6f * effectiveScale), 0xFFB0B0B8);
         Component footwork = Component.translatable("grailwar.hud.attack_footwork");
         drawScaled(g, font, footwork, x0 + (total - (int) (font.width(footwork) * 0.6f)) / 2, y0 + cardH + 1,
-                0.6f, 0xFFBEDBF1);
+                (float) Math.max(minFontSize / 12.0, 0.6f * effectiveScale), 0xFFBEDBF1);
     }
 
     private static net.minecraft.resources.ResourceLocation art(ServantType type, MasterData md, int i) {
@@ -286,7 +310,7 @@ public final class SkillHud {
     static void drawFit(GuiGraphics g, Font font, Component c, int x, int y, int maxW, int color) {
         int tw = font.width(c);
         if (tw <= maxW) {
-            g.drawString(font, c, x, y, color, true);
+            drawStringWithShadow(g, font, c, x, y, color, true);
         } else {
             float k = Math.max(0.55f, maxW / (float) tw);
             if (tw * k <= maxW + 0.5f) {
@@ -307,7 +331,7 @@ public final class SkillHud {
         pose.pushPose();
         pose.translate(x, y, 0);
         pose.scale(k, k, 1);
-        g.drawString(font, c, 0, 0, color, true);
+        drawStringWithShadow(g, font, c, 0, 0, color, true);
         pose.popPose();
     }
 }
